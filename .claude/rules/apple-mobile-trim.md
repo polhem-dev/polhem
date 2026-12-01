@@ -116,16 +116,6 @@ Catalyst Release) failed every signature with more than two parameters.
 When you need a real Apple runtime, a Mac Catalyst Release build is cheapest, then the iOS simulator. When you need
 "really no Emit", use a local NativeAOT console, but it is not a stand-in for Mono. Command recipes are in gotchas.
 
-## Combining AOT and the interpreter
-
-Do not combine these settings arbitrarily:
-
-- `MtouchLink` + AOT, the default combination, is stable (SDK default)
-- `MtouchLink=None` + `UseInterpreter=true` looks like it "solves everything", but the CoreLib AOT version still
-  mismatches → worse
-- Interpreter for everything (`<MtouchInterpreter>-all</MtouchInterpreter>`) works in theory, but startup is slow
-  and performance is poor
-
 ## Mobile compatibility requirements for serialized types
 
 The reflection-only `XmlSerializer` (the iOS AOT path) is stricter about type shape than desktop: a collection type
@@ -138,20 +128,13 @@ Violators are always definition-layer types → for the full rules and the corre
 `src/Polhem.Definition/CLAUDE.md`. `XmlSerializerShapeGateTests` (tests/Polhem.Definition.UnitTests) checks the three
 rules over every type the definition roots reach, so a violation turns the build's tests red on desktop.
 
-## Diagnostic noise (so you do not take the long way round again)
+## Diagnostic shortcuts
 
-- The error `There is an error in XML document (2, 2)` looks like broken XML content, but **is usually an AOT path
-  problem** (`2,2` is just the start of the root node). Do not investigate the XML content.
-- The real on-device `XmlSerializer` trigger is **on the mobile head side**: the head is a remote JSON-RPC client,
-  FormSchema travels to the client as an **XML string inside the JSON wire**, and it is deserialized only on the
-  client by `XmlCodec.Deserialize<T>(result.Xml)`. It is **not** the server reading `Define/*.xml`.
-- This was once misjudged as a plain trimming pitfall; `MtouchLink=None` and a linker.xml `TrimmerRootDescriptor`
-  were both tried with no effect. The real cause was the overloaded `Add`.
-- **Apple app bundles do not handle incremental rebuilds**: after changing a framework assembly and building again,
-  the bundle may still hold the old managed assembly while `dotnet build` reports success with zero warnings.
-  The symptom is SIGABRT on launch (`Main` never runs), or the app runs but behaves like the old version.
-  **Compare the timestamps of the assemblies in the bundle before investigating the code.** The fix is a
-  `rm -rf bin obj` rebuild. Details are in gotchas.
+`There is an error in XML document (2, 2)` is usually the AOT path, not the XML content. After rebuilding a framework
+assembly, an Apple bundle can still hold the old one (SIGABRT on launch, or the old behaviour): compare the assembly
+timestamps in the bundle, then rebuild after `rm -rf bin obj`. Keep the default `MtouchLink` + AOT; do not mix in
+`MtouchLink=None` or `UseInterpreter`. The reasons and the other dead ends are in
+`maintainers/gotchas/mobile-trim-aot.md` § 1.
 
 ## Related
 
