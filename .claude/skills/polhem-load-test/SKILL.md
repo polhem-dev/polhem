@@ -1,6 +1,6 @@
 ---
 name: polhem-load-test
-description: Run load tests against the polhem framework with tools/Polhem.LoadTests and interpret the results — pre-flight checks (containers, connection strings, prepare), the Local / Remote modes, and the discipline of "when the numbers cannot be trusted" (parameters too small, error counts ignored, the closed model's blind spot for tail latency, Remote cannot measure the cache). Use when the user wants to "run a load test", "stress test", "load test", "measure performance", "performance test", "will this change make it slower", "measure throughput / latency", and similar requests. **Only runs and interprets; does not tune.** It also does not change parameters or source code to make the numbers look good.
+description: "Run load tests with tools/Polhem.LoadTests and judge whether the numbers can be trusted: pre-flight checks, Local and Remote modes, and the known blind spots. Use for \"run a load test / stress test\", \"measure performance / throughput / latency\", \"will this change make it slower\". Only runs and interprets; does not tune, and never changes parameters or code to make the numbers look better."
 ---
 
 # polhem load test execution

@@ -45,6 +45,9 @@ The skills in this folder are Polhem's **engineering conventions** (committed wi
    be invoked in this repository.
 2. Create `.claude/skills/<name>/SKILL.md`, with at least `name` and `description` in the frontmatter.
 3. The `description` must say clearly **what it does and what the user says when it should trigger**; that decides
-   whether the model loads it at the right time.
+   whether the model loads it at the right time. Keep it to a few sentences (under about 500 characters) and leave
+   what the skill covers to its body. Every session loads the descriptions of all skills into one list of limited
+   size: on 2026-12-01 five skills of this folder, whose descriptions ran to 800–1,100 characters, appeared in that
+   list with their names only, so nothing triggered them.
 4. Add a one-line entry to the matching table in this README.
 5. **Commit it.** This folder has no `.gitignore` exceptions.
