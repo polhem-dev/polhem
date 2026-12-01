@@ -1,6 +1,6 @@
 ---
 name: polhem-add-cache-object
-description: The full cross-file procedure for adding a framework cache object to polhem, in two kinds — the Define cache (source is a definition file, read through IDefineStorage and exposed through IDefineAccess) and the Database-dependent cache (source is the DB, self-loaded through ICacheDataSourceProvider + invalidated by cache-notify). Includes the ObjectCache vs KeyObjectCache decision tree, keeping ICacheContainer + CacheContainerService in sync (a missing property fails the build with CS0535, a missing constructor initialisation is a null reference at run time), deferred resolution for the DI dependency cycle, and the cache-notify invalidation chain. Use when the user wants to "add a cache object", "add a cache", "cache some definition / database data", "KeyObjectCache / ObjectCache", "cache-notify invalidation", "permission checks / settings lookups with zero DB hits", or similar requests.
+description: Add a framework cache object to polhem, either a definition cache (read through IDefineAccess) or a database-dependent cache (loaded by ICacheDataSourceProvider and invalidated by cache-notify), across every file that must change together. Use for "add a cache / cache object", "cache some definition or database data", "ObjectCache / KeyObjectCache", "cache-notify invalidation", "lookups with zero database hits".
 ---
 
 # polhem: add a cache object

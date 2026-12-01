@@ -1,14 +1,6 @@
 ---
 name: polhem-jsonrpc-backend
-description: >
-  Build a JSON-RPC backend server from scratch with the Polhem framework packages (ASP.NET Core, POST /api), plus
-  frontend client calls. Covers bootstrap, Define/ XML settings, custom Business Objects bound in ProgramSettings,
-  login, session/API key, and pitfalls. Use when the user wants to "build a backend with the Polhem framework", "Polhem
-  JSON-RPC server", "how to set up AddPolhemFramework", "Polhem BusinessObject / ProgramSettings / Define settings",
-  "how Polhem.Api.Client calls the server", "Polhem server login / session / X-Api-Key", "connect an existing
-  project's backend to Polhem", or similar. Trigger proactively even when not all of these keywords are stated.
-  **Only covers the generic skeleton and settings for building the server and calling it from a client; does not
-  cover business-logic design for a specific app.**
+description: "Build a JSON-RPC backend server on the Polhem packages (ASP.NET Core, POST /api) and call it from a client: bootstrap, the Define settings, custom business objects, sign-in, session and API key. Use for \"build a backend with Polhem\", \"Polhem JSON-RPC server\", \"set up AddPolhemFramework\", \"how Polhem.Api.Client calls the server\", \"connect an existing backend to Polhem\", even when not all of these words are used. Generic skeleton only; no app-specific business design."
 ---
 
 # Building a JSON-RPC backend with Polhem

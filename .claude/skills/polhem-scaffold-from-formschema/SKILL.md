@@ -1,6 +1,6 @@
 ---
 name: polhem-scaffold-from-formschema
-description: "Derive / generate the three kinds of \"sidecar\" definition files for a polhem FormSchema XML: FormLayout, TableSchema and bilingual LanguageResource. Covers the throw-away xUnit fact idiom (call the framework's public generators directly and serialize their output as is), the FormSchemaLocalizer sub-key convention (Schema.DisplayName / Table.X.DisplayName / Field.X.Caption), English-base caption style and English-to-zh-TW translation guidance (sys_/ref_/audit_ system prefixes + common ERP terms), and target conflict detection and handling. Use when the user asks to \"generate the layout / language / tableschema from X.FormSchema\", \"add i18n for X\", \"scaffold the sidecar definitions for a form\", \"convert a FormSchema to a layout / translate the language / derive the tableschema\", or similar."
+description: "Generate the sidecar definitions of a FormSchema: its FormLayout, its TableSchema and a bilingual LanguageResource (English base with a zh-TW translation), using the framework's own generators. Use for \"generate the layout / tableschema / language from X.FormSchema\", \"add i18n for X\", \"scaffold the sidecar definitions of a form\"."
 ---
 
 # polhem FormSchema → sidecar definition scaffold
