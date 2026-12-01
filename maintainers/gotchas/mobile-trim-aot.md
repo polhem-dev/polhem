@@ -17,7 +17,7 @@ It applies to every mobile / Apple platform head. Currently that is `net10.0-ios
 **Scope (measured 2026-09-26)**: the descriptor acts only when `Polhem.Definition` is itself trimmed, that is under
 `TrimMode=full` or NativeAOT. The Polhem assemblies are not `IsTrimmable`, so the SDK default partial trim of the iOS,
 Mac Catalyst and Android heads copies them byte-identical, descriptor or not. On a default head the `2, 2` failure
-below comes from half B and the overloaded `Add` (see "Diagnostic noise" in `.claude/rules/apple-mobile-trim.md`),
+below comes from half B and the overloaded `Add` (see "Diagnostic noise" at the end of this section),
 not from the trimmer.
 
 For `net10.0-ios` / `net10.0-maccatalyst` in Release, the Mono linker strips reflection dependencies that are not
@@ -44,6 +44,16 @@ metadata that was stripped**.
 | `<MtouchLink>None</MtouchLink>` alone | Incomplete AOT compilation → `load_aot_module mismatch` SIGABRT |
 | `<UseInterpreter>true</UseInterpreter>` alone | Some assemblies still go through AOT; CoreLib version mismatch SIGABRT |
 | `<MtouchLink>SdkOnly</MtouchLink>` | XmlSerializer reflection is still stripped (SdkOnly does not protect the SDK itself) |
+
+### Combining AOT and the interpreter
+
+Do not combine these settings arbitrarily:
+
+- `MtouchLink` + AOT, the default combination, is stable (SDK default)
+- `MtouchLink=None` + `UseInterpreter=true` looks like it "solves everything", but the CoreLib AOT version still
+  mismatches → worse
+- Interpreter for everything (`<MtouchInterpreter>-all</MtouchInterpreter>`) works in theory, but startup is slow
+  and performance is poor
 
 ### Fixes evaluated but not adopted (from lowest to highest cost)
 
@@ -89,6 +99,21 @@ envelope and message types source-generated (`JsonSerializerContext`), and only 
   `IsDynamicCodeSupported=False`) round-trip PASS.
   Only the AOT runtime on a **physical** iOS device was closed out as low-risk (it needs Apple Developer signing + a
   physical device).
+
+### Diagnostic noise (so you do not take the long way round again)
+
+- The error `There is an error in XML document (2, 2)` looks like broken XML content, but **is usually an AOT path
+  problem** (`2,2` is just the start of the root node). Do not investigate the XML content.
+- The real on-device `XmlSerializer` trigger is **on the mobile head side**: the head is a remote JSON-RPC client,
+  FormSchema travels to the client as an **XML string inside the JSON wire**, and it is deserialized only on the
+  client by `XmlCodec.Deserialize<T>(result.Xml)`. It is **not** the server reading `Define/*.xml`.
+- This was once misjudged as a plain trimming pitfall; `MtouchLink=None` and a linker.xml `TrimmerRootDescriptor`
+  were both tried with no effect. The real cause was the overloaded `Add`.
+- **Apple app bundles do not handle incremental rebuilds**: after changing a framework assembly and building again,
+  the bundle may still hold the old managed assembly while `dotnet build` reports success with zero warnings.
+  The symptom is SIGABRT on launch (`Main` never runs), or the app runs but behaves like the old version.
+  **Compare the timestamps of the assemblies in the bundle before investigating the code.** The fix is a
+  `rm -rf bin obj` rebuild. Details are in § 3, "Pitfall: Apple app bundles do not handle incremental rebuilds".
 
 ---
 

@@ -4,8 +4,8 @@
 > → `src/Polhem.UI.Avalonia/CLAUDE.md` (loaded automatically when you touch that project).
 > Trim / AOT pitfalls for mobile heads (`net10.0-ios` / `net10.0-android`) → `rules/apple-mobile-trim.md`.
 
-This file keeps only the one rule that applies **across all four Avalonia heads**: `src/Polhem.UI.Avalonia`,
-`tools/DefineEditor`, `samples/Avalonia.*`, `apps/Polhem.Northwind`.
+This file keeps only the one rule that applies **to every project that references Avalonia or Semi packages**, across
+`src/`, `tools/`, `samples/` and `apps/`; the grep below lists them.
 
 ## Before upgrading Avalonia / UI packages, assess compatibility of the related packages first
 
