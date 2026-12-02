@@ -26,7 +26,7 @@ Each step links to the document that covers it in depth. Everything shown here i
 dotnet new web -o MyApp.Server
 cd MyApp.Server
 dotnet add package Polhem.Hosting
-dotnet add package Polhem.JsonRpc.AspNetCore --version 1.2.0
+dotnet add package Polhem.JsonRpc.AspNetCore --version 1.4.0
 dotnet add package Polhem.Db
 dotnet add package Microsoft.Data.Sqlite
 ```

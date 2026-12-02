@@ -113,9 +113,11 @@ namespace Polhem.Analyzers.Conventions
         /// <param name="method">The method to test.</param>
         /// <returns><c>true</c> when the method forms part of the API surface.</returns>
         /// <remarks>
-        /// Mirrors <c>JsonRpcMethod.IsResolvableAction</c>, which the dispatcher applies before the framework
-        /// looks for an access declaration. Static methods, accessors and generic methods are excluded because
-        /// the dispatcher refuses to resolve an action name to them, not because they happen to be rare.
+        /// Mirrors what an action name can reach: <c>JsonRpcMethod.IsResolvableAction</c>, which the dispatcher
+        /// applies before the framework looks for an access declaration, narrowed to one parameter by
+        /// <c>PolhemMethodPolicy</c>, which refuses the streaming methods the dispatcher also resolves. Static
+        /// methods, accessors and generic methods are excluded because the dispatcher refuses to resolve an action
+        /// name to them, not because they happen to be rare.
         /// </remarks>
         private static bool IsApiCandidate(IMethodSymbol method)
             => method.MethodKind == MethodKind.Ordinary

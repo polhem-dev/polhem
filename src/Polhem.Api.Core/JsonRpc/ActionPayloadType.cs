@@ -47,8 +47,8 @@ namespace Polhem.Api.Core.JsonRpc
         /// Returns the type an encoded body addressed to <paramref name="method"/> is decoded into.
         /// </summary>
         /// <param name="method">
-        /// A resolved action; <c>JsonRpcMethod.IsResolvableAction</c> (Polhem.JsonRpc.Server) guarantees it takes
-        /// exactly one parameter.
+        /// A resolved action. It takes exactly one parameter: <c>PolhemMethodPolicy</c> (Polhem.Api.Server) admits no
+        /// other, although <c>JsonRpcMethod.IsResolvableAction</c> also resolves a streaming method that takes two.
         /// </param>
         /// <returns>The request counterpart of the parameter type when one exists; otherwise the parameter type.</returns>
         public static Type Resolve(MethodInfo method)
