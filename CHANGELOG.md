@@ -11,6 +11,13 @@ it affects and how to migrate. The format follows [Keep a Changelog](https://kee
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.6,1.7)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-052](maintainers/adr/adr-052-breaking-changes-in-1-x-minors.md).
 
+## [Unreleased]
+
+Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1.17.0.md)
+
+- **Breaking:** The packages move to Polhem.JsonRpc 1.4.0: an application that references its packages itself moves with them, the ProgId `rpc` can no longer be called, and `HttpTransport` ignores an `Accept` header set on its `HttpClient`.
+- Business objects do not publish streaming methods: `PolhemMethodPolicy` admits only methods that take one parameter.
+
 ## [1.16.0] - 2026-11-20
 
 Details and migration steps: [docs/en/changelogs/1.16.0.md](docs/en/changelogs/1.16.0.md)
