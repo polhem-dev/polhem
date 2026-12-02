@@ -23,10 +23,10 @@ namespace Polhem.Analyzers.Conventions
     /// methods are reported.
     /// </para>
     /// <para>
-    /// The methods considered are the ones an action name can resolve to, by the same rule as
-    /// <c>JsonRpcMethod.IsResolvableAction</c> (Polhem.JsonRpc.Server): public, non-static, non-generic, ordinary (not an
-    /// accessor, operator or constructor), taking exactly one parameter, and not an override of a
-    /// <see cref="object"/> member. Reporting anything else would be noise about methods that cannot be
+    /// The methods considered are the ones an action name can reach, by the rule of
+    /// <c>JsonRpcMethod.IsResolvableAction</c> (Polhem.JsonRpc.Server) narrowed by <c>PolhemMethodPolicy</c> to one
+    /// parameter: public, non-static, non-generic, ordinary (not an accessor, operator or constructor), taking exactly
+    /// one parameter, and not an override of a <see cref="object"/> member. Reporting anything else would be noise about methods that cannot be
     /// called; missing any of them would leave a callable method unreported.
     /// </para>
     /// </remarks>

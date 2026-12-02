@@ -24,7 +24,7 @@
 
 - The protocol is [`Polhem.JsonRpc.Server`](https://github.com/polhem-dev/polhem-jsonrpc): its dispatcher parses
   `ProgId.Action` method identifiers and invokes the target method. Which methods an action name can reach is decided
-  by `JsonRpcMethod.IsResolvableAction` there.
+  by `JsonRpcMethod.IsResolvableAction` there, narrowed by `PolhemMethodPolicy` to methods with one parameter.
 - `Dispatch/` plugs Polhem into it: `PolhemObjectFactory` checks the API key and the `Authorization` header of an HTTP
   call and obtains the business object from `IBusinessObjectFactory`; `PolhemAccessFilter` applies
   `[ApiAccessControl]`; `PolhemPayloadFilter` opens and writes the payload envelope through
