@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/getting-started.md blob: 360e81bc649c1b1289800ca3075b6717245ec7f8 -->
+<!-- source: en/getting-started/getting-started.md blob: 032d60d0e9a99b2aabca4a1a2582253464579a49 -->
 # 快速上手
 
 [English](../../en/getting-started/getting-started.md) · [← 文件索引](../README.md)
@@ -26,7 +26,7 @@
 dotnet new web -o MyApp.Server
 cd MyApp.Server
 dotnet add package Polhem.Hosting
-dotnet add package Polhem.JsonRpc.AspNetCore --version 1.2.0
+dotnet add package Polhem.JsonRpc.AspNetCore --version 1.4.0
 dotnet add package Polhem.Db
 dotnet add package Microsoft.Data.Sqlite
 ```

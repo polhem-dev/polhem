@@ -23,7 +23,7 @@
     and TemplateJsonRpcVersionTests (tests/Polhem.Templates.UnitTests) fails when they disagree.
   -->
   <PropertyGroup>
-    <PolhemJsonRpcVersion>[1.2.0]</PolhemJsonRpcVersion>
+    <PolhemJsonRpcVersion>[1.4.0]</PolhemJsonRpcVersion>
   </PropertyGroup>
   <Import Project="$(MSBuildThisFileDirectory)PolhemJsonRpc.local.props"
           Condition="Exists('$(MSBuildThisFileDirectory)PolhemJsonRpc.local.props')" />

@@ -244,8 +244,9 @@ public virtual <Action>Result <Action>(<Action>Args args)
   `ApiAccessRequirement` are in their XML docs (`src/Polhem.Definition/Security/`); choose the lowest protection level
   the data allows. A method with no attribute on itself, its base definition or its class is refused at call time,
   and `POLHEM3001` reports it at build time
-- What an action name can reach is decided by `JsonRpcMethod.IsResolvableAction` (Polhem.JsonRpc.Server): a public, non-generic instance
-  method with exactly one parameter. Keep helper methods with one parameter non-public, or they become reachable
+- What an action name can reach is decided by `JsonRpcMethod.IsResolvableAction` (Polhem.JsonRpc.Server) and `PolhemMethodPolicy`:
+  a public, non-generic instance method with exactly one parameter. The policy refuses a streaming method, whose second
+  parameter is an `IJsonRpcStream<T>`, although the dispatcher resolves it. Keep helper methods with one parameter non-public, or they become reachable
   under a class-level attribute
 - The BO does not reimplement fallback logic (fallback belongs to the Repository)
 

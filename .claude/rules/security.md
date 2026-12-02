@@ -46,8 +46,10 @@ public class OrderBO : FormBusinessObject
 }
 ```
 
-What an action name can reach is decided by `JsonRpcMethod.IsResolvableAction` (Polhem.JsonRpc.Server): a public, non-generic instance
-method with exactly one parameter that is not a property or event accessor and does not override an `object` member.
+What an action name can reach is decided by `JsonRpcMethod.IsResolvableAction` (Polhem.JsonRpc.Server) and `PolhemMethodPolicy`: a public,
+non-generic instance method with exactly one parameter that is not a property or event accessor and does not override an
+`object` member. The dispatcher also resolves a streaming method, whose second parameter is an `IJsonRpcStream<T>`;
+`PolhemMethodPolicy` refuses it, since its items would skip `ApiOutputConverter`.
 Static methods and accessors are not reachable, so a class-level attribute no longer publishes them. It still
 publishes **every** such method the class and its subclasses declare (the attribute is inherited), including methods
 added later for internal use, and POLHEM3001 stays silent about all of them because the class attribute counts as a

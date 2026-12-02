@@ -23,7 +23,7 @@
 
 - 協定由 [`Polhem.JsonRpc.Server`](https://github.com/polhem-dev/polhem-jsonrpc) 處理：它的 dispatcher 解析
   `ProgId.Action` 方法識別碼並呼叫目標方法。一個 action 名稱能呼叫到哪些方法，由該套件的
-  `JsonRpcMethod.IsResolvableAction` 決定。
+  `JsonRpcMethod.IsResolvableAction` 決定，再由 `PolhemMethodPolicy` 限縮為只有一個參數的方法。
 - `Dispatch/` 把 Polhem 接上它：`PolhemObjectFactory` 檢查 HTTP 呼叫的 API key 與 `Authorization` header，並從
   `IBusinessObjectFactory` 取得商業物件；`PolhemAccessFilter` 套用 `[ApiAccessControl]`；`PolhemPayloadFilter` 經
   `Polhem.JsonRpc.Payload.Server` 開啟與寫出 payload 外殼；`PolhemParameterBinder` 繫結參數；`PolhemExceptionMapper` 對應錯誤。

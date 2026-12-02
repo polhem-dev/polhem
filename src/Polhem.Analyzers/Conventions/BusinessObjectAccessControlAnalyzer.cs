@@ -23,10 +23,10 @@ namespace Polhem.Analyzers.Conventions
     /// methods are reported.
     /// </para>
     /// <para>
-    /// The methods considered are the ones an action name can resolve to, by the same rule as
-    /// <c>JsonRpcMethod.IsResolvableAction</c> (Polhem.JsonRpc.Server): public, non-static, non-generic, ordinary (not an
-    /// accessor, operator or constructor), taking exactly one parameter, and not an override of a
-    /// <see cref="object"/> member. Reporting anything else would be noise about methods that cannot be
+    /// The methods considered are the ones an action name can reach, by the rule of
+    /// <c>JsonRpcMethod.IsResolvableAction</c> (Polhem.JsonRpc.Server) narrowed by <c>PolhemMethodPolicy</c> to one
+    /// parameter: public, non-static, non-generic, ordinary (not an accessor, operator or constructor), taking exactly
+    /// one parameter, and not an override of a <see cref="object"/> member. Reporting anything else would be noise about methods that cannot be
     /// called; missing any of them would leave a callable method unreported.
     /// </para>
     /// </remarks>
@@ -113,9 +113,11 @@ namespace Polhem.Analyzers.Conventions
         /// <param name="method">The method to test.</param>
         /// <returns><c>true</c> when the method forms part of the API surface.</returns>
         /// <remarks>
-        /// Mirrors <c>JsonRpcMethod.IsResolvableAction</c>, which the dispatcher applies before the framework
-        /// looks for an access declaration. Static methods, accessors and generic methods are excluded because
-        /// the dispatcher refuses to resolve an action name to them, not because they happen to be rare.
+        /// Mirrors what an action name can reach: <c>JsonRpcMethod.IsResolvableAction</c>, which the dispatcher
+        /// applies before the framework looks for an access declaration, narrowed to one parameter by
+        /// <c>PolhemMethodPolicy</c>, which refuses the streaming methods the dispatcher also resolves. Static
+        /// methods, accessors and generic methods are excluded because the dispatcher refuses to resolve an action
+        /// name to them, not because they happen to be rare.
         /// </remarks>
         private static bool IsApiCandidate(IMethodSymbol method)
             => method.MethodKind == MethodKind.Ordinary
