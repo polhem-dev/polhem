@@ -1,4 +1,4 @@
-<!-- source: en/README.md blob: 9b67034402f6206cb761016ed877ec6287b12493 -->
+<!-- source: en/README.md blob: 49dabdf242b3b7c3b1ca60101963fd9bb98494d6 -->
 # Polhem 文件
 
 [English](../en/README.md)
@@ -40,6 +40,8 @@
 |------|------|------|
 | [FormSchema 驅動的資料庫存取](definitions/formschema-data-access.md) | 概念 | Polhem.Db 如何以 FormSchema 為單位動態產生 SQL，以及它為何不是 ORM |
 | [API ↔ BO 契約設計](api/api-bo-contract-design.md) | 概念 | API 契約三層分離（Contracts / API Type / BO Type）與驅動它的命名慣例 |
+| [一次 API 呼叫的處理流程](api/api-call-flow.md) | 概念 | 一次呼叫從用戶端 connector 到 business object 再回來：登入時交換的 session 金鑰、方法執行前的檢查，以及 MessagePack 本體怎麼選 |
+| [一次串流呼叫的處理流程](api/api-streamed-calls.md) | 概念 | business object 為什麼不做串流，以及要求串流的呼叫者會拿到什麼 |
 | [專案相依性全景圖](architecture/dependency-map.md) | 概念 | `src/` 專案之間的相依關係，以及維持相依圖無環的規則 |
 | [快取機制](guides/caching.md) | 概念 | 定義快取與資料庫相依快取如何運作：讀取路徑、失效信號，以及跨 process / 多節點的通知表機制 |
 
@@ -102,7 +104,7 @@
 | **多租戶** | [租戶客製化](definitions/customization.md) · [定義檔全景](definitions/definition-files-overview.md) · [開發指引](guides/development-cookbook.md) · [快取機制](guides/caching.md) |
 | **快取與效能** | [快取機制](guides/caching.md) · [開發指引](guides/development-cookbook.md) · [開發限制與反模式](architecture/development-constraints.md) |
 | **用戶端 head 與平台** | [平台支援](getting-started/platform-support.md) · [清單查詢條件](guides/list-query-conditions.md) · [JSON-RPC 前端整合](api/jsonrpc-frontend-integration.md) · [開發指引](guides/development-cookbook.md) |
-| **API 與前端** | [契約設計](api/api-bo-contract-design.md) · [API 方法參考](api/api-method-reference.md) · [JSON-RPC 前端整合](api/jsonrpc-frontend-integration.md) · [權限與授權](security/permission-authorization.md) · [API 金鑰管理](security/api-key-management.md) |
+| **API 與前端** | [契約設計](api/api-bo-contract-design.md) · [API 呼叫流程](api/api-call-flow.md) · [串流呼叫](api/api-streamed-calls.md) · [API 方法參考](api/api-method-reference.md) · [JSON-RPC 前端整合](api/jsonrpc-frontend-integration.md) · [權限與授權](security/permission-authorization.md) · [API 金鑰管理](security/api-key-management.md) |
 | **型別與時間** | [時間型別總覽](database/temporal-types.md) · [時區處理](database/datetime-timezone.md) |
 | **品質與規範** | [Analyzer 規則](reference/analyzer-rules.md) · [開發限制與反模式](architecture/development-constraints.md) · [命名規範](database/database-naming-conventions.md) |
 

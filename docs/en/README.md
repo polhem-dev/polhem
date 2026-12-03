@@ -39,6 +39,8 @@ Why the framework is built the way it is.
 |----------|------|-------------|
 | [FormSchema-Driven Database Access](definitions/formschema-data-access.md) | Concept | How Polhem.Db generates SQL dynamically from a FormSchema, and why it is not an ORM |
 | [API ↔ BO Contract Design](api/api-bo-contract-design.md) | Concept | Three-tier API contract separation (Contracts / API Type / BO Type) and the naming conventions that drive it |
+| [How an API Call Is Processed](api/api-call-flow.md) | Concept | One call from the client connector to the business object and back: the session key exchanged at sign-in, the checks before a method runs, and how MessagePack bodies are chosen |
+| [How a Streamed Call Is Processed](api/api-streamed-calls.md) | Concept | Why business objects do not stream, and what a caller that asks for a stream gets |
 | [Project Dependency Map](architecture/dependency-map.md) | Concept | How the `src/` projects depend on each other, and the rules that keep the graph acyclic |
 | [Caching](guides/caching.md) | Concept | How definition and database-backed caches work: the read path, the invalidation signals, and the notification-table mechanism for cross-process / multi-node deployments |
 
@@ -101,7 +103,7 @@ The same documents, grouped by subject. A document appearing under several topic
 | **Multi-tenancy** | [Tenant Customization](definitions/customization.md) · [Definition Files Overview](definitions/definition-files-overview.md) · [Development Cookbook](guides/development-cookbook.md) · [Caching](guides/caching.md) |
 | **Caching & performance** | [Caching](guides/caching.md) · [Development Cookbook](guides/development-cookbook.md) · [Development Constraints](architecture/development-constraints.md) |
 | **Client heads & platforms** | [Platform Support](getting-started/platform-support.md) · [List Query Conditions](guides/list-query-conditions.md) · [JSON-RPC Frontend Integration](api/jsonrpc-frontend-integration.md) · [Development Cookbook](guides/development-cookbook.md) |
-| **API & frontend** | [Contract Design](api/api-bo-contract-design.md) · [API Method Reference](api/api-method-reference.md) · [JSON-RPC Frontend Integration](api/jsonrpc-frontend-integration.md) · [Permission & Authorization](security/permission-authorization.md) · [API Key Management](security/api-key-management.md) |
+| **API & frontend** | [Contract Design](api/api-bo-contract-design.md) · [API Call Flow](api/api-call-flow.md) · [Streamed Calls](api/api-streamed-calls.md) · [API Method Reference](api/api-method-reference.md) · [JSON-RPC Frontend Integration](api/jsonrpc-frontend-integration.md) · [Permission & Authorization](security/permission-authorization.md) · [API Key Management](security/api-key-management.md) |
 | **Types & time** | [Temporal Types](database/temporal-types.md) · [Time Zones](database/datetime-timezone.md) |
 | **Quality & conventions** | [Analyzer Rules](reference/analyzer-rules.md) · [Development Constraints](architecture/development-constraints.md) · [Naming Conventions](database/database-naming-conventions.md) |
 
