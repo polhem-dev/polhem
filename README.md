@@ -86,56 +86,56 @@ dotnet add package Polhem.Db
 
 ### Shared (Frontend / Backend)
 
-| Assembly Name | Description |
+| Package | Description |
 |---|---|
-| **Polhem.Core.dll** | Core utilities such as serialization, encryption, and general-purpose helpers. |
-| **Polhem.Definition.dll** | Defines system-wide structured types including FormSchema, field schemas, and layout configurations. |
-| **Polhem.Expressions.dll** | Portable, sandboxed expression evaluator (DynamicExpresso-backed) for computed fields and validation rules; shared by the backend save and the live preview of the Avalonia and Blazor front ends, so both sides compute identically. |
-| **Polhem.Api.Contracts.dll** | Shared data contracts (request/response models) and the form connector contract (`IFormApiConnector`) used by both frontend and backend. |
-| **Polhem.Api.Core.dll** | The API wire layer both ends share: request and response messages, payload encryption, and the serialization pipeline. |
+| [Polhem.Core](https://www.nuget.org/packages/Polhem.Core) | Core utilities such as serialization, encryption, and general-purpose helpers. |
+| [Polhem.Definition](https://www.nuget.org/packages/Polhem.Definition) | Defines system-wide structured types including FormSchema, field schemas, and layout configurations. |
+| [Polhem.Expressions](https://www.nuget.org/packages/Polhem.Expressions) | Portable, sandboxed expression evaluator (DynamicExpresso-backed) for computed fields and validation rules; shared by the backend save and the live preview of the Avalonia and Blazor front ends, so both sides compute identically. |
+| [Polhem.Api.Contracts](https://www.nuget.org/packages/Polhem.Api.Contracts) | Shared data contracts (request/response models) and the form connector contract (`IFormApiConnector`) used by both frontend and backend. |
+| [Polhem.Api.Core](https://www.nuget.org/packages/Polhem.Api.Core) | The API wire layer both ends share: request and response messages, payload encryption, and the serialization pipeline. |
 
 ### Backend
 
-| Assembly Name | Description |
+| Package | Description |
 |---|---|
-| **Polhem.Repository.Abstractions.dll** | Interface contracts for the business layer to access the data layer; boundary between Business Object and Repository. |
-| **Polhem.ObjectCaching.dll** | Runtime caching of FormSchema definitions and derived system data to improve performance. |
-| **Polhem.Db.dll** | Database abstraction with dynamic SQL command generation and connection binding; ships dialects for SQL Server, PostgreSQL, SQLite, MySQL, and Oracle. |
-| **Polhem.Repository.dll** | Common repository base classes and FormSchema-driven data access mechanisms. |
-| **Polhem.Business.dll** | Core business logic (Business Object / BO) implementing use-case workflows. |
-| **Polhem.Api.Server.dll** | The server side of the JSON-RPC API: dispatching calls to business objects, API key and authorization checks, method-level access control, and error mapping. |
-| **Polhem.Hosting.dll** | Composition root — `AddPolhemFramework` extension registering all backend services into any `IServiceCollection` (no ASP.NET Core dependency). Used by ASP.NET Core, WinForms, Console, and Worker Service hosts. |
+| [Polhem.Repository.Abstractions](https://www.nuget.org/packages/Polhem.Repository.Abstractions) | Interface contracts for the business layer to access the data layer; boundary between Business Object and Repository. |
+| [Polhem.ObjectCaching](https://www.nuget.org/packages/Polhem.ObjectCaching) | Runtime caching of FormSchema definitions and derived system data to improve performance. |
+| [Polhem.Db](https://www.nuget.org/packages/Polhem.Db) | Database abstraction with dynamic SQL command generation and connection binding; ships dialects for SQL Server, PostgreSQL, SQLite, MySQL, and Oracle. |
+| [Polhem.Repository](https://www.nuget.org/packages/Polhem.Repository) | Common repository base classes and FormSchema-driven data access mechanisms. |
+| [Polhem.Business](https://www.nuget.org/packages/Polhem.Business) | Core business logic (Business Object / BO) implementing use-case workflows. |
+| [Polhem.Api.Server](https://www.nuget.org/packages/Polhem.Api.Server) | The server side of the JSON-RPC API: dispatching calls to business objects, API key and authorization checks, method-level access control, and error mapping. |
+| [Polhem.Hosting](https://www.nuget.org/packages/Polhem.Hosting) | Composition root — `AddPolhemFramework` extension registering all backend services into any `IServiceCollection` (no ASP.NET Core dependency). Used by ASP.NET Core, WinForms, Console, and Worker Service hosts. |
 
 ### Frontend
 
-| Assembly Name | Description |
+| Package | Description |
 |---|---|
-| **Polhem.Api.Client.dll** | Client for invoking backend Business Objects in process or over HTTP (`PolhemApiClient.CreateLocal` / `CreateRemote`). |
-| **Polhem.UI.Core.dll** | Shared front-end layer referenced by every front end, the Blazor head included: the UI service contracts (`UIServices` / `IUserContext` / `IFormDefinitionSource`), the form value rules (`FormValueBinding`), the `FormDataObject` every head binds to, and the permission capability resolver. No transport; reaches the backend only through `Polhem.Api.Contracts`. |
-| **Polhem.UI.ApiBridge.dll** | Connects a single-user front end to a Polhem backend: client connection state (`ClientInfo`), endpoint and API key persistence (`IEndpointStorage` / `FileEndpointStorage`), and the API-backed `Polhem.UI.Core` services registered with `AddPolhemUIApiBridge()`. Not for multi-user hosts. |
-| **Polhem.UI.Avalonia.dll** | Avalonia control library for desktop (Windows / macOS / Linux), browser (WebAssembly), iOS and Android heads; ships FormSchema-driven controls (`FormView` / `ListView` / `GridControl` plus a field-editor family with `FormScope` ambient binding, all backed by `FormDataObject`). Single `net10.0` TFM; Avalonia 12.0.0 + DataGrid 12.0.0 as lower bound. |
-| **Polhem.UI.Avalonia.Shell.dll** | A ready-made Avalonia front end for a Polhem backend: connect, sign in to a company, and open every form of the server's menu. Shared by the desktop, browser, iOS and Android heads; an application derives from `ShellApplication`. |
-| **Polhem.Web.Blazor.dll** | The shared layer of the Blazor head (the component and field editor bases, `BlazorUserContext`), with no UI framework or host. |
-| **Polhem.Web.Blazor.Mud.dll** | The MudBlazor UI package of the Blazor head: the form page, record layout, grid, field editors, dialogs and shell. |
-| **Polhem.Web.Blazor.Fluent.dll** | The Fluent UI package of the Blazor head, with the same pages and behavior as the MudBlazor one. |
-| **Polhem.Web.Blazor.Server.dll** | The Blazor Server host of the Blazor head: the circuit client in Local or Remote mode, and the shell's registration and culture endpoint. |
-| **Polhem.Web.Blazor.Wasm.dll** | The Blazor WebAssembly host of the Blazor head: the remote client and the shell's language switch. |
+| [Polhem.Api.Client](https://www.nuget.org/packages/Polhem.Api.Client) | Client for invoking backend Business Objects in process or over HTTP (`PolhemApiClient.CreateLocal` / `CreateRemote`). |
+| [Polhem.UI.Core](https://www.nuget.org/packages/Polhem.UI.Core) | Shared front-end layer referenced by every front end, the Blazor head included: the UI service contracts (`UIServices` / `IUserContext` / `IFormDefinitionSource`), the form value rules (`FormValueBinding`), the `FormDataObject` every head binds to, and the permission capability resolver. No transport; reaches the backend only through `Polhem.Api.Contracts`. |
+| [Polhem.UI.ApiBridge](https://www.nuget.org/packages/Polhem.UI.ApiBridge) | Connects a single-user front end to a Polhem backend: client connection state (`ClientInfo`), endpoint and API key persistence (`IEndpointStorage` / `FileEndpointStorage`), and the API-backed `Polhem.UI.Core` services registered with `AddPolhemUIApiBridge()`. Not for multi-user hosts. |
+| [Polhem.UI.Avalonia](https://www.nuget.org/packages/Polhem.UI.Avalonia) | Avalonia control library for desktop (Windows / macOS / Linux), browser (WebAssembly), iOS and Android heads; ships FormSchema-driven controls (`FormView` / `ListView` / `GridControl` plus a field-editor family with `FormScope` ambient binding, all backed by `FormDataObject`). Single `net10.0` TFM; Avalonia 12.0.0 + DataGrid 12.0.0 as lower bound. |
+| [Polhem.UI.Avalonia.Shell](https://www.nuget.org/packages/Polhem.UI.Avalonia.Shell) | A ready-made Avalonia front end for a Polhem backend: connect, sign in to a company, and open every form of the server's menu. Shared by the desktop, browser, iOS and Android heads; an application derives from `ShellApplication`. |
+| [Polhem.Web.Blazor](https://www.nuget.org/packages/Polhem.Web.Blazor) | The shared layer of the Blazor head (the component and field editor bases, `BlazorUserContext`), with no UI framework or host. |
+| [Polhem.Web.Blazor.Mud](https://www.nuget.org/packages/Polhem.Web.Blazor.Mud) | The MudBlazor UI package of the Blazor head: the form page, record layout, grid, field editors, dialogs and shell. |
+| [Polhem.Web.Blazor.Fluent](https://www.nuget.org/packages/Polhem.Web.Blazor.Fluent) | The Fluent UI package of the Blazor head, with the same pages and behavior as the MudBlazor one. |
+| [Polhem.Web.Blazor.Server](https://www.nuget.org/packages/Polhem.Web.Blazor.Server) | The Blazor Server host of the Blazor head: the circuit client in Local or Remote mode, and the shell's registration and culture endpoint. |
+| [Polhem.Web.Blazor.Wasm](https://www.nuget.org/packages/Polhem.Web.Blazor.Wasm) | The Blazor WebAssembly host of the Blazor head: the remote client and the shell's language switch. |
 
 ### Form drafting
 
-| Assembly Name | Description |
+| Package | Description |
 |---|---|
-| **Polhem.Definition.Drafting.dll** | Drafts a form from a paper document (a PDF, a Word document or photos) in a conversation with an AI model: reads the documents, runs the tools the model edits the draft with, and turns the draft into a `FormSchema` by fixed rules. Talks to any `IChatClient`; the application supplies its existing forms and its validation (`IFormDraftingHost`). See [Drafting Forms from Documents](https://github.com/polhem-dev/polhem/blob/main/docs/en/guides/document-form-drafting.md). |
-| **Polhem.AI.Claude.dll** | The Claude provider for form drafting: an `IChatClient` over the Anthropic SDK that uses the credential of `ant auth login` or `ANTHROPIC_API_KEY`, and reports which one without reading it. |
+| [Polhem.Definition.Drafting](https://www.nuget.org/packages/Polhem.Definition.Drafting) | Drafts a form from a paper document (a PDF, a Word document or photos) in a conversation with an AI model: reads the documents, runs the tools the model edits the draft with, and turns the draft into a `FormSchema` by fixed rules. Talks to any `IChatClient`; the application supplies its existing forms and its validation (`IFormDraftingHost`). See [Drafting Forms from Documents](https://github.com/polhem-dev/polhem/blob/main/docs/en/guides/document-form-drafting.md). |
+| [Polhem.AI.Claude](https://www.nuget.org/packages/Polhem.AI.Claude) | The Claude provider for form drafting: an `IChatClient` over the Anthropic SDK that uses the credential of `ant auth login` or `ANTHROPIC_API_KEY`, and reports which one without reading it. |
 
 ### Tooling (dotnet tools and templates)
 
 | Package | Install | Description |
 |---|---|---|
-| **Polhem.Cli** | `dotnet tool install -g Polhem.Cli` <br/>Upgrade: `dotnet tool update -g Polhem.Cli` | Framework CLI invoked as `dotnet polhem`: it materialises the framework's default define files, generates protected keys for `SystemSettings.xml` and works with form workbooks. The commands are in the [Polhem.Cli README](https://github.com/polhem-dev/polhem/blob/main/tools/Polhem.Cli/README.md); `dotnet polhem --help` lists them. |
-| **Polhem.DefineEditor** | `dotnet tool install Polhem.DefineEditor` (local tool) | Desktop editor for the definition files, invoked as `dotnet polhem-define [DefinePath]`; imports forms from Excel workbooks, or drafts them from documents with Claude. See the [DefineEditor README](https://github.com/polhem-dev/polhem/blob/main/tools/DefineEditor/README.md). |
-| **Polhem.DbManager** | `dotnet tool install -g Polhem.DbManager` | Database manager invoked as `polhem-db`: creates, checks and upgrades the databases a definition folder describes, for every supported database, without a project. DefineEditor runs it on demand. See the [DbManager README](https://github.com/polhem-dev/polhem/blob/main/tools/DbManager/README.md). |
-| **Polhem.Templates** | `dotnet new install Polhem.Templates` | `dotnet new` templates for a new Polhem application: `polhem-avalonia`, and Blazor Server and Blazor WebAssembly sites on MudBlazor or Fluent UI. See the [Polhem.Templates README](https://github.com/polhem-dev/polhem/blob/main/tools/Polhem.Templates/README.md). |
+| [Polhem.Cli](https://www.nuget.org/packages/Polhem.Cli) | `dotnet tool install -g Polhem.Cli` <br/>Upgrade: `dotnet tool update -g Polhem.Cli` | Framework CLI invoked as `dotnet polhem`: it materialises the framework's default define files, generates protected keys for `SystemSettings.xml` and works with form workbooks. The commands are in the [Polhem.Cli README](https://github.com/polhem-dev/polhem/blob/main/tools/Polhem.Cli/README.md); `dotnet polhem --help` lists them. |
+| [Polhem.DefineEditor](https://www.nuget.org/packages/Polhem.DefineEditor) | `dotnet tool install Polhem.DefineEditor` (local tool) | Desktop editor for the definition files, invoked as `dotnet polhem-define [DefinePath]`; imports forms from Excel workbooks, or drafts them from documents with Claude. See the [DefineEditor README](https://github.com/polhem-dev/polhem/blob/main/tools/DefineEditor/README.md). |
+| [Polhem.DbManager](https://www.nuget.org/packages/Polhem.DbManager) | `dotnet tool install -g Polhem.DbManager` | Database manager invoked as `polhem-db`: creates, checks and upgrades the databases a definition folder describes, for every supported database, without a project. DefineEditor runs it on demand. See the [DbManager README](https://github.com/polhem-dev/polhem/blob/main/tools/DbManager/README.md). |
+| [Polhem.Templates](https://www.nuget.org/packages/Polhem.Templates) | `dotnet new install Polhem.Templates` | `dotnet new` templates for a new Polhem application: `polhem-avalonia`, and Blazor Server and Blazor WebAssembly sites on MudBlazor or Fluent UI. See the [Polhem.Templates README](https://github.com/polhem-dev/polhem/blob/main/tools/Polhem.Templates/README.md). |
 
 
 ## 🚀 Quick Start
