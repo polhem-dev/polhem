@@ -84,56 +84,56 @@ dotnet add package Polhem.Db
 
 ### 共用（前端 / 後端）
 
-| 組件名稱 | 說明 |
+| 套件 | 說明 |
 |---|---|
-| **Polhem.Core.dll** | 提供基礎函式與工具（序列化、加密等），作為共通基礎模組。 |
-| **Polhem.Definition.dll** | 定義系統結構化資料，包含 FormSchema、欄位結構描述與版面配置。 |
-| **Polhem.Expressions.dll** | 可攜、沙箱化的運算式求值引擎（DynamicExpresso 封裝），供計算欄與驗證規則使用；後端存檔與 Avalonia、Blazor 前端的即時預覽共用，兩端算法一致。 |
-| **Polhem.Api.Contracts.dll** | 前後端共用的資料契約（請求 / 回應模型）與表單連接器契約（`IFormApiConnector`）。 |
-| **Polhem.Api.Core.dll** | 前後端共用的 API wire 層：請求與回應訊息、Payload 加解密與序列化管線。 |
+| [Polhem.Core](https://www.nuget.org/packages/Polhem.Core) | 提供基礎函式與工具（序列化、加密等），作為共通基礎模組。 |
+| [Polhem.Definition](https://www.nuget.org/packages/Polhem.Definition) | 定義系統結構化資料，包含 FormSchema、欄位結構描述與版面配置。 |
+| [Polhem.Expressions](https://www.nuget.org/packages/Polhem.Expressions) | 可攜、沙箱化的運算式求值引擎（DynamicExpresso 封裝），供計算欄與驗證規則使用；後端存檔與 Avalonia、Blazor 前端的即時預覽共用，兩端算法一致。 |
+| [Polhem.Api.Contracts](https://www.nuget.org/packages/Polhem.Api.Contracts) | 前後端共用的資料契約（請求 / 回應模型）與表單連接器契約（`IFormApiConnector`）。 |
+| [Polhem.Api.Core](https://www.nuget.org/packages/Polhem.Api.Core) | 前後端共用的 API wire 層：請求與回應訊息、Payload 加解密與序列化管線。 |
 
 ### 後端
 
-| 組件名稱 | 說明 |
+| 套件 | 說明 |
 |---|---|
-| **Polhem.Repository.Abstractions.dll** | 定義業務層存取資料層的介面契約，作為 Business Object 與 Repository 之間的邊界。 |
-| **Polhem.ObjectCaching.dll** | 執行階段快取 FormSchema 定義資料與衍生資料，提升系統效能。 |
-| **Polhem.Db.dll** | 封裝資料庫操作邏輯，支援動態 SQL 命令產生與連線綁定；內建 SQL Server、PostgreSQL、SQLite、MySQL、Oracle 五種 dialect。 |
-| **Polhem.Repository.dll** | 提供共用的 Repository 基底類別與 FormSchema 驅動的資料存取機制。 |
-| **Polhem.Business.dll** | 實作業務邏輯核心（Business Object / BO），負責 Use Case 工作流程。 |
-| **Polhem.Api.Server.dll** | JSON-RPC API 的伺服器端：把呼叫派送到商業物件、API 金鑰與授權檢查、方法層級存取控制，以及錯誤對應。 |
-| **Polhem.Hosting.dll** | Composition root — 提供 `AddPolhemFramework` 擴充方法，將所有後端服務註冊至 `IServiceCollection`（不依賴 ASP.NET Core），可用於 ASP.NET Core、WinForms、Console、Worker Service 等各種宿主。 |
+| [Polhem.Repository.Abstractions](https://www.nuget.org/packages/Polhem.Repository.Abstractions) | 定義業務層存取資料層的介面契約，作為 Business Object 與 Repository 之間的邊界。 |
+| [Polhem.ObjectCaching](https://www.nuget.org/packages/Polhem.ObjectCaching) | 執行階段快取 FormSchema 定義資料與衍生資料，提升系統效能。 |
+| [Polhem.Db](https://www.nuget.org/packages/Polhem.Db) | 封裝資料庫操作邏輯，支援動態 SQL 命令產生與連線綁定；內建 SQL Server、PostgreSQL、SQLite、MySQL、Oracle 五種 dialect。 |
+| [Polhem.Repository](https://www.nuget.org/packages/Polhem.Repository) | 提供共用的 Repository 基底類別與 FormSchema 驅動的資料存取機制。 |
+| [Polhem.Business](https://www.nuget.org/packages/Polhem.Business) | 實作業務邏輯核心（Business Object / BO），負責 Use Case 工作流程。 |
+| [Polhem.Api.Server](https://www.nuget.org/packages/Polhem.Api.Server) | JSON-RPC API 的伺服器端：把呼叫派送到商業物件、API 金鑰與授權檢查、方法層級存取控制，以及錯誤對應。 |
+| [Polhem.Hosting](https://www.nuget.org/packages/Polhem.Hosting) | Composition root — 提供 `AddPolhemFramework` 擴充方法，將所有後端服務註冊至 `IServiceCollection`（不依賴 ASP.NET Core），可用於 ASP.NET Core、WinForms、Console、Worker Service 等各種宿主。 |
 
 ### 前端
 
-| 組件名稱 | 說明 |
+| 套件 | 說明 |
 |---|---|
-| **Polhem.Api.Client.dll** | 提供 API client，支援以同程序或 HTTP 呼叫後端 Business Object（`PolhemApiClient.CreateLocal` / `CreateRemote`）。 |
-| **Polhem.UI.Core.dll** | 所有前端（含 Blazor head）共用的前端層：UI 服務合約（`UIServices` / `IUserContext` / `IFormDefinitionSource`）、表單值規則（`FormValueBinding`）、各 head 綁定的 `FormDataObject` 與權限能力解析器。不含傳輸，只透過 `Polhem.Api.Contracts` 接觸後端。 |
-| **Polhem.UI.ApiBridge.dll** | 把單一使用者的前端接上 Polhem 後端：用戶端連線狀態（`ClientInfo`）、endpoint 與 API 金鑰持久化（`IEndpointStorage` / `FileEndpointStorage`），以及以 `AddPolhemUIApiBridge()` 註冊、以 API 實作的 `Polhem.UI.Core` 服務。不適用多使用者 host。 |
-| **Polhem.UI.Avalonia.dll** | Avalonia 控制項套件，適用桌面（Windows / macOS / Linux）、瀏覽器（WebAssembly）、iOS 與 Android head，提供 FormSchema 驅動控制項（`FormView` / `ListView` / `GridControl` 加上一組 field editor 與 `FormScope` ambient 綁定，皆以 `FormDataObject` 為資料中樞）。單一 `net10.0` TFM；下限版本鎖在 Avalonia 12.0.0 + DataGrid 12.0.0。 |
-| **Polhem.UI.Avalonia.Shell.dll** | 現成的 Avalonia 前端：連線、登入公司，並開啟伺服器選單上的每張表單。桌面、瀏覽器、iOS 與 Android head 共用；應用程式繼承 `ShellApplication` 即可。 |
-| **Polhem.Web.Blazor.dll** | Blazor head 的共用層（元件與欄位編輯器基底、`BlazorUserContext`），不含 UI 框架與宿主。 |
-| **Polhem.Web.Blazor.Mud.dll** | Blazor head 的 MudBlazor UI 套件：表單頁、版面、Grid、欄位編輯器、對話框與外殼。 |
-| **Polhem.Web.Blazor.Fluent.dll** | Blazor head 的 Fluent UI 套件，頁面與行為都和 MudBlazor 套件相同。 |
-| **Polhem.Web.Blazor.Server.dll** | Blazor head 的 Blazor Server 宿主：Local 或 Remote 模式的 circuit client，以及外殼的註冊與語系端點。 |
-| **Polhem.Web.Blazor.Wasm.dll** | Blazor head 的 Blazor WebAssembly 宿主：遠端 client 與外殼的語系切換。 |
+| [Polhem.Api.Client](https://www.nuget.org/packages/Polhem.Api.Client) | 提供 API client，支援以同程序或 HTTP 呼叫後端 Business Object（`PolhemApiClient.CreateLocal` / `CreateRemote`）。 |
+| [Polhem.UI.Core](https://www.nuget.org/packages/Polhem.UI.Core) | 所有前端（含 Blazor head）共用的前端層：UI 服務合約（`UIServices` / `IUserContext` / `IFormDefinitionSource`）、表單值規則（`FormValueBinding`）、各 head 綁定的 `FormDataObject` 與權限能力解析器。不含傳輸，只透過 `Polhem.Api.Contracts` 接觸後端。 |
+| [Polhem.UI.ApiBridge](https://www.nuget.org/packages/Polhem.UI.ApiBridge) | 把單一使用者的前端接上 Polhem 後端：用戶端連線狀態（`ClientInfo`）、endpoint 與 API 金鑰持久化（`IEndpointStorage` / `FileEndpointStorage`），以及以 `AddPolhemUIApiBridge()` 註冊、以 API 實作的 `Polhem.UI.Core` 服務。不適用多使用者 host。 |
+| [Polhem.UI.Avalonia](https://www.nuget.org/packages/Polhem.UI.Avalonia) | Avalonia 控制項套件，適用桌面（Windows / macOS / Linux）、瀏覽器（WebAssembly）、iOS 與 Android head，提供 FormSchema 驅動控制項（`FormView` / `ListView` / `GridControl` 加上一組 field editor 與 `FormScope` ambient 綁定，皆以 `FormDataObject` 為資料中樞）。單一 `net10.0` TFM；下限版本鎖在 Avalonia 12.0.0 + DataGrid 12.0.0。 |
+| [Polhem.UI.Avalonia.Shell](https://www.nuget.org/packages/Polhem.UI.Avalonia.Shell) | 現成的 Avalonia 前端：連線、登入公司，並開啟伺服器選單上的每張表單。桌面、瀏覽器、iOS 與 Android head 共用；應用程式繼承 `ShellApplication` 即可。 |
+| [Polhem.Web.Blazor](https://www.nuget.org/packages/Polhem.Web.Blazor) | Blazor head 的共用層（元件與欄位編輯器基底、`BlazorUserContext`），不含 UI 框架與宿主。 |
+| [Polhem.Web.Blazor.Mud](https://www.nuget.org/packages/Polhem.Web.Blazor.Mud) | Blazor head 的 MudBlazor UI 套件：表單頁、版面、Grid、欄位編輯器、對話框與外殼。 |
+| [Polhem.Web.Blazor.Fluent](https://www.nuget.org/packages/Polhem.Web.Blazor.Fluent) | Blazor head 的 Fluent UI 套件，頁面與行為都和 MudBlazor 套件相同。 |
+| [Polhem.Web.Blazor.Server](https://www.nuget.org/packages/Polhem.Web.Blazor.Server) | Blazor head 的 Blazor Server 宿主：Local 或 Remote 模式的 circuit client，以及外殼的註冊與語系端點。 |
+| [Polhem.Web.Blazor.Wasm](https://www.nuget.org/packages/Polhem.Web.Blazor.Wasm) | Blazor head 的 Blazor WebAssembly 宿主：遠端 client 與外殼的語系切換。 |
 
 ### 表單草擬
 
-| 組件名稱 | 說明 |
+| 套件 | 說明 |
 |---|---|
-| **Polhem.Definition.Drafting.dll** | 以和 AI 模型的對話，從紙本文件（PDF、Word 文件或照片）草擬表單：讀取文件、執行模型用來修改草稿的工具，並以固定規則把草稿轉成 `FormSchema`。可接任何 `IChatClient`；應用程式提供既有表單與驗證（`IFormDraftingHost`）。見[從文件草擬表單](docs/zh-TW/guides/document-form-drafting.md)。 |
-| **Polhem.AI.Claude.dll** | 表單草擬的 Claude 提供者：以 Anthropic SDK 實作的 `IChatClient`，使用 `ant auth login` 或 `ANTHROPIC_API_KEY` 的憑證，並在不讀取憑證內容的情況下回報用的是哪一個。 |
+| [Polhem.Definition.Drafting](https://www.nuget.org/packages/Polhem.Definition.Drafting) | 以和 AI 模型的對話，從紙本文件（PDF、Word 文件或照片）草擬表單：讀取文件、執行模型用來修改草稿的工具，並以固定規則把草稿轉成 `FormSchema`。可接任何 `IChatClient`；應用程式提供既有表單與驗證（`IFormDraftingHost`）。見[從文件草擬表單](docs/zh-TW/guides/document-form-drafting.md)。 |
+| [Polhem.AI.Claude](https://www.nuget.org/packages/Polhem.AI.Claude) | 表單草擬的 Claude 提供者：以 Anthropic SDK 實作的 `IChatClient`，使用 `ant auth login` 或 `ANTHROPIC_API_KEY` 的憑證，並在不讀取憑證內容的情況下回報用的是哪一個。 |
 
 ### Tooling（dotnet tool 與範本）
 
 | 套件 | 安裝 | 說明 |
 |---|---|---|
-| **Polhem.Cli** | `dotnet tool install -g Polhem.Cli` <br/>升版：`dotnet tool update -g Polhem.Cli` | 框架 CLI，命令名 `dotnet polhem`：materialize 框架預設的定義檔、產生 `SystemSettings.xml` 所用的受保護金鑰，以及處理表單活頁簿。各命令見 [Polhem.Cli README](tools/Polhem.Cli/README.zh-TW.md)；`dotnet polhem --help` 會列出它們。 |
-| **Polhem.DefineEditor** | `dotnet tool install Polhem.DefineEditor`（本機工具） | 定義檔的桌面編輯器，命令名 `dotnet polhem-define [DefinePath]`；可從 Excel 活頁簿匯入表單，或與 Claude 對話從文件草擬表單。見 [DefineEditor README](tools/DefineEditor/README.zh-TW.md)。 |
-| **Polhem.DbManager** | `dotnet tool install -g Polhem.DbManager` | 資料庫管理工具，命令名 `polhem-db`：依定義資料夾建立、檢查與升級資料庫，支援所有資料庫，不需要專案。DefineEditor 需要時會執行它。見 [DbManager README](tools/DbManager/README.zh-TW.md)。 |
-| **Polhem.Templates** | `dotnet new install Polhem.Templates` | 建立新 Polhem 應用程式的 `dotnet new` 範本：`polhem-avalonia`，以及使用 MudBlazor 或 Fluent UI 的 Blazor Server 與 Blazor WebAssembly 網站。見 [Polhem.Templates README](tools/Polhem.Templates/README.zh-TW.md)。 |
+| [Polhem.Cli](https://www.nuget.org/packages/Polhem.Cli) | `dotnet tool install -g Polhem.Cli` <br/>升版：`dotnet tool update -g Polhem.Cli` | 框架 CLI，命令名 `dotnet polhem`：materialize 框架預設的定義檔、產生 `SystemSettings.xml` 所用的受保護金鑰，以及處理表單活頁簿。各命令見 [Polhem.Cli README](tools/Polhem.Cli/README.zh-TW.md)；`dotnet polhem --help` 會列出它們。 |
+| [Polhem.DefineEditor](https://www.nuget.org/packages/Polhem.DefineEditor) | `dotnet tool install Polhem.DefineEditor`（本機工具） | 定義檔的桌面編輯器，命令名 `dotnet polhem-define [DefinePath]`；可從 Excel 活頁簿匯入表單，或與 Claude 對話從文件草擬表單。見 [DefineEditor README](tools/DefineEditor/README.zh-TW.md)。 |
+| [Polhem.DbManager](https://www.nuget.org/packages/Polhem.DbManager) | `dotnet tool install -g Polhem.DbManager` | 資料庫管理工具，命令名 `polhem-db`：依定義資料夾建立、檢查與升級資料庫，支援所有資料庫，不需要專案。DefineEditor 需要時會執行它。見 [DbManager README](tools/DbManager/README.zh-TW.md)。 |
+| [Polhem.Templates](https://www.nuget.org/packages/Polhem.Templates) | `dotnet new install Polhem.Templates` | 建立新 Polhem 應用程式的 `dotnet new` 範本：`polhem-avalonia`，以及使用 MudBlazor 或 Fluent UI 的 Blazor Server 與 Blazor WebAssembly 網站。見 [Polhem.Templates README](tools/Polhem.Templates/README.zh-TW.md)。 |
 
 ## 🚀 Quick Start
 
