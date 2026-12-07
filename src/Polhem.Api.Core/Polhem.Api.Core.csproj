@@ -10,7 +10,7 @@
   <ItemGroup>
     <!-- The only MessagePack dependency in the repository (adr-036): the hand-written wire
          formatters live here, and a request that declares no codec is decoded as MessagePack. -->
-    <PackageReference Include="MessagePack" Version="3.1.11" />
+    <PackageReference Include="MessagePack" Version="3.1.12" />
   </ItemGroup>
 
   <!--
