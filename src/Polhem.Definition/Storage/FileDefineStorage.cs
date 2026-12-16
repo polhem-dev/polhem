@@ -173,6 +173,27 @@ namespace Polhem.Definition.Storage
         }
 
         /// <summary>
+        /// Gets the permission model registry.
+        /// </summary>
+        /// <exception cref="DefinitionNotFoundException">Thrown when <c>PermissionModels.xml</c> does not exist.</exception>
+        public PermissionModels? GetPermissionModels()
+        {
+            string filePath = _paths.GetPermissionModelsFilePath();
+            EnsureDefinitionExists(filePath, DefineType.PermissionModels, string.Empty);
+            return XmlCodec.DeserializeFromFile<PermissionModels>(filePath);
+        }
+
+        /// <summary>
+        /// Saves the permission model registry.
+        /// </summary>
+        /// <param name="models">The permission model registry.</param>
+        public void SavePermissionModels(PermissionModels models)
+        {
+            string filePath = _paths.GetPermissionModelsFilePath();
+            XmlCodec.SerializeToFile(models, filePath);
+        }
+
+        /// <summary>
         /// Gets the table schema for the specified category and table.
         /// </summary>
         /// <param name="categoryId">The database category id.</param>
@@ -307,6 +328,7 @@ namespace Polhem.Definition.Storage
                 DefineType.ProgramSettings => [_paths.GetProgramSettingsFilePath()],
                 DefineType.MenuSettings => [_paths.GetMenuSettingsFilePath()],
                 DefineType.PluginSettings => [_paths.GetPluginSettingsFilePath()],
+                DefineType.PermissionModels => [_paths.GetPermissionModelsFilePath()],
                 DefineType.FormSchema when keys.Length >= 1 => [_paths.GetFormSchemaFilePath(keys[0])],
                 DefineType.FormLayout when keys.Length >= 1 => [_paths.GetFormLayoutFilePath(keys[0])],
                 DefineType.TableSchema when keys.Length >= 2 => [_paths.GetTableSchemaFilePath(keys[0], keys[1])],

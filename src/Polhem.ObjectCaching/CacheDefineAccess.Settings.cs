@@ -198,9 +198,8 @@ namespace Polhem.ObjectCaching
         /// <param name="models">The permission model registry.</param>
         public void SavePermissionModels(PermissionModels models)
         {
-            // Save the permission model registry to file, then invalidate the cache.
-            string filePath = _paths.GetPermissionModelsFilePath();
-            XmlCodec.SerializeToFile(models, filePath);
+            // Save through the active storage, then invalidate the cache.
+            _storage.SavePermissionModels(models);
             _cache.PermissionModels.Remove();
         }
 

@@ -97,6 +97,30 @@ namespace Polhem.Definition.UnitTests.Storage
             Assert.NotNull(restored!.Items!.GetOrDefault("Order"));
         }
 
+        [Fact]
+        [DisplayName("GetPermissionModels throws DefinitionNotFoundException when the required file is missing")]
+        public void GetPermissionModels_FileMissing_ThrowsDefinitionNotFound()
+        {
+            var ex = Assert.Throws<DefinitionNotFoundException>(() => new FileDefineStorage(_paths).GetPermissionModels());
+
+            Assert.Equal(DefineType.PermissionModels, ex.DefineType);
+        }
+
+        [Fact]
+        [DisplayName("SavePermissionModels writes the file the change source reports, and GetPermissionModels reads it back")]
+        public void SavePermissionModels_ThenGet_RoundTripsThroughChangeSourceFile()
+        {
+            var storage = new FileDefineStorage(_paths);
+            var models = new PermissionModels();
+            models.Models!.Add("PurchaseOrder", "Purchase order").Rules!.Add(PermissionActions.Read, ScopeStrategy.Own);
+
+            storage.SavePermissionModels(models);
+            var restored = storage.GetPermissionModels();
+
+            Assert.Equal(ScopeStrategy.Own, Assert.Single(Assert.Single(restored!.Models!).Rules!).Scope);
+            Assert.True(File.Exists(Assert.Single(storage.GetChangeSource(DefineType.PermissionModels).FilePaths!)));
+        }
+
         [Theory]
         [InlineData(DefineType.DbCategorySettings)]
         [InlineData(DefineType.CurrencySettings)]
@@ -104,6 +128,7 @@ namespace Polhem.Definition.UnitTests.Storage
         [InlineData(DefineType.ProgramSettings)]
         [InlineData(DefineType.MenuSettings)]
         [InlineData(DefineType.PluginSettings)]
+        [InlineData(DefineType.PermissionModels)]
         [DisplayName("GetChangeSource reports one settings file for each keyless settings type")]
         public void GetChangeSource_SettingsTypes_ReportsOneFile(DefineType defineType)
         {

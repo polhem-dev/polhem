@@ -1,1 +1,7 @@
 #nullable enable
+Polhem.Definition.Storage.CustomizeOnlyStorage.GetPermissionModels() -> Polhem.Definition.Settings.PermissionModels?
+Polhem.Definition.Storage.CustomizeOnlyStorage.SavePermissionModels(Polhem.Definition.Settings.PermissionModels! models) -> void
+Polhem.Definition.Storage.FileDefineStorage.GetPermissionModels() -> Polhem.Definition.Settings.PermissionModels?
+Polhem.Definition.Storage.FileDefineStorage.SavePermissionModels(Polhem.Definition.Settings.PermissionModels! models) -> void
+Polhem.Definition.Storage.IDefineStorage.GetPermissionModels() -> Polhem.Definition.Settings.PermissionModels?
+Polhem.Definition.Storage.IDefineStorage.SavePermissionModels(Polhem.Definition.Settings.PermissionModels! models) -> void

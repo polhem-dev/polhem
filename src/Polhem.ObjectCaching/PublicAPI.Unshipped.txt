@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*Polhem.ObjectCaching.Define.PermissionModelsCache.PermissionModelsCache(Polhem.Definition.PathOptions! paths, string! cachePrefix = "") -> void
+Polhem.ObjectCaching.Define.PermissionModelsCache.PermissionModelsCache(Polhem.Definition.Storage.IDefineStorage! storage, string! cachePrefix = "") -> void

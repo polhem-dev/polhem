@@ -23,7 +23,7 @@ namespace Polhem.Db.Storage
     /// </summary>
     /// <remarks>
     /// Covers the DB-storable definition types (<see cref="DbCategorySettings"/>, <see cref="ProgramSettings"/>,
-    /// <see cref="CurrencySettings"/>, <see cref="TableSchema"/>, <see cref="FormSchema"/>, <see cref="FormLayout"/>,
+    /// <see cref="CurrencySettings"/>, <see cref="PermissionModels"/>, <see cref="TableSchema"/>, <see cref="FormSchema"/>, <see cref="FormLayout"/>,
     /// <c>Language</c>). <see cref="SystemSettings"/> / <see cref="DatabaseSettings"/> remain file-based (startup
     /// bootstrap) and never reach this storage.
     /// <para>
@@ -195,6 +195,21 @@ namespace Polhem.Db.Storage
         {
             ArgumentNullException.ThrowIfNull(settings);
             Write(settings, SingletonKey);
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>
+        /// Required like the program settings, matching <see cref="FileDefineStorage"/>: a missing row
+        /// throws rather than leaving permission checks without a registry.
+        /// </remarks>
+        public PermissionModels? GetPermissionModels()
+            => ReadRequired<PermissionModels>(BaseCustomizeId, SingletonKey);
+
+        /// <inheritdoc/>
+        public void SavePermissionModels(PermissionModels models)
+        {
+            ArgumentNullException.ThrowIfNull(models);
+            Write(models, SingletonKey);
         }
 
         /// <inheritdoc/>
@@ -472,6 +487,7 @@ namespace Polhem.Db.Storage
                 DefineType.UnitSettings => BuildNotifyKey(nameof(UnitSettings), SingletonKey),
                 DefineType.ProgramSettings => BuildNotifyKey(nameof(ProgramSettings), SingletonKey),
                 DefineType.MenuSettings => BuildNotifyKey(nameof(MenuSettings), SingletonKey),
+                DefineType.PermissionModels => BuildNotifyKey(nameof(PermissionModels), SingletonKey),
                 DefineType.FormSchema when keys.Length >= 1 => BuildNotifyKey(nameof(FormSchema), keys[0]),
                 DefineType.FormLayout when keys.Length >= 1 => BuildNotifyKey(nameof(FormLayout), keys[0]),
                 DefineType.TableSchema when keys.Length >= 2

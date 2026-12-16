@@ -139,6 +139,14 @@ namespace Polhem.Definition.Storage
         public void SavePluginSettings(PluginSettings settings)
             => throw new NotSupportedException(ReadOnlyMessage);
 
+        /// <summary>Not supported — the permission models are not customizable.</summary>
+        public PermissionModels? GetPermissionModels()
+            => throw new NotSupportedException("The customization-override layer does not serve PermissionModels.");
+
+        /// <summary>Not supported — the override layer is strictly read-only.</summary>
+        public void SavePermissionModels(PermissionModels models)
+            => throw new NotSupportedException(ReadOnlyMessage);
+
         /// <summary>Not supported — the override layer is strictly read-only.</summary>
         public void SaveDbCategorySettings(DbCategorySettings settings)
             => throw new NotSupportedException(ReadOnlyMessage);
