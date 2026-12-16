@@ -17,6 +17,7 @@ Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1
 
 - **Breaking:** The packages move to Polhem.JsonRpc 1.4.0: an application that references its packages itself moves with them, the ProgId `rpc` can no longer be called, and `HttpTransport` ignores an `Accept` header set on its `HttpClient`.
 - Business objects do not publish streaming methods: `PolhemMethodPolicy` admits only methods that take one parameter.
+- The Blazor packages require ASP.NET Core Components 10.0.16, which fixes CVE-2026-136568 in `Microsoft.Extensions.Validation`.
 
 ## [1.16.0] - 2026-11-20
 
