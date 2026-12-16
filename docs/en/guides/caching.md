@@ -96,11 +96,10 @@ type addressed by a string key (`FormSchema` — one per `progId`). A composite 
 into one string with a dot: `TableSchema` is keyed `"{categoryId}.{tableName}"`,
 `LanguageResource` is keyed `"{lang}.{namespace}"`.
 
-> **`SystemSettingsCache`, `DatabaseSettingsCache` and `PermissionModelsCache` read files directly,
-> not through `IDefineStorage`**: they deserialize their XML from a `PathOptions` path in
-> `CreateInstance`. They are the bootstrap definitions — the ones that must be readable
-> before a database connection exists — so a database-backed `IDefineStorage` does not change where
-> they come from.
+> **`SystemSettingsCache` and `DatabaseSettingsCache` read files directly, not through
+> `IDefineStorage`**: they deserialize their XML from a `PathOptions` path in `CreateInstance`. They
+> are the bootstrap definitions — the ones that must be readable before a database connection
+> exists — so a database-backed `IDefineStorage` does not change where they come from.
 
 ---
 
@@ -370,7 +369,7 @@ a cache uses the framework default of a **20-minute sliding** window with negati
 |-------|-----|--------|-------|
 | `SystemSettingsCache` | — (single) | `SystemSettings.xml` | File-only, not via `IDefineStorage` |
 | `DatabaseSettingsCache` | — (single) | `DatabaseSettings.xml` | File-only. Raises `GlobalEvents.DatabaseSettingsChanged` on *reload*, never on first load |
-| `PermissionModelsCache` | — (single) | `PermissionModels.xml` | File-only. Validates the registry at load and throws on failure |
+| `PermissionModelsCache` | — (single) | `IDefineStorage` | Validates the registry at load and throws on failure |
 | `ProgramSettingsCache` | — (single) | `IDefineStorage` | |
 | `MenuSettingsCache` | — (single) | `IDefineStorage` | |
 | `PluginSettingsCache` | — (single) | `IDefineStorage` | |

@@ -32,6 +32,8 @@ namespace Polhem.ObjectCaching.UnitTests
             public void SaveMenuSettings(MenuSettings settings) => throw new NotImplementedException();
             public PluginSettings? GetPluginSettings() => throw new NotImplementedException();
             public void SavePluginSettings(PluginSettings settings) => throw new NotImplementedException();
+            public PermissionModels? GetPermissionModels() => throw new NotImplementedException();
+            public void SavePermissionModels(PermissionModels models) => throw new NotImplementedException();
             public TableSchema? GetTableSchema(string categoryId, string tableName) => throw new NotImplementedException();
             public void SaveTableSchema(string categoryId, TableSchema tableSchema) => throw new NotImplementedException();
             public FormSchema? GetFormSchema(string progId) => throw new NotImplementedException();

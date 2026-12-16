@@ -1,7 +1,6 @@
-using Polhem.Core;
-using Polhem.Core.Serialization;
 using Polhem.Definition;
 using Polhem.Definition.Settings;
+using Polhem.Definition.Storage;
 
 namespace Polhem.ObjectCaching.Define
 {
@@ -10,16 +9,16 @@ namespace Polhem.ObjectCaching.Define
     /// </summary>
     public sealed class PermissionModelsCache : ObjectCache<PermissionModels>
     {
-        private readonly PathOptions _paths;
+        private readonly IDefineStorage _storage;
 
         /// <summary>
         /// Initializes a new <see cref="PermissionModelsCache"/>.
         /// </summary>
-        /// <param name="paths">Path options used to resolve the PermissionModels.xml location.</param>
+        /// <param name="storage">The define storage backing this cache.</param>
         /// <param name="cachePrefix">Per-owner cache namespace (see <see cref="ObjectCache{T}"/>).</param>
-        public PermissionModelsCache(PathOptions paths, string cachePrefix = "") : base(cachePrefix)
+        public PermissionModelsCache(IDefineStorage storage, string cachePrefix = "") : base(cachePrefix)
         {
-            _paths = paths ?? throw new ArgumentNullException(nameof(paths));
+            _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         }
 
         /// <summary>
@@ -28,7 +27,11 @@ namespace Polhem.ObjectCaching.Define
         protected override CacheItemPolicy GetPolicy()
         {
             var policy = new CacheItemPolicy(CacheTimeKind.SlidingTime, 20);
-            policy.ChangeMonitorFilePaths = new string[] { _paths.GetPermissionModelsFilePath() };
+            // The storage decides what to watch: file storage returns its backing file, the DB storage
+            // returns its cache-notify key.
+            var changeSource = _storage.GetChangeSource(DefineType.PermissionModels);
+            policy.ChangeMonitorFilePaths = changeSource.FilePaths;
+            policy.ChangeNotifyKey = changeSource.NotifyKey;
             return policy;
         }
 
@@ -39,10 +42,7 @@ namespace Polhem.ObjectCaching.Define
         /// <returns>The permission model registry instance.</returns>
         protected override PermissionModels? CreateInstance()
         {
-            string filePath = _paths.GetPermissionModelsFilePath();
-            FileUtilities.EnsureFileExists(filePath);
-
-            var models = XmlCodec.DeserializeFromFile<PermissionModels>(filePath);
+            var models = _storage.GetPermissionModels();
             if (models != null)
             {
                 var errors = models.Validate();

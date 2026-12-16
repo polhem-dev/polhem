@@ -156,6 +156,7 @@ namespace Polhem.Db.UnitTests
             Assert.Throws<ArgumentNullException>(() => storage.SaveProgramSettings(null!));
             Assert.Throws<ArgumentNullException>(() => storage.SaveMenuSettings(null!));
             Assert.Throws<ArgumentNullException>(() => storage.SavePluginSettings(null!));
+            Assert.Throws<ArgumentNullException>(() => storage.SavePermissionModels(null!));
             Assert.Throws<ArgumentNullException>(() => storage.SaveTableSchema("common", null!));
             Assert.Throws<ArgumentNullException>(() => storage.SaveFormSchema(null!));
             Assert.Throws<ArgumentNullException>(() => storage.SaveFormLayout(null!));
@@ -169,6 +170,7 @@ namespace Polhem.Db.UnitTests
         [InlineData(DefineType.UnitSettings, "UnitSettings:*")]
         [InlineData(DefineType.ProgramSettings, "ProgramSettings:*")]
         [InlineData(DefineType.MenuSettings, "MenuSettings:*")]
+        [InlineData(DefineType.PermissionModels, "PermissionModels:*")]
         [DisplayName("GetChangeSource reports the singleton notify key a save of that settings type touches")]
         public void GetChangeSource_SingletonType_ReturnsSingletonKey(DefineType defineType, string expected)
         {

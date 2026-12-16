@@ -67,7 +67,7 @@ namespace Polhem.ObjectCaching
             ProgramSettings = new ProgramSettingsCache(storage, CachePrefix);
             MenuSettings = new MenuSettingsCache(storage, CachePrefix);
             PluginSettings = new PluginSettingsCache(storage, CachePrefix);
-            PermissionModels = new PermissionModelsCache(paths, CachePrefix);
+            PermissionModels = new PermissionModelsCache(storage, CachePrefix);
             DbCategorySettings = new DbCategorySettingsCache(storage, CachePrefix);
             CurrencySettings = new CurrencySettingsCache(storage, CachePrefix);
             UnitSettings = new UnitSettingsCache(storage, CachePrefix);

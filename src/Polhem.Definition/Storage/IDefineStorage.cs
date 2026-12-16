@@ -77,6 +77,22 @@ namespace Polhem.Definition.Storage
         void SavePluginSettings(PluginSettings settings);
 
         /// <summary>
+        /// Gets the permission model registry.
+        /// </summary>
+        /// <remarks>
+        /// Required, like <see cref="GetProgramSettings"/>: every permission check resolves its scope
+        /// through the registry, so a deployment without one is misconfigured. An implementation throws
+        /// <see cref="DefinitionNotFoundException"/> when it holds none.
+        /// </remarks>
+        PermissionModels? GetPermissionModels();
+
+        /// <summary>
+        /// Saves the permission model registry.
+        /// </summary>
+        /// <param name="models">The permission model registry.</param>
+        void SavePermissionModels(PermissionModels models);
+
+        /// <summary>
         /// Gets the table schema for the specified category and table.
         /// </summary>
         /// <param name="categoryId">The database category id.</param>

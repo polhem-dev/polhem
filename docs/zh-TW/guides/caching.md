@@ -1,4 +1,4 @@
-<!-- source: en/guides/caching.md blob: 2e54cdc3c4113c8cbc2024daff2e149fc0e7612e -->
+<!-- source: en/guides/caching.md blob: affbe4a3cc6e714736c0203e859276359b4e5530 -->
 # 快取機制
 
 [English](../../en/guides/caching.md) · [← 文件索引](../README.md)
@@ -91,7 +91,7 @@ Provider 的職責刻意壓到最小 —— 沒有 atomic get-or-create、不懂
 （`FormSchema` —— 每個 `progId` 一份）。複合鍵以**點**壓平成單一字串：`TableSchema` 的 key 是
 `"{categoryId}.{tableName}"`，`LanguageResource` 是 `"{lang}.{namespace}"`。
 
-> **`SystemSettingsCache`、`DatabaseSettingsCache` 與 `PermissionModelsCache` 直接讀檔，
+> **`SystemSettingsCache` 與 `DatabaseSettingsCache` 直接讀檔，
 > 不經 `IDefineStorage`**：它們在 `CreateInstance` 中直接由 `PathOptions` 解析路徑並反序列化 XML。它們是 bootstrap 定義 —— 必須在資料庫連線存在**之前**就讀得到 ——
 > 所以即使 `IDefineStorage` 改為資料庫版，它們的來源也不變。
 
@@ -337,7 +337,7 @@ t=9.2  節點 B：某個請求讀取 FormSchema "Employee"。MemoryCache 評估�
 |------|-----|------|------|
 | `SystemSettingsCache` | —（單一） | `SystemSettings.xml` | 純檔案，不經 `IDefineStorage` |
 | `DatabaseSettingsCache` | —（單一） | `DatabaseSettings.xml` | 純檔案。**重載**時觸發 `GlobalEvents.DatabaseSettingsChanged`，首次載入不觸發 |
-| `PermissionModelsCache` | —（單一） | `PermissionModels.xml` | 純檔案。載入時驗證 registry，不合法即擲例外 |
+| `PermissionModelsCache` | —（單一） | `IDefineStorage` | 載入時驗證 registry，不合法即擲例外 |
 | `ProgramSettingsCache` | —（單一） | `IDefineStorage` | |
 | `MenuSettingsCache` | —（單一） | `IDefineStorage` | |
 | `PluginSettingsCache` | —（單一） | `IDefineStorage` | |

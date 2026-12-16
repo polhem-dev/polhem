@@ -167,6 +167,8 @@ namespace Polhem.Hosting.UnitTests
             public void SaveMenuSettings(MenuSettings settings) { }
             public PluginSettings? GetPluginSettings() => null;
             public void SavePluginSettings(PluginSettings settings) { }
+            public PermissionModels? GetPermissionModels() => null;
+            public void SavePermissionModels(PermissionModels models) { }
             public FormLayout? GetFormLayout(string layoutId) => null;
             public void SaveFormLayout(FormLayout formLayout) { }
             public LanguageResource? GetLanguage(string lang, string ns) => null;

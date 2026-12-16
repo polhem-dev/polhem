@@ -171,6 +171,8 @@ namespace Polhem.Definition.UnitTests.Storage
             public void SaveMenuSettings(MenuSettings settings) => throw new NotSupportedException();
             public PluginSettings? GetPluginSettings() => null;
             public void SavePluginSettings(PluginSettings settings) => throw new NotSupportedException();
+            public PermissionModels? GetPermissionModels() => null;
+            public void SavePermissionModels(PermissionModels models) => throw new NotSupportedException();
             public TableSchema? GetTableSchema(string categoryId, string tableName) => null;
             public void SaveTableSchema(string categoryId, TableSchema tableSchema) => throw new NotSupportedException();
             public FormSchema? GetFormSchema(string progId) => null;

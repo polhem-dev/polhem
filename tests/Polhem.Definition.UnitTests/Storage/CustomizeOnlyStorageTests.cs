@@ -3,6 +3,7 @@ using Polhem.Core.Serialization;
 using Polhem.Definition.Forms;
 using Polhem.Definition.Language;
 using Polhem.Definition.Layouts;
+using Polhem.Definition.Settings;
 using Polhem.Definition.Storage;
 
 namespace Polhem.Definition.UnitTests.Storage
@@ -88,6 +89,13 @@ namespace Polhem.Definition.UnitTests.Storage
         }
 
         [Fact]
+        [DisplayName("GetPermissionModels throws NotSupportedException (the permission models are not customizable)")]
+        public void GetPermissionModels_ThrowsNotSupported()
+        {
+            Assert.Throws<NotSupportedException>(() => CreateStorage().GetPermissionModels());
+        }
+
+        [Fact]
         [DisplayName("GetDbCategorySettings throws NotSupportedException")]
         public void GetDbCategorySettings_ThrowsNotSupported()
         {
@@ -102,6 +110,7 @@ namespace Polhem.Definition.UnitTests.Storage
             Assert.Throws<NotSupportedException>(() => storage.SaveFormLayout(new FormLayout()));
             Assert.Throws<NotSupportedException>(() => storage.SaveLanguage(new LanguageResource()));
             Assert.Throws<NotSupportedException>(() => storage.SaveFormSchema(new FormSchema()));
+            Assert.Throws<NotSupportedException>(() => storage.SavePermissionModels(new PermissionModels()));
         }
 
         [Fact]

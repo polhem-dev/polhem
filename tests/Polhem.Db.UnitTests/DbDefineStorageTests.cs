@@ -111,6 +111,18 @@ namespace Polhem.Db.UnitTests
             Assert.Equal(new PluginBinding("Pkg.Audit, Pkg", PluginStage.AfterSave),
                 Assert.Single(storage.GetPluginSettings()!.GetPluginBindings("Order")));
             Assert.True(CacheVersion(databaseType, "PluginSettings:*") >= 1);
+
+            // --- PermissionModels (required singleton) round-trip; the save bumps the key the change source reports ---
+            string permissionKey = storage.GetChangeSource(DefineType.PermissionModels).NotifyKey!;
+            long permissionVersion = CacheVersion(databaseType, permissionKey);
+            var models = new PermissionModels();
+            models.Models!.Add("PurchaseOrder", "Purchase order")
+                .Rules!.Add(PermissionActions.Read, ScopeStrategy.DeptAndSub);
+            storage.SavePermissionModels(models);
+            var readModels = storage.GetPermissionModels();
+            Assert.Equal(ScopeStrategy.DeptAndSub,
+                Assert.Single(Assert.Single(readModels!.Models!).Rules!).Scope);
+            Assert.True(CacheVersion(databaseType, permissionKey) > permissionVersion);
         }
 
         [DbFact(DatabaseType.SQLServer)]

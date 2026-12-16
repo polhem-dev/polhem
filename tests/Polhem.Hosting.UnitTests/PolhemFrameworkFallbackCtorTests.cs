@@ -99,6 +99,8 @@ namespace Polhem.Hosting.UnitTests
         public void SaveMenuSettings(MenuSettings settings) { }
         public PluginSettings? GetPluginSettings() => null;
         public void SavePluginSettings(PluginSettings settings) { }
+        public PermissionModels? GetPermissionModels() => null;
+        public void SavePermissionModels(PermissionModels models) { }
         public TableSchema? GetTableSchema(string categoryId, string tableName) => null;
         public void SaveTableSchema(string categoryId, TableSchema tableSchema) { }
         public FormSchema? GetFormSchema(string progId) => null;
