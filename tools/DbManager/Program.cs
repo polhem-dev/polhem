@@ -1,11 +1,16 @@
 using System.Reflection;
+using Microsoft.Extensions.Configuration;
+using Polhem.Db.Manager;
+using Polhem.Definition.Database;
 using Polhem.Hosting.Database;
+using Polhem.Hosting.DependencyInjection;
 
 namespace Polhem.DbManager;
 
 /// <summary>
 /// Entry point of <c>polhem-db</c>: runs a <c>db</c> command of <see cref="DatabaseCommandLine"/> against the definition
-/// folder named by <c>--define</c>, or the current directory.
+/// folder named by <c>--define</c>, or the current directory, or, when the hosts' common database is configured, against
+/// the settings stored there.
 /// </summary>
 internal static class Program
 {
@@ -13,6 +18,11 @@ internal static class Program
         "Usage: polhem-db <command> [options] [--define <DefinePath>]\n" +
         "\n" +
         "Commands:\n" +
+        "  import [--dry-run] [--replace-settings]\n" +
+        "                               Write every definition of --define into st_define in the common database,\n" +
+        "                               creating the database and the table when they are missing. Stored settings\n" +
+        "                               that differ are replaced only with --replace-settings.\n" +
+        "                               Needs the common database variables below.\n" +
         "  create                       Create the databases named in DatabaseSettings that do not exist, and the\n" +
         "                               master key file --master-key-file names when it is missing.\n" +
         "  check                        Open a connection to each database in DatabaseSettings.\n" +
@@ -29,12 +39,25 @@ internal static class Program
         "  --master-key-file <path>     Read the master key from this file (a relative path is under --define).\n" +
         "  --master-key-env <name>      Read the master key from this environment variable. Default: POLHEM_MASTER_KEY.\n" +
         "  --help, -h                   Print this help text.\n" +
-        "  --version                    Print the version.\n";
+        "  --version                    Print the version.\n" +
+        "\n" +
+        "Common database:\n" +
+        "  With " + CommonDatabaseTypeVariable + " and\n" +
+        "  " + CommonDatabaseConnectionVariable + " set, as for the hosts that read their\n" +
+        "  settings from the common database, every command but import reads the settings stored there, and\n" +
+        "  --define names only the folder relative paths are under.\n";
+
+    private const string CommonDatabaseTypeVariable = "Polhem__CommonDatabase__DatabaseType";
+    private const string CommonDatabaseConnectionVariable = "Polhem__CommonDatabase__ConnectionString";
 
     public static int Main(string[] args) => Run(args, Console.Out, Environment.CurrentDirectory);
 
     /// <summary>Runs the command line with its output and working directory supplied by the caller.</summary>
     internal static int Run(string[] args, TextWriter output, string currentDirectory)
+        => Run(args, output, currentDirectory, new ConfigurationBuilder().AddEnvironmentVariables().Build());
+
+    /// <summary>Runs the command line with the configuration that names the common database supplied as well.</summary>
+    internal static int Run(string[] args, TextWriter output, string currentDirectory, IConfiguration environment)
     {
         ArgumentNullException.ThrowIfNull(args);
         if (args.Length == 0 || args[0] is "--help" or "-h" or "help")
@@ -65,17 +88,26 @@ internal static class Program
         // Resolved against the definition folder, as the server resolves the Value of a File source.
         var keyFile = keyFileValue is null ? null : Path.GetFullPath(keyFileValue, definePath);
 
-        if (!File.Exists(Path.Combine(definePath, "SystemSettings.xml")))
-        {
-            output.WriteLine($"No SystemSettings.xml in {definePath}; pass the definition folder with --define.");
-            return DatabaseCommandLine.UsageError;
-        }
-
+        var command = rest.FirstOrDefault(a => !a.StartsWith('-'));
+        CommonDatabaseOptions? commonDatabase = null;
         try
         {
-            var command = rest.FirstOrDefault(a => !a.StartsWith('-'));
+            commonDatabase = CommonDatabaseOptions.FromConfiguration(environment);
+            if (command == "import")
+                return RunImport(rest, definePath, commonDatabase, output);
+            if (commonDatabase is null && !File.Exists(Path.Combine(definePath, "SystemSettings.xml")))
+            {
+                output.WriteLine($"No SystemSettings.xml in {definePath}; pass the definition folder with --define.");
+                return DatabaseCommandLine.UsageError;
+            }
+
+            // The variables may come from the environment of whatever started the tool, so say where the settings
+            // come from; the connection string can hold a password and is not printed.
+            if (commonDatabase is not null)
+                output.WriteLine($"Settings: read from the common database ({commonDatabase.DatabaseType}).");
+
             using var host = DbManagerHost.Build(
-                definePath, keyFile, keyVariable, createKeyFile: command == "create", out var createdKeyFile);
+                definePath, commonDatabase, keyFile, keyVariable, createKeyFile: command == "create", out var createdKeyFile);
             if (createdKeyFile is not null)
             {
                 output.WriteLine($"  master key: created {createdKeyFile} (readable by its owner only). The server reads the "
@@ -94,6 +126,20 @@ internal static class Program
         {
             // A master key that cannot be found or read, or settings the framework rejects at startup.
             output.WriteLine($"Failed: {ex.Message}");
+            return DatabaseCommandLine.Failure;
+        }
+        catch (Polhem.Definition.Storage.DefinitionNotFoundException ex) when (commonDatabase is not null)
+        {
+            output.WriteLine($"Failed: {ex.Message} Write the definitions into the common database with "
+                + "polhem-db import first.");
+            return DatabaseCommandLine.Failure;
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            // The common database cannot be reached, holds no st_define yet, or refused a statement of the import.
+            output.WriteLine(commonDatabase is not null && command != "import"
+                ? $"Failed: {ex.Message} If the common database has not been set up, run polhem-db import first."
+                : $"Failed: {ex.Message}");
             return DatabaseCommandLine.Failure;
         }
         catch (IOException ex)
@@ -119,6 +165,67 @@ internal static class Program
                 + "Use the master key the server uses.");
             return DatabaseCommandLine.Failure;
         }
+    }
+
+    /// <summary>Runs <c>import</c>: writes the definition folder into the common database.</summary>
+    private static int RunImport(
+        List<string> args, string definePath, CommonDatabaseOptions? commonDatabase, TextWriter output)
+    {
+        var options = args.Where(arg => arg != "import").ToList();
+        bool dryRun = options.Remove("--dry-run");
+        bool replaceSettings = options.Remove("--replace-settings");
+        if (options.Count > 0)
+        {
+            output.WriteLine($"Unknown argument '{options[0]}' for import.");
+            output.Write(Usage);
+            return DatabaseCommandLine.UsageError;
+        }
+        if (commonDatabase is null)
+        {
+            output.WriteLine($"import writes into the common database: set {CommonDatabaseTypeVariable} and "
+                + $"{CommonDatabaseConnectionVariable} to the connection the hosts use.");
+            return DatabaseCommandLine.UsageError;
+        }
+        if (commonDatabase.DatabaseType == DatabaseType.SQLite
+            && SqlitePathCheck.RelativePath(commonDatabase.ConnectionString, null) is { } relativePath)
+        {
+            output.WriteLine($"Failed: the SQLite path '{relativePath}' of the common database is relative. Use the "
+                + "absolute path the hosts resolve it to.");
+            return DatabaseCommandLine.Failure;
+        }
+
+        DbManagerHost.RegisterProviders();
+        var report = DefinitionImporter.Import(
+            new DefinitionImportRequest
+            {
+                DefinePath = definePath,
+                CommonDatabase = commonDatabase,
+                DryRun = dryRun,
+                ReplaceSettings = replaceSettings,
+            });
+
+        if (report.CommonDatabase is { } created)
+        {
+            output.WriteLine("  common database: " + created switch
+            {
+                DatabaseCreateResult.Created => "created",
+                DatabaseCreateResult.AlreadyExists => "exists",
+                _ => "nothing to create",
+            });
+        }
+        foreach (var table in report.CreatedTables)
+            output.WriteLine($"  {table}: {(dryRun ? "would be created" : "created")}");
+        foreach (var entry in report.Entries.Where(entry => entry.Outcome != DefinitionImportOutcome.Unchanged))
+        {
+            string name = entry.DefineKey.Length == 0 ? entry.DefineType.ToString() : $"{entry.DefineType} {entry.DefineKey}";
+            string outcome = entry.Outcome == DefinitionImportOutcome.Added ? "added" : "changed";
+            output.WriteLine($"  {name}: {(dryRun ? "would be " : string.Empty)}{outcome}");
+        }
+        int added = report.Entries.Count(entry => entry.Outcome == DefinitionImportOutcome.Added);
+        int changed = report.Entries.Count(entry => entry.Outcome == DefinitionImportOutcome.Changed);
+        int unchanged = report.Entries.Count - added - changed;
+        output.WriteLine($"{(dryRun ? "Dry run: " : string.Empty)}{added} added, {changed} changed, {unchanged} unchanged.");
+        return DatabaseCommandLine.Success;
     }
 
     /// <summary>Removes <paramref name="name"/> and its value from <paramref name="args"/>.</summary>

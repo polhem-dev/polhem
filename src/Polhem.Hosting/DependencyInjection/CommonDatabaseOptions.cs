@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Polhem.Definition.Database;
 
 namespace Polhem.Hosting.DependencyInjection
@@ -25,5 +26,17 @@ namespace Polhem.Hosting.DependencyInjection
         /// Gets or sets the connection string of the common database.
         /// </summary>
         public string ConnectionString { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Reads the <c>Polhem:CommonDatabase</c> section of a configuration, as
+        /// <see cref="PolhemHostApplicationBuilderExtensions.AddPolhemBackend"/> reads it, so a tool can connect to
+        /// the database its hosts use.
+        /// </summary>
+        /// <param name="configuration">The configuration; environment variables spell the keys
+        /// <c>Polhem__CommonDatabase__DatabaseType</c> and <c>Polhem__CommonDatabase__ConnectionString</c>.</param>
+        /// <returns>The connection, or <c>null</c> when the section sets neither key.</returns>
+        /// <exception cref="InvalidOperationException">Only one key is set, or the database type is not recognized.</exception>
+        public static CommonDatabaseOptions? FromConfiguration(IConfiguration configuration)
+            => CommonDatabaseConfiguration.ResolveDatabase(configuration);
     }
 }

@@ -22,6 +22,7 @@ dotnet tool exec Polhem.DbManager@<版號> -- upgrade --define ./Define
 
 | 指令 | 作用 |
 |------|------|
+| `import` | 把資料夾內所有定義寫進 common 資料庫的 `st_define`，供從那裡讀取設定的主機使用（見下文）；`--dry-run` 只列出會變動的項目，`--replace-settings` 允許取代已存放且不同的設定 |
 | `create` | 建立 DatabaseSettings 中還不存在的資料庫；`--master-key-file` 指定的主金鑰檔不存在時一併建立 |
 | `check` | 逐一連線 DatabaseSettings 中的每個資料庫 |
 | `upgrade` | 建立或升級 DbCategorySettings 登記的資料表；`--table` 只處理指定的表，`--dry-run` 只列出陳述式 |
@@ -39,5 +40,32 @@ dotnet tool exec Polhem.DbManager@<版號> -- upgrade --define ./Define
 另一個檔案。請改用絕對路徑、`|DataDirectory|` 底下的路徑（工具與 Server 的 `AddPolhemBackend` 一樣，把它解析為存放定義資料夾的那個資料夾），
 或在 Server 專案執行 `db` 子指令。詳見
 [SQLite 檔案路徑](https://github.com/polhem-dev/polhem/blob/main/docs/zh-TW/database/database-settings-guide.md#27-sqlite-檔案路徑)。
+
+## 設定放在 common 資料庫
+
+後端主機從 common 資料庫讀取設定時，替工具設定與主機相同的兩個環境變數：`Polhem__CommonDatabase__DatabaseType` 與
+`Polhem__CommonDatabase__ConnectionString`。指令就改讀該資料庫中存放的設定；`--define` 只用來決定相對路徑的主金鑰檔與
+`|DataDirectory|` 以哪個資料夾為基準。
+
+`import` 負責把設定放進去。它把 `--define` 指定資料夾中的 `SystemSettings.xml`、`DatabaseSettings.xml` 與其他所有定義寫入，
+資料夾沒有的定義以框架的預設定義補上；common 資料庫與其中的 `st_define`、`st_cache_notify` 資料表不存在時一併建立。
+已存放的定義與資料夾不同時會被取代，執行中的主機會重新載入（只在啟動時讀取的設定要重新啟動才生效，主機會記錄警告指出是哪一項）；
+資料夾沒有的定義則保留不動。檔名與自身的 ProgId、layout id、資料表名稱或語系不一致的定義會被拒絕，因為主機會用兩者查找。已存放的設定與資料夾不同時，除非加上 `--replace-settings` 否則不取代，且整次匯入不寫入任何資料：
+其他環境的資料夾會讓每台主機改用那個環境的資料庫與金鑰。設定的拒絕條件與主機相同：
+`common` 資料庫項目（主機以自己的設定補上）、`IsDebugMode` 或 `AllowedTypeNamespaces` 的值（取自各主機的 `Polhem:Security`
+區段），以及主金鑰來源。設定照原樣存放，加密的金鑰與 `enc:` 密碼維持加密，`import` 不需要主金鑰。寫入 `st_define`
+決定每台主機載入什麼，只能由具備部署權限的人執行。
+
+首次部署在設定好環境變數後依序執行：
+
+```bash
+polhem-db import --define ./Define
+polhem-db create
+polhem-db upgrade
+polhem-db seed-admin
+```
+
+主機如何讀取存放的設定，見
+[多台主機共用設定](https://github.com/polhem-dev/polhem/blob/main/src/Polhem.Hosting/README.zh-TW.md#多台主機共用設定)。
 
 工具會重新散佈資料庫驅動，各驅動的授權列在 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
