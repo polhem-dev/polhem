@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Polhem.Core;
@@ -26,7 +27,11 @@ internal static class DbManagerHost
     /// <summary>Builds the host for <paramref name="definePath"/>, or for <paramref name="commonDatabase"/> when it is
     /// given. The host is not started.</summary>
     /// <remarks>
-    /// The master key comes from <paramref name="masterKeyFile"/> when it is given, otherwise from the environment
+    /// The master key comes from <paramref name="masterKeyFile"/> when it is given. Otherwise, with a common database
+    /// whose hosts name a source in their <c>Polhem:MasterKeySource</c> section, it comes from that source, resolved
+    /// as <see cref="PolhemHostApplicationBuilderExtensions.AddPolhemBackend"/> resolves it for a host, with a relative
+    /// file path under <paramref name="definePath"/>; its <c>AutoCreate</c> is honoured only when
+    /// <paramref name="createKeyFile"/> is set. Otherwise it comes from the environment
     /// variable <paramref name="masterKeyVariable"/> (<c>POLHEM_MASTER_KEY</c> when it is <see langword="null"/>), as the
     /// server reads it. When the variable has no key and SystemSettings holds no encrypted key, a key for this process
     /// only is enough, since nothing has to be decrypted; with an encrypted key the variable is required. A missing key
@@ -40,13 +45,16 @@ internal static class DbManagerHost
     /// file and <c>|DataDirectory|</c> are under.</param>
     /// <param name="commonDatabase">The common database the settings are read from, or <see langword="null"/> to read
     /// them from <paramref name="definePath"/>.</param>
+    /// <param name="hostConfiguration">With a common database, the configuration the hosts read, added whole to the
+    /// host's configuration as a host has it; its <c>Polhem:MasterKeySource</c> and <c>Polhem:Security</c> sections
+    /// are what the framework reads from it. Otherwise <see langword="null"/>.</param>
     /// <param name="masterKeyFile">The full path of the master key file, or <see langword="null"/> to use a variable.</param>
     /// <param name="masterKeyVariable">The variable that holds the master key, or <see langword="null"/> for the default.</param>
     /// <param name="createKeyFile">Whether a missing master key file may be created.</param>
     /// <param name="createdKeyFile">The key file this call created, or <see langword="null"/>.</param>
     /// <exception cref="InvalidOperationException">The master key is needed and cannot be found.</exception>
-    public static IHost Build(string definePath, CommonDatabaseOptions? commonDatabase, string? masterKeyFile,
-        string? masterKeyVariable, bool createKeyFile, out string? createdKeyFile)
+    public static IHost Build(string definePath, CommonDatabaseOptions? commonDatabase, IConfiguration? hostConfiguration,
+        string? masterKeyFile, string? masterKeyVariable, bool createKeyFile, out string? createdKeyFile)
     {
         RegisterProviders();
         DataDirectory.EnsureDefault(definePath);
@@ -59,10 +67,33 @@ internal static class DbManagerHost
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
         builder.Logging.AddSimpleConsole(options => options.SingleLine = true).SetMinimumLevel(LogLevel.Warning);
 
-        IMasterKeyProvider provider;
+        IMasterKeyProvider? provider;
         createdKeyFile = null;
         bool createFile = false;
-        if (masterKeyFile is not null)
+        if (hostConfiguration is not null)
+            builder.Configuration.AddConfiguration(hostConfiguration);
+        string? configuredKeyFile = null;
+        if (masterKeyFile is null && masterKeyVariable is null && commonDatabase is not null
+            && !string.IsNullOrWhiteSpace(builder.Configuration["Polhem:MasterKeySource:Type"]))
+        {
+            // The hosts name their master key source in configuration: AddPolhemBackend resolves it the same way.
+            // Only create may make a key, as with --master-key-file, so a command run from the wrong folder does not
+            // leave a second key behind.
+            provider = null;
+            if (!createKeyFile)
+            {
+                builder.Configuration.AddInMemoryCollection(
+                    new Dictionary<string, string?> { ["Polhem:MasterKeySource:AutoCreate"] = "false" });
+            }
+            else if (string.Equals(builder.Configuration["Polhem:MasterKeySource:Type"], "File", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = builder.Configuration["Polhem:MasterKeySource:Value"];
+                var path = Path.Combine(definePath,
+                    string.IsNullOrWhiteSpace(value) ? FileMasterKeyProvider.DefaultFileName : value);
+                if (!File.Exists(path)) configuredKeyFile = path;
+            }
+        }
+        else if (masterKeyFile is not null)
         {
             createFile = createKeyFile && !File.Exists(masterKeyFile);
             provider = new FileMasterKeyProvider(masterKeyFile, createFile);
@@ -88,11 +119,13 @@ internal static class DbManagerHost
             {
                 options.DefinePath = definePath;
                 options.CommonDatabase = commonDatabase;
-                options.MasterKeyProvider = provider;
+                if (provider is not null) options.MasterKeyProvider = provider;
             });
         }
+        var host = builder.Build();
         if (createFile && File.Exists(masterKeyFile)) createdKeyFile = masterKeyFile;
-        return builder.Build();
+        if (configuredKeyFile is not null && File.Exists(configuredKeyFile)) createdKeyFile = configuredKeyFile;
+        return host;
     }
 
     private static bool AllowProcessMasterKey(string variable, SecurityKeySettings keys)

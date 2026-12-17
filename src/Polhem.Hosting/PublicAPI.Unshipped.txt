@@ -58,3 +58,9 @@ Polhem.Hosting.Database.DefinitionImportRequest.ReplaceSettings.init -> void
 Polhem.Hosting.Database.DefinitionImporter
 static Polhem.Hosting.Database.DefinitionImporter.Import(Polhem.Hosting.Database.DefinitionImportRequest! request) -> Polhem.Hosting.Database.DefinitionImportReport!
 static Polhem.Hosting.DependencyInjection.CommonDatabaseOptions.FromConfiguration(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Polhem.Hosting.DependencyInjection.CommonDatabaseOptions?
+Polhem.Hosting.Database.DefinitionImportReport.UnencryptedPasswords.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Hosting.Database.DefinitionImportReport.UnencryptedPasswords.init -> void
+Polhem.Hosting.Database.DefinitionImportRequest.DefaultsOptions.get -> Polhem.Definition.MaterializeOptions?
+Polhem.Hosting.Database.DefinitionImportRequest.DefaultsOptions.init -> void
+Polhem.Hosting.Database.DefinitionImportRequest.IncludeDefaults.get -> bool
+Polhem.Hosting.Database.DefinitionImportRequest.IncludeDefaults.init -> void

@@ -18,10 +18,11 @@ internal static class Program
         "Usage: polhem-db <command> [options] [--define <DefinePath>]\n" +
         "\n" +
         "Commands:\n" +
-        "  import [--dry-run] [--replace-settings]\n" +
+        "  import [--dry-run] [--replace-settings] [--no-defaults]\n" +
         "                               Write every definition of --define into st_define in the common database,\n" +
         "                               creating the database and the table when they are missing. Stored settings\n" +
-        "                               that differ are replaced only with --replace-settings.\n" +
+        "                               that differ are replaced only with --replace-settings; --no-defaults\n" +
+        "                               leaves out the framework's default definitions.\n" +
         "                               Needs the common database variables below.\n" +
         "  create                       Create the databases named in DatabaseSettings that do not exist, and the\n" +
         "                               master key file --master-key-file names when it is missing.\n" +
@@ -107,7 +108,7 @@ internal static class Program
                 output.WriteLine($"Settings: read from the common database ({commonDatabase.DatabaseType}).");
 
             using var host = DbManagerHost.Build(
-                definePath, commonDatabase, keyFile, keyVariable, createKeyFile: command == "create", out var createdKeyFile);
+                definePath, commonDatabase, commonDatabase is null ? null : environment, keyFile, keyVariable, createKeyFile: command == "create", out var createdKeyFile);
             if (createdKeyFile is not null)
             {
                 output.WriteLine($"  master key: created {createdKeyFile} (readable by its owner only). The server reads the "
@@ -174,6 +175,7 @@ internal static class Program
         var options = args.Where(arg => arg != "import").ToList();
         bool dryRun = options.Remove("--dry-run");
         bool replaceSettings = options.Remove("--replace-settings");
+        bool noDefaults = options.Remove("--no-defaults");
         if (options.Count > 0)
         {
             output.WriteLine($"Unknown argument '{options[0]}' for import.");
@@ -202,6 +204,7 @@ internal static class Program
                 CommonDatabase = commonDatabase,
                 DryRun = dryRun,
                 ReplaceSettings = replaceSettings,
+                IncludeDefaults = !noDefaults,
             });
 
         if (report.CommonDatabase is { } created)
@@ -220,6 +223,11 @@ internal static class Program
             string name = entry.DefineKey.Length == 0 ? entry.DefineType.ToString() : $"{entry.DefineType} {entry.DefineKey}";
             string outcome = entry.Outcome == DefinitionImportOutcome.Added ? "added" : "changed";
             output.WriteLine($"  {name}: {(dryRun ? "would be " : string.Empty)}{outcome}");
+        }
+        foreach (var name in report.UnencryptedPasswords)
+        {
+            output.WriteLine($"  Warning: {name} holds a password that is not encrypted. Once imported it is stored as it "
+                + "is, so anyone who can read the common database can read it.");
         }
         int added = report.Entries.Count(entry => entry.Outcome == DefinitionImportOutcome.Added);
         int changed = report.Entries.Count(entry => entry.Outcome == DefinitionImportOutcome.Changed);
