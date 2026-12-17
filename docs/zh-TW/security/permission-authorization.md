@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 79c1880073c383c812f432c7c73a059203aa3cd1 -->
+<!-- source: en/security/permission-authorization.md blob: 3432de71d14950b5d146e36bd801f30a6ce80474 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -45,6 +45,17 @@ Polhem 的權限分為**三個維度**，套用於**兩個把關點**——**後
 
 - `ModelId` 為業務實體 PascalCase。**一個 model 可被多個表單消費**（`PO001` 建立、`PO002` 查詢、`PO009` 報表都引用 `PurchaseOrder`）——授一次三功能一起生效。
 - model 不綁資料表也不綁欄。scope 策略保持純語意，具體欄位由 FormSchema 提供（見下節）。
+
+### 選擇粒度
+
+model 是授權給角色的單位，所以它的大小決定權限能分得多細。粒度由開發者決定：
+
+- **一個表單一個 model**（`ModelId` 與表單的 `ProgId` 相同）：每個表單各自授權。
+- **多個表單共用一個 model**：授權一次全部涵蓋，之後再綁到這個 model 的表單，也會被既有的授權涵蓋。同一個 model 底下的表單無法分別授權。
+
+拿不準時，選一個表單一個 model。綁定寫在各個 FormSchema 裡，而授權以 model id 存在每家公司的 `st_role_grant`（第 3 節）：之後要拆開一個 model 或合併兩個，就得把各公司資料庫裡既有的授權搬到新的 model id。只有呈現同一個業務實體、而且每個角色都該一起取得的表單，才共用一個 model。
+
+model 不一定屬於某個表單：欄位的敏感分類（第 7 節）就是沒有任何表單宣告的 model。
 
 ## 2. 表單綁定 model
 
