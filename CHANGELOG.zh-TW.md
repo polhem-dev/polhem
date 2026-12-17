@@ -19,6 +19,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 權限模型改經 `IDefineStorage` 儲存：使用 `DbDefineStorage` 時從 `st_define` 讀取，不再讀 `PermissionModels.xml`；`PermissionModelsCache` 改接收 `IDefineStorage`。
 - business object 不公開串流方法：`PolhemMethodPolicy` 只放行一個參數的方法。
 - Blazor 套件改需 ASP.NET Core Components 10.0.16，修正 `Microsoft.Extensions.Validation` 的 CVE-2026-136568。
+- Avalonia 12.2.2 與 Semi.Avalonia 12.2.0。
 
 ## [1.16.0] - 2026-11-20
 
