@@ -780,12 +780,12 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
 
             await InvokePrivateAsync(view, "RunQueryAsync");
 
-            Assert.Equal(2, view.ConditionChips.Count);
+            Assert.Equal(2, view.GetConditionChips().Count);
             Assert.IsType<Polhem.Definition.Filters.FilterGroup>(connector.LastFilter);
 
             view.RemoveChip(code);
 
-            Assert.Single(view.ConditionChips);
+            Assert.Single(view.GetConditionChips());
             var condition = Assert.IsType<Polhem.Definition.Filters.FilterCondition>(connector.LastFilter);
             Assert.Equal("sys_name", condition.FieldName);
         }
@@ -803,7 +803,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
             view.RemoveChip(required);
 
             Assert.Contains(required, view.Criteria.Rows);
-            Assert.Single(view.ConditionChips);
+            Assert.Single(view.GetConditionChips());
         }
 
         [Theory]
@@ -859,7 +859,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
             Assert.Single(connector.Requests);
             var condition = Assert.IsType<Polhem.Definition.Filters.FilterCondition>(connector.LastFilter);
             Assert.Equal(("sys_name", (object?)"Bev"), (condition.FieldName, condition.Value));
-            Assert.Single(view.ConditionChips);
+            Assert.Single(view.GetConditionChips());
             Assert.Equal(query, view.UserQueryBar!.Current);
             Assert.Same(view.UserQueryBar, view.CriteriaPanel.HeaderContent);
         }
@@ -925,7 +925,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
             var view = BuildInitializableView(PagedConnector(totalRows: 3));
             await view.InitializeAsync();
 
-            var items = view.UserQueryBar!.ActionItems;
+            var items = view.UserQueryBar!.GetActionItems();
 
             Assert.Equal(6, items.Count);
             Assert.Equal([UIText.Get(PolhemUIText.UserQuerySaveAs)], items.Where(i => i.IsEnabled).Select(i => i.Header));

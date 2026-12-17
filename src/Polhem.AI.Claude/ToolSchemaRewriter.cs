@@ -23,6 +23,8 @@ namespace Polhem.AI.Claude
     /// </remarks>
     internal static class ToolSchemaRewriter
     {
+        private const string AnyOf = "anyOf";
+
         public static JsonElement Rewrite(JsonElement schema)
         {
             var node = JsonNode.Parse(schema.GetRawText());
@@ -83,10 +85,10 @@ namespace Polhem.AI.Claude
                 property["enum"] = new JsonArray([.. values.Where(value => value is not null).Select(value => value!.DeepClone())]);
                 changed = true;
             }
-            if (property["anyOf"] is JsonArray choices && choices.Any(IsNullSchema))
+            if (property[AnyOf] is JsonArray choices && choices.Any(IsNullSchema))
             {
                 var rest = choices.Where(choice => !IsNullSchema(choice)).Select(choice => choice!.DeepClone()).ToList();
-                property.Remove("anyOf");
+                property.Remove(AnyOf);
                 if (rest.Count == 1 && rest[0] is JsonObject only)
                 {
                     foreach (var (key, value) in only.ToList())
@@ -94,7 +96,7 @@ namespace Polhem.AI.Claude
                 }
                 else
                 {
-                    property["anyOf"] = new JsonArray([.. rest]);
+                    property[AnyOf] = new JsonArray([.. rest]);
                 }
                 changed = true;
             }
@@ -115,7 +117,7 @@ namespace Polhem.AI.Claude
 
             obj.Remove("type");
             obj.Remove("enum");
-            obj["anyOf"] = new JsonArray(choice, new JsonObject { ["type"] = "null" });
+            obj[AnyOf] = new JsonArray(choice, new JsonObject { ["type"] = "null" });
             return true;
         }
 

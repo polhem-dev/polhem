@@ -194,9 +194,11 @@ namespace Polhem.Expressions
         private void CheckType(Type type, string? name)
         {
             if (ExpressionAllowlist.IsValueType(type)) { return; }
-            int? position = name is not null ? ExpressionAllowlist.FindWord(_text, name)
-                : typeof(Type).IsAssignableFrom(type) ? ExpressionAllowlist.FindWord(_text, "typeof")
-                : null;
+            int? position = null;
+            if (name is not null)
+                position = ExpressionAllowlist.FindWord(_text, name);
+            else if (typeof(Type).IsAssignableFrom(type))
+                position = ExpressionAllowlist.FindWord(_text, "typeof");
             Report($"A value of type '{type.Name}' is not allowed in an expression.", position);
         }
 

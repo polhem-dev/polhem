@@ -108,7 +108,7 @@ namespace Polhem.UI.Avalonia.Controls
 
         // A date range: two pickers and a menu of periods named relative to today. Choosing a period keeps it
         // relative in the row and shows its days; editing a day afterwards turns the row back into fixed days.
-        private Control BuildDateRangeEditor(CriteriaRow row)
+        private WrapPanel BuildDateRangeEditor(CriteriaRow row)
         {
             var today = Today();
             var firstDay = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
@@ -158,7 +158,7 @@ namespace Polhem.UI.Avalonia.Controls
         private static string PeriodText(RelativeDate? period)
             => period is { } value ? CriteriaRowSummary.PeriodText(value, UIText.Get) : UIText.Get(PolhemUIText.DatePeriod);
 
-        private Control BuildBooleanEditor(CriteriaRow row)
+        private ComboBox BuildBooleanEditor(CriteriaRow row)
         {
             var box = new ComboBox
             {
@@ -176,7 +176,7 @@ namespace Polhem.UI.Avalonia.Controls
         }
 
         // A field with listed values: one check box per value.
-        private Control BuildChoiceEditor(CriteriaRow row)
+        private WrapPanel BuildChoiceEditor(CriteriaRow row)
         {
             var panel = new WrapPanel { Orientation = Orientation.Horizontal, MaxWidth = 520 };
             foreach (var item in row.Field.ListItems)
@@ -207,7 +207,7 @@ namespace Polhem.UI.Avalonia.Controls
 
         // A relation field: the picked records as removable chips, a button that opens the lookup, and one that adds the
         // signed-in user when the field offers it.
-        private Control BuildRelationEditor(CriteriaRow row)
+        private WrapPanel BuildRelationEditor(CriteriaRow row)
         {
             var panel = new WrapPanel { Orientation = Orientation.Horizontal, MaxWidth = 520 };
 

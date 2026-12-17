@@ -88,7 +88,7 @@
 
     private string AddMenuId => _idPrefix + "-add";
 
-    private string PeriodMenuId(int rowIndex) => FormattableString.Invariant($"{_idPrefix}-period-{rowIndex}");
+    private string PeriodMenuId(int rowIndex) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{_idPrefix}-period-{rowIndex}");
 
     private Task AddAsync(CriteriaField field)
     {

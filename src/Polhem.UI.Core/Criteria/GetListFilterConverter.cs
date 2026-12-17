@@ -77,7 +77,7 @@ namespace Polhem.UI.Core.Criteria
                     nodes.Add(FilterCondition.StartsWith(name, (string)row.Value!));
                     break;
                 case CriteriaOperator.Equal when isInstant:
-                    AddDays(name, (DateOnly)row.Value!, (DateOnly)row.Value!, nodes);
+                    AddDays(name, (DateOnly)row.Value!, (DateOnly)row.Value, nodes);
                     break;
                 case CriteriaOperator.Equal:
                     nodes.Add(new FilterCondition(name, ComparisonOperator.Equal, row.Value!));

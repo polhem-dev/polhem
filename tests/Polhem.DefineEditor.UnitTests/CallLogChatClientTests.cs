@@ -110,7 +110,7 @@ namespace Polhem.DefineEditor.UnitTests
 
         private static ChatResponseUpdate Update(AIContent content) => new(ChatRole.Assistant, [content]);
 
-        private static async Task Drain(IChatClient client)
+        private static async Task Drain(CallLogChatClient client)
         {
             await foreach (var _ in client.GetStreamingResponseAsync(s_question))
             {

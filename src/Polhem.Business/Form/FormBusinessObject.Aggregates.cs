@@ -84,7 +84,14 @@ namespace Polhem.Business.Form
                 ThrowIfDeletionReachesOtherRecords(context, detailNames, masterRows, masterTable);
                 return;
             }
-            var master = liveMasters[0];
+            CompleteRecord(context, detailNames, liveMasters[0], masterTable);
+        }
+
+        // Ties the payload's detail rows to the one record being saved, and fills in the stored rows and values the
+        // payload left out, so its totals and rules read what will be stored.
+        private static void CompleteRecord(SaveContext context, List<string> detailNames, DataRow master, FormTable masterTable)
+        {
+            var dataSet = context.DataSet;
             var rowId = master.Table.Columns.Contains(SysFields.RowId) ? ValueUtilities.CGuid(master[SysFields.RowId]) : Guid.Empty;
             bool isNew = master.RowState == DataRowState.Added;
 

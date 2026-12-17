@@ -106,7 +106,11 @@ namespace Polhem.Web.Blazor.Controls
         /// <param name="choice">An empty string, <see cref="bool.TrueString"/> or <see cref="bool.FalseString"/>.</param>
         /// <returns>The text.</returns>
         internal string BooleanChoiceText(string? choice)
-            => bool.TryParse(choice, out var flag) ? Text(flag ? PolhemUIText.True : PolhemUIText.False) : Text(PolhemUIText.CriteriaAny);
+        {
+            if (!bool.TryParse(choice, out var flag))
+                return Text(PolhemUIText.CriteriaAny);
+            return Text(flag ? PolhemUIText.True : PolhemUIText.False);
+        }
 
         /// <summary>Sets a yes / no row from the choice the user picked.</summary>
         /// <param name="row">The row.</param>

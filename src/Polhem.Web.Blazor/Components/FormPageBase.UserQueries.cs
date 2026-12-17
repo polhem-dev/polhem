@@ -88,7 +88,7 @@ namespace Polhem.Web.Blazor.Components
         {
             ArgumentNullException.ThrowIfNull(entry);
             if (IsListLocked) return;
-            if (!ApplyUserQuery(entry)) return;
+            if (!LoadUserQueryCriteria(entry)) return;
             var notice = _criteriaNotice;
             await RunQueryAsync(cancellationToken).ConfigureAwait(true);
             // A query that dropped conditions keeps the pane in view, so the note about them is read.
@@ -243,11 +243,11 @@ namespace Polhem.Web.Blazor.Components
                 if (version == _loadVersion) _notice = ex.Message;
                 return;
             }
-            if (_userQueries.FirstOrDefault(e => e.RowId == _defaultUserQueryRowId) is { } defaultQuery && ApplyUserQuery(defaultQuery))
+            if (_userQueries.FirstOrDefault(e => e.RowId == _defaultUserQueryRowId) is { } defaultQuery && LoadUserQueryCriteria(defaultQuery))
                 ApplyCriteriaFilter();
         }
 
-        private bool ApplyUserQuery(UserQueryEntry entry)
+        private bool LoadUserQueryCriteria(UserQueryEntry entry)
         {
             var loaded = UserQueryCodec.Deserialize(entry.Criteria, _criteriaFields);
             if (!loaded.IsSupported)

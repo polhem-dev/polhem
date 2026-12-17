@@ -58,31 +58,31 @@ namespace Polhem.Expressions
             [
                 "Length", "Contains", "StartsWith", "EndsWith", "Trim", "TrimStart", "TrimEnd", "ToUpper", "ToLower",
                 "ToUpperInvariant", "ToLowerInvariant", "Substring", "IsNullOrEmpty", "IsNullOrWhiteSpace",
-                "Concat", "Equals", "CompareOrdinal", "Empty",
+                "Concat", nameof(object.Equals), "CompareOrdinal", "Empty",
             ],
             [typeof(DateTime)] =
             [
                 "Year", "Month", "Day", "Hour", "Minute", "Second", "Date", "DayOfWeek", "DayOfYear", "AddDays",
-                "AddMonths", "AddYears", "AddHours", "AddMinutes", "MinValue", "MaxValue", "Equals", "CompareTo",
+                "AddMonths", "AddYears", "AddHours", "AddMinutes", "MinValue", "MaxValue", nameof(object.Equals), "CompareTo",
                 "DaysInMonth",
             ],
             [typeof(DateOnly)] =
             [
                 "Year", "Month", "Day", "DayOfWeek", "DayOfYear", "DayNumber", "AddDays", "AddMonths", "AddYears",
-                "MinValue", "MaxValue", "Equals", "CompareTo",
+                "MinValue", "MaxValue", nameof(object.Equals), "CompareTo",
             ],
             [typeof(TimeSpan)] =
             [
                 "Days", "Hours", "Minutes", "Seconds", "TotalDays", "TotalHours", "TotalMinutes", "TotalSeconds",
             ],
             [typeof(Math)] = ["Abs", "Round", "Floor", "Ceiling", "Truncate", "Max", "Min", "Sign", "PI"],
-            [typeof(Guid)] = ["Empty", "Equals"],
+            [typeof(Guid)] = ["Empty", nameof(object.Equals)],
             [typeof(Convert)] = ["ToDecimal", "ToInt32", "ToInt64", "ToDouble", "ToString", "ToBoolean"],
-            [typeof(object)] = ["ToString", "Equals"],
+            [typeof(object)] = ["ToString", nameof(object.Equals)],
         };
 
         // The numeric, Boolean and character types share their small surface.
-        private static readonly HashSet<string> s_scalarMembers = ["Equals", "CompareTo", "MaxValue", "MinValue"];
+        private static readonly HashSet<string> s_scalarMembers = [nameof(object.Equals), "CompareTo", "MaxValue", "MinValue"];
 
         private static readonly HashSet<Type> s_scalarTypes =
         [
@@ -159,19 +159,13 @@ namespace Polhem.Expressions
                     if (ScanLiteral(expression, ref i) is { } literalViolation) { return literalViolation; }
                     continue;
                 }
-                if (c is '(' or '[')
+                if (c is '(' or '[' && ++depth > MaxDepth)
                 {
-                    depth++;
-                    if (depth > MaxDepth)
-                    {
-                        return new ExpressionViolation(string.Create(CultureInfo.InvariantCulture,
-                            $"The expression nests deeper than {MaxDepth} levels."), i);
-                    }
+                    return new ExpressionViolation(string.Create(CultureInfo.InvariantCulture,
+                        $"The expression nests deeper than {MaxDepth} levels."), i);
                 }
-                else if (c is ')' or ']')
-                {
+                if (c is ')' or ']')
                     depth = Math.Max(0, depth - 1);
-                }
                 i++;
             }
             return null;

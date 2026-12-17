@@ -57,11 +57,18 @@ namespace Polhem.AI.Claude
             return response;
         }
 
-        public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+        public override IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
             IEnumerable<ChatMessage> messages, ChatOptions? options = null,
-            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(messages);
+            return StreamAsync(messages, options, cancellationToken);
+        }
+
+        private async IAsyncEnumerable<ChatResponseUpdate> StreamAsync(
+            IEnumerable<ChatMessage> messages, ChatOptions? options,
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
             var request = WithoutDeclinedAttempts(WithDocumentBreakpoint(messages));
             var requestOptions = Configure(options);
 
@@ -76,43 +83,15 @@ namespace Polhem.AI.Claude
 
             await using var enumerator = base.GetStreamingResponseAsync(request, requestOptions, cancellationToken)
                 .GetAsyncEnumerator(cancellationToken);
-            while (true)
+            while (await MoveNextAsync(enumerator).ConfigureAwait(false))
             {
-                ChatResponseUpdate update;
-                try
-                {
-                    if (!await enumerator.MoveNextAsync().ConfigureAwait(false))
-                        break;
-                    update = enumerator.Current;
-                }
-                catch (AnthropicUnauthorizedException ex)
-                {
-                    throw new ClaudeChatException(ClaudeFailureKind.NotAuthenticated,
-                        "The Claude API did not accept the credentials. Run `ant auth login` again, "
-                        + "or check the ANTHROPIC_API_KEY environment variable.",
-                        innerException: ex);
-                }
-
+                var update = enumerator.Current;
                 if (update.RawRepresentation is BetaRawMessageStreamEvent raw)
-                {
-                    if (raw.TryPickContentBlockStart(out var start) && start.ContentBlock.TryPickBetaFallback(out var fallback))
-                    {
-                        update.Contents.Add(FallbackMarker(fallback));
-                        for (var i = 0; i < heldCalls.Count; i++)
-                            heldCalls[i] = (heldCalls[i].Call, true);
-                    }
-                    if (raw.TryPickDelta(out var delta) && delta.Delta.StopDetails is { } details)
-                        refusalCategory = details.Category?.Raw();
-                }
+                    InspectStreamEvent(raw, update, heldCalls, ref refusalCategory);
 
                 last = update;
                 finishReason = update.FinishReason ?? finishReason;
-                var calls = update.Contents.OfType<FunctionCallContent>().ToList();
-                if (calls.Count > 0)
-                {
-                    heldCalls.AddRange(calls.Select(call => (call, false)));
-                    update.Contents = [.. update.Contents.Where(content => content is not FunctionCallContent)];
-                }
+                HoldToolCalls(update, heldCalls);
                 yield return update;
             }
 
@@ -129,6 +108,45 @@ namespace Polhem.AI.Claude
                     CreatedAt = last?.CreatedAt,
                 };
             }
+        }
+
+        private static async ValueTask<bool> MoveNextAsync(IAsyncEnumerator<ChatResponseUpdate> enumerator)
+        {
+            try
+            {
+                return await enumerator.MoveNextAsync().ConfigureAwait(false);
+            }
+            catch (AnthropicUnauthorizedException ex)
+            {
+                throw new ClaudeChatException(ClaudeFailureKind.NotAuthenticated,
+                    "The Claude API did not accept the credentials. Run `ant auth login` again, "
+                    + "or check the ANTHROPIC_API_KEY environment variable.",
+                    innerException: ex);
+            }
+        }
+
+        // Marks every held call as declined when a fallback model takes over, and takes the refusal category from a
+        // delta that carries stop details.
+        private static void InspectStreamEvent(BetaRawMessageStreamEvent raw, ChatResponseUpdate update,
+            List<(FunctionCallContent Call, bool Declined)> heldCalls, ref string? refusalCategory)
+        {
+            if (raw.TryPickContentBlockStart(out var start) && start.ContentBlock.TryPickBetaFallback(out var fallback))
+            {
+                update.Contents.Add(FallbackMarker(fallback));
+                for (var i = 0; i < heldCalls.Count; i++)
+                    heldCalls[i] = (heldCalls[i].Call, true);
+            }
+            if (raw.TryPickDelta(out var delta) && delta.Delta.StopDetails is { } details)
+                refusalCategory = details.Category?.Raw();
+        }
+
+        private static void HoldToolCalls(ChatResponseUpdate update, List<(FunctionCallContent Call, bool Declined)> heldCalls)
+        {
+            var calls = update.Contents.OfType<FunctionCallContent>().ToList();
+            if (calls.Count == 0)
+                return;
+            heldCalls.AddRange(calls.Select(call => (call, false)));
+            update.Contents = [.. update.Contents.Where(content => content is not FunctionCallContent)];
         }
 
         private static void ThrowOnIncompleteAnswer(ChatFinishReason? finishReason, string? refusalCategory)
