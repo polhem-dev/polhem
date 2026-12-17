@@ -19,6 +19,7 @@ Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1
 - **Breaking:** The permission models are stored through `IDefineStorage`: with `DbDefineStorage` they are read from `st_define` instead of `PermissionModels.xml`, and `PermissionModelsCache` takes an `IDefineStorage`.
 - Business objects do not publish streaming methods: `PolhemMethodPolicy` admits only methods that take one parameter.
 - The Blazor packages require ASP.NET Core Components 10.0.16, which fixes CVE-2026-136568 in `Microsoft.Extensions.Validation`.
+- Avalonia 12.2.2 and Semi.Avalonia 12.2.0.
 
 ## [1.16.0] - 2026-11-20
 
