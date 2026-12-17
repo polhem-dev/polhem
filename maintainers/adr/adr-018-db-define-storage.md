@@ -4,6 +4,9 @@
 
 Accepted (2026-06-01)
 
+Partially superseded by [ADR-069](adr-069-settings-from-the-common-database.md): a host that names a common
+database reads `SystemSettings` and `DatabaseSettings` from it; the bootstrap split below holds for the other hosts.
+
 ## Context
 
 Definition data (`FormSchema`, `TableSchema`, `FormLayout`, `Language`, `DbCategorySettings`, `ProgramSettings` and

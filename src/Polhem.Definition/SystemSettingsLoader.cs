@@ -67,22 +67,64 @@ namespace Polhem.Definition
                 throw new FileNotFoundException(
                     $"SystemSettings file not found: {filePath}", filePath);
 
-            RejectMasterKeySource(filePath);
+            using (var stream = File.OpenRead(filePath))
+            {
+                RejectMasterKeySource(stream, Path.GetFileName(filePath));
+            }
             return XmlCodec.DeserializeFromFile<SystemSettings>(filePath)!;
         }
 
         /// <summary>
-        /// Throws when the file still names a master key source.
+        /// Loads <see cref="SystemSettings"/> from XML text, such as a definition read from a database.
+        /// </summary>
+        /// <param name="xml">The serialized settings.</param>
+        /// <param name="sourceName">Names where the XML came from, in the error message.</param>
+        /// <returns>The deserialized <see cref="SystemSettings"/> instance.</returns>
+        /// <exception cref="ArgumentException">
+        /// Thrown when <paramref name="xml"/> or <paramref name="sourceName"/> is null or whitespace.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when the XML still sets <c>SecurityKeySettings/MasterKeySource</c>, which the host no longer reads, or
+        /// does not deserialize.
+        /// </exception>
+        public static SystemSettings LoadXml(string xml, string sourceName)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(xml);
+            ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
+
+            using (var text = new StringReader(xml))
+            {
+                RejectMasterKeySource(text, sourceName);
+            }
+            return XmlCodec.Deserialize<SystemSettings>(xml)
+                ?? throw new InvalidOperationException($"{sourceName} does not hold SystemSettings.");
+        }
+
+        /// <summary>
+        /// Throws when the settings still name a master key source.
         /// </summary>
         /// <remarks>
         /// IMPORTANT: the element is refused rather than ignored. The serializer would skip it silently, and a
         /// deployment that set <c>Type</c> to <c>File</c> would then read the default environment variable and fail
         /// with an error that does not mention the file it used to read.
         /// </remarks>
-        private static void RejectMasterKeySource(string filePath)
+        private static void RejectMasterKeySource(Stream stream, string sourceName)
         {
-            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
-            using var reader = XmlReader.Create(filePath, settings);
+            using var reader = XmlReader.Create(stream, CreateReaderSettings());
+            RejectMasterKeySource(reader, sourceName);
+        }
+
+        private static void RejectMasterKeySource(TextReader text, string sourceName)
+        {
+            using var reader = XmlReader.Create(text, CreateReaderSettings());
+            RejectMasterKeySource(reader, sourceName);
+        }
+
+        private static XmlReaderSettings CreateReaderSettings()
+            => new() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+
+        private static void RejectMasterKeySource(XmlReader reader, string sourceName)
+        {
             var path = new List<string>();
             while (reader.Read())
             {
@@ -98,7 +140,7 @@ namespace Polhem.Definition
                     && string.Equals(reader.LocalName, "MasterKeySource", StringComparison.Ordinal))
                 {
                     throw new InvalidOperationException(
-                        $"{Path.GetFileName(filePath)} sets SecurityKeySettings/MasterKeySource, which is no longer read. " +
+                        $"{sourceName} sets SecurityKeySettings/MasterKeySource, which is no longer read. " +
                         "Remove the element and choose the master key source at the host: the Polhem:MasterKeySource " +
                         "configuration section (Type is File or Environment, Value is the path or the variable name), " +
                         "or an IMasterKeyProvider in the host options. With neither, the host reads the " +

@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/getting-started.md blob: fc39484edef3f4a0251c4552a31ba19097960a48 -->
+<!-- source: en/getting-started/getting-started.md blob: 4824e84645c0546b6a42c78ae3f1c20080d20318 -->
 # 快速上手
 
 [English](../../en/getting-started/getting-started.md) · [← 文件索引](../README.md)
@@ -175,7 +175,8 @@ app.Run();
   會自動建立金鑰的 `EnvironmentMasterKeyProvider` 只把金鑰存在該程序的環境變數中，因此每次啟動都是不同的金鑰，
   先前以舊金鑰加密的值從此無法解密；只在用完即丟的示範中使用。
 - 同一套部署的所有後端主機必須使用同一把主金鑰：共用設定裡的加密金鑰與資料庫密碼都是用它加密的。
-  其他提供方式（包括自行實作的 `IMasterKeyProvider`）見 `Polhem.Hosting` 的 README。
+  其他提供方式（包括自行實作的 `IMasterKeyProvider`）見 `Polhem.Hosting` 的 README；多台主機如何改從 common 資料庫
+  讀同一份設定、不必每台各放一份檔案，也寫在那裡。
 - `./Define` 與 `Data Source=myapp.db` 都相對於工作目錄，所以請在專案資料夾下啟動伺服器。
 
 → 啟動流程圖與 `AddPolhemFramework` 註冊了什麼：[端到端開發指引 § 框架初始化順序](../guides/development-cookbook.md#框架初始化順序)。順序背後的限制：[開發限制與反模式 § 初始化順序限制](../architecture/development-constraints.md#初始化順序限制)。

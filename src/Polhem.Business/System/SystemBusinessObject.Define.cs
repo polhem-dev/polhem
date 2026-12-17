@@ -1,4 +1,3 @@
-using Polhem.Core;
 using Polhem.Core.Serialization;
 using Polhem.Core.Exceptions;
 using Polhem.Definition;
@@ -47,7 +46,7 @@ namespace Polhem.Business.System
         }
 
         /// <summary>
-        /// Reads <c>DatabaseSettings.xml</c> from disk, leaving passwords in their <c>enc:</c> form.
+        /// Reads the stored database settings, leaving passwords in their <c>enc:</c> form.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -66,17 +65,20 @@ namespace Polhem.Business.System
         /// <para>
         /// Callers needing usable credentials — building a connection string, testing a
         /// connection — go through <see cref="IDefineAccess.GetDatabaseSettings"/>, which is cached and
-        /// decrypted and is untouched by this. Reading the file here is affordable because this
+        /// decrypted and is untouched by this. Reading the storage here is affordable because this
         /// path is local-only tooling asking for the definition, not a per-request lookup.
+        /// </para>
+        /// <para>
+        /// A host that reads its settings from its common database answers with the <c>common</c> item it adds from
+        /// its own configuration, connection string included. That string is already in plain text on this host, and
+        /// the caller is local.
         /// </para>
         /// </remarks>
         private DatabaseSettings ReadDatabaseSettingsAsStored()
         {
-            var paths = Services.GetRequiredService<PathOptions>();
-            string filePath = paths.GetDatabaseSettingsFilePath();
-            FileUtilities.EnsureFileExists(filePath);
-
-            return XmlCodec.DeserializeFromFile<DatabaseSettings>(filePath)!;
+            var storage = Services.GetService<ISettingsStorage>()
+                ?? new FileSettingsStorage(Services.GetRequiredService<PathOptions>());
+            return storage.GetDatabaseSettings();
         }
 
         /// <summary>

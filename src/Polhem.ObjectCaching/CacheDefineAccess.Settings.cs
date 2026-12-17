@@ -1,4 +1,4 @@
-using Polhem.Core.Serialization;
+using Polhem.Definition;
 using Polhem.Definition.Customization;
 using Polhem.Definition.Settings;
 using Microsoft.Extensions.Logging;
@@ -24,10 +24,7 @@ namespace Polhem.ObjectCaching
         /// <param name="settings">The system settings.</param>
         public void SaveSystemSettings(SystemSettings settings)
         {
-            // Save system settings to file
-            string filePath = _paths.GetSystemSettingsFilePath();
-            XmlCodec.SerializeToFile(settings, filePath);
-            // Invalidate the cache
+            _settingsStorage.SaveSystemSettings(settings);
             _cache.SystemSettings.Remove();
         }
 
@@ -88,10 +85,11 @@ namespace Polhem.ObjectCaching
             }
             var toWrite = settings.Clone();
             DatabaseSettingsCryptor.EncryptInPlace(toWrite, _configEncryptionKey);
-            string filePath = _paths.GetDatabaseSettingsFilePath();
-            XmlCodec.SerializeToFile(toWrite, filePath);
-            settings.SetObjectFilePath(filePath);
-            // Invalidate the cache
+            _settingsStorage.SaveDatabaseSettings(toWrite);
+            if (_settingsStorage.GetChangeSource(DefineType.DatabaseSettings).FilePaths is [string filePath])
+            {
+                settings.SetObjectFilePath(filePath);
+            }
             _cache.DatabaseSettings.Remove();
         }
 

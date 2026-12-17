@@ -9,3 +9,19 @@ Polhem.Hosting.DependencyInjection.PolhemFrameworkOptions.MasterKeyProvider.set 
 Polhem.Hosting.DependencyInjection.PolhemFrameworkOptions.PolhemFrameworkOptions() -> void
 static Polhem.Hosting.DependencyInjection.PolhemFrameworkServiceCollectionExtensions.AddPolhemFramework(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Polhem.Definition.Settings.BackendConfiguration! configuration, Polhem.Definition.PathOptions! pathOptions, Polhem.Hosting.DependencyInjection.PolhemFrameworkOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 *REMOVED*static Polhem.Hosting.DependencyInjection.PolhemFrameworkServiceCollectionExtensions.AddPolhemFramework(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Polhem.Definition.Settings.BackendConfiguration! configuration, Polhem.Definition.PathOptions! pathOptions, bool autoCreateMasterKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Polhem.Hosting.DependencyInjection.CommonDatabaseOptions
+Polhem.Hosting.DependencyInjection.CommonDatabaseOptions.CommonDatabaseOptions() -> void
+Polhem.Hosting.DependencyInjection.CommonDatabaseOptions.ConnectionString.get -> string!
+Polhem.Hosting.DependencyInjection.CommonDatabaseOptions.ConnectionString.set -> void
+Polhem.Hosting.DependencyInjection.CommonDatabaseOptions.DatabaseType.get -> Polhem.Definition.Database.DatabaseType
+Polhem.Hosting.DependencyInjection.CommonDatabaseOptions.DatabaseType.set -> void
+Polhem.Hosting.DependencyInjection.HostSecurityOptions
+Polhem.Hosting.DependencyInjection.HostSecurityOptions.AllowedTypeNamespaces.get -> string!
+Polhem.Hosting.DependencyInjection.HostSecurityOptions.AllowedTypeNamespaces.set -> void
+Polhem.Hosting.DependencyInjection.HostSecurityOptions.HostSecurityOptions() -> void
+Polhem.Hosting.DependencyInjection.HostSecurityOptions.IsDebugMode.get -> bool
+Polhem.Hosting.DependencyInjection.HostSecurityOptions.IsDebugMode.set -> void
+Polhem.Hosting.DependencyInjection.PolhemBackendOptions.CommonDatabase.get -> Polhem.Hosting.DependencyInjection.CommonDatabaseOptions?
+Polhem.Hosting.DependencyInjection.PolhemBackendOptions.CommonDatabase.set -> void
+Polhem.Hosting.DependencyInjection.PolhemBackendOptions.HostSecurity.get -> Polhem.Hosting.DependencyInjection.HostSecurityOptions?
+Polhem.Hosting.DependencyInjection.PolhemBackendOptions.HostSecurity.set -> void

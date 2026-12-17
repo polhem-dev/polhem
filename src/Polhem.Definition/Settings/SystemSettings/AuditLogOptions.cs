@@ -18,7 +18,7 @@ namespace Polhem.Definition.Settings
         /// default; when disabled every consumer receives the no-op writer.
         /// </summary>
         [Category("AuditLog")]
-        [Description("Whether audit-trail logging is enabled. Disabled by default (opt-in).")]
+        [Description("Whether audit-trail logging is enabled. Disabled by default (opt-in). Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(false)]
         public bool Enabled { get; set; }
 
@@ -29,7 +29,7 @@ namespace Polhem.Definition.Settings
         /// never starts.
         /// </summary>
         [Category("AuditLog")]
-        [Description("Whether to use the background batch writer. When false, writes run synchronously (for hosts without an IHost).")]
+        [Description("Whether to use the background batch writer. When false, writes run synchronously (for hosts without an IHost). Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(true)]
         public bool UseBackgroundWriter { get; set; } = true;
 
@@ -41,7 +41,7 @@ namespace Polhem.Definition.Settings
         /// when one is set, and are otherwise lost after being logged at error level.
         /// </summary>
         [Category("AuditLog")]
-        [Description("Bounded in-memory queue capacity for the background writer. When full, writes degrade to synchronous.")]
+        [Description("Bounded in-memory queue capacity for the background writer. When full, writes degrade to synchronous. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(10000)]
         public int QueueCapacity { get; set; } = 10000;
 
@@ -50,7 +50,7 @@ namespace Polhem.Definition.Settings
         /// background writer.
         /// </summary>
         [Category("AuditLog")]
-        [Description("Maximum number of entries inserted per batch by the background writer.")]
+        [Description("Maximum number of entries inserted per batch by the background writer. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(100)]
         public int BatchSize { get; set; } = 100;
 
@@ -59,19 +59,19 @@ namespace Polhem.Definition.Settings
         /// unavailable, so they are not lost. Empty disables the file fallback.
         /// </summary>
         [Category("AuditLog")]
-        [Description("Optional file path to spill entries to when the log database is unavailable. Empty disables the fallback.")]
+        [Description("Optional file path to spill entries to when the log database is unavailable. Empty disables the fallback. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("")]
         public string FileFallbackPath { get; set; } = string.Empty;
 
         /// <summary>Gets or sets a value indicating whether login records are captured.</summary>
         [Category("AuditLog")]
-        [Description("Whether login records are captured.")]
+        [Description("Whether login records are captured. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(true)]
         public bool LoginEnabled { get; set; } = true;
 
         /// <summary>Gets or sets a value indicating whether data-change records are captured.</summary>
         [Category("AuditLog")]
-        [Description("Whether data-change records are captured.")]
+        [Description("Whether data-change records are captured. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(true)]
         public bool ChangeEnabled { get; set; } = true;
 
@@ -80,7 +80,7 @@ namespace Polhem.Definition.Settings
         /// by default) because read volume is high.
         /// </summary>
         [Category("AuditLog")]
-        [Description("Whether read/access records are captured. Opt-in (off by default) due to volume.")]
+        [Description("Whether read/access records are captured. Opt-in (off by default) due to volume. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(false)]
         public bool AccessEnabled { get; set; }
 
@@ -89,7 +89,7 @@ namespace Polhem.Definition.Settings
         /// executions) are captured. Volume is naturally low (anomalies only). Off by default.
         /// </summary>
         [Category("AuditLog")]
-        [Description("Whether anomaly records (API + DB errors / timeouts / slow) are captured.")]
+        [Description("Whether anomaly records (API + DB errors / timeouts / slow) are captured. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(false)]
         public bool AnomalyEnabled { get; set; }
 
@@ -99,7 +99,7 @@ namespace Polhem.Definition.Settings
         /// API slow check.
         /// </summary>
         [Category("AuditLog")]
-        [Description("Elapsed-time threshold (ms) above which an API call is recorded as Slow. <=0 disables.")]
+        [Description("Elapsed-time threshold (ms) above which an API call is recorded as Slow. <=0 disables. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(3000)]
         public int ApiSlowThresholdMs { get; set; } = 3000;
 

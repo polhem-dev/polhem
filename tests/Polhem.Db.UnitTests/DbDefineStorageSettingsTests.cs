@@ -211,12 +211,5 @@ namespace Polhem.Db.UnitTests
         {
             Assert.Null(UnreachableStorage().GetChangeSource(defineType, "first").NotifyKey);
         }
-
-        [Fact]
-        [DisplayName("GetChangeSource for a type this storage does not hold reports no change source")]
-        public void GetChangeSource_FileOnlyType_ReturnsNone()
-        {
-            Assert.Null(UnreachableStorage().GetChangeSource(DefineType.SystemSettings).NotifyKey);
-        }
     }
 }

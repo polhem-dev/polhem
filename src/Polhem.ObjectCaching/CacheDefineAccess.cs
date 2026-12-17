@@ -22,7 +22,7 @@ namespace Polhem.ObjectCaching
     public partial class CacheDefineAccess : IDefineAccess
     {
         private readonly IDefineStorage _storage;
-        private readonly PathOptions _paths;
+        private readonly ISettingsStorage _settingsStorage;
         private readonly ICacheContainer _cache;
         private readonly byte[] _configEncryptionKey;
         private readonly ICustomizeDefineReader? _customizeReader;
@@ -89,9 +89,31 @@ namespace Polhem.ObjectCaching
         /// set; <c>null</c> suppresses it.
         /// </param>
         public CacheDefineAccess(IDefineStorage storage, PathOptions paths, ICacheContainer cache, byte[] configEncryptionKey, ICustomizeDefineReader? customizeReader, ILogger<CacheDefineAccess>? logger)
+            : this(storage, new FileSettingsStorage(paths ?? throw new ArgumentNullException(nameof(paths))),
+                cache, configEncryptionKey, customizeReader, logger)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of <see cref="CacheDefineAccess"/> whose system and database settings are saved
+        /// through <paramref name="settingsStorage"/>.
+        /// </summary>
+        /// <param name="storage">The define storage used for read fallback and writes.</param>
+        /// <param name="settingsStorage">
+        /// Where <see cref="SaveSystemSettings"/> and <see cref="SaveDatabaseSettings"/> write; the same storage the
+        /// settings caches of <paramref name="cache"/> read from.
+        /// </param>
+        /// <param name="cache">The cache container used for read/write invalidation.</param>
+        /// <param name="configEncryptionKey">The 64-byte combined AES + HMAC key used to encrypt config passwords. Empty disables the crypto path.</param>
+        /// <param name="customizeReader">The customization-override reader; <c>null</c> disables the FormLayout overlay.</param>
+        /// <param name="logger">
+        /// Receives the warning that database passwords exist while no configuration encryption key is
+        /// set; <c>null</c> suppresses it.
+        /// </param>
+        public CacheDefineAccess(IDefineStorage storage, ISettingsStorage settingsStorage, ICacheContainer cache, byte[] configEncryptionKey, ICustomizeDefineReader? customizeReader, ILogger<CacheDefineAccess>? logger)
         {
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
-            _paths = paths ?? throw new ArgumentNullException(nameof(paths));
+            _settingsStorage = settingsStorage ?? throw new ArgumentNullException(nameof(settingsStorage));
             _cache = cache ?? throw new ArgumentNullException(nameof(cache));
             _configEncryptionKey = configEncryptionKey ?? Array.Empty<byte>();
             _customizeReader = customizeReader;

@@ -37,7 +37,7 @@
 
 | 類別 / 成員 | 用途 |
 |------------|------|
-| `PolhemHostApplicationBuilderExtensions.AddPolhemBackend` | 在以 `IHostApplicationBuilder` 建立的宿主（Web 應用程式、Worker Service、generic host）中啟動後端：除非 `PolhemBackendOptions.DefinePath` 另行指定，否則從建置輸出往上尋找 `Define` 資料夾；補上該資料夾還沒有的框架預設定義；讀取 `SystemSettings.xml`、初始化 `SysInfo`，再呼叫 `AddPolhemPayload` 與 `AddPolhemFramework`。回傳它註冊的 `PathOptions` |
+| `PolhemHostApplicationBuilderExtensions.AddPolhemBackend` | 在以 `IHostApplicationBuilder` 建立的宿主（Web 應用程式、Worker Service、generic host）中啟動後端：除非 `PolhemBackendOptions.DefinePath` 另行指定，否則從建置輸出往上尋找 `Define` 資料夾；補上該資料夾還沒有的框架預設定義；讀取 `SystemSettings.xml`（指定 common 資料庫時改讀存放在其中的設定）、初始化 `SysInfo`，再呼叫 `AddPolhemPayload` 與 `AddPolhemFramework`。回傳它註冊的 `PathOptions` |
 | `PolhemFrameworkServiceCollectionExtensions.AddPolhemFramework` | 將框架服務（`IDefineAccess`、`IDbAccessFactory`、`IBusinessObjectFactory`、JSON-RPC dispatcher 與其選項、`IInProcessTransportFactory`（供 `PolhemApiClient.CreateLocal` 使用）、各 hosted service 等）註冊至傳入的 `IServiceCollection` |
 | `PolhemFrameworkServiceCollectionExtensions.AddPolhemApiKeyGateCheck` | 尚未發行 API key 時於啟動時記錄 log。供以 HTTP 提供 API 的宿主使用 |
 | `PolhemFrameworkServiceCollectionExtensions.AddPolhemPayload` | 依 `CommonConfiguration.ApiPayloadOptions` 註冊伺服器讀寫 payload 外殼所用的選項（壓縮器、加密器、frame）。不呼叫時採預設值：gzip、aes-cbc-hmac、不開 frame。.NET 用戶端把相同設定存放在 `PolhemApiClient.PayloadOptions` |
@@ -90,6 +90,51 @@ app.Run();
 `IMasterKeyProvider` 並設定 `PolhemBackendOptions.MasterKeyProvider`，它優先於設定區段。
 
 **同一套部署的所有後端主機必須使用同一把主金鑰**：共用設定裡的加密金鑰與資料庫密碼都是用它加密的。
+
+### 多台主機共用設定
+
+預設每台主機從自己的定義檔資料夾讀取 `SystemSettings.xml` 與 `DatabaseSettings.xml`，所以有多台後端主機的部署，
+每台都要放一份。主機也可以改從 common 資料庫的 `st_define` 資料表讀取這兩份設定，同一套部署的所有主機就讀同一組資料列。
+在主機的設定中指定 common 資料庫：
+
+```json
+{
+  "Polhem": {
+    "CommonDatabase": { "DatabaseType": "SQLServer", "ConnectionString": "Server=db;Database=common;..." },
+    "Security": { "IsDebugMode": false, "AllowedTypeNamespaces": [ "Contoso.Models" ] }
+  }
+}
+```
+
+連線字串請以機密的方式提供（例如環境變數 `Polhem__CommonDatabase__ConnectionString`，或 key vault 的設定提供者）。
+它會照原樣使用，不能用 `enc:` 加密：解密資料庫密碼的金鑰就存放在需要用這條連線才能讀到的設定裡。
+`PolhemBackendOptions.CommonDatabase` 可在程式中設定同樣的內容，並優先於設定區段。呼叫 `AddPolhemBackend` 之前，
+先註冊該資料庫的 provider 與 dialect。
+
+這個模式下：
+
+- 存放的 `DatabaseSettings` 只放公司與日誌資料庫。主機從自己的設定加入 `common` 項目；存放的設定裡若有 `common`
+  項目，主機會停止啟動。
+- `IsDebugMode` 與 `AllowedTypeNamespaces` 取自主機的 `Polhem:Security` 區段（或 `PolhemBackendOptions.HostSecurity`），
+  避免一次修改就對所有主機開啟。存放的設定若有這兩個值，主機會停止啟動。不在這個模式時會拒絕這個區段：
+  兩個值仍寫在 `SystemSettings.xml`。
+- 其他定義也都存放在同一個資料庫，由 `DbDefineStorage` 讀寫；在 `BackendComponents.DefineStorage` 指定其他 storage，
+  或在 `BackendComponents.DefineAccess` 指定 `CacheDefineAccess` 以外的實作，都會讓主機停止啟動。
+- **`st_define` 的寫入權等同部署權限。** 存放的設定決定每台主機載入哪些元件與 business object 型別，只能給負責部署應用程式的人與工具。
+- 缺少設定資料列時主機會停止啟動，並指出是哪一列。主機不會退回讀取檔案。
+- 在一台主機儲存的變更，會透過 cache-notify 資料表傳到其他主機。只在註冊服務時讀取的設定（例如元件型別名稱、
+  payload 選項）要重新啟動才生效，主機會對每一項變更記錄一則警告。
+
+要把設定放進資料庫，透過 `DbDefineStorage` 儲存，例如用一支讀取現有檔案的一次性工具：
+
+```csharp
+using var connections = new DbConnectionManagerService(provider);  // 含 common 項目的 IDatabaseSettingsProvider
+var storage = new DbDefineStorage(connections, new CacheNotifyService(), "common");
+storage.SaveSystemSettings(SystemSettingsLoader.Load(paths));
+storage.SaveDatabaseSettings(databaseSettingsWithoutTheCommonItem);
+```
+
+設計與理由見 [ADR-069](../../maintainers/adr/adr-069-settings-from-the-common-database.md)。
 
 `AddJsonRpcServer` 來自 `Polhem.JsonRpc.AspNetCore`，沿用 `AddPolhemFramework` 註冊的 JSON-RPC 選項；`MapJsonRpc`
 把它們發布在 `POST /api`。

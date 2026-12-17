@@ -1,3 +1,5 @@
 #nullable enable
 *REMOVED*Polhem.ObjectCaching.Define.PermissionModelsCache.PermissionModelsCache(Polhem.Definition.PathOptions! paths, string! cachePrefix = "") -> void
 Polhem.ObjectCaching.Define.PermissionModelsCache.PermissionModelsCache(Polhem.Definition.Storage.IDefineStorage! storage, string! cachePrefix = "") -> void
+Polhem.ObjectCaching.CacheContainerService.CacheContainerService(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.Storage.ISettingsStorage! settingsStorage, string! cachePrefix, System.Func<Polhem.Definition.ICacheDataSourceProvider!>? dataSource) -> void
+Polhem.ObjectCaching.CacheDefineAccess.CacheDefineAccess(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.Storage.ISettingsStorage! settingsStorage, Polhem.ObjectCaching.ICacheContainer! cache, byte[]! configEncryptionKey, Polhem.Definition.Storage.ICustomizeDefineReader? customizeReader, Microsoft.Extensions.Logging.ILogger<Polhem.ObjectCaching.CacheDefineAccess!>? logger) -> void

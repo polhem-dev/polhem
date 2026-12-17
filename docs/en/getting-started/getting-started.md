@@ -182,7 +182,8 @@ app.Run();
   throwaway demo.
 - Every backend host of one deployment must use the same master key: the encrypted keys and database passwords in
   the shared settings were encrypted with it. The `Polhem.Hosting` README describes the other ways to supply it,
-  including your own `IMasterKeyProvider`.
+  including your own `IMasterKeyProvider`, and how several hosts read one copy of the settings from the common
+  database instead of keeping a copy of the files each.
 - `./Define` and `Data Source=myapp.db` are relative to the working directory, so start the server from the
   project folder.
 

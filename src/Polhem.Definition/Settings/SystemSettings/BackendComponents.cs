@@ -20,7 +20,7 @@ namespace Polhem.Definition.Settings
         /// API encryption key provider type.
         /// </summary>
         [Category("Providers")]
-        [Description("API encryption key provider type, defines how to obtain the API data encryption key.")]
+        [Description("API encryption key provider type, defines how to obtain the API data encryption key. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("")]
         public string ApiEncryptionKeyProvider { get; set; } = string.Empty;
 
@@ -28,7 +28,7 @@ namespace Polhem.Definition.Settings
         /// Access token validator type.
         /// </summary>
         [Category("Validators")]
-        [Description("Access token validator type, used to verify the validity of access tokens.")]
+        [Description("Access token validator type, used to verify the validity of access tokens. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("")]
         public string AccessTokenValidator { get; set; } = string.Empty;
 
@@ -36,7 +36,7 @@ namespace Polhem.Definition.Settings
         /// Cache provider type.
         /// </summary>
         [Category("Cache")]
-        [Description("Cache provider type, defines the cache mechanism implementation (e.g., MemoryCache, Redis).")]
+        [Description("Cache provider type, defines the cache mechanism implementation (e.g., MemoryCache, Redis). Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("")]
         public string CacheProvider { get; set; } = string.Empty;
 
@@ -44,7 +44,7 @@ namespace Polhem.Definition.Settings
         /// Cache data source provider type.
         /// </summary>
         [Category("Cache")]
-        [Description("Cache data source provider type, defines the source of cached data (such as preloaded definition data).")]
+        [Description("Cache data source provider type, defines the source of cached data (such as preloaded definition data). Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("")]
         public string CacheDataSourceProvider { get; set; } = string.Empty;
 
@@ -52,7 +52,7 @@ namespace Polhem.Definition.Settings
         /// Define storage type.
         /// </summary>
         [Category("Define")]
-        [Description("Define storage type, specifies how to load system definition files (e.g., file, database, etc.).")]
+        [Description("Define storage type, specifies how to load system definition files (e.g., file, database, etc.). Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("")]
         public string DefineStorage { get; set; } = string.Empty;
 
@@ -60,7 +60,7 @@ namespace Polhem.Definition.Settings
         /// Define access type.
         /// </summary>
         [Category("Define")]
-        [Description("Define access type.")]
+        [Description("Define access type. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("")]
         public string DefineAccess { get; set; } = string.Empty;
 
@@ -68,7 +68,7 @@ namespace Polhem.Definition.Settings
         /// Session info service type.
         /// </summary>
         [Category("Service")]
-        [Description("Session info service type.")]
+        [Description("Session info service type. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("")]
         public string SessionInfoService { get; set; } = string.Empty;
 
@@ -76,7 +76,7 @@ namespace Polhem.Definition.Settings
         /// Company info service type.
         /// </summary>
         [Category("Service")]
-        [Description("Company info service type.")]
+        [Description("Company info service type. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("")]
         public string CompanyInfoService { get; set; } = string.Empty;
 
@@ -89,7 +89,7 @@ namespace Polhem.Definition.Settings
         /// entries, which meant a host overriding one silently kept the framework's own for the other.
         /// </remarks>
         [Category("Repository")]
-        [Description("Repository factory type, defines how every repository is created.")]
+        [Description("Repository factory type, defines how every repository is created. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("")]
         public string RepositoryFactory { get; set; } = string.Empty;
     }

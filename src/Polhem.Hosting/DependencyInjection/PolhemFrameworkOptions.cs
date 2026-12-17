@@ -18,5 +18,12 @@ namespace Polhem.Hosting.DependencyInjection
         /// <see cref="Polhem.Definition.Settings.SecurityKeySettings"/>.
         /// </remarks>
         public IMasterKeyProvider? MasterKeyProvider { get; set; }
+
+        /// <summary>
+        /// The storage of a host that reads its settings from its common database, set by
+        /// <see cref="PolhemHostApplicationBuilderExtensions.AddPolhemBackend"/>; <c>null</c> reads them from the
+        /// definition folder.
+        /// </summary>
+        internal CommonDatabase.CommonDatabaseSettingsStorage? CommonDatabaseStorage { get; set; }
     }
 }
