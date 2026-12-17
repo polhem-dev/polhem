@@ -171,6 +171,7 @@ namespace Polhem.Db.UnitTests
         [InlineData(DefineType.ProgramSettings, "ProgramSettings:*")]
         [InlineData(DefineType.MenuSettings, "MenuSettings:*")]
         [InlineData(DefineType.PermissionModels, "PermissionModels:*")]
+        [InlineData(DefineType.PluginSettings, "PluginSettings:*")]
         [DisplayName("GetChangeSource reports the singleton notify key a save of that settings type touches")]
         public void GetChangeSource_SingletonType_ReturnsSingletonKey(DefineType defineType, string expected)
         {
