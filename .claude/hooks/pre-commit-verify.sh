@@ -19,105 +19,108 @@
 # and lets the commit through. A verification hook that wedges the repo is worse than
 # one that occasionally misses.
 #
+# NOTE: `.claude/settings.json` runs this file from $CLAUDE_PROJECT_DIR, the main checkout, even
+# in a worktree session. A change to it or to commit-targets.py takes effect for every session
+# only once the main checkout is updated, not when it is committed on a worktree branch.
+#
 set -uo pipefail
 
 SOLUTION="Polhem.slnx"
 
 payload=$(cat 2>/dev/null) || exit 0
 
-# Intercept only git commit. Matching the raw payload rather than a parsed field keeps
-# this working without a JSON parser; a stray match (a commit string inside an echo)
-# costs one build and nothing else.
-printf '%s' "$payload" | grep -Eq '(^|[;&|"[:space:]])git[[:space:]]+commit' || exit 0
+# Cheap pre-filter on the raw text, so the common non-commit command costs no interpreter start.
+printf '%s' "$payload" | grep -q 'commit' || exit 0
 
-# The hook process starts in the Claude Code project directory, not in the directory the
-# intercepted command will run in. Resolving the repository from the hook's own cwd
-# therefore always landed on *this* repository, so a command like
-# `cd ../other-repo && git commit ...` built this solution and blocked a commit this hook
-# has no say over. Recover the intended directory from the last `cd` in the command.
-target_dir=$PWD
-cd_arg=$(printf '%s' "$payload" \
-    | grep -oE '(^|[;&|"[:space:]])cd[[:space:]]+[^[:space:];&|"]+' \
-    | tail -1 \
-    | sed -E 's/^(.*[^[:alnum:]_])?cd[[:space:]]+//' 2>/dev/null)
-if [[ -n "$cd_arg" ]]; then
-    # The payload carries the command text verbatim, so a leading ~ is still literal.
-    case "$cd_arg" in
-        "~") cd_arg=$HOME ;;
-        "~/"*) cd_arg="$HOME/${cd_arg#\~/}" ;;
-        # Any other form is already a usable path, absolute or relative to the hook cwd.
-        *) ;;
-    esac
-    [[ -d "$cd_arg" ]] && target_dir=$cd_arg
-fi
+# Claude Code starts this hook in the project directory, and for a session working in a worktree
+# under .claude/worktrees/ that is still the main checkout. Neither the hook's cwd nor
+# $CLAUDE_PROJECT_DIR says which tree the commit is in; the payload's `cwd` field does.
+# commit-targets.py starts from it and walks the command as a shell would (`cd`, `pushd`,
+# `git -C`, newlines, heredoc commit messages), printing the directory of each `git commit`.
+# It needs python3; without it the hook lets the commit through.
+command -v python3 >/dev/null 2>&1 || exit 0
+targets=$(printf '%s' "$payload" | python3 "$(dirname "$0")/commit-targets.py" 2>/dev/null) || exit 0
+[[ -n "$targets" ]] || exit 0
 
-repo_root=$(git -C "$target_dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
-cd "$repo_root" 2>/dev/null || exit 0
-
-# Guards the case where the agent is committing in some other repository — the plugin
-# repo, a sample clone — where this solution does not exist and this hook has no say.
-[[ -f "$SOLUTION" ]] || exit 0
+# Each distinct repository root that holds this solution. A commit in some other repository
+# (the plugin repo, a sample clone) has no solution there, and this hook has no say over it.
+roots=()
+while IFS= read -r target; do
+    root=$(git -C "$target" rev-parse --show-toplevel 2>/dev/null) || continue
+    [[ -f "$root/$SOLUTION" ]] || continue
+    for known in "${roots[@]+"${roots[@]}"}"; do
+        [[ "$known" == "$root" ]] && continue 2
+    done
+    roots+=("$root")
+done <<<"$targets"
+(( ${#roots[@]} > 0 )) || exit 0
 
 command -v dotnet >/dev/null 2>&1 || exit 0
 
-# ---------------------------------------------------------------------------
-# Check 1 — full, non-incremental Release build. Blocking.
-# ---------------------------------------------------------------------------
 build_log=$(mktemp -t polhem-precommit-build) || exit 0
 trap 'rm -f "$build_log"' EXIT
 
-if ! dotnet build "$SOLUTION" --configuration Release --no-incremental -v q -nologo \
-        >"$build_log" 2>&1; then
-    {
-        echo "COMMIT BLOCKED: the clean Release build failed."
-        echo
-        grep -Ei "error|warning" "$build_log" | head -30
-        echo
-        echo "Note: this repository sets TreatWarningsAsErrors=true, so a warning is a failure."
-        echo "This was a full --no-incremental build; existing obj/ output did not affect it."
-        echo "Fix the build, then commit again."
-    } >&2
-    exit 2
-fi
-
-# ---------------------------------------------------------------------------
-# Check 2 — public API surface changes. Advisory only.
-# ---------------------------------------------------------------------------
 notice=""
 
-api_files=$(git diff HEAD --name-only -- '*PublicAPI.Unshipped.txt' 2>/dev/null)
-if [[ -n "$api_files" ]]; then
-    api_diff=$(git diff HEAD -- '*PublicAPI.Unshipped.txt' 2>/dev/null \
-               | grep -E '^[+-][^+-]' | head -40)
+for repo_root in "${roots[@]}"; do
+    cd "$repo_root" 2>/dev/null || continue
 
-    notice=$(printf '%s\n' \
-        "PublicAPI.Unshipped.txt changed (not blocked; the compatibility needs an explicit judgement):" \
-        "" \
-        "$api_diff" \
-        "" \
-        "The analyzer only guarantees that a change is declared, not that it is compatible. Adding an" \
-        "optional parameter to an existing public member, or changing a signature or a type, is still" \
-        "binary-incompatible even when the declaration turns the build green." \
-        "State the compatibility judgement in the commit message or in your reply.")
-fi
-
-# ---------------------------------------------------------------------------
-# Check 3 — translation sync of docs/<lang>/. Advisory only.
-# ---------------------------------------------------------------------------
-if [[ -x ./check-docs-i18n.sh ]]; then
-    i18n_out=$(./check-docs-i18n.sh 2>&1 | head -30)
-    if [[ -n "$i18n_out" ]]; then
-        i18n_notice=$(printf '%s\n' \
-            "The translation sync check reported something (not blocked; after a push, the Docs Check" \
-            "workflow fails on the items marked as errors):" \
-            "" \
-            "$i18n_out" \
-            "" \
-            "A source and its translation may be committed separately but must be pushed together." \
-            "Each message says how to fix it.")
-        notice="${notice:+$notice$'\n\n'}$i18n_notice"
+    # ---------------------------------------------------------------------------
+    # Check 1 — full, non-incremental Release build. Blocking.
+    # ---------------------------------------------------------------------------
+    if ! dotnet build "$SOLUTION" --configuration Release --no-incremental -v q -nologo \
+            >"$build_log" 2>&1; then
+        {
+            echo "COMMIT BLOCKED: the clean Release build of $repo_root failed."
+            echo
+            grep -Ei "error|warning" "$build_log" | head -30
+            echo
+            echo "Note: this repository sets TreatWarningsAsErrors=true, so a warning is a failure."
+            echo "This was a full --no-incremental build; existing obj/ output did not affect it."
+            echo "Fix the build, then commit again."
+        } >&2
+        exit 2
     fi
-fi
+
+    # ---------------------------------------------------------------------------
+    # Check 2 — public API surface changes. Advisory only.
+    # ---------------------------------------------------------------------------
+    api_files=$(git diff HEAD --name-only -- '*PublicAPI.Unshipped.txt' 2>/dev/null)
+    if [[ -n "$api_files" ]]; then
+        api_diff=$(git diff HEAD -- '*PublicAPI.Unshipped.txt' 2>/dev/null \
+                   | grep -E '^[+-][^+-]' | head -40)
+
+        api_notice=$(printf '%s\n' \
+            "PublicAPI.Unshipped.txt changed (not blocked; the compatibility needs an explicit judgement):" \
+            "" \
+            "$api_diff" \
+            "" \
+            "The analyzer only guarantees that a change is declared, not that it is compatible. Adding an" \
+            "optional parameter to an existing public member, or changing a signature or a type, is still" \
+            "binary-incompatible even when the declaration turns the build green." \
+            "State the compatibility judgement in the commit message or in your reply.")
+        notice="${notice:+$notice$'\n\n'}$api_notice"
+    fi
+
+    # ---------------------------------------------------------------------------
+    # Check 3 — translation sync of docs/<lang>/. Advisory only.
+    # ---------------------------------------------------------------------------
+    if [[ -x ./check-docs-i18n.sh ]]; then
+        i18n_out=$(./check-docs-i18n.sh 2>&1 | head -30)
+        if [[ -n "$i18n_out" ]]; then
+            i18n_notice=$(printf '%s\n' \
+                "The translation sync check reported something (not blocked; after a push, the Docs Check" \
+                "workflow fails on the items marked as errors):" \
+                "" \
+                "$i18n_out" \
+                "" \
+                "A source and its translation may be committed separately but must be pushed together." \
+                "Each message says how to fix it.")
+            notice="${notice:+$notice$'\n\n'}$i18n_notice"
+        fi
+    fi
+
+done
 
 [[ -n "$notice" ]] || exit 0
 

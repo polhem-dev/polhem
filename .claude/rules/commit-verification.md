@@ -1,11 +1,12 @@
 # Pre-commit verification hook
 
 This repository uses a Claude Code `PreToolUse` hook to enforce verification **before** the agent runs `git commit`.
-It is declared in `.claude/settings.json` and implemented in `.claude/hooks/pre-commit-verify.sh`.
+It is declared in `.claude/settings.json` and implemented in `.claude/hooks/pre-commit-verify.sh`, which finds the tree
+each commit is in with `.claude/hooks/commit-targets.py`.
 
-> **Why the checks are asymmetric, why `--no-incremental`, why it must fail open, and how the cwd for "another
-> repository" is determined are all written in the script's file header.** Read that script for the details; this
-> file does not copy them.
+> **Why the checks are asymmetric, why `--no-incremental`, why it must fail open, and how it finds the worktree or
+> repository a commit is in are all written in the headers of those two files.** Read them for the details; this file
+> does not copy them.
 
 ## What the agent needs to know
 
