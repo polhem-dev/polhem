@@ -24,5 +24,14 @@ namespace Polhem.Hosting.Database
         /// Gets one entry per definition the folder holds or the framework supplies.
         /// </summary>
         public IReadOnlyList<DefinitionImportEntry> Entries { get; init; } = [];
+
+        /// <summary>
+        /// Gets the database servers and items of the folder's <see cref="Polhem.Definition.Settings.DatabaseSettings"/>
+        /// whose password is not encrypted (no <c>enc:</c> prefix, or a password written into the connection string),
+        /// or whose connection string cannot be read to tell, each as <c>DatabaseServer 'id'</c> or
+        /// <c>DatabaseItem 'id'</c>. Imported, they are stored as they are, so anyone who can read the common database
+        /// can read those passwords; a host that has a configuration key encrypts them when it saves the settings.
+        /// </summary>
+        public IReadOnlyList<string> UnencryptedPasswords { get; init; } = [];
     }
 }

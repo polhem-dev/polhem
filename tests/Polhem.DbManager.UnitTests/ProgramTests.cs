@@ -142,6 +142,32 @@ namespace Polhem.DbManager.UnitTests
         }
 
         [Fact]
+        [DisplayName("In common mode the master key comes from the hosts' Polhem:MasterKeySource section")]
+        public void Run_CommonDatabase_UsesMasterKeySourceSection()
+        {
+            var definePath = DeploymentFolder();
+            var variables = CommonDatabaseVariables();
+            Assert.Equal(DatabaseCommandLine.Success, RunTool(_definePath, variables, "import", "--define", definePath).ExitCode);
+            variables["Polhem__MasterKeySource__Type"] = "File";
+            variables["Polhem__MasterKeySource__Value"] = "hosts.key";
+
+            var missing = RunTool(_definePath, variables, "check", "--define", definePath);
+            Assert.Equal(DatabaseCommandLine.Failure, missing.ExitCode);
+            Assert.Contains("hosts.key", missing.Output, StringComparison.Ordinal);
+
+            variables["Polhem__MasterKeySource__AutoCreate"] = "true";
+            var notCreated = RunTool(_definePath, variables, "check", "--define", definePath);
+            Assert.Equal(DatabaseCommandLine.Failure, notCreated.ExitCode);
+            Assert.False(File.Exists(Path.Combine(definePath, "hosts.key")));
+
+            var created = RunTool(_definePath, variables, "create", "--define", definePath);
+            Assert.True(created.ExitCode == DatabaseCommandLine.Success, created.Output);
+            Assert.True(File.Exists(Path.Combine(definePath, "hosts.key")));
+            Assert.Contains("master key: created", created.Output, StringComparison.Ordinal);
+            Assert.Equal(DatabaseCommandLine.Success, RunTool(_definePath, variables, "check", "--define", definePath).ExitCode);
+        }
+
+        [Fact]
         [DisplayName("A command against a common database that was never imported fails and points to import")]
         public void Run_CommonDatabaseNotImported_PointsToImport()
         {

@@ -24,7 +24,7 @@ used. Run `polhem-db --help` for the commands and their options.
 
 | Command | What it does |
 |---------|--------------|
-| `import` | Writes every definition of the folder into `st_define` in the common database, for hosts that read their settings from there (see below); `--dry-run` only lists what would change, `--replace-settings` lets it replace stored settings that differ |
+| `import` | Writes every definition of the folder into `st_define` in the common database, for hosts that read their settings from there (see below); `--dry-run` only lists what would change, `--replace-settings` lets it replace stored settings that differ, `--no-defaults` leaves out the framework's default definitions |
 | `create` | Creates the databases named in DatabaseSettings that do not exist, and the master key file `--master-key-file` names when it is missing |
 | `check` | Opens a connection to each database in DatabaseSettings |
 | `upgrade` | Builds or upgrades the tables registered in DbCategorySettings; `--table` limits it to named tables, `--dry-run` only lists the statements |
@@ -51,7 +51,10 @@ as `AddPolhemBackend` does for the server, or run the `db` commands from the ser
 When the backend hosts read their settings from the common database, set the same two variables for the tool that the
 hosts set, `Polhem__CommonDatabase__DatabaseType` and `Polhem__CommonDatabase__ConnectionString`. The commands then read
 the settings stored in that database; `--define` names only the folder a relative master key file and `|DataDirectory|`
-are under.
+are under. When the hosts name their master key source in configuration (`Polhem__MasterKeySource__Type`, `__Value`,
+`__AutoCreate`), set those variables too and pass no `--master-key-*` option: the tool then reads the key the same way. A
+relative `Value` is under `--define` (the current directory without it), so pass the hosts' definition folder or an
+absolute path. `AutoCreate` applies to `create` only; the other commands fail when the key file is missing.
 
 `import` puts them there. It writes `SystemSettings.xml`, `DatabaseSettings.xml` and every other definition of the folder
 named by `--define`, with the framework's default definitions for those the folder lacks, and creates the common
@@ -64,7 +67,9 @@ folder from another environment would give every host its databases and keys. Th
 refused on the grounds a host refuses them: a `common` database item (the hosts add it from their own configuration), a
 value for `IsDebugMode` or `AllowedTypeNamespaces` (each host's `Polhem:Security` section), or a master key source. They
 are stored as they are, so encrypted keys and `enc:` passwords stay encrypted and `import` needs no master key. Writing
-`st_define` decides what every host loads, so run it only with the rights to deploy the application.
+`st_define` decides what every host loads, so run it only with the rights to deploy the application. `import` warns of
+each database server or item whose password is not encrypted with `enc:`: it is stored as it is, readable by anyone who
+can read the common database.
 
 A first deployment runs, with the variables set:
 

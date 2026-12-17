@@ -50,6 +50,9 @@ namespace Polhem.Hosting.Database
         private const string DefineTableName = "st_define";
         private const string CacheNotifyTableName = "st_cache_notify";
 
+        // The prefix DatabaseSettingsCryptor gives an encrypted password.
+        private const string EncryptedPrefix = "enc:";
+
         /// <summary>
         /// Imports the definition folder <paramref name="request"/> names into its common database.
         /// </summary>
@@ -91,7 +94,12 @@ namespace Polhem.Hosting.Database
                     "DbProviderRegistry.Register and DbDialectRegistry.Register.");
             }
 
-            using var source = new DefinitionSource(request.DefinePath, scope);
+            var effectiveScope = new DefinitionSourceScope
+            {
+                IncludeDefaults = scope.IncludeDefaults && request.IncludeDefaults,
+                IncludeSettings = scope.IncludeSettings,
+            };
+            using var source = new DefinitionSource(request.DefinePath, effectiveScope, request.DefaultsOptions);
             {
                 var items = source.ReadAll();
                 var commonItem = new DatabaseItem
@@ -137,8 +145,56 @@ namespace Polhem.Hosting.Database
                     CommonDatabase = created,
                     CreatedTables = [.. missingTables.Select(table => table.TableName)],
                     Entries = entries,
+                    UnencryptedPasswords = UnencryptedPasswords(items),
                 };
             }
+        }
+
+        /// <summary>
+        /// Names the servers and items of the imported database settings that hold a password in the clear, in their
+        /// password field or in their connection string.
+        /// </summary>
+        private static List<string> UnencryptedPasswords(List<DefinitionItem> items)
+        {
+            if (items.Find(item => item.DefineType == DefineType.DatabaseSettings)?.Value is not DatabaseSettings settings)
+                return [];
+            var names = new List<string>();
+            foreach (var server in settings.Servers ?? [])
+            {
+                if (IsClearPassword(server.Password, server.ConnectionString)) names.Add($"DatabaseServer '{server.Id}'");
+            }
+            foreach (var item in settings.Items ?? [])
+            {
+                if (IsClearPassword(item.Password, item.ConnectionString)) names.Add($"DatabaseItem '{item.Id}'");
+            }
+            return names;
+        }
+
+        private static bool IsClearPassword(string? password, string? connectionString)
+        {
+            if (!string.IsNullOrEmpty(password) && !password.StartsWith(EncryptedPrefix, StringComparison.Ordinal)) return true;
+            if (string.IsNullOrWhiteSpace(connectionString)) return false;
+            var builder = new System.Data.Common.DbConnectionStringBuilder();
+            try
+            {
+                builder.ConnectionString = connectionString;
+            }
+            catch (ArgumentException)
+            {
+                // It cannot be read to tell, so it is reported when it names a password at all.
+                return connectionString.Contains("password", StringComparison.OrdinalIgnoreCase)
+                    || connectionString.Contains("pwd", StringComparison.OrdinalIgnoreCase);
+            }
+            foreach (var key in new[] { "password", "pwd" })
+            {
+                // A placeholder such as {@Password} is filled from the encrypted password field.
+                if (builder.TryGetValue(key, out var value) && value is string text && text.Length > 0
+                    && !text.StartsWith("{@", StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static DefinitionImportOutcome Compare(DbDefineStorage storage, DefinitionItem item, bool defineTableMissing)
