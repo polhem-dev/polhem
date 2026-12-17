@@ -26,7 +26,7 @@ namespace Polhem.Hosting.UnitTests
                 configure?.Invoke(configuration);
                 var pathOptions = new PathOptions { DefinePath = tempDir };
 
-                services.AddPolhemFramework(configuration, pathOptions, autoCreateMasterKey: true);
+                services.AddPolhemFramework(configuration, pathOptions, new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
 
                 using var sp = services.BuildServiceProvider();
                 assert(sp);

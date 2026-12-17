@@ -31,7 +31,7 @@ namespace Polhem.ObjectCaching.UnitTests
             using var temp = TempDir.Create();
             var access = CreateAccess(temp.Options);
             var settings = new SystemSettings();
-            settings.BackendConfiguration.SecurityKeySettings.MasterKeySource.Value = "saved_id";
+            settings.BackendConfiguration.SecurityKeySettings.ConfigEncryptionKey = "saved_id";
 
             access.SaveSystemSettings(settings);
 

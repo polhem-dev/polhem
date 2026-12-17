@@ -7,11 +7,10 @@
   (debug mode off, no namespaces allow-listed for cross-tier type resolution) so
   the application boots in a production-shaped state out of the box.
 
-  Required field to set before first run:
-    - BackendConfiguration/SecurityKeySettings/MasterKeySource
-      Default points at the `POLHEM_MASTER_KEY` environment variable. Set the env
-      var (a Base64 AES-CBC-HMAC combined 64-byte key), or change Type to File
-      and supply the key file path as the Value.
+  Required before first run: the master key. It is not set in this file; by default the
+  host reads it from the `POLHEM_MASTER_KEY` environment variable (a Base64 AES-CBC-HMAC
+  combined 64-byte key). A host picks another source with the Polhem:MasterKeySource
+  configuration section or an IMasterKeyProvider in code.
 
   Required when DatabaseSettings holds passwords:
     - BackendConfiguration/SecurityKeySettings/ConfigEncryptionKey
@@ -58,12 +57,7 @@
         <ExecutionTimeThreshold>300</ExecutionTimeThreshold>
       </DbAccess>
     </LogOptions>
-    <SecurityKeySettings>
-      <MasterKeySource>
-        <Type>Environment</Type>
-        <Value>POLHEM_MASTER_KEY</Value>
-      </MasterKeySource>
-    </SecurityKeySettings>
+    <SecurityKeySettings />
     <DefaultTimeZone>Asia/Taipei</DefaultTimeZone>
   </BackendConfiguration>
   <FrontendConfiguration />

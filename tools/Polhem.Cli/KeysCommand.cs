@@ -78,13 +78,13 @@ internal static class KeysCommand
             throw new UsageException("pass either --master-key-file or --master-key-env, not both");
         }
 
-        var source = masterKeyFile != null
-            ? new MasterKeySource { Type = MasterKeySourceType.File, Value = Path.GetFullPath(masterKeyFile) }
-            : new MasterKeySource { Type = MasterKeySourceType.Environment, Value = masterKeyVariable ?? DefaultMasterKeyVariable };
+        IMasterKeyProvider provider = masterKeyFile != null
+            ? new FileMasterKeyProvider(masterKeyFile)
+            : new EnvironmentMasterKeyProvider(masterKeyVariable ?? DefaultMasterKeyVariable);
 
         // autoCreate stays off: a master key generated here would exist only in this process, and
         // the value printed would be unreadable by the host that is meant to decrypt it.
-        byte[] masterKey = MasterKeyProvider.GetMasterKey(source, Directory.GetCurrentDirectory(), autoCreate: false);
+        byte[] masterKey = provider.GetMasterKey();
         output.WriteLine(EncryptionKeyProtector.GenerateEncryptedKey(masterKey));
         return ExitCodes.Success;
     }

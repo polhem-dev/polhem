@@ -23,28 +23,26 @@ namespace Polhem.DbManager;
 /// </summary>
 internal static class DbManagerHost
 {
-    // The variable Polhem.Definition's MasterKeyProvider reads when the source names none; it is private there.
-    private const string DefaultMasterKeyVariable = "POLHEM_MASTER_KEY";
-
-    // The file MasterKeyProvider reads when a file source names none.
-    private const string DefaultMasterKeyFile = "Master.key";
-
     /// <summary>Builds the host for <paramref name="definePath"/>. The host is not started.</summary>
     /// <remarks>
-    /// The master key comes from the source SystemSettings names, as for the server. When an environment-variable
-    /// source has no key and SystemSettings holds no encrypted key, a key for this process only is enough, since
-    /// nothing has to be decrypted; with an encrypted key the variable is required. A missing key file is created only
-    /// when <paramref name="createKeyFile"/> is set (the <c>create</c> command, which sets up a new deployment), the
-    /// way the framework creates one (<c>MasterKeyProvider</c>: a new key in an owner-only file); for the other
+    /// The master key comes from <paramref name="masterKeyFile"/> when it is given, otherwise from the environment
+    /// variable <paramref name="masterKeyVariable"/> (<c>POLHEM_MASTER_KEY</c> when it is <see langword="null"/>), as the
+    /// server reads it. When the variable has no key and SystemSettings holds no encrypted key, a key for this process
+    /// only is enough, since nothing has to be decrypted; with an encrypted key the variable is required. A missing key
+    /// file is created only when <paramref name="createKeyFile"/> is set (the <c>create</c> command, which sets up a new
+    /// deployment), as <see cref="FileMasterKeyProvider"/> creates one: a new key in an owner-only file. For the other
     /// commands it fails, so a mistyped path does not leave a second key behind.
     /// <para><c>|DataDirectory|</c> is pointed at the folder that holds <paramref name="definePath"/>, as
     /// <c>AddPolhemBackend</c> points it for the server (<see cref="DataDirectory.EnsureDefault"/>).</para>
     /// </remarks>
     /// <param name="definePath">The definition folder.</param>
+    /// <param name="masterKeyFile">The full path of the master key file, or <see langword="null"/> to use a variable.</param>
+    /// <param name="masterKeyVariable">The variable that holds the master key, or <see langword="null"/> for the default.</param>
     /// <param name="createKeyFile">Whether a missing master key file may be created.</param>
     /// <param name="createdKeyFile">The key file this call created, or <see langword="null"/>.</param>
     /// <exception cref="InvalidOperationException">The master key is needed and cannot be found.</exception>
-    public static IHost Build(string definePath, bool createKeyFile, out string? createdKeyFile)
+    public static IHost Build(
+        string definePath, string? masterKeyFile, string? masterKeyVariable, bool createKeyFile, out string? createdKeyFile)
     {
         RegisterProviders();
         DataDirectory.EnsureDefault(definePath);
@@ -56,42 +54,36 @@ internal static class DbManagerHost
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
         builder.Logging.AddSimpleConsole(options => options.SingleLine = true).SetMinimumLevel(LogLevel.Warning);
         builder.Services.AddPolhemPayload(settings.CommonConfiguration.ApiPayloadOptions, settings.CommonConfiguration.IsDebugMode);
-        var keys = settings.BackendConfiguration.SecurityKeySettings;
-        var keyFile = KeyFilePath(keys.MasterKeySource, definePath);
-        var createFile = createKeyFile && keyFile is not null && !File.Exists(keyFile);
+
+        IMasterKeyProvider provider;
+        createdKeyFile = null;
+        bool createFile = false;
+        if (masterKeyFile is not null)
+        {
+            createFile = createKeyFile && !File.Exists(masterKeyFile);
+            provider = new FileMasterKeyProvider(masterKeyFile, createFile);
+        }
+        else
+        {
+            var variable = masterKeyVariable ?? EnvironmentMasterKeyProvider.DefaultVariableName;
+            provider = new EnvironmentMasterKeyProvider(
+                variable, AllowProcessMasterKey(variable, settings.BackendConfiguration.SecurityKeySettings));
+        }
         builder.Services.AddPolhemFramework(settings.BackendConfiguration, paths,
-            createFile || AllowProcessMasterKey(keys));
-        createdKeyFile = createFile && File.Exists(keyFile) ? keyFile : null;
+            new PolhemFrameworkOptions { MasterKeyProvider = provider });
+        if (createFile && File.Exists(masterKeyFile)) createdKeyFile = masterKeyFile;
         return builder.Build();
     }
 
-    /// <summary>
-    /// The master key file a file source names, resolved as <c>MasterKeyProvider</c> resolves it; <see langword="null"/>
-    /// for another source.
-    /// </summary>
-    internal static string? KeyFilePath(MasterKeySource source, string definePath)
+    private static bool AllowProcessMasterKey(string variable, SecurityKeySettings keys)
     {
-        if (source.Type != MasterKeySourceType.File) return null;
-        var path = string.IsNullOrWhiteSpace(source.Value) ? DefaultMasterKeyFile : source.Value;
-        return Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(definePath, path));
-    }
-
-    private static bool AllowProcessMasterKey(SecurityKeySettings keys)
-    {
-        var source = keys.MasterKeySource;
-        // An empty value means the framework's default variable (MasterKeyProvider).
-        var variable = string.IsNullOrWhiteSpace(source.Value) ? DefaultMasterKeyVariable : source.Value;
-        if (source.Type != MasterKeySourceType.Environment
-            || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(variable)))
-        {
-            return false;
-        }
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(variable))) return false;
         // The keys decrypted with the master key when the framework starts.
         if (!string.IsNullOrEmpty(keys.ApiEncryptionKey) || !string.IsNullOrEmpty(keys.ConfigEncryptionKey))
         {
             throw new InvalidOperationException(
                 $"The master key environment variable '{variable}' is not set, and SystemSettings holds encrypted keys "
-                + "that need it. Set it to the key the server uses.");
+                + "that need it. Set it to the key the server uses, or pass --master-key-file.");
         }
         return true;
     }

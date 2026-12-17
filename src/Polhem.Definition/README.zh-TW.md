@@ -13,10 +13,10 @@ Polhem.Definition 位於 Polhem 框架的最底層，提供所有上層共用的
 此套件不包含商業邏輯：介面、POCO、列舉與屬性標籤。此處的 API 異動會向上波及整個技術堆疊，因此 API 表面採保守演進策略。
 
 但它**並非零 I/O**，這點在推敲分層時有差別。`Storage/`（檔案式定義儲存）、`SystemSettingsLoader`、
-`Security/MasterKeyProvider` 與 `Defaults` 會讀或寫磁碟上的檔案，`MasterKeyProvider` 也會讀取環境變數；
+`Security/FileMasterKeyProvider` 與 `Defaults` 會讀或寫磁碟上的檔案，`EnvironmentMasterKeyProvider` 會讀取環境變數；
 `PathOptions` / `CustomizeOnlyPathOptions` 只負責組出其他型別所用的路徑。它們放在這裡，是因為它們只需要 BCL，
 不會替 POLHEM9001 閘門把關的相依閉包加入任何套件；也因為有些呼叫端只參考這個組件：`Polhem.Cli` 使用
-`Defaults` 與 `MasterKeyProvider`，定義檔編輯器使用 `Defaults`。
+`Defaults` 與主金鑰 provider，定義檔編輯器使用 `Defaults`。
 
 - **層級**：最底層 —— 所有上層共用的型別系統。
 - **相依**：由建置期閘門 **POLHEM9001** 鎖定在一份明確的允許清單上。加在這裡的任何東西都會被框架的
@@ -88,7 +88,7 @@ Polhem.Definition 位於 Polhem 框架的最底層，提供所有上層共用的
 | `Numbers/` | `NumberKind`、`NumberKindProfile`、`NumberFormatItem`、`CompanyNumberFormats`、`NumberFormatResolver`、`DecimalsSource`、`RoundingPolicy`、`RoundingContext`，以及公司可用幣別與現金捨入 |
 | `Organization/` | `DepartmentTree`、`IDepartmentTreeService` |
 | `Paging/` | `PagingInfo`、`PagingOptions` |
-| `Security/` | `IAccessTokenValidator`、`IApiEncryptionKeyProvider`、`MasterKeyProvider`、`ApiAccessRequirement`、`ApiProtectionLevel`、API 金鑰相關型別 |
+| `Security/` | `IAccessTokenValidator`、`IApiEncryptionKeyProvider`、`IMasterKeyProvider` 與 `EnvironmentMasterKeyProvider`、`FileMasterKeyProvider`、`ApiAccessRequirement`、`ApiProtectionLevel`、API 金鑰相關型別 |
 | `Settings/` | `SystemSettings`、`DatabaseSettings`、`DbCategorySettings`、`ProgramSettings`、`MenuSettings`、`PluginSettings` 等 `*Settings` |
 | `Sorting/` | `SortField`、`SortFieldCollection`、`SortDirection` |
 | `Storage/` | `IDefineAccess`、`IDefineStorage`、`FileDefineStorage`、`ICustomizeDefineReader`、`CustomizeOnlyStorage` |

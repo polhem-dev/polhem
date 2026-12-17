@@ -13,12 +13,12 @@ Polhem.Definition sits at the foundation of the Polhem framework, providing the 
 It holds no business logic: interfaces, POCOs, enums and attributes. Changes here ripple upward through the entire stack, so the API surface evolves conservatively.
 
 It is **not** free of I/O, and the difference matters if you are reasoning about layering.
-`Storage/` (the file-backed definition storages), `SystemSettingsLoader`, `Security/MasterKeyProvider` and
-`Defaults` read or write files on disk, and `MasterKeyProvider` also reads environment variables;
+`Storage/` (the file-backed definition storages), `SystemSettingsLoader`, `Security/FileMasterKeyProvider` and
+`Defaults` read or write files on disk, and `EnvironmentMasterKeyProvider` reads environment variables;
 `PathOptions` / `CustomizeOnlyPathOptions` only compose the paths the others use. They live here because
 they need nothing beyond the BCL, so they add no package to the dependency closure that the POLHEM9001
 gate guards, and because some of their callers reference only this assembly: `Polhem.Cli` uses
-`Defaults` and `MasterKeyProvider`, and the definition editor uses `Defaults`.
+`Defaults` and the master key providers, and the definition editor uses `Defaults`.
 
 - **Layer**: foundation — the shared type system every upper layer speaks.
 - **Dependencies**: locked to an explicit allowlist by the **POLHEM9001** build gate. Anything added here
@@ -91,7 +91,7 @@ gate guards, and because some of their callers reference only this assembly: `Po
 | `Numbers/` | `NumberKind`, `NumberKindProfile`, `NumberFormatItem`, `CompanyNumberFormats`, `NumberFormatResolver`, `DecimalsSource`, `RoundingPolicy`, `RoundingContext`, the allowed currencies and cash rounding of a company |
 | `Organization/` | `DepartmentTree`, `IDepartmentTreeService` |
 | `Paging/` | `PagingInfo`, `PagingOptions` |
-| `Security/` | `IAccessTokenValidator`, `IApiEncryptionKeyProvider`, `MasterKeyProvider`, `ApiAccessRequirement`, `ApiProtectionLevel`, the API key types |
+| `Security/` | `IAccessTokenValidator`, `IApiEncryptionKeyProvider`, `IMasterKeyProvider` with `EnvironmentMasterKeyProvider` and `FileMasterKeyProvider`, `ApiAccessRequirement`, `ApiProtectionLevel`, the API key types |
 | `Settings/` | `SystemSettings`, `DatabaseSettings`, `DbCategorySettings`, `ProgramSettings`, `MenuSettings`, `PluginSettings` and the other `*Settings` |
 | `Sorting/` | `SortField`, `SortFieldCollection`, `SortDirection` |
 | `Storage/` | `IDefineAccess`, `IDefineStorage`, `FileDefineStorage`, `ICustomizeDefineReader`, `CustomizeOnlyStorage` |

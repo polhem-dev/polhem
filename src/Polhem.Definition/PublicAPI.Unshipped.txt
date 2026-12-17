@@ -1,7 +1,40 @@
 #nullable enable
+Polhem.Definition.Security.EnvironmentMasterKeyProvider
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.AutoCreate.get -> bool
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.EnvironmentMasterKeyProvider() -> void
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.EnvironmentMasterKeyProvider(string! variableName) -> void
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.EnvironmentMasterKeyProvider(string! variableName, bool autoCreate) -> void
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.GetMasterKey() -> byte[]!
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.VariableName.get -> string!
+Polhem.Definition.Security.FileMasterKeyProvider
+Polhem.Definition.Security.FileMasterKeyProvider.AutoCreate.get -> bool
+Polhem.Definition.Security.FileMasterKeyProvider.FileMasterKeyProvider(string! filePath) -> void
+Polhem.Definition.Security.FileMasterKeyProvider.FileMasterKeyProvider(string! filePath, bool autoCreate) -> void
+Polhem.Definition.Security.FileMasterKeyProvider.FilePath.get -> string!
+Polhem.Definition.Security.FileMasterKeyProvider.GetMasterKey() -> byte[]!
+Polhem.Definition.Security.IMasterKeyProvider
+Polhem.Definition.Security.IMasterKeyProvider.GetMasterKey() -> byte[]!
+*REMOVED*Polhem.Definition.Security.MasterKeyProvider
+*REMOVED*Polhem.Definition.Security.MasterKeySourceType
+*REMOVED*Polhem.Definition.Security.MasterKeySourceType.Environment = 1 -> Polhem.Definition.Security.MasterKeySourceType
+*REMOVED*Polhem.Definition.Security.MasterKeySourceType.File = 0 -> Polhem.Definition.Security.MasterKeySourceType
+*REMOVED*Polhem.Definition.Settings.MasterKeySource
+*REMOVED*Polhem.Definition.Settings.MasterKeySource.MasterKeySource() -> void
+*REMOVED*Polhem.Definition.Settings.MasterKeySource.Type.get -> Polhem.Definition.Security.MasterKeySourceType
+*REMOVED*Polhem.Definition.Settings.MasterKeySource.Type.set -> void
+*REMOVED*Polhem.Definition.Settings.MasterKeySource.Value.get -> string!
+*REMOVED*Polhem.Definition.Settings.MasterKeySource.Value.set -> void
+*REMOVED*Polhem.Definition.Settings.SecurityKeySettings.MasterKeySource.get -> Polhem.Definition.Settings.MasterKeySource!
+*REMOVED*Polhem.Definition.Settings.SecurityKeySettings.MasterKeySource.set -> void
 Polhem.Definition.Storage.CustomizeOnlyStorage.GetPermissionModels() -> Polhem.Definition.Settings.PermissionModels?
 Polhem.Definition.Storage.CustomizeOnlyStorage.SavePermissionModels(Polhem.Definition.Settings.PermissionModels! models) -> void
 Polhem.Definition.Storage.FileDefineStorage.GetPermissionModels() -> Polhem.Definition.Settings.PermissionModels?
 Polhem.Definition.Storage.FileDefineStorage.SavePermissionModels(Polhem.Definition.Settings.PermissionModels! models) -> void
 Polhem.Definition.Storage.IDefineStorage.GetPermissionModels() -> Polhem.Definition.Settings.PermissionModels?
 Polhem.Definition.Storage.IDefineStorage.SavePermissionModels(Polhem.Definition.Settings.PermissionModels! models) -> void
+const Polhem.Definition.Security.EnvironmentMasterKeyProvider.DefaultVariableName = "POLHEM_MASTER_KEY" -> string!
+const Polhem.Definition.Security.FileMasterKeyProvider.DefaultFileName = "Master.key" -> string!
+override Polhem.Definition.Security.EnvironmentMasterKeyProvider.ToString() -> string!
+override Polhem.Definition.Security.FileMasterKeyProvider.ToString() -> string!
+*REMOVED*override Polhem.Definition.Settings.MasterKeySource.ToString() -> string!
+*REMOVED*static Polhem.Definition.Security.MasterKeyProvider.GetMasterKey(Polhem.Definition.Settings.MasterKeySource! source, string! definePath, bool autoCreate = false) -> byte[]!

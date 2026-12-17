@@ -337,7 +337,7 @@ namespace Polhem.Definition.UnitTests
             // Arrange
             var original = new SystemSettings();
             original.CommonConfiguration.Version = "4.0.1";
-            original.BackendConfiguration.SecurityKeySettings.MasterKeySource.Value = "common";
+            original.BackendConfiguration.SecurityKeySettings.ConfigEncryptionKey = "common";
 
             // Act
             var json = JsonCodec.Serialize(original);
@@ -346,7 +346,7 @@ namespace Polhem.Definition.UnitTests
             // Assert
             Assert.NotNull(restored);
             Assert.Equal("4.0.1", restored!.CommonConfiguration.Version);
-            Assert.Equal("common", restored.BackendConfiguration.SecurityKeySettings.MasterKeySource.Value);
+            Assert.Equal("common", restored.BackendConfiguration.SecurityKeySettings.ConfigEncryptionKey);
         }
     }
 }

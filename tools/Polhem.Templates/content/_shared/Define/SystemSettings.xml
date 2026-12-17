@@ -2,9 +2,9 @@
 <!--
   Settings for development. Before deploying, review:
     - CommonConfiguration/IsDebugMode: turn it off, so error responses carry no details.
-    - BackendConfiguration/SecurityKeySettings/MasterKeySource: the master key is the file Master.key in this folder,
-      created on the first run of the server and ignored by git. A deployment usually reads it from an environment
-      variable instead (Type Environment, Value the variable name).
+    - The master key: in development it is the file Master.key in this folder, created on the first run of the
+      server (appsettings.Development.json) and ignored by git. Elsewhere the server reads it from the
+      POLHEM_MASTER_KEY environment variable; every server of one deployment needs the same key.
     - BackendConfiguration/SecurityKeySettings/ConfigEncryptionKey: without it the passwords in DatabaseSettings.xml
       are stored in clear text, and the server logs a warning. Generate one with `dotnet polhem keys protect`
       (the Polhem.Cli tool).
@@ -30,12 +30,7 @@
         <ExecutionTimeThreshold>300</ExecutionTimeThreshold>
       </DbAccess>
     </LogOptions>
-    <SecurityKeySettings>
-      <MasterKeySource>
-        <Type>File</Type>
-        <Value>Master.key</Value>
-      </MasterKeySource>
-    </SecurityKeySettings>
+    <SecurityKeySettings />
     <DefaultTimeZone></DefaultTimeZone>
   </BackendConfiguration>
   <FrontendConfiguration />

@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/getting-started.md blob: 032d60d0e9a99b2aabca4a1a2582253464579a49 -->
+<!-- source: en/getting-started/getting-started.md blob: fc39484edef3f4a0251c4552a31ba19097960a48 -->
 # 快速上手
 
 [English](../../en/getting-started/getting-started.md) · [← 文件索引](../README.md)
@@ -47,20 +47,10 @@ dotnet polhem defines materialize --path ./Define
 
 預設 skip-existing，重跑不會覆蓋你自己的修改。同一動作也可用程式呼叫 `Polhem.Definition.Defaults.MaterializeTo(...)`。
 
-接著編輯 `./Define` 下兩個檔案。
+接著編輯 `./Define` 下的 `DatabaseSettings.xml`。
 
-**`SystemSettings.xml`** —— 設定 `MasterKeySource`，也就是保護其他金鑰的主金鑰（master key）從哪裡來。
-隨附的值是 `Environment`，從環境變數 `POLHEM_MASTER_KEY` 讀取金鑰。本文改用金鑰檔：
-
-```xml
-<MasterKeySource>
-  <Type>File</Type>
-  <Value>Master.key</Value>
-</MasterKeySource>
-```
-
-相對路徑的 `Value` 以 `DefinePath` 為基準。搭配 `autoCreateMasterKey: true`（步驟 4），第一次啟動會寫出
-`Define/Master.key`，之後每次啟動都讀同一把金鑰。這個檔案不要放進版本控制。
+保護 `SystemSettings.xml` 中其他金鑰的主金鑰（master key）不在任何定義檔裡設定，而是由宿主決定從哪裡來（步驟 4）。
+預設是環境變數 `POLHEM_MASTER_KEY`，本文改用金鑰檔。
 
 **`DatabaseSettings.xml`** —— 加入資料庫。本文用到的框架資料表都屬於 `common` 類別，
 因此一筆 `common` 項目就夠了：
@@ -128,6 +118,7 @@ using Polhem.Db.Providers.Sqlite;
 using Polhem.Db.Schema;
 using Polhem.Definition;
 using Polhem.Definition.Database;
+using Polhem.Definition.Security;
 using Polhem.Definition.Storage;
 using Polhem.Hosting.DependencyInjection;
 using Polhem.JsonRpc.AspNetCore;
@@ -145,7 +136,10 @@ SysInfo.Initialize(settings.CommonConfiguration);
 builder.Services.AddPolhemFramework(
     settings.BackendConfiguration,
     paths,
-    autoCreateMasterKey: true);
+    new PolhemFrameworkOptions
+    {
+        MasterKeyProvider = new FileMasterKeyProvider(Path.Combine(paths.DefinePath, "Master.key"), autoCreate: true),
+    });
 builder.Services.AddPolhemPayload(
     settings.CommonConfiguration.ApiPayloadOptions,
     settings.CommonConfiguration.IsDebugMode);
@@ -176,9 +170,12 @@ app.Run();
   （見[資料庫 Schema 升級](../database/database-schema-upgrade.md)）。
 - `AddPolhemApiKeyGateCheck` 會在尚未發出任何 API key 時，於啟動時記錄一筆 log（Development 環境為警告，其他環境為
   錯誤）。它在 host 啟動時（`app.Run()`）讀 `st_api_key`，那時上面的資料表已經建好。只有以 HTTP 提供 API 的 host 需要它。
-- `autoCreateMasterKey: true` 會在主金鑰不存在時建立一把。搭配步驟 2 的 `File` 來源，這只發生一次。若用
-  `Environment` 來源，產生的金鑰只存在於該程序的環境變數中，因此每次啟動都是不同的金鑰，先前以舊金鑰加密的值
-  從此無法解密。除了用完即丟的示範之外，不要把 `Environment` 與 `autoCreateMasterKey: true` 搭配使用。
+- `FileMasterKeyProvider` 搭配 `autoCreate: true`，第一次啟動會寫出 `Define/Master.key`，之後每次啟動都讀同一把金鑰。
+  這個檔案不要放進版本控制。不傳 `PolhemFrameworkOptions` 時，宿主改讀環境變數 `POLHEM_MASTER_KEY`，正式部署用的就是這種方式。
+  會自動建立金鑰的 `EnvironmentMasterKeyProvider` 只把金鑰存在該程序的環境變數中，因此每次啟動都是不同的金鑰，
+  先前以舊金鑰加密的值從此無法解密；只在用完即丟的示範中使用。
+- 同一套部署的所有後端主機必須使用同一把主金鑰：共用設定裡的加密金鑰與資料庫密碼都是用它加密的。
+  其他提供方式（包括自行實作的 `IMasterKeyProvider`）見 `Polhem.Hosting` 的 README。
 - `./Define` 與 `Data Source=myapp.db` 都相對於工作目錄，所以請在專案資料夾下啟動伺服器。
 
 → 啟動流程圖與 `AddPolhemFramework` 註冊了什麼：[端到端開發指引 § 框架初始化順序](../guides/development-cookbook.md#框架初始化順序)。順序背後的限制：[開發限制與反模式 § 初始化順序限制](../architecture/development-constraints.md#初始化順序限制)。

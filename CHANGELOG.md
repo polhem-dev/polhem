@@ -16,6 +16,7 @@ it affects and how to migrate. The format follows [Keep a Changelog](https://kee
 Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1.17.0.md)
 
 - **Breaking:** The packages move to Polhem.JsonRpc 1.4.0: an application that references its packages itself moves with them, the ProgId `rpc` can no longer be called, and `HttpTransport` ignores an `Accept` header set on its `HttpClient`.
+- **Breaking:** `SystemSettings.xml` no longer names the master key source; the host supplies an `IMasterKeyProvider` (default: the `POLHEM_MASTER_KEY` variable), and a file that still has `MasterKeySource` fails to load.
 - **Breaking:** The permission models are stored through `IDefineStorage`: with `DbDefineStorage` they are read from `st_define` instead of `PermissionModels.xml`, and `PermissionModelsCache` takes an `IDefineStorage`.
 - Business objects do not publish streaming methods: `PolhemMethodPolicy` admits only methods that take one parameter.
 - The Blazor packages require ASP.NET Core Components 10.0.16, which fixes CVE-2026-136568 in `Microsoft.Extensions.Validation`.

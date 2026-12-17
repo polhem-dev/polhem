@@ -1,1 +1,11 @@
 #nullable enable
+*REMOVED*Polhem.Hosting.DependencyInjection.PolhemBackendOptions.AutoCreateMasterKey.get -> bool
+*REMOVED*Polhem.Hosting.DependencyInjection.PolhemBackendOptions.AutoCreateMasterKey.set -> void
+Polhem.Hosting.DependencyInjection.PolhemBackendOptions.MasterKeyProvider.get -> Polhem.Definition.Security.IMasterKeyProvider?
+Polhem.Hosting.DependencyInjection.PolhemBackendOptions.MasterKeyProvider.set -> void
+Polhem.Hosting.DependencyInjection.PolhemFrameworkOptions
+Polhem.Hosting.DependencyInjection.PolhemFrameworkOptions.MasterKeyProvider.get -> Polhem.Definition.Security.IMasterKeyProvider?
+Polhem.Hosting.DependencyInjection.PolhemFrameworkOptions.MasterKeyProvider.set -> void
+Polhem.Hosting.DependencyInjection.PolhemFrameworkOptions.PolhemFrameworkOptions() -> void
+static Polhem.Hosting.DependencyInjection.PolhemFrameworkServiceCollectionExtensions.AddPolhemFramework(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Polhem.Definition.Settings.BackendConfiguration! configuration, Polhem.Definition.PathOptions! pathOptions, Polhem.Hosting.DependencyInjection.PolhemFrameworkOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+*REMOVED*static Polhem.Hosting.DependencyInjection.PolhemFrameworkServiceCollectionExtensions.AddPolhemFramework(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Polhem.Definition.Settings.BackendConfiguration! configuration, Polhem.Definition.PathOptions! pathOptions, bool autoCreateMasterKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

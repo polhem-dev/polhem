@@ -21,7 +21,7 @@ entry point (service locator).
 │ 4. services.AddPolhemFramework(                     │
 │      settings.BackendConfiguration,                 │
 │      paths,                                         │
-│      autoCreateMasterKey: true)                     │
+│      options)  // master key provider; default env  │
 │    → from Polhem.Hosting (composition root)         │
 │    → Registers IDefineStorage / IDefineAccess /     │
 │      ICacheContainer / IDbConnectionManager /       │
@@ -62,7 +62,7 @@ dotnet tool install -g Polhem.Cli
 # materialise framework defaults into your DefinePath
 dotnet polhem defines materialize --path ./Define
 
-# tweak SystemSettings (set MasterKeySource) + DatabaseSettings (add connection strings)
+# set POLHEM_MASTER_KEY (or pick another master key source in the host) + edit DatabaseSettings (add connection strings)
 # then start the app — DefinePath is now wired up
 ```
 

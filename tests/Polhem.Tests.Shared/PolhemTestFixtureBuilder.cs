@@ -3,6 +3,7 @@ using Polhem.Definition;
 using Polhem.Definition.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Polhem.Hosting.DependencyInjection;
+using Polhem.Definition.Security;
 
 namespace Polhem.Tests.Shared
 {
@@ -83,14 +84,13 @@ namespace Polhem.Tests.Shared
         {
             var settings = SystemSettingsLoader.Load(paths);
 
-            // `tests/Define/SystemSettings.xml` points `MasterKeySource` at the `POLHEM_MASTER_KEY` environment
-            // variable, and `TestProcessBootstrap` sets it to a hard-coded test key when it is missing.
-            // The fixture therefore does not need to override `MasterKeySource`.
+            // The master key comes from the `POLHEM_MASTER_KEY` environment variable, which `TestProcessBootstrap`
+            // sets to a hard-coded test key when it is missing.
 
             _configureBackend?.Invoke(settings.BackendConfiguration);
 
             var services = new ServiceCollection();
-            services.AddPolhemFramework(settings.BackendConfiguration, paths, autoCreateMasterKey: true);
+            services.AddPolhemFramework(settings.BackendConfiguration, paths, new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
 
             // NOTE: there is deliberately no per-fixture cache key prefix. The bootstrap and the fixture have
             // different `ICacheContainer` instances but share the underlying `CacheInfo.Provider`, and a prefix

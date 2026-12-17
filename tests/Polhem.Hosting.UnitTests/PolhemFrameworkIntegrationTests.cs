@@ -12,7 +12,7 @@ namespace Polhem.Hosting.UnitTests
     public class PolhemFrameworkIntegrationTests
     {
         [Fact]
-        [DisplayName("AddPolhemFramework with a valid configuration and autoCreateMasterKey=true registers the services and returns the IServiceCollection")]
+        [DisplayName("AddPolhemFramework with a valid configuration and a master key file it may create registers the services and returns the IServiceCollection")]
         public void AddPolhemFramework_ValidConfigurationAutoCreateKey_RegistersServices()
         {
             string tempDir = Path.Combine(Path.GetTempPath(), $"polhem-fw-{Guid.NewGuid():N}");
@@ -23,12 +23,17 @@ namespace Polhem.Hosting.UnitTests
                 var configuration = new BackendConfiguration();
                 var pathOptions = new PathOptions { DefinePath = tempDir };
 
-                // With `autoCreateMasterKey` set, Master.key is created in tempDir. This also covers
-                // `DecryptSecurityKeys`, `CacheInfo.Initialize` and the `AddSingleton` registration paths.
-                var result = services.AddPolhemFramework(configuration, pathOptions, autoCreateMasterKey: true);
+                // The provider creates Master.key in tempDir. This also covers `DecryptSecurityKeys`,
+                // `CacheInfo.Initialize` and the `AddSingleton` registration paths.
+                var keyFile = Path.Combine(tempDir, "Master.key");
+                var result = services.AddPolhemFramework(configuration, pathOptions, new PolhemFrameworkOptions
+                {
+                    MasterKeyProvider = new FileMasterKeyProvider(keyFile, autoCreate: true),
+                });
 
                 Assert.Same(services, result);
                 Assert.True(services.Count > 0);
+                Assert.True(File.Exists(keyFile));
             }
             finally
             {
@@ -51,22 +56,19 @@ namespace Polhem.Hosting.UnitTests
                 string encryptedApiKey = EncryptionKeyProtector.GenerateEncryptedKey(masterKey);
 
                 var configuration = new BackendConfiguration();
-                // This test prepares its own Master.key file, so the File source must be set explicitly to override
-                // the `MasterKeySource` default (Environment). Otherwise the framework reads the `POLHEM_MASTER_KEY`
-                // environment variable, which does not match the master key generated here,
-                // and HMAC verification fails.
-                configuration.SecurityKeySettings.MasterKeySource = new MasterKeySource
-                {
-                    Type = MasterKeySourceType.File,
-                    Value = "Master.key"
-                };
                 configuration.SecurityKeySettings.ApiEncryptionKey = encryptedApiKey;
                 configuration.Components.ApiEncryptionKeyProvider =
                     "Polhem.Business.Providers.StaticApiEncryptionKeyProvider, Polhem.Business";
 
                 var services = new ServiceCollection();
                 var pathOptions = new PathOptions { DefinePath = tempDir };
-                services.AddPolhemFramework(configuration, pathOptions);
+                // This test prepares its own Master.key file, so the file provider must be passed explicitly. Otherwise
+                // the framework reads the `POLHEM_MASTER_KEY` environment variable, which does not match the master
+                // key generated here, and HMAC verification fails.
+                services.AddPolhemFramework(configuration, pathOptions, new PolhemFrameworkOptions
+                {
+                    MasterKeyProvider = new FileMasterKeyProvider(Path.Combine(tempDir, "Master.key")),
+                });
 
                 // Resolving `IApiEncryptionKeyProvider` exercises the static branch of the private
                 // `CreateApiEncryptionKeyProvider`.

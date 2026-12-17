@@ -21,6 +21,7 @@ using Polhem.Hosting.Database;
 using Polhem.Hosting.DependencyInjection;
 using Polhem.JsonRpc.AspNetCore;
 using Polhem.Tests.Shared;
+using Polhem.Definition.Security;
 
 namespace Polhem.Web.Blazor.Wasm.BrowserTests
 {
@@ -71,7 +72,7 @@ namespace Polhem.Web.Blazor.Wasm.BrowserTests
             builder.AddPolhemBackend(options =>
             {
                 options.DefinePath = define;
-                options.AutoCreateMasterKey = true;
+                options.MasterKeyProvider = new FileMasterKeyProvider(Path.Combine(define, "master.key"), autoCreate: true);
             });
             builder.Services.AddJsonRpcServer();
             _app = builder.Build();
@@ -158,12 +159,7 @@ namespace Polhem.Web.Blazor.Wasm.BrowserTests
                     </ApiPayloadOptions>
                   </CommonConfiguration>
                   <BackendConfiguration>
-                    <SecurityKeySettings>
-                      <MasterKeySource>
-                        <Type>File</Type>
-                        <Value>master.key</Value>
-                      </MasterKeySource>
-                    </SecurityKeySettings>
+                    <SecurityKeySettings />
                   </BackendConfiguration>
                   <FrontendConfiguration />
                   <WebsiteConfiguration />
