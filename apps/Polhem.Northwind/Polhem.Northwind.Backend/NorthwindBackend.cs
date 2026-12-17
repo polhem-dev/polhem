@@ -79,7 +79,6 @@ public static class NorthwindBackend
                 Filter = rel => NorthwindSchemaSeeder.FrameworkTableSchemaPrefixes
                     .Any(prefix => rel.StartsWith(prefix, StringComparison.Ordinal))
             };
-            options.AutoCreateMasterKey = true;
         });
 
         // Nothing is registered past AddPolhemBackend. Sign-in, company entry and company lookup

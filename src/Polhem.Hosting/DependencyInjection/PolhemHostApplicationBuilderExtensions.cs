@@ -14,7 +14,9 @@ namespace Polhem.Hosting.DependencyInjection
         /// Locates the definition folder, adds the framework's default definitions it does not have yet, reads
         /// <c>SystemSettings.xml</c>, and registers the framework with
         /// <see cref="PolhemFrameworkServiceCollectionExtensions.AddPolhemPayload"/> and
-        /// <see cref="PolhemFrameworkServiceCollectionExtensions.AddPolhemFramework(Microsoft.Extensions.DependencyInjection.IServiceCollection, Polhem.Definition.Settings.BackendConfiguration, PathOptions, bool)"/>.
+        /// <see cref="PolhemFrameworkServiceCollectionExtensions.AddPolhemFramework(Microsoft.Extensions.DependencyInjection.IServiceCollection, Polhem.Definition.Settings.BackendConfiguration, PathOptions, PolhemFrameworkOptions)"/>,
+        /// taking the master key from <see cref="PolhemBackendOptions.MasterKeyProvider"/> or the
+        /// <c>Polhem:MasterKeySource</c> section of the host configuration.
         /// </summary>
         /// <param name="builder">The host builder.</param>
         /// <param name="configure">Changes to the defaults of <see cref="PolhemBackendOptions"/>.</param>
@@ -30,7 +32,9 @@ namespace Polhem.Hosting.DependencyInjection
         /// (<see cref="DataDirectory.EnsureDefault"/>).</para>
         /// </remarks>
         /// <exception cref="InvalidOperationException"><see cref="PolhemBackendOptions.DefinePath"/> is not set and no
-        /// <c>Define/SystemSettings.xml</c> is found above <see cref="AppContext.BaseDirectory"/>.</exception>
+        /// <c>Define/SystemSettings.xml</c> is found above <see cref="AppContext.BaseDirectory"/>; or
+        /// <c>SystemSettings.xml</c> still sets <c>SecurityKeySettings/MasterKeySource</c>; or the
+        /// <c>Polhem:MasterKeySource</c> section holds a value that is not recognized.</exception>
         public static PathOptions AddPolhemBackend(this IHostApplicationBuilder builder, Action<PolhemBackendOptions>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(builder);
@@ -51,7 +55,10 @@ namespace Polhem.Hosting.DependencyInjection
             SysInfo.Initialize(settings.CommonConfiguration);
 
             builder.Services.AddPolhemPayload(settings.CommonConfiguration.ApiPayloadOptions, settings.CommonConfiguration.IsDebugMode);
-            builder.Services.AddPolhemFramework(settings.BackendConfiguration, paths, options.AutoCreateMasterKey);
+            var masterKeyProvider = options.MasterKeyProvider
+                ?? MasterKeyConfiguration.Resolve(builder.Configuration, paths.DefinePath);
+            builder.Services.AddPolhemFramework(settings.BackendConfiguration, paths,
+                new PolhemFrameworkOptions { MasterKeyProvider = masterKeyProvider });
             return paths;
         }
 

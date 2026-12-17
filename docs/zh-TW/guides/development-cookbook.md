@@ -1,4 +1,4 @@
-<!-- source: en/guides/development-cookbook.md blob: 176a733ea2d6a5b531350879bc22fc14f3e0ed0b -->
+<!-- source: en/guides/development-cookbook.md blob: f0dccad36c8f9e852e18bedbbc84f48892b8abf5 -->
 # 端到端開發指引
 
 [English](../../en/guides/development-cookbook.md) · [← 文件索引](../README.md)
@@ -21,7 +21,7 @@ ctor 注入解析，無靜態入口點（service locator）。
 │ 4. services.AddPolhemFramework(                     │
 │      settings.BackendConfiguration,                 │
 │      paths,                                         │
-│      autoCreateMasterKey: true)                     │
+│      options)  // master key provider; default env  │
 │    → 來自 Polhem.Hosting（composition root）        │
 │    → 註冊 IDefineStorage / IDefineAccess /          │
 │      ICacheContainer / IDbConnectionManager /       │
@@ -60,7 +60,7 @@ dotnet tool install -g Polhem.Cli
 # materialize 框架預設到自家 DefinePath
 dotnet polhem defines materialize --path ./Define
 
-# 編輯 SystemSettings（設 MasterKeySource）+ DatabaseSettings（補連線字串）
+# 設定 POLHEM_MASTER_KEY（或在宿主選用其他主金鑰來源）+ 編輯 DatabaseSettings（補連線字串）
 # 然後啟動 app —— DefinePath 已就緒
 ```
 

@@ -1,3 +1,4 @@
+using System.Xml;
 using Polhem.Core.Serialization;
 using Polhem.Definition.Settings;
 
@@ -55,6 +56,9 @@ namespace Polhem.Definition
         /// <exception cref="FileNotFoundException">
         /// Thrown when the file does not exist.
         /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when the file still sets <c>SecurityKeySettings/MasterKeySource</c>, which the host no longer reads.
+        /// </exception>
         public static SystemSettings Load(string filePath)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
@@ -63,7 +67,45 @@ namespace Polhem.Definition
                 throw new FileNotFoundException(
                     $"SystemSettings file not found: {filePath}", filePath);
 
+            RejectMasterKeySource(filePath);
             return XmlCodec.DeserializeFromFile<SystemSettings>(filePath)!;
+        }
+
+        /// <summary>
+        /// Throws when the file still names a master key source.
+        /// </summary>
+        /// <remarks>
+        /// IMPORTANT: the element is refused rather than ignored. The serializer would skip it silently, and a
+        /// deployment that set <c>Type</c> to <c>File</c> would then read the default environment variable and fail
+        /// with an error that does not mention the file it used to read.
+        /// </remarks>
+        private static void RejectMasterKeySource(string filePath)
+        {
+            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+            using var reader = XmlReader.Create(filePath, settings);
+            var path = new List<string>();
+            while (reader.Read())
+            {
+                if (reader.NodeType == XmlNodeType.EndElement)
+                {
+                    path.RemoveAt(path.Count - 1);
+                    continue;
+                }
+                if (reader.NodeType != XmlNodeType.Element) continue;
+
+                if (path.Count > 0
+                    && string.Equals(path[^1], "SecurityKeySettings", StringComparison.Ordinal)
+                    && string.Equals(reader.LocalName, "MasterKeySource", StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(
+                        $"{Path.GetFileName(filePath)} sets SecurityKeySettings/MasterKeySource, which is no longer read. " +
+                        "Remove the element and choose the master key source at the host: the Polhem:MasterKeySource " +
+                        "configuration section (Type is File or Environment, Value is the path or the variable name), " +
+                        "or an IMasterKeyProvider in the host options. With neither, the host reads the " +
+                        "POLHEM_MASTER_KEY environment variable.");
+                }
+                if (!reader.IsEmptyElement) path.Add(reader.LocalName);
+            }
         }
     }
 }

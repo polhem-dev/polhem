@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted (2026-05-26)
+Accepted (2026-05-26), partially superseded: the master key source is no longer set in `SystemSettings`
+(`MasterKeySource`, `MasterKeySourceType` and the static `MasterKeyProvider` are removed). The host chooses an
+`IMasterKeyProvider` instead ([ADR-068](adr-068-master-key-source-out-of-system-settings.md)); the default, the
+`POLHEM_MASTER_KEY` environment variable, still holds.
 
 ## Context
 

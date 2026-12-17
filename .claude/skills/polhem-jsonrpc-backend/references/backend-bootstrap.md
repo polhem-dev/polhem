@@ -80,7 +80,11 @@ public static class XxxBackend
 
         var settings = SystemSettingsLoader.Load(paths);
         SysInfo.Initialize(settings.CommonConfiguration);
-        builder.Services.AddPolhemFramework(settings.BackendConfiguration, paths, autoCreateMasterKey: true);
+        builder.Services.AddPolhemFramework(settings.BackendConfiguration, paths, new PolhemFrameworkOptions
+        {
+            // Dev only: a key file created on first start. Production reads POLHEM_MASTER_KEY (the default).
+            MasterKeyProvider = new FileMasterKeyProvider(Path.Combine(paths.DefinePath, "Master.key"), autoCreate: true),
+        });
 
         // Applies the compressor and encryptor named in SystemSettings.xml. The body codec is not configured here:
         // each request declares it (adr-044).

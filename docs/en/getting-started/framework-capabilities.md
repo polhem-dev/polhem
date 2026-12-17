@@ -92,7 +92,7 @@ See [JSON-RPC Frontend Integration](../api/jsonrpc-frontend-integration.md) and 
 | Mechanism | What it provides |
 |-----------|------------------|
 | **`[ApiAccessControl]`** | Declares protection level and authentication requirement per method, plus a local-only tier |
-| **Master key provider** | Reads the master key from a file or an environment variable (`MasterKeySource`); it decrypts the keys `SystemSettings` stores, such as `ConfigEncryptionKey` |
+| **Master key provider** | `IMasterKeyProvider` reads the master key from an environment variable (the default), a file or a store the host plugs in; the key decrypts the keys `SystemSettings` stores, such as `ConfigEncryptionKey` |
 | **AES-CBC-HMAC** | AES-256-CBC with HMAC-SHA256, a fresh random IV per operation and constant-time comparison |
 | **Password hashing** | `PasswordHasher` for credential storage and verification |
 | **API encryption key providers** | Static, dynamic and derived strategies decide which payload key a client receives |

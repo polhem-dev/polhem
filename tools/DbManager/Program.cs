@@ -14,7 +14,7 @@ internal static class Program
         "\n" +
         "Commands:\n" +
         "  create                       Create the databases named in DatabaseSettings that do not exist, and the\n" +
-        "                               master key file SystemSettings names when it is missing.\n" +
+        "                               master key file --master-key-file names when it is missing.\n" +
         "  check                        Open a connection to each database in DatabaseSettings.\n" +
         "  upgrade [--dry-run] [--allow-narrowing] [--full-compare] [--table <name>]...\n" +
         "                               Build or upgrade the tables registered in DbCategorySettings.\n" +
@@ -26,6 +26,8 @@ internal static class Program
         "\n" +
         "Options:\n" +
         "  --define <DefinePath>        The definition folder (holds SystemSettings.xml). Default: the current directory.\n" +
+        "  --master-key-file <path>     Read the master key from this file (a relative path is under --define).\n" +
+        "  --master-key-env <name>      Read the master key from this environment variable. Default: POLHEM_MASTER_KEY.\n" +
         "  --help, -h                   Print this help text.\n" +
         "  --version                    Print the version.\n";
 
@@ -48,19 +50,20 @@ internal static class Program
         }
 
         var rest = args.ToList();
-        var definePath = currentDirectory;
-        var index = rest.IndexOf("--define");
-        if (index >= 0)
+        if (!TakeOption(rest, "--define", output, out var defineValue)
+            || !TakeOption(rest, "--master-key-file", output, out var keyFileValue)
+            || !TakeOption(rest, "--master-key-env", output, out var keyVariable))
         {
-            if (index + 1 >= rest.Count)
-            {
-                output.WriteLine("--define needs a value.");
-                output.Write(Usage);
-                return DatabaseCommandLine.UsageError;
-            }
-            definePath = Path.GetFullPath(rest[index + 1], currentDirectory);
-            rest.RemoveRange(index, 2);
+            return DatabaseCommandLine.UsageError;
         }
+        if (keyFileValue is not null && keyVariable is not null)
+        {
+            output.WriteLine("Pass either --master-key-file or --master-key-env, not both.");
+            return DatabaseCommandLine.UsageError;
+        }
+        var definePath = defineValue is null ? currentDirectory : Path.GetFullPath(defineValue, currentDirectory);
+        // Resolved against the definition folder, as the server resolves the Value of a File source.
+        var keyFile = keyFileValue is null ? null : Path.GetFullPath(keyFileValue, definePath);
 
         if (!File.Exists(Path.Combine(definePath, "SystemSettings.xml")))
         {
@@ -71,7 +74,8 @@ internal static class Program
         try
         {
             var command = rest.FirstOrDefault(a => !a.StartsWith('-'));
-            using var host = DbManagerHost.Build(definePath, createKeyFile: command == "create", out var createdKeyFile);
+            using var host = DbManagerHost.Build(
+                definePath, keyFile, keyVariable, createKeyFile: command == "create", out var createdKeyFile);
             if (createdKeyFile is not null)
             {
                 output.WriteLine($"  master key: created {createdKeyFile} (readable by its owner only). The server reads the "
@@ -115,5 +119,23 @@ internal static class Program
                 + "Use the master key the server uses.");
             return DatabaseCommandLine.Failure;
         }
+    }
+
+    /// <summary>Removes <paramref name="name"/> and its value from <paramref name="args"/>.</summary>
+    /// <returns><see langword="false"/> when the option is present without a value.</returns>
+    private static bool TakeOption(List<string> args, string name, TextWriter output, out string? value)
+    {
+        value = null;
+        var index = args.IndexOf(name);
+        if (index < 0) return true;
+        if (index + 1 >= args.Count)
+        {
+            output.WriteLine($"{name} needs a value.");
+            output.Write(Usage);
+            return false;
+        }
+        value = args[index + 1];
+        args.RemoveRange(index, 2);
+        return true;
     }
 }

@@ -2,6 +2,7 @@ using Polhem.JsonRpc.Payload;
 using Polhem.Api.Core.Transformers;
 using Polhem.Core;
 using Polhem.Definition;
+using Polhem.Definition.Security;
 using Polhem.LoadTests.Caching;
 using Polhem.LoadTests.Configuration;
 using Polhem.ObjectCaching;
@@ -172,9 +173,13 @@ namespace Polhem.LoadTests.Bootstrap
             var clientPayloadOptions = PolhemPayload.CreateOptions();
             PolhemPayload.Apply(clientPayloadOptions, settings.CommonConfiguration.ApiPayloadOptions, settings.CommonConfiguration.IsDebugMode);
 
-            // autoCreateMasterKey generates a key when POLHEM_MASTER_KEY is unset, so a run needs no
+            // The provider generates a key when POLHEM_MASTER_KEY is unset, so a run needs no
             // key material of its own and none is hard-coded here.
-            services.AddPolhemFramework(settings.BackendConfiguration, paths, autoCreateMasterKey: true);
+            services.AddPolhemFramework(settings.BackendConfiguration, paths, new PolhemFrameworkOptions
+            {
+                MasterKeyProvider = new EnvironmentMasterKeyProvider(
+                    EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true),
+            });
             return clientPayloadOptions;
         }
 

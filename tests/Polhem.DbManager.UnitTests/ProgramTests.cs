@@ -164,24 +164,12 @@ namespace Polhem.DbManager.UnitTests
             var systemSettings = Path.Combine(definePath, "SystemSettings.xml");
             var document = System.Xml.Linq.XDocument.Load(systemSettings);
             var keys = document.Descendants("SecurityKeySettings").Single();
-            keys.Element("MasterKeySource")!.Element("Value")!.Value = variable;
             keys.Add(new System.Xml.Linq.XElement("ConfigEncryptionKey", "encrypted-value"));
             document.Save(systemSettings);
-            var (exitCode, output) = RunTool(_definePath, "check", "--define", definePath);
+            var (exitCode, output) = RunTool(_definePath, "check", "--define", definePath, "--master-key-env", variable);
 
             Assert.Equal(DatabaseCommandLine.Failure, exitCode);
             Assert.Contains(variable, output, StringComparison.Ordinal);
-        }
-
-        private static string UseKeyFile(string definePath)
-        {
-            var systemSettings = Path.Combine(definePath, "SystemSettings.xml");
-            var document = System.Xml.Linq.XDocument.Load(systemSettings);
-            var source = document.Descendants("SecurityKeySettings").Single().Element("MasterKeySource")!;
-            source.Element("Type")!.Value = "File";
-            source.Element("Value")!.Value = "Master.key";
-            document.Save(systemSettings);
-            return Path.Combine(definePath, "Master.key");
         }
 
         [DbFact(DatabaseType.SQLite)]
@@ -191,9 +179,9 @@ namespace Polhem.DbManager.UnitTests
             var definePath = Path.Combine(_definePath, "Define");
             Defaults.MaterializeTo(definePath);
             SaveSqliteSettings(definePath);
-            var keyFile = UseKeyFile(definePath);
+            var keyFile = Path.Combine(definePath, "Master.key");
 
-            var (exitCode, output) = RunTool(_definePath, "create", "--define", definePath);
+            var (exitCode, output) = RunTool(_definePath, "create", "--define", definePath, "--master-key-file", keyFile);
 
             Assert.Equal(DatabaseCommandLine.Success, exitCode);
             Assert.True(File.Exists(keyFile));
@@ -205,7 +193,7 @@ namespace Polhem.DbManager.UnitTests
             }
 
             var key = File.ReadAllText(keyFile);
-            var (again, secondOutput) = RunTool(_definePath, "create", "--define", definePath);
+            var (again, secondOutput) = RunTool(_definePath, "create", "--define", definePath, "--master-key-file", keyFile);
             Assert.Equal(DatabaseCommandLine.Success, again);
             Assert.Equal(key, File.ReadAllText(keyFile));
             Assert.DoesNotContain("master key: created", secondOutput, StringComparison.Ordinal);
@@ -218,13 +206,42 @@ namespace Polhem.DbManager.UnitTests
             var definePath = Path.Combine(_definePath, "Define");
             Defaults.MaterializeTo(definePath);
             SaveSqliteSettings(definePath);
-            var keyFile = UseKeyFile(definePath);
+            var keyFile = Path.Combine(definePath, "Master.key");
 
-            var (exitCode, output) = RunTool(_definePath, "check", "--define", definePath);
+            var (exitCode, output) = RunTool(_definePath, "check", "--define", definePath, "--master-key-file", keyFile);
 
             Assert.Equal(DatabaseCommandLine.Failure, exitCode);
             Assert.Contains("Master key file not found", output, StringComparison.Ordinal);
             Assert.False(File.Exists(keyFile));
+        }
+
+        [Fact]
+        [DisplayName("Passing both --master-key-file and --master-key-env is a usage error")]
+        public void Run_BothMasterKeyOptions_IsUsageError()
+        {
+            var (exitCode, output) = RunTool(
+                _definePath, "check", "--master-key-file", "Master.key", "--master-key-env", "SOME_VARIABLE");
+
+            Assert.Equal(DatabaseCommandLine.UsageError, exitCode);
+            Assert.Contains("--master-key-file or --master-key-env", output, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("A SystemSettings.xml that still names a master key source fails and says where the source is set now")]
+        public void Run_SystemSettingsWithMasterKeySource_Fails()
+        {
+            var definePath = Path.Combine(_definePath, "Define");
+            Defaults.MaterializeTo(definePath);
+            var systemSettings = Path.Combine(definePath, "SystemSettings.xml");
+            var document = System.Xml.Linq.XDocument.Load(systemSettings);
+            document.Descendants("SecurityKeySettings").Single().Add(new System.Xml.Linq.XElement("MasterKeySource",
+                new System.Xml.Linq.XElement("Type", "File"), new System.Xml.Linq.XElement("Value", "Master.key")));
+            document.Save(systemSettings);
+
+            var (exitCode, output) = RunTool(_definePath, "check", "--define", definePath);
+
+            Assert.Equal(DatabaseCommandLine.Failure, exitCode);
+            Assert.Contains("Polhem:MasterKeySource", output, StringComparison.Ordinal);
         }
 
         private static void SaveSqliteSettings(string definePath)

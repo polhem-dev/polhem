@@ -29,7 +29,7 @@ a type, first decide which kind it is:
 | Layer | Location | Contents | Examples |
 |----|------|------|------|
 | **Primitives** | `Polhem.Core/Security/` | Stateless cryptographic operations | `AesCbcHmacCryptor`, `RsaCryptor`, `PasswordHasher`, `AesCbcHmacKeyGenerator` |
-| **Policy / key protocol** | `Polhem.Definition/Security/` | Key sources, access policy, verification protocols | `MasterKeyProvider`, `EncryptionKeyProtector`, `IAccessTokenValidator`, `ILoginAttemptTracker` |
+| **Policy / key protocol** | `Polhem.Definition/Security/` | Key sources, access policy, verification protocols | `IMasterKeyProvider`, `EncryptionKeyProtector`, `IAccessTokenValidator`, `ILoginAttemptTracker` |
 
 Dividing principle: pure computation (given input, compute output, no business meaning) goes in `Polhem.Core`;
 policy involving "where the key comes from, who may access it, how it is verified" goes in `Polhem.Definition`.

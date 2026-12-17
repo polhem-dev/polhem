@@ -6,6 +6,7 @@ using Polhem.Db.Providers.Sqlite;
 using Polhem.Definition.Database;
 using Polhem.Hosting.DependencyInjection;
 using Polhem.Tests.Shared;
+using Polhem.Definition.Security;
 
 namespace Polhem.Northwind.Backend.UnitTests
 {
@@ -34,7 +35,8 @@ namespace Polhem.Northwind.Backend.UnitTests
             builder.AddPolhemBackend(options =>
             {
                 options.DefinePath = define;
-                options.AutoCreateMasterKey = true;
+                options.MasterKeyProvider = new EnvironmentMasterKeyProvider(
+                    EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true);
             });
             _host = builder.Build();
         }

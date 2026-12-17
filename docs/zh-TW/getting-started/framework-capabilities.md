@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/framework-capabilities.md blob: bdb8de3fa6360ae52f4b1e46a6d6b79ffc6b382c -->
+<!-- source: en/getting-started/framework-capabilities.md blob: d0f4df837fd4b25488cd08aad3c6514df27eec43 -->
 # 框架機制清單
 
 [English](../../en/getting-started/framework-capabilities.md) · [← 文件索引](../README.md)
@@ -93,7 +93,7 @@
 | 機制 | 提供什麼 |
 |------|---------|
 | **`[ApiAccessControl]`** | 逐方法宣告保護等級與認證需求，另有僅限本機的層級 |
-| **主金鑰 provider** | 從檔案或環境變數讀取主金鑰（`MasterKeySource`），用來解密 `SystemSettings` 儲存的金鑰，例如 `ConfigEncryptionKey` |
+| **主金鑰 provider** | `IMasterKeyProvider` 從環境變數（預設）、檔案或宿主自行接上的存放處讀取主金鑰，用來解密 `SystemSettings` 儲存的金鑰，例如 `ConfigEncryptionKey` |
 | **AES-CBC-HMAC** | AES-256-CBC 搭配 HMAC-SHA256，每次加密使用新的隨機 IV，驗證採常數時間比較 |
 | **密碼雜湊** | `PasswordHasher` 負責憑證的儲存與驗證 |
 | **API 加密金鑰 provider** | 靜態、動態、衍生三種策略，決定 client 拿到哪一把 payload 金鑰 |

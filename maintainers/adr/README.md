@@ -35,7 +35,7 @@ understanding why the design is the way it is.
 | [012](adr-012-session-company-context.md) | Session company context model (two-phase session lifecycle) | ✅ Accepted |
 | [013](adr-013-frontend-api-connection-strategy.md) | Front-end API connection strategy — separate `Polhem.UI.*` and `Polhem.Web.*` families | ✅ Accepted |
 | [014](adr-014-jsonrpc-plain-public-default.md) | Opening JSON-RPC `Plain` — `Public` as the default protection level, HTTPS as the trust boundary | ✅ Accepted |
-| [015](adr-015-master-key-environment-default.md) | `MasterKeySource` defaults to `Environment` — aligning with 12-factor "config in env" | ✅ Accepted |
+| [015](adr-015-master-key-environment-default.md) | `MasterKeySource` defaults to `Environment` — aligning with 12-factor "config in env" | ✅ Accepted, partially superseded (the source leaves `SystemSettings` by ADR-068) |
 | [016](adr-016-multitenant-customization-overlay.md) | Multi-tenant customization overlay (two read-only layers stacked) | ✅ Accepted |
 | [017](adr-017-db-cache-invalidation.md) | Database cache dependency and invalidation (notify table + polling + convention-based dispatch) | ✅ Accepted |
 | [018](adr-018-db-define-storage.md) | Storing definitions in the database (a single `st_define` table of XML blobs) | ✅ Accepted |
@@ -88,3 +88,4 @@ understanding why the design is the way it is.
 | [065](adr-065-table-upgrade-records-and-schema-format.md) | Each table upgrade is recorded with the schema format, and an older format may not change a newer database | ✅ Accepted |
 | [066](adr-066-detail-aggregates-in-expressions.md) | A master field's expression can add up its detail rows (`Sum`, `Count`, `Min`, `Max`) | ✅ Accepted |
 | [067](adr-067-form-rules-from-plain-language.md) | A form rule can be written from plain language; the engine computes its samples and the allowlist holds the model's expressions | ✅ Accepted |
+| [068](adr-068-master-key-source-out-of-system-settings.md) | The master key source leaves `SystemSettings` and is chosen by the host through `IMasterKeyProvider` | ✅ Accepted |

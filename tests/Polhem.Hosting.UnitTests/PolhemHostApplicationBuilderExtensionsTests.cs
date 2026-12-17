@@ -1,9 +1,7 @@
 using System.ComponentModel;
 using Microsoft.Extensions.Hosting;
-using Polhem.Core.Serialization;
 using Polhem.Definition;
 using Polhem.Definition.Security;
-using Polhem.Definition.Settings;
 using Polhem.JsonRpc.Payload;
 using Polhem.Hosting.DependencyInjection;
 
@@ -22,24 +20,24 @@ namespace Polhem.Hosting.UnitTests
             try { Directory.Delete(_root, recursive: true); } catch (IOException) { /* best effort */ }
         }
 
-        // A definition folder with the framework defaults, its master key kept in a file the framework creates, so the
-        // tests never set the POLHEM_MASTER_KEY environment variable of the process.
+        // A definition folder with the framework defaults.
         private string PrepareDefine()
         {
             var definePath = Path.Combine(_root, "Define");
             Defaults.MaterializeTo(definePath);
-            var paths = new PathOptions { DefinePath = definePath };
-            var settings = SystemSettingsLoader.Load(paths);
-            settings.BackendConfiguration.SecurityKeySettings.MasterKeySource = new MasterKeySource
-            {
-                Type = MasterKeySourceType.File,
-                Value = "Master.key",
-            };
-            XmlCodec.SerializeToFile(settings, paths.GetSystemSettingsFilePath());
             return definePath;
         }
 
-        private static HostApplicationBuilder CreateBuilder() => Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        // A builder whose configuration keeps the master key in a file the framework creates in the definition folder,
+        // so the tests never set the POLHEM_MASTER_KEY environment variable of the process.
+        private static HostApplicationBuilder CreateBuilder()
+        {
+            var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+            builder.Configuration["Polhem:MasterKeySource:Type"] = "File";
+            builder.Configuration["Polhem:MasterKeySource:Value"] = "Master.key";
+            builder.Configuration["Polhem:MasterKeySource:AutoCreate"] = "true";
+            return builder;
+        }
 
         [Fact]
         [DisplayName("AddPolhemBackend registers the framework and the payload options with the paths it returns")]
@@ -53,14 +51,94 @@ namespace Polhem.Hosting.UnitTests
             {
                 o.DefinePath = definePath;
                 o.CustomizePath = customizePath;
-                o.AutoCreateMasterKey = true;
             });
 
             Assert.Equal(definePath, paths.DefinePath);
             Assert.Equal(customizePath, paths.CustomizePath);
             Assert.Same(paths, builder.Services.Single(d => d.ServiceType == typeof(PathOptions)).ImplementationInstance);
             Assert.Contains(builder.Services, d => d.ServiceType == typeof(PayloadOptions));
+            // The configuration section chose the file provider and resolved its relative path against the folder.
             Assert.True(File.Exists(Path.Combine(definePath, "Master.key")));
+        }
+
+        [Fact]
+        [DisplayName("AddPolhemBackend prefers the MasterKeyProvider option to the configuration section")]
+        public void AddPolhemBackend_ProviderOption_WinsOverConfiguration()
+        {
+            var definePath = PrepareDefine();
+            var keyFile = Path.Combine(_root, "option.key");
+            var builder = CreateBuilder();
+
+            builder.AddPolhemBackend(o =>
+            {
+                o.DefinePath = definePath;
+                o.MasterKeyProvider = new FileMasterKeyProvider(keyFile, autoCreate: true);
+            });
+
+            Assert.True(File.Exists(keyFile));
+            Assert.False(File.Exists(Path.Combine(definePath, "Master.key")));
+        }
+
+        [Fact]
+        [DisplayName("AddPolhemBackend with an Environment section reads the variable it names")]
+        public void AddPolhemBackend_EnvironmentSection_ReadsNamedVariable()
+        {
+            var definePath = PrepareDefine();
+            var variable = $"POLHEM_TEST_MK_{Guid.NewGuid():N}";
+            var builder = CreateBuilder();
+            builder.Configuration["Polhem:MasterKeySource:Type"] = "Environment";
+            builder.Configuration["Polhem:MasterKeySource:Value"] = variable;
+            builder.Configuration["Polhem:MasterKeySource:AutoCreate"] = "false";
+
+            var ex = Assert.Throws<InvalidOperationException>(() => builder.AddPolhemBackend(o => o.DefinePath = definePath));
+
+            Assert.Contains(variable, ex.Message, StringComparison.Ordinal);
+        }
+
+        [Theory]
+        [InlineData("Type", "KeyVault")]
+        [InlineData("AutoCreate", "yes")]
+        [DisplayName("AddPolhemBackend rejects a configuration section value it does not recognize")]
+        public void AddPolhemBackend_UnrecognizedSectionValue_Throws(string key, string value)
+        {
+            var definePath = PrepareDefine();
+            var builder = CreateBuilder();
+            builder.Configuration["Polhem:MasterKeySource:" + key] = value;
+
+            var ex = Assert.Throws<InvalidOperationException>(() => builder.AddPolhemBackend(o => o.DefinePath = definePath));
+
+            Assert.Contains("Polhem:MasterKeySource:" + key, ex.Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("AddPolhemBackend rejects a configuration section that sets Value without Type")]
+        public void AddPolhemBackend_SectionValueWithoutType_Throws()
+        {
+            var definePath = PrepareDefine();
+            var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+            builder.Configuration["Polhem:MasterKeySource:Value"] = "Master.key";
+
+            var ex = Assert.Throws<InvalidOperationException>(() => builder.AddPolhemBackend(o => o.DefinePath = definePath));
+
+            Assert.Contains("without Type", ex.Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("AddPolhemBackend refuses a SystemSettings.xml that still names a master key source")]
+        public void AddPolhemBackend_SystemSettingsWithMasterKeySource_Throws()
+        {
+            var definePath = PrepareDefine();
+            var file = Path.Combine(definePath, "SystemSettings.xml");
+            File.WriteAllText(file, File.ReadAllText(file).Replace(
+                "<SecurityKeySettings />",
+                "<SecurityKeySettings><MasterKeySource><Type>File</Type><Value>Master.key</Value></MasterKeySource></SecurityKeySettings>",
+                StringComparison.Ordinal));
+
+            var ex = Assert.Throws<InvalidOperationException>(() =>
+                CreateBuilder().AddPolhemBackend(o => o.DefinePath = definePath));
+
+            Assert.Contains("SecurityKeySettings/MasterKeySource", ex.Message, StringComparison.Ordinal);
+            Assert.Contains("Polhem:MasterKeySource", ex.Message, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -74,7 +152,6 @@ namespace Polhem.Hosting.UnitTests
             CreateBuilder().AddPolhemBackend(o =>
             {
                 o.DefinePath = definePath;
-                o.AutoCreateMasterKey = true;
             });
 
             Assert.True(File.Exists(unitSettings));
@@ -92,7 +169,6 @@ namespace Polhem.Hosting.UnitTests
             {
                 o.DefinePath = definePath;
                 o.MaterializeDefaults = false;
-                o.AutoCreateMasterKey = true;
             });
 
             Assert.False(File.Exists(unitSettings));

@@ -4,6 +4,7 @@ using Polhem.Definition.Storage;
 using Polhem.ObjectCaching;
 using Microsoft.Extensions.DependencyInjection;
 using Polhem.Hosting.DependencyInjection;
+using Polhem.Definition.Security;
 
 namespace Polhem.Tests.Shared
 {
@@ -110,8 +111,8 @@ namespace Polhem.Tests.Shared
 
         private static void InitializeOnce()
         {
-            // Set `POLHEM_MASTER_KEY` before any test class is constructed. `SystemSettings` defaults to
-            // `MasterKeySource.Type=Environment`, and `MasterKeyProvider` throws when the variable is unset.
+            // Set `POLHEM_MASTER_KEY` before any test class is constructed. A host reads the master key from it by
+            // default, and `EnvironmentMasterKeyProvider` throws when the variable is unset.
             // Production-like environments inject it from outside; this fallback applies only in the test process.
             if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("POLHEM_MASTER_KEY")))
             {
@@ -136,15 +137,15 @@ namespace Polhem.Tests.Shared
             SharedDatabaseState.EnsureRegistered(bootstrapAccess, pathOptions);
 
             // Boot-time settings are read through `SystemSettingsLoader`, which does not depend on `IDefineAccess`.
-            // `tests/Define/SystemSettings.xml` points `MasterKeySource` at the `POLHEM_MASTER_KEY` environment
-            // variable, which the start of this method sets, so payloads can be decrypted.
+            // The master key comes from the `POLHEM_MASTER_KEY` environment variable, which the start of this method
+            // sets, so payloads can be decrypted.
             var settings = SystemSettingsLoader.Load(pathOptions);
             SysInfo.Initialize(settings.CommonConfiguration);
 
             // The framework has no process-wide static facades; every service, including `IDbConnectionManager`,
             // is resolved through constructor injection from this container.
             var services = new ServiceCollection();
-            services.AddPolhemFramework(settings.BackendConfiguration, pathOptions, autoCreateMasterKey: true);
+            services.AddPolhemFramework(settings.BackendConfiguration, pathOptions, new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
             s_localServices = services.BuildServiceProvider();
         }
 

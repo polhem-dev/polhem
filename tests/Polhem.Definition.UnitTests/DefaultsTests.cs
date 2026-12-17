@@ -322,18 +322,17 @@ namespace Polhem.Definition.UnitTests
         }
 
         [Fact]
-        [DisplayName("OpenEmbedded of SystemSettings.xml deserializes with sensible production defaults (IsDebugMode=false, MasterKeySource=Environment)")]
+        [DisplayName("OpenEmbedded of SystemSettings.xml deserializes with sensible production defaults (IsDebugMode=false, no master key source)")]
         public void OpenEmbedded_SystemSettings_HasConservativeDefaults()
         {
-            var settings = XmlCodec.Deserialize<SystemSettings>(ReadEmbedded("SystemSettings.xml"));
+            var xml = ReadEmbedded("SystemSettings.xml");
+            var settings = XmlCodec.Deserialize<SystemSettings>(xml);
 
             Assert.NotNull(settings);
-            // Conservative defaults: debug is off and the master key points to an environment variable (the consumer decides the
-            // actual value, or changes the source, when deploying).
+            // Conservative defaults: debug is off. The master key source is chosen by the host, so the file must not name
+            // one; SystemSettingsLoader refuses a file that does.
             Assert.False(settings!.CommonConfiguration.IsDebugMode);
-            var masterKey = settings.BackendConfiguration.SecurityKeySettings.MasterKeySource;
-            Assert.Equal(Polhem.Definition.Security.MasterKeySourceType.Environment, masterKey.Type);
-            Assert.Equal("POLHEM_MASTER_KEY", masterKey.Value);
+            Assert.DoesNotContain("<MasterKeySource>", xml, StringComparison.Ordinal);
             Assert.Equal("aes-cbc-hmac", settings.CommonConfiguration.ApiPayloadOptions.Encryptor);
         }
 

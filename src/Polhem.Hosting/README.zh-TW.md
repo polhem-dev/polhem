@@ -67,9 +67,29 @@ app.Run();
 ```
 
 `AddPolhemBackend` 以 callback 接受選項（`PolhemBackendOptions`）：`DefinePath`、`CustomizePath`、
-`MaterializeDefaults` 與 `MaterializeOptions`，以及 `AutoCreateMasterKey`。不建立 `IHostApplicationBuilder`
+`MaterializeDefaults` 與 `MaterializeOptions`，以及 `MasterKeyProvider`。不建立 `IHostApplicationBuilder`
 或以其他方式載入設定的宿主，自己依序呼叫 `SystemSettingsLoader.Load`、`SysInfo.Initialize`、`AddPolhemPayload` 與
-`AddPolhemFramework`。
+`AddPolhemFramework`（主金鑰 provider 由它的 `PolhemFrameworkOptions` 傳入）。
+
+### 主金鑰
+
+主金鑰用來解密 `SystemSettings.xml` 中加密的金鑰；這個檔案本身不記錄主金鑰從哪裡來。宿主預設從環境變數
+`POLHEM_MASTER_KEY` 讀取。`AddPolhemBackend` 也會讀取設定區段 `Polhem:MasterKeySource`，例如寫在
+`appsettings.Development.json`：
+
+```json
+{
+  "Polhem": {
+    "MasterKeySource": { "Type": "File", "Value": "Master.key", "AutoCreate": true }
+  }
+}
+```
+
+`Type` 為 `Environment`（`Value` 是變數名稱）或 `File`（`Value` 是路徑，相對路徑以定義檔資料夾為基準）。
+`AutoCreate` 會在主金鑰不存在時建立一把，只適合單一開發主機。要把主金鑰放在別處（例如 key vault），實作
+`IMasterKeyProvider` 並設定 `PolhemBackendOptions.MasterKeyProvider`，它優先於設定區段。
+
+**同一套部署的所有後端主機必須使用同一把主金鑰**：共用設定裡的加密金鑰與資料庫密碼都是用它加密的。
 
 `AddJsonRpcServer` 來自 `Polhem.JsonRpc.AspNetCore`，沿用 `AddPolhemFramework` 註冊的 JSON-RPC 選項；`MapJsonRpc`
 把它們發布在 `POST /api`。

@@ -34,11 +34,20 @@ namespace Polhem.Hosting.DependencyInjection
         public MaterializeOptions? MaterializeOptions { get; set; }
 
         /// <summary>
-        /// Gets or sets whether a master key is created when the configured source has none. See the
-        /// <c>autoCreateMasterKey</c> parameter of
-        /// <see cref="PolhemFrameworkServiceCollectionExtensions.AddPolhemFramework(Microsoft.Extensions.DependencyInjection.IServiceCollection, Polhem.Definition.Settings.BackendConfiguration, PathOptions, bool)"/>
-        /// for what that means for each source. The default is <c>false</c>.
+        /// Gets or sets where the master key comes from. It wins over the <c>Polhem:MasterKeySource</c> section of the
+        /// host configuration; with neither, the key is read from the
+        /// <see cref="Polhem.Definition.Security.EnvironmentMasterKeyProvider.DefaultVariableName"/> environment variable.
         /// </summary>
-        public bool AutoCreateMasterKey { get; set; }
+        /// <remarks>
+        /// The configuration section chooses one of the built-in providers: <c>Type</c> is <c>Environment</c> or
+        /// <c>File</c>, <c>Value</c> is the variable name or the file path (a relative path is resolved against the
+        /// definition folder), and <c>AutoCreate</c> creates a missing key. Any other source, such as a key vault, is an
+        /// <see cref="Polhem.Definition.Security.IMasterKeyProvider"/> set here.
+        /// <para>
+        /// WARNING: every host of one deployment must obtain the same key, so never let a multi-host deployment create
+        /// its key automatically: each host would create a different one.
+        /// </para>
+        /// </remarks>
+        public Polhem.Definition.Security.IMasterKeyProvider? MasterKeyProvider { get; set; }
     }
 }
