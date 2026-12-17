@@ -308,6 +308,70 @@ namespace Polhem.Hosting.UnitTests
             Assert.NotNull(storage.GetDatabaseSettings().Items!.GetOrDefault("company_b"));
         }
 
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("The report names the database servers and items whose password is not encrypted")]
+        public void Import_PlaintextPasswords_AreReported()
+        {
+            var request = PrivateDeployment();
+            var settings = new DatabaseSettings();
+            settings.Servers!.Add(new DatabaseServer { Id = "server_a", Password = "secret" });
+            settings.Items!.Add(new DatabaseItem
+            {
+                Id = "inline",
+                CategoryId = DbCategoryIds.Company,
+                ConnectionString = "Server=db;Database=a;User Id=sa;Password=secret",
+            });
+            settings.Items.Add(new DatabaseItem
+            {
+                Id = "encrypted",
+                CategoryId = DbCategoryIds.Company,
+                ConnectionString = "Server=db;Database=b;User Id={@UserId};Password={@Password}",
+                Password = "enc:AAAA",
+            });
+            WriteDefinition(Path.Combine(request.DefinePath, "DatabaseSettings.xml"), settings);
+
+            var report = DefinitionImporter.Import(new DefinitionImportRequest
+            {
+                DefinePath = request.DefinePath,
+                CommonDatabase = request.CommonDatabase,
+                DryRun = true,
+            });
+
+            Assert.Equal(["DatabaseServer 'server_a'", "DatabaseItem 'inline'"], report.UnencryptedPasswords);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("The framework's defaults can be left out or filtered, as a host chooses them")]
+        public void Import_DefaultsOptions_ChooseTheDefaults()
+        {
+            string definePath = Path.Combine(_root, "Own");
+            Directory.CreateDirectory(definePath);
+            File.Copy(Path.Combine(PrivateDeployment().DefinePath, "SystemSettings.xml"), Path.Combine(definePath, "SystemSettings.xml"));
+            File.Copy(Path.Combine(_root, "Define", "DatabaseSettings.xml"), Path.Combine(definePath, "DatabaseSettings.xml"));
+            var connection = new CommonDatabaseOptions
+            {
+                DatabaseType = DatabaseType.SQLite,
+                ConnectionString = $"Data Source={Path.Combine(_root, "common.db")};Pooling=False",
+            };
+
+            var none = DefinitionImporter.Import(new DefinitionImportRequest
+            {
+                DefinePath = definePath, CommonDatabase = connection, DryRun = true, IncludeDefaults = false,
+            });
+            Assert.Equal([DefineType.SystemSettings, DefineType.DatabaseSettings], none.Entries.Select(e => e.DefineType));
+
+            var filtered = DefinitionImporter.Import(new DefinitionImportRequest
+            {
+                DefinePath = definePath,
+                CommonDatabase = connection,
+                DryRun = true,
+                DefaultsOptions = new MaterializeOptions { Filter = path => path.StartsWith("TableSchema", StringComparison.Ordinal) },
+            });
+            Assert.Contains(filtered.Entries, e => e.DefineType == DefineType.TableSchema);
+            Assert.All(filtered.Entries, e => Assert.Contains(e.DefineType,
+                new[] { DefineType.TableSchema, DefineType.SystemSettings, DefineType.DatabaseSettings }));
+        }
+
         [Fact]
         [DisplayName("Import requires a common database")]
         public void Import_NoCommonDatabase_Throws()

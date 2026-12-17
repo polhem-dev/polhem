@@ -22,7 +22,7 @@ namespace Polhem.Hosting.Database
         private readonly PathOptions? _defaultPaths;
         private readonly bool _includeSettings;
 
-        public DefinitionSource(string definePath, DefinitionSourceScope scope)
+        public DefinitionSource(string definePath, DefinitionSourceScope scope, MaterializeOptions? defaultsOptions)
         {
             _paths = new PathOptions { DefinePath = Path.GetFullPath(definePath) };
             _includeSettings = scope.IncludeSettings;
@@ -31,7 +31,8 @@ namespace Polhem.Hosting.Database
             {
                 DefinePath = Path.Combine(Path.GetTempPath(), $"polhem-import-defaults-{Guid.NewGuid():N}"),
             };
-            Defaults.MaterializeTo(_defaultPaths.DefinePath);
+            // A fresh folder: overwriting changes nothing there, and the filter is the caller's.
+            Defaults.MaterializeTo(_defaultPaths.DefinePath, defaultsOptions);
         }
 
         public void Dispose()

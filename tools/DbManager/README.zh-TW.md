@@ -22,7 +22,7 @@ dotnet tool exec Polhem.DbManager@<版號> -- upgrade --define ./Define
 
 | 指令 | 作用 |
 |------|------|
-| `import` | 把資料夾內所有定義寫進 common 資料庫的 `st_define`，供從那裡讀取設定的主機使用（見下文）；`--dry-run` 只列出會變動的項目，`--replace-settings` 允許取代已存放且不同的設定 |
+| `import` | 把資料夾內所有定義寫進 common 資料庫的 `st_define`，供從那裡讀取設定的主機使用（見下文）；`--dry-run` 只列出會變動的項目，`--replace-settings` 允許取代已存放且不同的設定，`--no-defaults` 不帶入框架的預設定義 |
 | `create` | 建立 DatabaseSettings 中還不存在的資料庫；`--master-key-file` 指定的主金鑰檔不存在時一併建立 |
 | `check` | 逐一連線 DatabaseSettings 中的每個資料庫 |
 | `upgrade` | 建立或升級 DbCategorySettings 登記的資料表；`--table` 只處理指定的表，`--dry-run` 只列出陳述式 |
@@ -45,7 +45,9 @@ dotnet tool exec Polhem.DbManager@<版號> -- upgrade --define ./Define
 
 後端主機從 common 資料庫讀取設定時，替工具設定與主機相同的兩個環境變數：`Polhem__CommonDatabase__DatabaseType` 與
 `Polhem__CommonDatabase__ConnectionString`。指令就改讀該資料庫中存放的設定；`--define` 只用來決定相對路徑的主金鑰檔與
-`|DataDirectory|` 以哪個資料夾為基準。
+`|DataDirectory|` 以哪個資料夾為基準。主機若在設定中指定主金鑰來源（`Polhem__MasterKeySource__Type`、`__Value`、
+`__AutoCreate`），也替工具設定這些變數，且不要給任何 `--master-key-*` 選項，工具就會以相同的方式讀取金鑰。相對路徑的 `Value` 以 `--define`
+為基準（沒給時是目前目錄），所以請指定主機的定義資料夾或使用絕對路徑。`AutoCreate` 只對 `create` 有效，其他指令遇到缺少金鑰檔會失敗。
 
 `import` 負責把設定放進去。它把 `--define` 指定資料夾中的 `SystemSettings.xml`、`DatabaseSettings.xml` 與其他所有定義寫入，
 資料夾沒有的定義以框架的預設定義補上；common 資料庫與其中的 `st_define`、`st_cache_notify` 資料表不存在時一併建立。
@@ -54,7 +56,8 @@ dotnet tool exec Polhem.DbManager@<版號> -- upgrade --define ./Define
 其他環境的資料夾會讓每台主機改用那個環境的資料庫與金鑰。設定的拒絕條件與主機相同：
 `common` 資料庫項目（主機以自己的設定補上）、`IsDebugMode` 或 `AllowedTypeNamespaces` 的值（取自各主機的 `Polhem:Security`
 區段），以及主金鑰來源。設定照原樣存放，加密的金鑰與 `enc:` 密碼維持加密，`import` 不需要主金鑰。寫入 `st_define`
-決定每台主機載入什麼，只能由具備部署權限的人執行。
+決定每台主機載入什麼，只能由具備部署權限的人執行。資料庫伺服器或項目的密碼沒有以 `enc:` 加密時，`import` 會逐一警告：
+這些密碼會照原樣存放，能讀 common 資料庫的人都看得到。
 
 首次部署在設定好環境變數後依序執行：
 
