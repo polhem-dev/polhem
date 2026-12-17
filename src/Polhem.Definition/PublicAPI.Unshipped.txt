@@ -38,3 +38,17 @@ override Polhem.Definition.Security.EnvironmentMasterKeyProvider.ToString() -> s
 override Polhem.Definition.Security.FileMasterKeyProvider.ToString() -> string!
 *REMOVED*override Polhem.Definition.Settings.MasterKeySource.ToString() -> string!
 *REMOVED*static Polhem.Definition.Security.MasterKeyProvider.GetMasterKey(Polhem.Definition.Settings.MasterKeySource! source, string! definePath, bool autoCreate = false) -> byte[]!
+Polhem.Definition.Storage.FileSettingsStorage
+Polhem.Definition.Storage.FileSettingsStorage.FileSettingsStorage(Polhem.Definition.PathOptions! paths) -> void
+Polhem.Definition.Storage.FileSettingsStorage.GetChangeSource(Polhem.Definition.DefineType defineType) -> Polhem.Definition.Storage.DefineChangeSource
+Polhem.Definition.Storage.FileSettingsStorage.GetDatabaseSettings() -> Polhem.Definition.Settings.DatabaseSettings!
+Polhem.Definition.Storage.FileSettingsStorage.GetSystemSettings() -> Polhem.Definition.Settings.SystemSettings!
+Polhem.Definition.Storage.FileSettingsStorage.SaveDatabaseSettings(Polhem.Definition.Settings.DatabaseSettings! settings) -> void
+Polhem.Definition.Storage.FileSettingsStorage.SaveSystemSettings(Polhem.Definition.Settings.SystemSettings! settings) -> void
+Polhem.Definition.Storage.ISettingsStorage
+Polhem.Definition.Storage.ISettingsStorage.GetChangeSource(Polhem.Definition.DefineType defineType) -> Polhem.Definition.Storage.DefineChangeSource
+Polhem.Definition.Storage.ISettingsStorage.GetDatabaseSettings() -> Polhem.Definition.Settings.DatabaseSettings!
+Polhem.Definition.Storage.ISettingsStorage.GetSystemSettings() -> Polhem.Definition.Settings.SystemSettings!
+Polhem.Definition.Storage.ISettingsStorage.SaveDatabaseSettings(Polhem.Definition.Settings.DatabaseSettings! settings) -> void
+Polhem.Definition.Storage.ISettingsStorage.SaveSystemSettings(Polhem.Definition.Settings.SystemSettings! settings) -> void
+static Polhem.Definition.SystemSettingsLoader.LoadXml(string! xml, string! sourceName) -> Polhem.Definition.Settings.SystemSettings!

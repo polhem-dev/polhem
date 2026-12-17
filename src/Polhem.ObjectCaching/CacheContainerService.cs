@@ -57,13 +57,35 @@ namespace Polhem.ObjectCaching
         /// </remarks>
         public CacheContainerService(IDefineStorage storage, PathOptions paths, string cachePrefix,
             Func<ICacheDataSourceProvider>? dataSource)
+            : this(storage, new FileSettingsStorage(paths ?? throw new ArgumentNullException(nameof(paths))),
+                cachePrefix, dataSource)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new <see cref="CacheContainerService"/> whose system and database settings caches read from
+        /// <paramref name="settingsStorage"/>.
+        /// </summary>
+        /// <param name="storage">The define storage shared by storage-backed caches.</param>
+        /// <param name="settingsStorage">Where <see cref="Polhem.Definition.Settings.SystemSettings"/> and <see cref="Polhem.Definition.Settings.DatabaseSettings"/> are read from.</param>
+        /// <param name="cachePrefix">Per-owner cache namespace; <see cref="string.Empty"/> means "share the unprefixed namespace".</param>
+        /// <param name="dataSource">
+        /// Lazy accessor for the cache data source; <c>null</c> leaves the database-backed caches
+        /// without read-through, populated only through their <c>Set</c> methods.
+        /// </param>
+        /// <remarks>
+        /// WARNING: <paramref name="dataSource"/> must stay a factory, for the reason the overload taking
+        /// <see cref="PathOptions"/> gives.
+        /// </remarks>
+        public CacheContainerService(IDefineStorage storage, ISettingsStorage settingsStorage, string cachePrefix,
+            Func<ICacheDataSourceProvider>? dataSource)
         {
             ArgumentNullException.ThrowIfNull(storage);
-            ArgumentNullException.ThrowIfNull(paths);
+            ArgumentNullException.ThrowIfNull(settingsStorage);
             CachePrefix = cachePrefix ?? string.Empty;
 
-            SystemSettings = new SystemSettingsCache(paths, CachePrefix);
-            DatabaseSettings = new DatabaseSettingsCache(paths, CachePrefix);
+            SystemSettings = new SystemSettingsCache(settingsStorage, CachePrefix);
+            DatabaseSettings = new DatabaseSettingsCache(settingsStorage, CachePrefix);
             ProgramSettings = new ProgramSettingsCache(storage, CachePrefix);
             MenuSettings = new MenuSettingsCache(storage, CachePrefix);
             PluginSettings = new PluginSettingsCache(storage, CachePrefix);

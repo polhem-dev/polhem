@@ -38,7 +38,7 @@ understanding why the design is the way it is.
 | [015](adr-015-master-key-environment-default.md) | `MasterKeySource` defaults to `Environment` — aligning with 12-factor "config in env" | ✅ Accepted, partially superseded (the source leaves `SystemSettings` by ADR-068) |
 | [016](adr-016-multitenant-customization-overlay.md) | Multi-tenant customization overlay (two read-only layers stacked) | ✅ Accepted |
 | [017](adr-017-db-cache-invalidation.md) | Database cache dependency and invalidation (notify table + polling + convention-based dispatch) | ✅ Accepted |
-| [018](adr-018-db-define-storage.md) | Storing definitions in the database (a single `st_define` table of XML blobs) | ✅ Accepted |
+| [018](adr-018-db-define-storage.md) | Storing definitions in the database (a single `st_define` table of XML blobs) | ✅ Accepted, partially superseded (the settings can come from the common database by ADR-069) |
 | [019](adr-019-permission-authorization-model.md) | Permission authorization model (two-layer enforcement + record scope) | ✅ Accepted |
 | [020](adr-020-avalonia-datagrid-binding-strategy.md) | How the Avalonia DataGrid binds to DataTable rows | ✅ Accepted |
 | [021](adr-021-avalonia-datagrid-editing-strategy.md) | In-cell editing strategy for the Avalonia DataGrid | ✅ Accepted |
@@ -89,3 +89,4 @@ understanding why the design is the way it is.
 | [066](adr-066-detail-aggregates-in-expressions.md) | A master field's expression can add up its detail rows (`Sum`, `Count`, `Min`, `Max`) | ✅ Accepted |
 | [067](adr-067-form-rules-from-plain-language.md) | A form rule can be written from plain language; the engine computes its samples and the allowlist holds the model's expressions | ✅ Accepted |
 | [068](adr-068-master-key-source-out-of-system-settings.md) | The master key source leaves `SystemSettings` and is chosen by the host through `IMasterKeyProvider` | ✅ Accepted |
+| [069](adr-069-settings-from-the-common-database.md) | A backend host can read `SystemSettings` and `DatabaseSettings` from its common database | ✅ Accepted |

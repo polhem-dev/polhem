@@ -11,7 +11,9 @@ using Polhem.Expressions;
 using Polhem.Db;
 using Polhem.Db.CacheNotify;
 using Polhem.Db.Manager;
+using Polhem.Db.Storage;
 using Polhem.Hosting.Audit;
+using Polhem.Hosting.CommonDatabase;
 using Polhem.Hosting.CacheNotify;
 using Polhem.Hosting.Session;
 using Polhem.Definition;
@@ -32,6 +34,7 @@ using Polhem.Repository.Factories;
 using Polhem.JsonRpc.Server;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Polhem.Hosting.DependencyInjection
 {
@@ -94,6 +97,9 @@ namespace Polhem.Hosting.DependencyInjection
                 configuration.SecurityKeySettings, options.MasterKeyProvider ?? new EnvironmentMasterKeyProvider());
 
             var components = configuration.Components;
+            var commonStorage = options.CommonDatabaseStorage;
+            if (commonStorage is not null)
+                RequireDatabaseDefineComponents(components);
 
             // 2. PathOptions — registered as a singleton so consumers can ctor-inject it.
             services.AddSingleton(pathOptions);
@@ -103,15 +109,26 @@ namespace Polhem.Hosting.DependencyInjection
             CacheInfo.Initialize(configuration);
 
             // 4. IDefineStorage / IDefineAccess / ICacheContainer — singletons.
-            services.AddSingleton<IDefineStorage>(sp => CreateDefineStorage(
-                sp, components.DefineStorage, BackendDefaultTypes.DefineStorage));
+            //    A host that reads its settings from its common database keeps every definition there too.
+            services.AddSingleton<IDefineStorage>(sp => commonStorage is not null
+                ? new DbDefineStorage(sp)
+                : CreateDefineStorage(sp, components.DefineStorage, BackendDefaultTypes.DefineStorage));
+            //    SystemSettings and DatabaseSettings: from the definition folder, or from the common database through the
+            //    storage AddPolhemBackend read them with before any service existed.
+            services.AddSingleton<ISettingsStorage>(sp =>
+            {
+                if (commonStorage is null) return new FileSettingsStorage(sp.GetRequiredService<PathOptions>());
+                if (sp.GetService<ILoggerFactory>() is { } loggerFactory)
+                    commonStorage.AttachLogger(loggerFactory.CreateLogger(typeof(CommonDatabaseSettingsStorage)));
+                return commonStorage;
+            });
             //    The data source is passed as a factory, not an instance. Resolving it here would
             //    close the cycle ICacheContainer → ICacheDataSourceProvider → repositories →
             //    IDefineAccess → ICacheContainer; deferring to the first cache miss breaks it.
             services.AddSingleton<ICacheContainer>(sp =>
                 new CacheContainerService(
                     sp.GetRequiredService<IDefineStorage>(),
-                    sp.GetRequiredService<PathOptions>(),
+                    sp.GetRequiredService<ISettingsStorage>(),
                     string.Empty,
                     sp.GetRequiredService<ICacheDataSourceProvider>));
 
