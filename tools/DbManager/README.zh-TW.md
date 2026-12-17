@@ -31,7 +31,7 @@ dotnet tool exec Polhem.DbManager@<版號> -- upgrade --define ./Define
 這些指令與應用程式 Server 以 `dotnet run -- db <指令>` 執行的相同，結束碼等細節見
 [初始化新部署](https://github.com/polhem-dev/polhem/blob/main/docs/zh-TW/database/database-settings-guide.md#7-初始化新部署)。
 工具讀取定義資料夾的方式與 Server 相同。主金鑰取自環境變數 `POLHEM_MASTER_KEY`、`--master-key-env` 指定的變數，或
-`--master-key-file` 指定的檔案；請指定 Server 所用的來源。變數沒有設定時，只有 SystemSettings 沒有任何加密金鑰
+`--master-key-file` 指定的檔案（相對路徑以 `--define` 為基準，與 Server 相同）；請指定 Server 所用的來源。變數沒有設定時，只有 SystemSettings 沒有任何加密金鑰
 才能執行，否則會指出要設定哪個變數。主金鑰檔不存在時，只有 `create` 會建立，方式與 Server 相同：產生新金鑰，寫入只有擁有者能讀的
 檔案，並輸出檔案路徑（不會印出金鑰本身）。其他指令遇到缺少金鑰檔會失敗，避免路徑打錯時多留下一把金鑰。
 

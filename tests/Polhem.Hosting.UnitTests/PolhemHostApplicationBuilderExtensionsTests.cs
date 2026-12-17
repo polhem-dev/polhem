@@ -111,6 +111,19 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [Fact]
+        [DisplayName("AddPolhemBackend rejects a configuration section that sets Value without Type")]
+        public void AddPolhemBackend_SectionValueWithoutType_Throws()
+        {
+            var definePath = PrepareDefine();
+            var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+            builder.Configuration["Polhem:MasterKeySource:Value"] = "Master.key";
+
+            var ex = Assert.Throws<InvalidOperationException>(() => builder.AddPolhemBackend(o => o.DefinePath = definePath));
+
+            Assert.Contains("without Type", ex.Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
         [DisplayName("AddPolhemBackend refuses a SystemSettings.xml that still names a master key source")]
         public void AddPolhemBackend_SystemSettingsWithMasterKeySource_Throws()
         {

@@ -26,7 +26,7 @@ internal static class Program
         "\n" +
         "Options:\n" +
         "  --define <DefinePath>        The definition folder (holds SystemSettings.xml). Default: the current directory.\n" +
-        "  --master-key-file <path>     Read the master key from this file.\n" +
+        "  --master-key-file <path>     Read the master key from this file (a relative path is under --define).\n" +
         "  --master-key-env <name>      Read the master key from this environment variable. Default: POLHEM_MASTER_KEY.\n" +
         "  --help, -h                   Print this help text.\n" +
         "  --version                    Print the version.\n";
@@ -62,7 +62,8 @@ internal static class Program
             return DatabaseCommandLine.UsageError;
         }
         var definePath = defineValue is null ? currentDirectory : Path.GetFullPath(defineValue, currentDirectory);
-        var keyFile = keyFileValue is null ? null : Path.GetFullPath(keyFileValue, currentDirectory);
+        // Resolved against the definition folder, as the server resolves the Value of a File source.
+        var keyFile = keyFileValue is null ? null : Path.GetFullPath(keyFileValue, definePath);
 
         if (!File.Exists(Path.Combine(definePath, "SystemSettings.xml")))
         {

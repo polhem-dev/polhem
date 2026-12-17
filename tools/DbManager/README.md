@@ -33,8 +33,8 @@ used. Run `polhem-db --help` for the commands and their options.
 The commands are those an application's server runs with `dotnet run -- db <command>`, described with their exit codes
 in [Initializing a New Deployment](https://github.com/polhem-dev/polhem/blob/main/docs/en/database/database-settings-guide.md#7-initializing-a-new-deployment).
 The tool reads the definition folder the way the server does. The master key comes from the `POLHEM_MASTER_KEY`
-environment variable, or from the variable `--master-key-env` names, or from the file `--master-key-file` names; pass
-the source the server uses. When the variable is not set, the tool runs only if SystemSettings holds no encrypted key;
+environment variable, or from the variable `--master-key-env` names, or from the file `--master-key-file` names (a relative
+path is under `--define`, as for the server); pass the source the server uses. When the variable is not set, the tool runs only if SystemSettings holds no encrypted key;
 otherwise it names the variable to set. A missing key file is created by `create` only, the way the server creates one: a new key in a file only its owner
 can read, reported by path (the key itself is never printed). The other commands fail without it, so a mistyped path
 does not leave a second key behind.

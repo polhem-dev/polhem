@@ -28,9 +28,18 @@ namespace Polhem.Hosting.DependencyInjection
             ArgumentNullException.ThrowIfNull(configuration);
             var section = configuration.GetSection(SectionName);
             string? type = section["Type"];
-            if (string.IsNullOrWhiteSpace(type)) return null;
-
             string? value = section["Value"];
+            if (string.IsNullOrWhiteSpace(type))
+            {
+                // A section with a value but no type is a mistake, not a request for the default source.
+                if (!string.IsNullOrWhiteSpace(value) || !string.IsNullOrWhiteSpace(section["AutoCreate"]))
+                {
+                    throw new InvalidOperationException(
+                        $"{SectionName} sets Value or AutoCreate without Type; set Type to Environment or File.");
+                }
+                return null;
+            }
+
             bool autoCreate = ParseAutoCreate(section["AutoCreate"]);
 
             if (string.Equals(type, "Environment", StringComparison.OrdinalIgnoreCase))
