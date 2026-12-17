@@ -87,7 +87,7 @@ namespace Polhem.AI.Claude
             {
                 var update = enumerator.Current;
                 if (update.RawRepresentation is BetaRawMessageStreamEvent raw)
-                    refusalCategory = InspectStreamEvent(raw, update, heldCalls) ?? refusalCategory;
+                    InspectStreamEvent(raw, update, heldCalls, ref refusalCategory);
 
                 last = update;
                 finishReason = update.FinishReason ?? finishReason;
@@ -125,10 +125,10 @@ namespace Polhem.AI.Claude
             }
         }
 
-        // Marks every held call as declined when a fallback model takes over, and returns the refusal category a delta
-        // reports, or null when this event carries none.
-        private static string? InspectStreamEvent(BetaRawMessageStreamEvent raw, ChatResponseUpdate update,
-            List<(FunctionCallContent Call, bool Declined)> heldCalls)
+        // Marks every held call as declined when a fallback model takes over, and takes the refusal category from a
+        // delta that carries stop details.
+        private static void InspectStreamEvent(BetaRawMessageStreamEvent raw, ChatResponseUpdate update,
+            List<(FunctionCallContent Call, bool Declined)> heldCalls, ref string? refusalCategory)
         {
             if (raw.TryPickContentBlockStart(out var start) && start.ContentBlock.TryPickBetaFallback(out var fallback))
             {
@@ -136,9 +136,8 @@ namespace Polhem.AI.Claude
                 for (var i = 0; i < heldCalls.Count; i++)
                     heldCalls[i] = (heldCalls[i].Call, true);
             }
-            return raw.TryPickDelta(out var delta) && delta.Delta.StopDetails is { } details
-                ? details.Category?.Raw()
-                : null;
+            if (raw.TryPickDelta(out var delta) && delta.Delta.StopDetails is { } details)
+                refusalCategory = details.Category?.Raw();
         }
 
         private static void HoldToolCalls(ChatResponseUpdate update, List<(FunctionCallContent Call, bool Declined)> heldCalls)
