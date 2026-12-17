@@ -21,6 +21,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - business object 不公開串流方法：`PolhemMethodPolicy` 只放行一個參數的方法。
 - Blazor 套件改需 ASP.NET Core Components 10.0.16，修正 `Microsoft.Extensions.Validation` 的 CVE-2026-136568。
 - Avalonia 12.2.2 與 Semi.Avalonia 12.2.0。
+- `polhem-avalonia` 範本的 iOS 用戶端宣告 iOS 27 SDK 要求的 UIKit scene manifest。
 
 ## [1.16.0] - 2026-11-20
 
