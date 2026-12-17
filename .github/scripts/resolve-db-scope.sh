@@ -23,7 +23,7 @@
 set -euo pipefail
 
 full=false
-if [ "${DISPATCH_SCOPE:-}" = "all" ]; then
+if [[ "${DISPATCH_SCOPE:-}" = "all" ]]; then
   full=true
 # A here-string, not a pipe: `grep -q` exits at the first match, and under `pipefail` the writer's SIGPIPE on a long
 # commit message would turn a requested full run into a lite one.
@@ -33,14 +33,14 @@ fi
 echo "full=$full" >> "$GITHUB_OUTPUT"
 
 sonar=$full
-if [ "${EVENT_NAME:-}" = "merge_group" ]; then
+if [[ "${EVENT_NAME:-}" = "merge_group" ]]; then
   sonar=false
 fi
 echo "sonar=$sonar" >> "$GITHUB_OUTPUT"
 
-if [ "$full" = true ]; then
+if [[ "$full" = true ]]; then
   echo "POLHEM_TEST_REQUIRED_DATABASES=SQLServer,SQLite,PostgreSQL,MySQL,Oracle" >> "$GITHUB_ENV"
-  echo "Database scope: all (SQL Server + SQLite + PostgreSQL + MySQL + Oracle), SonarCloud $([ "$sonar" = true ] && echo enabled || echo 'skipped in the merge queue')"
+  echo "Database scope: all (SQL Server + SQLite + PostgreSQL + MySQL + Oracle), SonarCloud $([[ "$sonar" = true ]] && echo enabled || echo 'skipped in the merge queue')"
 else
   echo "POLHEM_TEST_REQUIRED_DATABASES=SQLServer,SQLite" >> "$GITHUB_ENV"
   echo "Database scope: lite (SQL Server + SQLite), SonarCloud skipped"

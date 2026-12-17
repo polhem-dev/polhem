@@ -62,8 +62,8 @@ namespace Polhem.UI.Avalonia.Views
         /// <summary>Gets the toolbar button that shows the panel.</summary>
         internal Button QueryButton => _queryButton;
 
-        /// <summary>Gets the text of the chips of the conditions in effect.</summary>
-        internal IReadOnlyList<string> ConditionChips
+        /// <summary>Reads the text of the chips of the conditions in effect.</summary>
+        internal IReadOnlyList<string> GetConditionChips()
             => _chips.Children.OfType<Border>().Select(b => b.Tag as string ?? string.Empty).ToArray();
 
         /// <summary>Gets how the query pane is shown at the current width.</summary>
@@ -122,9 +122,7 @@ namespace Polhem.UI.Avalonia.Views
         {
             if (width <= 0) return;
             double threshold = FormView.DefaultCompactWidthThreshold;
-            var mode = width < threshold ? QueryPaneMode.FullScreen
-                : width - QueryPaneWidth >= threshold ? QueryPaneMode.Docked
-                : QueryPaneMode.Overlay;
+            var mode = PaneModeFor(width, threshold);
             if (mode == _paneMode) return;
 
             bool wasOpen = IsQueryPaneOpen;
@@ -136,6 +134,13 @@ namespace Polhem.UI.Avalonia.Views
             // would cover the list the user is resizing to see.
             if (wasOpen && mode != QueryPaneMode.FullScreen)
                 _splitView.IsPaneOpen = true;
+        }
+
+        private static QueryPaneMode PaneModeFor(double width, double threshold)
+        {
+            if (width < threshold)
+                return QueryPaneMode.FullScreen;
+            return width - QueryPaneWidth >= threshold ? QueryPaneMode.Docked : QueryPaneMode.Overlay;
         }
 
         private void ToggleQueryPane()

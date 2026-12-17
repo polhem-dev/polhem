@@ -26,7 +26,7 @@ namespace Polhem.UI.Avalonia.Controls
         private readonly TextBlock _modifiedMarker;
         private readonly Button _actionsButton;
         private readonly MenuFlyout _actions = new();
-        private IReadOnlyList<UserQueryEntry> _entries = [];
+        private List<UserQueryEntry> _entries = [];
         private Guid _defaultRowId;
         private string _baseline = string.Empty;
         private bool _syncing;
@@ -101,8 +101,8 @@ namespace Polhem.UI.Avalonia.Controls
         /// <summary>Gets the texts the picker lists, for tests.</summary>
         internal IReadOnlyList<string> PickerTexts => _picker.ItemsSource as IReadOnlyList<string> ?? [];
 
-        /// <summary>Gets the actions menu's items, header and whether it can be chosen, for tests.</summary>
-        internal IReadOnlyList<(string Header, bool IsEnabled)> ActionItems
+        /// <summary>Reads the actions menu's items, header and whether it can be chosen, for tests.</summary>
+        internal IReadOnlyList<(string Header, bool IsEnabled)> GetActionItems()
             => _actions.Items.OfType<MenuItem>().Select(i => (i.Header as string ?? string.Empty, i.IsEnabled)).ToArray();
 
         /// <summary>

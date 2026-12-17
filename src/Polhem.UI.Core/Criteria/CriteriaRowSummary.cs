@@ -13,6 +13,13 @@ namespace Polhem.UI.Core.Criteria
     /// </remarks>
     public static class CriteriaRowSummary
     {
+        private static string EqualText(object? value, Func<string, string> text)
+        {
+            if (value is bool flag)
+                return text(flag ? PolhemUIText.True : PolhemUIText.False);
+            return Format(value);
+        }
+
         /// <summary>
         /// Describes a row, or returns an empty string when it has nothing entered.
         /// </summary>
@@ -33,7 +40,7 @@ namespace Polhem.UI.Core.Criteria
                 case CriteriaOperator.StartsWith:
                     return $"{caption} {text(PolhemUIText.CriteriaStartsWith)} {Format(row.Value)}";
                 case CriteriaOperator.Equal:
-                    return Labeled(caption, row.Value is bool flag ? text(flag ? PolhemUIText.True : PolhemUIText.False) : Format(row.Value), text);
+                    return Labeled(caption, EqualText(row.Value, text), text);
                 case CriteriaOperator.Range:
                     return Labeled(caption, RangeText(row, text), text);
                 case CriteriaOperator.In:

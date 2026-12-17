@@ -23,7 +23,7 @@ namespace Polhem.Web.Blazor.Components
         private QueryCriteria _criteria = new();
         private IReadOnlyList<CriteriaField> _criteriaFields = [];
         private FilterNode? _criteriaFilter;
-        private IReadOnlyList<CriteriaChip> _criteriaChips = [];
+        private CriteriaChip[] _criteriaChips = [];
         private bool _isQueryPaneOpen;
         private ColumnFilterCriteria? _columnFilters;
 
@@ -44,7 +44,7 @@ namespace Polhem.Web.Blazor.Components
         internal virtual bool SupportsQueryPane => false;
 
         /// <summary>Gets a value indicating whether any condition is in effect, a column filter included.</summary>
-        internal bool HasConditions => _criteriaChips.Count > 0;
+        internal bool HasConditions => _criteriaChips.Length > 0;
 
         /// <summary>Gets a value indicating whether the toolbar offers the Query button: on the list, when a field can take a condition.</summary>
         internal bool ShowsQueryButton => SupportsQueryPane && !_isShowingRecord && _criteriaFields.Count > 0;
@@ -53,8 +53,8 @@ namespace Polhem.Web.Blazor.Components
         internal bool IsQueryPaneOpen => _isQueryPaneOpen && ShowsQueryButton;
 
         /// <summary>Gets the localized caption of the Query button, with the number of conditions in effect.</summary>
-        internal string QueryButtonText => _criteriaChips.Count > 0
-            ? string.Format(CultureInfo.CurrentCulture, Text(PolhemUIText.QueryWithCount), _criteriaChips.Count)
+        internal string QueryButtonText => _criteriaChips.Length > 0
+            ? string.Format(CultureInfo.CurrentCulture, Text(PolhemUIText.QueryWithCount), _criteriaChips.Length)
             : Text(PolhemUIText.Query);
 
         /// <summary>Opens the query pane, or closes it when it is open.</summary>

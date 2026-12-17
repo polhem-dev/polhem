@@ -277,15 +277,15 @@ public sealed class RuleAssistantTests : IDisposable
     public async Task Draft_CardEscapesBidiControls()
     {
         var client = new ScriptedChatClient()
-            .Then(Call("c1", "submit_rule", Draft.Replace("金額超過 10 萬的訂單", "report‮fdp.exe", StringComparison.Ordinal)))
+            .Then(Call("c1", "submit_rule", Draft.Replace("金額超過 10 萬的訂單", "report\u202Efdp.exe", StringComparison.Ordinal)))
             .Then(Text("好了。"));
         var (_, assistant) = Open(Load(client));
 
         await assistant.SendAsync("金額超過 10 萬要有核准人");
 
         var card = Assert.Single(assistant.Conversation.Entries.OfType<RuleProposalEntry>());
-        Assert.DoesNotContain("‮", card.Explanation, StringComparison.Ordinal);
-        Assert.Contains(VisibleText.EscapeBidiControls("‮"), card.Explanation, StringComparison.Ordinal);
+        Assert.DoesNotContain("\u202E", card.Explanation, StringComparison.Ordinal);
+        Assert.Contains(VisibleText.EscapeBidiControls("\u202E"), card.Explanation, StringComparison.Ordinal);
     }
 
     [Fact]

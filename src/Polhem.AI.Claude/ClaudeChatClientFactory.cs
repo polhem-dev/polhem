@@ -35,8 +35,8 @@ namespace Polhem.AI.Claude
         {
             ArgumentNullException.ThrowIfNull(client);
             options ??= new ClaudeChatOptions();
-            ArgumentException.ThrowIfNullOrWhiteSpace(options.Model, nameof(options));
-            ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxOutputTokens, 1, nameof(options));
+            ArgumentException.ThrowIfNullOrWhiteSpace(options.Model);
+            ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxOutputTokens, 1);
             if (!Enum.IsDefined(options.Effort))
                 throw new ArgumentOutOfRangeException(nameof(options), options.Effort, "Unknown effort.");
 

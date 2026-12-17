@@ -231,7 +231,7 @@ namespace Polhem.UI.Avalonia.Controls
                 _rows.Children.Add(BuildRow(row));
         }
 
-        private Control BuildRow(CriteriaRow row)
+        private Border BuildRow(CriteriaRow row)
         {
             // The caption on its own line, with the remove button at its end; the operator and the value below. Each
             // row is a framed block, so where one condition ends and the next begins is plain at a glance.

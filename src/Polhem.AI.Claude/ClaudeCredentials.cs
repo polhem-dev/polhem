@@ -203,7 +203,7 @@ namespace Polhem.AI.Claude
         {
             using var document = JsonDocument.Parse(File.ReadAllText(path));
             var root = document.RootElement;
-            string? Text(JsonElement element, string name)
+            static string? Text(JsonElement element, string name)
                 => element.ValueKind == JsonValueKind.Object
                    && element.TryGetProperty(name, out var value)
                    && value.ValueKind == JsonValueKind.String

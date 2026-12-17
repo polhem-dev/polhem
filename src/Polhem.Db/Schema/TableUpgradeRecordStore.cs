@@ -421,7 +421,12 @@ namespace Polhem.Db.Schema
             _tableExists = true;
         }
 
-        private bool TableExists() => _tableExists || (_tableExists = ReadTableExists());
+        private bool TableExists()
+        {
+            if (!_tableExists)
+                _tableExists = ReadTableExists();
+            return _tableExists;
+        }
 
         private bool ReadTableExists()
             => _dialect.CreateTableSchemaProvider(_databaseId, _connectionManager).GetTableSchema(RecordTableName) is not null;
