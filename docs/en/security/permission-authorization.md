@@ -45,6 +45,17 @@ A **permission model** is a business entity (e.g. `PurchaseOrder`), deliberately
 - `ModelId` is a PascalCase business entity. **One model may be consumed by many forms** (`PO001` create, `PO002` query, `PO009` report all reference `PurchaseOrder`) — granting once enables all three.
 - The model is bound to neither a table nor a column. Scope strategies are pure semantics; the concrete columns come from the FormSchema (next section).
 
+### Choosing the granularity
+
+A model is the unit a role is granted, so its size decides how finely access can be told apart. The developer chooses it:
+
+- **One model per form** (`ModelId` equal to the form's `ProgId`): each form is granted on its own.
+- **One model shared by several forms**: one grant covers them all, and a form bound to the model later is covered by the grants that already exist. The forms of one model cannot be granted differently.
+
+When unsure, choose one model per form. The binding is written in each FormSchema, and grants are stored by model id in every company's `st_role_grant` (section 3): splitting a model later, or merging two, means moving the grants already stored in each company database to the new model ids. Share a model only between forms that present the same business entity and that every role should reach together.
+
+A model does not have to belong to a form: the field sensitivity categories (section 7) are models that no form declares.
+
 ## 2. Bind a form to the model
 
 A `FormSchema` declares which model it consumes, and marks which **master-table** columns play the owner / department role:

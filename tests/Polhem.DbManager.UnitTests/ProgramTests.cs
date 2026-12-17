@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
 using Polhem.Definition;
 using Polhem.Definition.Database;
 using Polhem.Definition.Settings;
@@ -32,6 +33,10 @@ namespace Polhem.DbManager.UnitTests
         private int Run(params string[] args) => Program.Run(args, new StringWriter(), _definePath);
 
         private static (int ExitCode, string Output) RunTool(string workingDirectory, params string[] args)
+            => RunTool(workingDirectory, new Dictionary<string, string>(), args);
+
+        private static (int ExitCode, string Output) RunTool(
+            string workingDirectory, IReadOnlyDictionary<string, string> environment, params string[] args)
         {
             var startInfo = new System.Diagnostics.ProcessStartInfo("dotnet")
             {
@@ -40,6 +45,7 @@ namespace Polhem.DbManager.UnitTests
                 RedirectStandardError = true,
                 UseShellExecute = false,
             };
+            foreach (var (name, value) in environment) startInfo.Environment[name] = value;
             startInfo.ArgumentList.Add(typeof(Program).Assembly.Location);
             foreach (var arg in args) startInfo.ArgumentList.Add(arg);
             using var process = System.Diagnostics.Process.Start(startInfo)!;
@@ -58,6 +64,127 @@ namespace Polhem.DbManager.UnitTests
             var output = new StringWriter();
             Program.Run(args, output, _definePath);
             return output.ToString();
+        }
+
+        /// <summary>The variables that point the tool at a SQLite common database in the test folder.</summary>
+        private Dictionary<string, string> CommonDatabaseVariables() => new()
+        {
+            ["Polhem__CommonDatabase__DatabaseType"] = "SQLite",
+            ["Polhem__CommonDatabase__ConnectionString"] = $"Data Source={Path.Combine(_definePath, "common.db")}",
+        };
+
+        /// <summary>A definition folder with the defaults and SQLite company and log databases.</summary>
+        private string DeploymentFolder()
+        {
+            var definePath = Path.Combine(_definePath, "Define");
+            Defaults.MaterializeTo(definePath);
+            var settings = new DatabaseSettings();
+            settings.Items!.Add(new DatabaseItem
+            {
+                Id = "company_a",
+                CategoryId = DbCategoryIds.Company,
+                DatabaseType = DatabaseType.SQLite,
+                ConnectionString = $"Data Source={Path.Combine(_definePath, "company_a.db")}",
+            });
+            settings.Items.Add(new DatabaseItem
+            {
+                Id = "log",
+                CategoryId = DbCategoryIds.Log,
+                DatabaseType = DatabaseType.SQLite,
+                ConnectionString = $"Data Source={Path.Combine(_definePath, "log.db")}",
+            });
+            Polhem.Core.Serialization.XmlCodec.SerializeToFile(settings, Path.Combine(definePath, "DatabaseSettings.xml"));
+            return definePath;
+        }
+
+        [Fact]
+        [DisplayName("A first deployment from the common database runs import, create, upgrade and check in turn")]
+        public void Run_CommonDatabase_FirstDeployment()
+        {
+            var definePath = DeploymentFolder();
+            var variables = CommonDatabaseVariables();
+
+            var dryRun = RunTool(_definePath, variables, "import", "--dry-run", "--define", definePath);
+            Assert.Equal(DatabaseCommandLine.Success, dryRun.ExitCode);
+            Assert.Contains("Dry run:", dryRun.Output, StringComparison.Ordinal);
+            Assert.False(File.Exists(Path.Combine(_definePath, "common.db")));
+
+            var import = RunTool(_definePath, variables, "import", "--define", definePath);
+            Assert.True(import.ExitCode == DatabaseCommandLine.Success, import.Output);
+            Assert.Contains("st_define: created", import.Output, StringComparison.Ordinal);
+
+            // The other commands read the stored settings, so the folder they are given needs none.
+            var empty = Path.Combine(_definePath, "Empty");
+            Directory.CreateDirectory(empty);
+            foreach (var command in new[] { "create", "upgrade", "check" })
+            {
+                var result = RunTool(_definePath, variables, command, "--define", empty);
+                Assert.True(result.ExitCode == DatabaseCommandLine.Success, $"{command}: {result.Output}");
+                Assert.Contains("read from the common database (SQLite)", result.Output, StringComparison.Ordinal);
+            }
+            Assert.True(File.Exists(Path.Combine(_definePath, "company_a.db")));
+
+            var again = RunTool(_definePath, variables, "import", "--define", definePath);
+            Assert.Equal(DatabaseCommandLine.Success, again.ExitCode);
+            Assert.Contains("common database: exists", again.Output, StringComparison.Ordinal);
+            Assert.Contains("\n0 added, 0 changed,", again.Output, StringComparison.Ordinal);
+
+            var settings = Path.Combine(definePath, "SystemSettings.xml");
+            var system = new SystemSettings();
+            system.CommonConfiguration.DefaultLanguage = "en-US";
+            Polhem.Core.Serialization.XmlCodec.SerializeToFile(system, settings);
+            var refused = RunTool(_definePath, variables, "import", "--define", definePath);
+            Assert.Equal(DatabaseCommandLine.Failure, refused.ExitCode);
+            Assert.Contains("--replace-settings", refused.Output, StringComparison.Ordinal);
+            var replaced = RunTool(_definePath, variables, "import", "--replace-settings", "--define", definePath);
+            Assert.True(replaced.ExitCode == DatabaseCommandLine.Success, replaced.Output);
+            Assert.Contains("SystemSettings: changed", replaced.Output, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("A command against a common database that was never imported fails and points to import")]
+        public void Run_CommonDatabaseNotImported_PointsToImport()
+        {
+            var empty = Path.Combine(_definePath, "Empty");
+            Directory.CreateDirectory(empty);
+
+            var (exitCode, output) = RunTool(_definePath, CommonDatabaseVariables(), "check", "--define", empty);
+
+            Assert.Equal(DatabaseCommandLine.Failure, exitCode);
+            Assert.Contains("polhem-db import", output, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("import without the common database variables is a usage error")]
+        public void Run_ImportWithoutCommonDatabase_IsUsageError()
+        {
+            var output = new StringWriter();
+            var environment = new ConfigurationBuilder().Build();
+
+            var exitCode = Program.Run(["import", "--define", DeploymentFolder()], output, _definePath, environment);
+
+            Assert.Equal(DatabaseCommandLine.UsageError, exitCode);
+            Assert.Contains("Polhem__CommonDatabase__ConnectionString", output.ToString(), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("import refuses a relative SQLite path for the common database")]
+        public void Run_ImportRelativeSqlitePath_Fails()
+        {
+            var output = new StringWriter();
+            var environment = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Polhem:CommonDatabase:DatabaseType"] = "SQLite",
+                    ["Polhem:CommonDatabase:ConnectionString"] = "Data Source=common.db",
+                })
+                .Build();
+
+            var exitCode = Program.Run(["import", "--define", DeploymentFolder()], output, _definePath, environment);
+
+            Assert.Equal(DatabaseCommandLine.Failure, exitCode);
+            Assert.Contains("relative", output.ToString(), StringComparison.Ordinal);
+            Assert.False(File.Exists(Path.Combine(_definePath, "common.db")));
         }
 
         [Fact]

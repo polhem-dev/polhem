@@ -136,15 +136,11 @@ In this mode:
   are registered, such as the component type names and the payload options, apply after a restart, and the host logs a
   warning naming each one that changed.
 
-To put the settings in the database, save them through `DbDefineStorage`, for example from a one-off tool that reads
-the existing files:
-
-```csharp
-using var connections = new DbConnectionManagerService(provider);  // an IDatabaseSettingsProvider with the common item
-var storage = new DbDefineStorage(connections, new CacheNotifyService(), "common");
-storage.SaveSystemSettings(SystemSettingsLoader.Load(paths));
-storage.SaveDatabaseSettings(databaseSettingsWithoutTheCommonItem);
-```
+To put the settings and the other definitions in the database, run `polhem-db import` (the
+[Polhem.DbManager](../../tools/DbManager/README.md#settings-in-the-common-database) tool) with the same two variables,
+or call `DefinitionImporter.Import` with the definition folder and `CommonDatabaseOptions.FromConfiguration(configuration)`.
+It creates the common database and its tables when they are missing, refuses the values a host refuses, and replaces
+only the definitions that changed.
 
 The design and the reasons are in
 [ADR-069](../../maintainers/adr/adr-069-settings-from-the-common-database.md).

@@ -125,14 +125,10 @@ app.Run();
 - 在一台主機儲存的變更，會透過 cache-notify 資料表傳到其他主機。只在註冊服務時讀取的設定（例如元件型別名稱、
   payload 選項）要重新啟動才生效，主機會對每一項變更記錄一則警告。
 
-要把設定放進資料庫，透過 `DbDefineStorage` 儲存，例如用一支讀取現有檔案的一次性工具：
-
-```csharp
-using var connections = new DbConnectionManagerService(provider);  // 含 common 項目的 IDatabaseSettingsProvider
-var storage = new DbDefineStorage(connections, new CacheNotifyService(), "common");
-storage.SaveSystemSettings(SystemSettingsLoader.Load(paths));
-storage.SaveDatabaseSettings(databaseSettingsWithoutTheCommonItem);
-```
+要把設定與其他定義放進資料庫，用相同的兩個環境變數執行 `polhem-db import`（
+[Polhem.DbManager](../../tools/DbManager/README.zh-TW.md#設定放在-common-資料庫) 工具），或以定義資料夾與
+`CommonDatabaseOptions.FromConfiguration(configuration)` 呼叫 `DefinitionImporter.Import`。它會在 common 資料庫與資料表
+不存在時建立、拒絕主機同樣會拒絕的值，並只取代有變動的定義。
 
 設計與理由見 [ADR-069](../../maintainers/adr/adr-069-settings-from-the-common-database.md)。
 

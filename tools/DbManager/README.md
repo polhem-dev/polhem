@@ -24,6 +24,7 @@ used. Run `polhem-db --help` for the commands and their options.
 
 | Command | What it does |
 |---------|--------------|
+| `import` | Writes every definition of the folder into `st_define` in the common database, for hosts that read their settings from there (see below); `--dry-run` only lists what would change, `--replace-settings` lets it replace stored settings that differ |
 | `create` | Creates the databases named in DatabaseSettings that do not exist, and the master key file `--master-key-file` names when it is missing |
 | `check` | Opens a connection to each database in DatabaseSettings |
 | `upgrade` | Builds or upgrades the tables registered in DbCategorySettings; `--table` limits it to named tables, `--dry-run` only lists the statements |
@@ -44,6 +45,38 @@ that opens it, which for an application is its server's directory, so the tool w
 absolute path, a path under `|DataDirectory|`, which the tool resolves to the folder that holds the definition folder
 as `AddPolhemBackend` does for the server, or run the `db` commands from the server project. See
 [SQLite File Paths](https://github.com/polhem-dev/polhem/blob/main/docs/en/database/database-settings-guide.md#27-sqlite-file-paths).
+
+## Settings in the common database
+
+When the backend hosts read their settings from the common database, set the same two variables for the tool that the
+hosts set, `Polhem__CommonDatabase__DatabaseType` and `Polhem__CommonDatabase__ConnectionString`. The commands then read
+the settings stored in that database; `--define` names only the folder a relative master key file and `|DataDirectory|`
+are under.
+
+`import` puts them there. It writes `SystemSettings.xml`, `DatabaseSettings.xml` and every other definition of the folder
+named by `--define`, with the framework's default definitions for those the folder lacks, and creates the common
+database and its `st_define` and `st_cache_notify` tables when they are missing. A stored definition that differs from
+the folder is replaced, and the running hosts reload it (a setting read only at startup applies after a restart, and
+the hosts log a warning naming it); one the folder does not hold is left alone. A definition whose file name differs
+from its own ProgId, layout id, table name or language is refused, since the hosts look it up by both. Stored settings
+that differ from the folder's are not replaced unless `--replace-settings` is given, and then nothing is written: a
+folder from another environment would give every host its databases and keys. The settings are
+refused on the grounds a host refuses them: a `common` database item (the hosts add it from their own configuration), a
+value for `IsDebugMode` or `AllowedTypeNamespaces` (each host's `Polhem:Security` section), or a master key source. They
+are stored as they are, so encrypted keys and `enc:` passwords stay encrypted and `import` needs no master key. Writing
+`st_define` decides what every host loads, so run it only with the rights to deploy the application.
+
+A first deployment runs, with the variables set:
+
+```bash
+polhem-db import --define ./Define
+polhem-db create
+polhem-db upgrade
+polhem-db seed-admin
+```
+
+How the hosts read the stored settings is described in
+[Settings shared by several hosts](https://github.com/polhem-dev/polhem/blob/main/src/Polhem.Hosting/README.md#settings-shared-by-several-hosts).
 
 The tool redistributes the database drivers; their licenses are listed in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

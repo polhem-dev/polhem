@@ -60,6 +60,10 @@ public static class DbManagerTool
         command.Arguments.AddRange(arguments);
         command.Arguments.AddRange(["--define", definePath]);
         command.Environment["NUGET_PACKAGES"] = GlobalPackagesFolder();
+        // The editor works on the folder it has open. Variables naming a common database, inherited from the shell
+        // that started the editor, would make the tool read the settings stored there instead; blank counts as unset.
+        command.Environment["Polhem__CommonDatabase__DatabaseType"] = string.Empty;
+        command.Environment["Polhem__CommonDatabase__ConnectionString"] = string.Empty;
         return command;
     }
 
