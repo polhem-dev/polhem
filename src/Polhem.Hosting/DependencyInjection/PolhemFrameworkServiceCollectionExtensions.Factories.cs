@@ -168,9 +168,9 @@ namespace Polhem.Hosting.DependencyInjection
         /// that were dropped on the floor. Add them back when a consumer exists — not before, or
         /// the bundle grows fields again with nowhere to go.
         /// </remarks>
-        private static SecurityKeys DecryptSecurityKeys(SecurityKeySettings settings, string definePath, bool autoCreateMasterKey)
+        private static SecurityKeys DecryptSecurityKeys(SecurityKeySettings settings, IMasterKeyProvider masterKeyProvider)
         {
-            byte[] masterKey = MasterKeyProvider.GetMasterKey(settings.MasterKeySource, definePath, autoCreateMasterKey);
+            byte[] masterKey = masterKeyProvider.GetMasterKey();
 
             return new SecurityKeys(
                 MasterKey: masterKey,

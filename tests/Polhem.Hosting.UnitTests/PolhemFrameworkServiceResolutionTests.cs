@@ -63,7 +63,7 @@ namespace Polhem.Hosting.UnitTests
                 services.AddPolhemFramework(
                     new BackendConfiguration(),
                     new PathOptions { DefinePath = tempDir },
-                    autoCreateMasterKey: true);
+                    new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
 
                 using var sp = services.BuildServiceProvider();
 
@@ -83,7 +83,7 @@ namespace Polhem.Hosting.UnitTests
             services.AddPolhemFramework(
                 new BackendConfiguration(),
                 new PathOptions { DefinePath = tempDir },
-                autoCreateMasterKey: true);
+                new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
             return services.BuildServiceProvider();
         }
 
@@ -119,7 +119,7 @@ namespace Polhem.Hosting.UnitTests
                 services.AddPolhemFramework(
                     configuration,
                     new PathOptions { DefinePath = tempDir },
-                    autoCreateMasterKey: true);
+                    new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
 
                 using var sp = services.BuildServiceProvider();
 
@@ -154,7 +154,7 @@ namespace Polhem.Hosting.UnitTests
                 services.AddPolhemFramework(
                     configuration,
                     new PathOptions { DefinePath = tempDir },
-                    autoCreateMasterKey: true);
+                    new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
                 if (!registerBefore) { services.AddSingleton<IAuditLogSink>(hostSink); }
 
                 using var sp = services.BuildServiceProvider();
@@ -197,7 +197,7 @@ namespace Polhem.Hosting.UnitTests
                 services.AddPolhemFramework(
                     configuration,
                     new PathOptions { DefinePath = tempDir },
-                    autoCreateMasterKey: true);
+                    new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
 
                 using var sp = services.BuildServiceProvider();
 
@@ -234,7 +234,7 @@ namespace Polhem.Hosting.UnitTests
                 services.AddPolhemFramework(
                     new BackendConfiguration(),
                     new PathOptions { DefinePath = tempDir },
-                    autoCreateMasterKey: true);
+                    new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
 
                 using var sp = services.BuildServiceProvider();
 
@@ -287,7 +287,7 @@ namespace Polhem.Hosting.UnitTests
                 services.AddPolhemFramework(
                     new BackendConfiguration(),
                     new PathOptions { DefinePath = tempDir },
-                    autoCreateMasterKey: true);
+                    new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
 
                 using var sp = services.BuildServiceProvider();
                 var factory = sp.GetRequiredService<IRepositoryFactory>();

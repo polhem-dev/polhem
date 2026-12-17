@@ -12,13 +12,6 @@ namespace Polhem.Definition.Settings
     public sealed class SecurityKeySettings
     {
         /// <summary>
-        /// Master key source.
-        /// </summary>
-        [Description("Master key source.")]
-        [Category("Security")]
-        public MasterKeySource MasterKeySource { get; set; } = new MasterKeySource();
-
-        /// <summary>
         /// API transport key (encrypted with master key, base64 string).
         /// </summary>
         [Description("API transport key (encrypted with master key, base64 string).")]

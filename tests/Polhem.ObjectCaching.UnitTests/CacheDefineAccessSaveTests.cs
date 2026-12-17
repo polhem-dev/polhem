@@ -25,13 +25,36 @@ namespace Polhem.ObjectCaching.UnitTests
             => new CacheDefineAccess(new FileDefineStorage(paths), paths);
 
         [Fact]
+        [DisplayName("SystemSettingsCache refuses a SystemSettings.xml that still names a master key source")]
+        public void SystemSettingsCache_LeftoverMasterKeySource_Throws()
+        {
+            using var temp = TempDir.Create();
+            // Its own prefix, so no instance another test cached under the default prefix answers.
+            var cache = new Polhem.ObjectCaching.Define.SystemSettingsCache(temp.Options, $"test-{Guid.NewGuid():N}");
+            File.WriteAllText(temp.Options.GetSystemSettingsFilePath(), """
+                <?xml version="1.0" encoding="utf-8"?>
+                <SystemSettings>
+                  <BackendConfiguration>
+                    <SecurityKeySettings>
+                      <MasterKeySource><Type>File</Type><Value>Master.key</Value></MasterKeySource>
+                    </SecurityKeySettings>
+                  </BackendConfiguration>
+                </SystemSettings>
+                """);
+
+            var ex = Assert.Throws<InvalidOperationException>(() => cache.Get());
+
+            Assert.Contains("SecurityKeySettings/MasterKeySource", ex.Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
         [DisplayName("SaveSystemSettings writes SystemSettings.xml containing the saved values")]
         public void SaveSystemSettings_WritesFile()
         {
             using var temp = TempDir.Create();
             var access = CreateAccess(temp.Options);
             var settings = new SystemSettings();
-            settings.BackendConfiguration.SecurityKeySettings.MasterKeySource.Value = "saved_id";
+            settings.BackendConfiguration.SecurityKeySettings.ConfigEncryptionKey = "saved_id";
 
             access.SaveSystemSettings(settings);
 

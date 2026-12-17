@@ -10,6 +10,7 @@ using Polhem.Definition.Storage;
 using Polhem.ObjectCaching;
 using Microsoft.Extensions.DependencyInjection;
 using Polhem.Hosting.DependencyInjection;
+using Polhem.Definition.Security;
 
 namespace Polhem.Hosting.UnitTests
 {
@@ -46,7 +47,7 @@ namespace Polhem.Hosting.UnitTests
             services.AddPolhemFramework(
                 new BackendConfiguration(),
                 new PathOptions { DefinePath = _defineDir, CustomizePath = customizePath },
-                autoCreateMasterKey: true);
+                new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
             return services.BuildServiceProvider();
         }
 
@@ -61,7 +62,7 @@ namespace Polhem.Hosting.UnitTests
             services.AddPolhemFramework(
                 configuration,
                 new PathOptions { DefinePath = _defineDir, CustomizePath = _customizeDir },
-                autoCreateMasterKey: true);
+                new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
             using var sp = services.BuildServiceProvider();
 
             var reader = sp.GetRequiredService<ICustomizeDefineReader>();

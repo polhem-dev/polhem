@@ -5,6 +5,7 @@ using Polhem.Hosting.Database;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Polhem.Hosting.DependencyInjection;
+using Polhem.Definition.Security;
 
 namespace Polhem.Hosting.UnitTests
 {
@@ -48,7 +49,7 @@ namespace Polhem.Hosting.UnitTests
             {
                 var services = new ServiceCollection();
                 services.AddPolhemFramework(new BackendConfiguration(), new PathOptions { DefinePath = tempDir },
-                    autoCreateMasterKey: true);
+                    new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
 
                 var first = services.First(d => d.ServiceType == typeof(IHostedService));
 

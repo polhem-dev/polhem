@@ -24,7 +24,7 @@ used. Run `polhem-db --help` for the commands and their options.
 
 | Command | What it does |
 |---------|--------------|
-| `create` | Creates the databases named in DatabaseSettings that do not exist, and the master key file SystemSettings names when it is missing |
+| `create` | Creates the databases named in DatabaseSettings that do not exist, and the master key file `--master-key-file` names when it is missing |
 | `check` | Opens a connection to each database in DatabaseSettings |
 | `upgrade` | Builds or upgrades the tables registered in DbCategorySettings; `--table` limits it to named tables, `--dry-run` only lists the statements |
 | `add-company-column` | Adds the company column and company-led unique indexes to the company table schemas that lack them, which `upgrade` asks for before it runs; `--dry-run` only lists them |
@@ -32,9 +32,10 @@ used. Run `polhem-db --help` for the commands and their options.
 
 The commands are those an application's server runs with `dotnet run -- db <command>`, described with their exit codes
 in [Initializing a New Deployment](https://github.com/polhem-dev/polhem/blob/main/docs/en/database/database-settings-guide.md#7-initializing-a-new-deployment).
-The tool reads the definition folder the way the server does, master key included. When the master key's environment
-variable is not set, the tool runs only if SystemSettings holds no encrypted key; otherwise it names the variable to
-set. A missing key file is created by `create` only, the way the server creates one: a new key in a file only its owner
+The tool reads the definition folder the way the server does. The master key comes from the `POLHEM_MASTER_KEY`
+environment variable, or from the variable `--master-key-env` names, or from the file `--master-key-file` names (a relative
+path is under `--define`, as for the server); pass the source the server uses. When the variable is not set, the tool runs only if SystemSettings holds no encrypted key;
+otherwise it names the variable to set. A missing key file is created by `create` only, the way the server creates one: a new key in a file only its owner
 can read, reported by path (the key itself is never printed). The other commands fail without it, so a mistyped path
 does not leave a second key behind.
 

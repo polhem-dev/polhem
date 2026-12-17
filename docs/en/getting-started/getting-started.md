@@ -47,21 +47,11 @@ dotnet polhem defines materialize --path ./Define
 
 Skip-existing is the default, so re-running never overwrites your own edits. The same operation is available programmatically via `Polhem.Definition.Defaults.MaterializeTo(...)`.
 
-Then edit two files under `./Define`.
+Then edit `DatabaseSettings.xml` under `./Define`.
 
-**`SystemSettings.xml`** — set `MasterKeySource`, the source of the master key that protects the other keys. The
-shipped value is `Environment`, which reads the key from the `POLHEM_MASTER_KEY` environment variable. For this
-walkthrough, switch it to a key file:
-
-```xml
-<MasterKeySource>
-  <Type>File</Type>
-  <Value>Master.key</Value>
-</MasterKeySource>
-```
-
-A relative `Value` is resolved against the `DefinePath`. With `autoCreateMasterKey: true` (step 4), the first start
-writes `Define/Master.key` and every later start reads the same key. Keep that file out of source control.
+The master key, which protects the other keys in `SystemSettings.xml`, is not set in any definition file: the host
+chooses where it comes from (step 4). By default that is the `POLHEM_MASTER_KEY` environment variable; this
+walkthrough uses a key file instead.
 
 **`DatabaseSettings.xml`** — add the database. The framework tables this walkthrough needs belong to the `common`
 category, so one entry for it is enough:
@@ -130,6 +120,7 @@ using Polhem.Db.Providers.Sqlite;
 using Polhem.Db.Schema;
 using Polhem.Definition;
 using Polhem.Definition.Database;
+using Polhem.Definition.Security;
 using Polhem.Definition.Storage;
 using Polhem.Hosting.DependencyInjection;
 using Polhem.JsonRpc.AspNetCore;
@@ -147,7 +138,10 @@ SysInfo.Initialize(settings.CommonConfiguration);
 builder.Services.AddPolhemFramework(
     settings.BackendConfiguration,
     paths,
-    autoCreateMasterKey: true);
+    new PolhemFrameworkOptions
+    {
+        MasterKeyProvider = new FileMasterKeyProvider(Path.Combine(paths.DefinePath, "Master.key"), autoCreate: true),
+    });
 builder.Services.AddPolhemPayload(
     settings.CommonConfiguration.ApiPayloadOptions,
     settings.CommonConfiguration.IsDebugMode);
@@ -180,10 +174,15 @@ app.Run();
 - `AddPolhemApiKeyGateCheck` logs at startup while no API key has been issued (a warning in the Development
   environment, an error elsewhere). It reads `st_api_key` when the host starts, in `app.Run()`, so the tables created
   above exist by then. Only a host that serves the API over HTTP needs it.
-- `autoCreateMasterKey: true` creates the master key when it is missing. With the `File` source of step 2 that
-  happens once. With the `Environment` source the generated key only lives in the process's environment, so every
-  start gets a different key, and values encrypted with the previous one can no longer be decrypted. Do not combine
-  `Environment` with `autoCreateMasterKey: true` outside a throwaway demo.
+- `FileMasterKeyProvider` with `autoCreate: true` writes `Define/Master.key` on the first start, and every later start
+  reads the same key. Keep that file out of source control. Without `PolhemFrameworkOptions` the host reads the
+  `POLHEM_MASTER_KEY` environment variable instead, which is what production deployments use. An
+  `EnvironmentMasterKeyProvider` that auto-creates its key keeps it only in the process's environment, so every start
+  gets a different key and values encrypted with the previous one can no longer be decrypted; use it only for a
+  throwaway demo.
+- Every backend host of one deployment must use the same master key: the encrypted keys and database passwords in
+  the shared settings were encrypted with it. The `Polhem.Hosting` README describes the other ways to supply it,
+  including your own `IMasterKeyProvider`.
 - `./Define` and `Data Source=myapp.db` are relative to the working directory, so start the server from the
   project folder.
 

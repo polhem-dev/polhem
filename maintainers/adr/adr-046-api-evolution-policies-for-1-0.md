@@ -83,12 +83,14 @@ release notes list each added member.
 | `ICacheProvider` | `MemoryCacheProvider` |
 | `IAccessTokenValidator` | `AccessTokenValidator` |
 | `IApiEncryptionKeyProvider` | `DerivedApiEncryptionKeyProvider`, `DynamicApiEncryptionKeyProvider`, `StaticApiEncryptionKeyProvider` |
+| `IMasterKeyProvider` | `EnvironmentMasterKeyProvider`, `FileMasterKeyProvider` |
 | `ISessionInfoService` | `SessionInfoService` |
 | `ICompanyInfoService` | `CompanyInfoService` |
 | `IRepositoryFactory` | `RepositoryFactory` |
 | `IDataFormRepository` and the other repository contracts in `src/Polhem.Repository.Abstractions/` | The matching classes in `src/Polhem.Repository/` (`DataFormRepository` and the others) |
 
-Most of them are selected by a type name in `BackendComponents` (`SystemSettings.xml`). The customization reader and
+Most of them are selected by a type name in `BackendComponents` (`SystemSettings.xml`); `IMasterKeyProvider` is passed
+by the host in code. The customization reader and
 writer come with the definition storage, and the repository contracts are supplied through the repository factory or
 the DI registration.
 
@@ -211,3 +213,12 @@ Register options through `AddPolhemFramework` and the head registration methods,
 Not taken for 1.0: the change touches every host, head and sample, and the payload pipeline and cache would have to
 receive their options through DI everywhere they are used. Deferring it costs nothing that cannot be recovered,
 because the DI path can be added later next to the statics (decision 3).
+
+## Implementation evolution
+
+### `IMasterKeyProvider` joins the table of decision 2 (2026-12-17)
+
+The host now supplies the master key through `IMasterKeyProvider`
+([ADR-068](adr-068-master-key-source-out-of-system-settings.md)), implemented by `EnvironmentMasterKeyProvider` and
+`FileMasterKeyProvider`. A host that keeps the key elsewhere implements it from scratch, so it is a host-replaceable
+interface like the others in the table, and may gain members in a minor version.

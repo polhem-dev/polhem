@@ -204,8 +204,6 @@
   <data name="PropDesc_DatabaseServer_Password" xml:space="preserve"><value>登入密碼，用來取代連線字串中的 {@Password} 預留位置。</value><comment>Login password, which replaces the {@Password} placeholder in the connection string.</comment></data>
   <data name="PropDesc_DbCategory_Id" xml:space="preserve"><value>類別代碼。</value><comment>Category id.</comment></data>
   <data name="PropDesc_DbCategory_DisplayName" xml:space="preserve"><value>顯示名稱。</value><comment>Display name.</comment></data>
-  <data name="PropDesc_MasterKeySource_Type" xml:space="preserve"><value>主金鑰來源類型。</value><comment>Master key source type.</comment></data>
-  <data name="PropDesc_MasterKeySource_Value" xml:space="preserve"><value>來源參數值：檔案路徑或環境變數名稱。空白時使用預設值。</value><comment>Source parameter value, file path or environment variable name. If empty, the default value will be used.</comment></data>
   <data name="PropDesc_MenuEntry_ProgId" xml:space="preserve"><value>此項目開啟的程式代碼（參照 ProgramSettings 的項目）。</value><comment>Program ID this entry opens (references a ProgramSettings entry).</comment></data>
   <data name="PropDesc_MenuNodeBase_Id" xml:space="preserve"><value>節點代碼（在整個選單樹中不可重複）。</value><comment>Node ID (unique across the whole menu tree).</comment></data>
   <data name="PropDesc_MenuNodeBase_Caption" xml:space="preserve"><value>標題（撰寫語言的原文；翻譯放在 Menu 語系命名空間）。</value><comment>Caption (authoring-language original; translations live in the Menu language namespace).</comment></data>
@@ -223,7 +221,6 @@
   <data name="PropDesc_ProgramItem_BusinessObject" xml:space="preserve"><value>繫結到此程式的商業物件（組件限定型別名稱）。</value><comment>Business object bound to this program (assembly-qualified type name).</comment></data>
   <data name="PropDesc_ProgramItem_Repository" xml:space="preserve"><value>繫結到此程式的儲存庫（組件限定型別名稱）。</value><comment>Repository bound to this program (assembly-qualified type name).</comment></data>
   <data name="PropDesc_ProgramPluginItem_ProgId" xml:space="preserve"><value>程式代碼。</value><comment>Program ID.</comment></data>
-  <data name="PropDesc_SecurityKeySettings_MasterKeySource" xml:space="preserve"><value>主金鑰來源。</value><comment>Master key source.</comment></data>
   <data name="PropDesc_SecurityKeySettings_ApiEncryptionKey" xml:space="preserve"><value>API 傳輸金鑰（以主金鑰加密的 base64 字串）。</value><comment>API transport key (encrypted with master key, base64 string).</comment></data>
   <data name="PropDesc_SecurityKeySettings_CookieEncryptionKey" xml:space="preserve"><value>Cookie 金鑰（以主金鑰加密的 base64 字串）。</value><comment>Cookie key (encrypted with master key, base64 string).</comment></data>
   <data name="PropDesc_SecurityKeySettings_ConfigEncryptionKey" xml:space="preserve"><value>設定檔中敏感資料的加密金鑰（以主金鑰加密的 base64 字串）。</value><comment>Encryption key for sensitive data in config files (encrypted with master key, base64 string).</comment></data>

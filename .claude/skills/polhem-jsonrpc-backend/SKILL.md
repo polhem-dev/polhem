@@ -102,7 +102,11 @@ DbProviderRegistry.Register(DatabaseType.SQLite, new SqliteProviderFactory(Sqlit
 DbDialectRegistry.Register(DatabaseType.SQLite, new SqliteDialectFactory());
 var settings = SystemSettingsLoader.Load(paths);
 SysInfo.Initialize(settings.CommonConfiguration);
-builder.Services.AddPolhemFramework(settings.BackendConfiguration, paths, autoCreateMasterKey: true);
+builder.Services.AddPolhemFramework(settings.BackendConfiguration, paths, new PolhemFrameworkOptions
+{
+    // Dev only: a key file created on first start. Production reads POLHEM_MASTER_KEY (the default) or a vault.
+    MasterKeyProvider = new FileMasterKeyProvider(Path.Combine(paths.DefinePath, "Master.key"), autoCreate: true),
+});
 builder.Services.AddPolhemPayload(settings.CommonConfiguration.ApiPayloadOptions,   // compressor + encryptor
                                   settings.CommonConfiguration.IsDebugMode);
 // Nothing else to register: ProgramSettings.xml decides which class serves each progId.
@@ -213,9 +217,11 @@ var r = await new XxxApiConnector(client).GetLevelsAsync();
   remarks). It does not fall back to `FormBusinessObject`.
 - **Define is located by walking up**: it is not copied to output by default, so run from inside the checkout
   (`dotnet run`), or set `CopyToOutputDirectory` on Define yourself.
-- **master key**: in dev you can use `autoCreateMasterKey: true` + the environment variable `POLHEM_MASTER_KEY` (a
-  fixed value keeps encrypted rows decryptable across runs); in production a real key must be injected by the
-  deployment mechanism.
+- **master key**: it is not in `SystemSettings.xml` (a `<MasterKeySource>` there fails at load). The host picks an
+  `IMasterKeyProvider`: `PolhemFrameworkOptions.MasterKeyProvider` / `PolhemBackendOptions.MasterKeyProvider` in code,
+  or the `Polhem:MasterKeySource` configuration section (`Type` File/Environment, `Value`, `AutoCreate`) for
+  `AddPolhemBackend`; the default reads `POLHEM_MASTER_KEY`. Every host of one deployment needs the same key, so
+  auto-create is for a single dev host only.
 - **Trimming**: the supported configurations are untrimmed and the SDK's default partial trim. `TrimMode=full` and
   NativeAOT are unsupported, and `POLHEM9004` warns about them (`rules/apple-mobile-trim.md`).
 

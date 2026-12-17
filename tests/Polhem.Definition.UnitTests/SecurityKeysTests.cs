@@ -31,16 +31,11 @@ namespace Polhem.Definition.UnitTests
 
             var settings = new SecurityKeySettings
             {
-                MasterKeySource = new MasterKeySource
-                {
-                    Type = MasterKeySourceType.File,
-                    Value = filePath
-                },
                 ApiEncryptionKey = apiEncrypted,
                 CookieEncryptionKey = cookieEncrypted
             };
 
-            LoadSecurityKey(settings, out byte[] apiKey2, out byte[] cookieKey2);
+            LoadSecurityKey(settings, new FileMasterKeyProvider(filePath), out byte[] apiKey2, out byte[] cookieKey2);
 
             Assert.Equal(apiKey, apiKey2);
             Assert.Equal(cookieKey, cookieKey2);
@@ -50,11 +45,13 @@ namespace Polhem.Definition.UnitTests
         /// Loads the key settings.
         /// </summary>
         /// <param name="settings">The key settings.</param>
+        /// <param name="masterKeyProvider">Supplies the master key.</param>
         /// <param name="apiKey">Receives the API encryption key.</param>
         /// <param name="cookieKey">Receives the cookie encryption key.</param>
-        private static void LoadSecurityKey(SecurityKeySettings settings, out byte[] apiKey, out byte[] cookieKey)
+        private static void LoadSecurityKey(
+            SecurityKeySettings settings, IMasterKeyProvider masterKeyProvider, out byte[] apiKey, out byte[] cookieKey)
         {
-            byte[] masterKey = MasterKeyProvider.GetMasterKey(settings.MasterKeySource, definePath: string.Empty);
+            byte[] masterKey = masterKeyProvider.GetMasterKey();
             AesCbcHmacKeyGenerator.FromCombinedKey(masterKey, out var aesKey, out var hmacKey);
 
             apiKey = Array.Empty<byte>();

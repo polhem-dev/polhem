@@ -1,5 +1,4 @@
 using Polhem.Core;
-using Polhem.Core.Serialization;
 using Polhem.Definition;
 using Polhem.Definition.Settings;
 
@@ -41,7 +40,8 @@ namespace Polhem.ObjectCaching.Define
             string filePath = _paths.GetSystemSettingsFilePath();
             FileUtilities.EnsureFileExists(filePath);
 
-            return XmlCodec.DeserializeFromFile<SystemSettings>(filePath);
+            // The loader refuses a leftover master key source, as it does at startup.
+            return SystemSettingsLoader.Load(filePath);
         }
     }
 }

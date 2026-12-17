@@ -70,9 +70,32 @@ app.Run();
 ```
 
 `AddPolhemBackend` takes its options in a callback (`PolhemBackendOptions`): `DefinePath`, `CustomizePath`,
-`MaterializeDefaults` and `MaterializeOptions`, and `AutoCreateMasterKey`. A host that builds no
+`MaterializeDefaults` and `MaterializeOptions`, and `MasterKeyProvider`. A host that builds no
 `IHostApplicationBuilder`, or that loads its settings another way, makes the same calls itself:
-`SystemSettingsLoader.Load`, `SysInfo.Initialize`, `AddPolhemPayload` and `AddPolhemFramework`.
+`SystemSettingsLoader.Load`, `SysInfo.Initialize`, `AddPolhemPayload` and `AddPolhemFramework` (whose
+`PolhemFrameworkOptions` carries the master key provider).
+
+### Master key
+
+The master key decrypts the encrypted keys in `SystemSettings.xml`; the file itself does not say where the key comes
+from. By default the host reads it from the `POLHEM_MASTER_KEY` environment variable. `AddPolhemBackend` also reads the
+`Polhem:MasterKeySource` configuration section, for example in `appsettings.Development.json`:
+
+```json
+{
+  "Polhem": {
+    "MasterKeySource": { "Type": "File", "Value": "Master.key", "AutoCreate": true }
+  }
+}
+```
+
+`Type` is `Environment` (`Value` names the variable) or `File` (`Value` is a path, relative to the definition folder).
+`AutoCreate` creates a missing key, which suits a single development host only. To keep the key somewhere else, such
+as a key vault, implement `IMasterKeyProvider` and set `PolhemBackendOptions.MasterKeyProvider`; it wins over the
+section.
+
+**Every backend host of one deployment must use the same master key**, since the encrypted keys and database
+passwords in the shared settings were encrypted with it.
 
 `AddJsonRpcServer` comes from `Polhem.JsonRpc.AspNetCore` and builds on the JSON-RPC options `AddPolhemFramework`
 registered; `MapJsonRpc` publishes them at `POST /api`.

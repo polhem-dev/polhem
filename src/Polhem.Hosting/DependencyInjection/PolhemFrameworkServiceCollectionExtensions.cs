@@ -42,8 +42,9 @@ namespace Polhem.Hosting.DependencyInjection
     {
         /// <summary>
         /// Registers Polhem framework services and decrypts security keys from
-        /// <paramref name="configuration"/>, failing when the master key is missing. See the
-        /// overload that takes <c>autoCreateMasterKey</c> for the details.
+        /// <paramref name="configuration"/> with the master key in the
+        /// <see cref="EnvironmentMasterKeyProvider.DefaultVariableName"/> environment variable, failing when it is not set.
+        /// See the overload that takes <see cref="PolhemFrameworkOptions"/> for the details.
         /// </summary>
         /// <param name="services">The service collection.</param>
         /// <param name="configuration">The backend configuration (from SystemSettings.xml).</param>
@@ -52,7 +53,7 @@ namespace Polhem.Hosting.DependencyInjection
             this IServiceCollection services,
             BackendConfiguration configuration,
             PathOptions pathOptions)
-            => services.AddPolhemFramework(configuration, pathOptions, autoCreateMasterKey: false);
+            => services.AddPolhemFramework(configuration, pathOptions, new PolhemFrameworkOptions());
 
         /// <summary>
         /// Registers Polhem framework services and decrypts security keys from
@@ -66,12 +67,9 @@ namespace Polhem.Hosting.DependencyInjection
         /// Path configuration that locates definition files (SystemSettings.xml, FormSchema/, etc.).
         /// Registered as a singleton so framework services can ctor-inject it directly.
         /// </param>
-        /// <param name="autoCreateMasterKey">
-        /// Whether to create a master key when the configured source has none. For a file source a new
-        /// owner-only key file is written and reused by later runs. For an environment-variable source
-        /// (the default) the new key is set on this process's environment only and is lost when the
-        /// process exits, so anything encrypted with it cannot be decrypted by the next run; use it for
-        /// tests and throwaway development hosts.
+        /// <param name="options">
+        /// What the host supplies besides the settings files, such as the master key provider
+        /// (<see cref="PolhemFrameworkOptions.MasterKeyProvider"/>). The master key is read once, during this call.
         /// </param>
         /// <remarks>
         /// A host that replaces a framework service registers its own after this call. Most services are added with
@@ -82,16 +80,18 @@ namespace Polhem.Hosting.DependencyInjection
             this IServiceCollection services,
             BackendConfiguration configuration,
             PathOptions pathOptions,
-            bool autoCreateMasterKey)
+            PolhemFrameworkOptions options)
         {
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(configuration);
             ArgumentNullException.ThrowIfNull(pathOptions);
+            ArgumentNullException.ThrowIfNull(options);
 
             // 1. Decrypt the security keys once and thread them through downstream ctors.
             //    Each key is byte[]; empty means "not configured" (callers gracefully no-op
             //    when the relevant crypto path runs without a key).
-            var keys = DecryptSecurityKeys(configuration.SecurityKeySettings, pathOptions.DefinePath, autoCreateMasterKey);
+            var keys = DecryptSecurityKeys(
+                configuration.SecurityKeySettings, options.MasterKeyProvider ?? new EnvironmentMasterKeyProvider());
 
             var components = configuration.Components;
 

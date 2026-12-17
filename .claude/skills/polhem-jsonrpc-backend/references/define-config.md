@@ -30,12 +30,7 @@ locates them by walking up. Below is minimal content you can paste (a single-fil
         <ExecutionTimeThreshold>300</ExecutionTimeThreshold>
       </DbAccess>
     </LogOptions>
-    <SecurityKeySettings>
-      <MasterKeySource>
-        <Type>Environment</Type>
-        <Value>POLHEM_MASTER_KEY</Value>
-      </MasterKeySource>
-    </SecurityKeySettings>
+    <SecurityKeySettings />
   </BackendConfiguration>
   <FrontendConfiguration />
   <WebsiteConfiguration />

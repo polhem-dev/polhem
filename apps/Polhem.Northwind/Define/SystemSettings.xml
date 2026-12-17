@@ -18,12 +18,7 @@
         <ExecutionTimeThreshold>300</ExecutionTimeThreshold>
       </DbAccess>
     </LogOptions>
-    <SecurityKeySettings>
-      <MasterKeySource>
-        <Type>Environment</Type>
-        <Value>POLHEM_MASTER_KEY</Value>
-      </MasterKeySource>
-    </SecurityKeySettings>
+    <SecurityKeySettings />
     <!-- Audit trail. Login records are the demo's visible slice: every sign-in, failure and lockout
          lands in st_log_login without a line of application code. UseBackgroundWriter is false so a
          record is visible the moment the sign-in returns, which is what makes it demonstrable; a

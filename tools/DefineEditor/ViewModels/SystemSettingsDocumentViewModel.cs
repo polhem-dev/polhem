@@ -1,4 +1,5 @@
 using Polhem.Core.Serialization;
+using Polhem.Definition;
 using Polhem.Definition.Collections;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Settings;
@@ -43,10 +44,8 @@ public sealed partial class SystemSettingsDocumentViewModel : ObjectTreeDocument
     public static SystemSettingsDocumentViewModel Load(string filePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-        if (!File.Exists(filePath))
-            throw new FileNotFoundException("SystemSettings file not found.", filePath);
-        var root = XmlCodec.DeserializeFromFile<SystemSettings>(filePath)
-            ?? throw new InvalidOperationException($"SystemSettings deserialized to null: {filePath}");
+        // The loader refuses a leftover master key source; saving would otherwise drop it without a word.
+        var root = SystemSettingsLoader.Load(filePath);
         return new SystemSettingsDocumentViewModel(filePath, root);
     }
 
