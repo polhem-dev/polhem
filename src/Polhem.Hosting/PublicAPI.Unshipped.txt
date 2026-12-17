@@ -25,3 +25,36 @@ Polhem.Hosting.DependencyInjection.PolhemBackendOptions.CommonDatabase.get -> Po
 Polhem.Hosting.DependencyInjection.PolhemBackendOptions.CommonDatabase.set -> void
 Polhem.Hosting.DependencyInjection.PolhemBackendOptions.HostSecurity.get -> Polhem.Hosting.DependencyInjection.HostSecurityOptions?
 Polhem.Hosting.DependencyInjection.PolhemBackendOptions.HostSecurity.set -> void
+Polhem.Hosting.Database.DefinitionImportEntry
+Polhem.Hosting.Database.DefinitionImportEntry.DefineKey.get -> string!
+Polhem.Hosting.Database.DefinitionImportEntry.DefineKey.init -> void
+Polhem.Hosting.Database.DefinitionImportEntry.DefineType.get -> Polhem.Definition.DefineType
+Polhem.Hosting.Database.DefinitionImportEntry.DefineType.init -> void
+Polhem.Hosting.Database.DefinitionImportEntry.DefinitionImportEntry() -> void
+Polhem.Hosting.Database.DefinitionImportEntry.Outcome.get -> Polhem.Hosting.Database.DefinitionImportOutcome
+Polhem.Hosting.Database.DefinitionImportEntry.Outcome.init -> void
+Polhem.Hosting.Database.DefinitionImportOutcome
+Polhem.Hosting.Database.DefinitionImportOutcome.Added = 0 -> Polhem.Hosting.Database.DefinitionImportOutcome
+Polhem.Hosting.Database.DefinitionImportOutcome.Changed = 1 -> Polhem.Hosting.Database.DefinitionImportOutcome
+Polhem.Hosting.Database.DefinitionImportOutcome.Unchanged = 2 -> Polhem.Hosting.Database.DefinitionImportOutcome
+Polhem.Hosting.Database.DefinitionImportReport
+Polhem.Hosting.Database.DefinitionImportReport.CommonDatabase.get -> Polhem.Db.Manager.DatabaseCreateResult?
+Polhem.Hosting.Database.DefinitionImportReport.CommonDatabase.init -> void
+Polhem.Hosting.Database.DefinitionImportReport.CreatedTables.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Hosting.Database.DefinitionImportReport.CreatedTables.init -> void
+Polhem.Hosting.Database.DefinitionImportReport.DefinitionImportReport() -> void
+Polhem.Hosting.Database.DefinitionImportReport.Entries.get -> System.Collections.Generic.IReadOnlyList<Polhem.Hosting.Database.DefinitionImportEntry!>!
+Polhem.Hosting.Database.DefinitionImportReport.Entries.init -> void
+Polhem.Hosting.Database.DefinitionImportRequest
+Polhem.Hosting.Database.DefinitionImportRequest.CommonDatabase.get -> Polhem.Hosting.DependencyInjection.CommonDatabaseOptions?
+Polhem.Hosting.Database.DefinitionImportRequest.CommonDatabase.init -> void
+Polhem.Hosting.Database.DefinitionImportRequest.DefinePath.get -> string!
+Polhem.Hosting.Database.DefinitionImportRequest.DefinePath.init -> void
+Polhem.Hosting.Database.DefinitionImportRequest.DefinitionImportRequest() -> void
+Polhem.Hosting.Database.DefinitionImportRequest.DryRun.get -> bool
+Polhem.Hosting.Database.DefinitionImportRequest.DryRun.init -> void
+Polhem.Hosting.Database.DefinitionImportRequest.ReplaceSettings.get -> bool
+Polhem.Hosting.Database.DefinitionImportRequest.ReplaceSettings.init -> void
+Polhem.Hosting.Database.DefinitionImporter
+static Polhem.Hosting.Database.DefinitionImporter.Import(Polhem.Hosting.Database.DefinitionImportRequest! request) -> Polhem.Hosting.Database.DefinitionImportReport!
+static Polhem.Hosting.DependencyInjection.CommonDatabaseOptions.FromConfiguration(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Polhem.Hosting.DependencyInjection.CommonDatabaseOptions?

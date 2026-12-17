@@ -94,13 +94,7 @@ namespace Polhem.Hosting.CommonDatabase
         public DatabaseSettings GetDatabaseSettings()
         {
             var settings = _storage.GetDatabaseSettings();
-            if (settings.Items!.GetOrDefault(DbCategoryIds.Common) is not null)
-            {
-                throw new InvalidOperationException(
-                    $"The stored DatabaseSettings hold a '{DbCategoryIds.Common}' item. The host connects to the common " +
-                    "database through its Polhem:CommonDatabase configuration and adds that item itself; remove it from " +
-                    "the stored settings.");
-            }
+            RejectCommonItem(settings, "stored DatabaseSettings");
             settings.Items!.Add(_commonItem.Clone());
             return settings;
         }
@@ -123,15 +117,40 @@ namespace Polhem.Hosting.CommonDatabase
 
         public void Dispose() => _connectionManager.Dispose();
 
-        private static void RejectHostOnlyValues(SystemSettings settings)
+        /// <summary>
+        /// Refuses system settings that set a value a host reading the common database takes only from its own
+        /// configuration.
+        /// </summary>
+        /// <param name="settings">The settings.</param>
+        /// <param name="source">What the settings are, for the message: the stored row, or a file to import.</param>
+        /// <exception cref="InvalidOperationException">The settings set <c>IsDebugMode</c> or <c>AllowedTypeNamespaces</c>.</exception>
+        internal static void RejectHostOnlyValues(SystemSettings settings, string source = "stored SystemSettings")
         {
             var common = settings.CommonConfiguration;
             if (common.IsDebugMode || !string.IsNullOrWhiteSpace(common.AllowedTypeNamespaces))
             {
                 throw new InvalidOperationException(
-                    "The stored SystemSettings set IsDebugMode or AllowedTypeNamespaces, which a host reading its " +
+                    $"The {source} set IsDebugMode or AllowedTypeNamespaces, which a host reading its " +
                     "settings from the common database takes only from its own configuration (the Polhem:Security " +
-                    "section). Remove them from the stored settings.");
+                    "section). Remove them from the settings.");
+            }
+        }
+
+        /// <summary>
+        /// Refuses database settings that hold a <c>common</c> item, which a host reading the common database adds
+        /// from its own configuration.
+        /// </summary>
+        /// <param name="settings">The settings.</param>
+        /// <param name="source">What the settings are, for the message: the stored row, or a file to import.</param>
+        /// <exception cref="InvalidOperationException">The settings hold a <c>common</c> item.</exception>
+        internal static void RejectCommonItem(DatabaseSettings settings, string source)
+        {
+            if (settings.Items?.GetOrDefault(DbCategoryIds.Common) is not null)
+            {
+                throw new InvalidOperationException(
+                    $"The {source} hold a '{DbCategoryIds.Common}' item. The host connects to the common " +
+                    "database through its Polhem:CommonDatabase configuration and adds that item itself; remove it from " +
+                    "the settings.");
             }
         }
 
