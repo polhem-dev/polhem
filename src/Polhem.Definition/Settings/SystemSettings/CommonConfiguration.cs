@@ -16,14 +16,14 @@ namespace Polhem.Definition.Settings
         /// <summary>
         /// System major version.
         /// </summary>
-        [Description("System major version.")]
+        [Description("System major version. Read when the host starts; a change takes effect after a restart.")]
         [Category(PropertyCategories.Data)]
         public string Version { get; set; } = string.Empty;
 
         /// <summary>
         /// Indicates whether debug mode is enabled.
         /// </summary>
-        [Description("Indicates whether debug mode is enabled.")]
+        [Description("Indicates whether debug mode is enabled. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(false)]
         [Category(PropertyCategories.Behavior)]
         public bool IsDebugMode { get; set; } = false;
@@ -59,7 +59,7 @@ namespace Polhem.Definition.Settings
         /// Note: Polhem.Core and Polhem.Definition are built-in system namespaces and do not need to be specified.
         /// </summary>
         [Category("API")]
-        [Description("List of allowed type namespaces for JSON-RPC data transfer, separated by '|'.")]
+        [Description("List of allowed type namespaces for JSON-RPC data transfer, separated by '|'. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("")]
         public string AllowedTypeNamespaces { get; set; } = string.Empty;
 
@@ -67,7 +67,7 @@ namespace Polhem.Definition.Settings
         /// Provides API payload handling options, such as serialization, compression, and encryption.
         /// </summary>
         [Category("API")]
-        [Description("Provides API payload handling options, such as serialization, compression, and encryption.")]
+        [Description("Provides API payload handling options, such as serialization, compression, and encryption. Read when the host starts; a change takes effect after a restart.")]
         public ApiPayloadOptions ApiPayloadOptions { get; set; } = new ApiPayloadOptions();
 
         /// <summary>

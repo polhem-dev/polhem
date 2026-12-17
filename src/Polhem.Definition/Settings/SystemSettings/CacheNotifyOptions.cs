@@ -18,7 +18,7 @@ namespace Polhem.Definition.Settings
         /// process and in-process eviction already covers invalidation.
         /// </summary>
         [Category("CacheNotify")]
-        [Description("Whether the cache-notify poller is enabled.")]
+        [Description("Whether the cache-notify poller is enabled. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(true)]
         public bool Enabled { get; set; } = true;
 
@@ -27,7 +27,7 @@ namespace Polhem.Definition.Settings
         /// from the notification table once per interval.
         /// </summary>
         [Category("CacheNotify")]
-        [Description("Polling interval in seconds.")]
+        [Description("Polling interval in seconds. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(5)]
         public int IntervalSeconds { get; set; } = 5;
 
@@ -38,7 +38,7 @@ namespace Polhem.Definition.Settings
         /// overlap idempotent.
         /// </summary>
         [Category("CacheNotify")]
-        [Description("Safety margin in seconds for the incremental read overlap window.")]
+        [Description("Safety margin in seconds for the incremental read overlap window. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(5)]
         public int MarginSeconds { get; set; } = 5;
 
@@ -47,7 +47,7 @@ namespace Polhem.Definition.Settings
         /// Defaults to the conventional <c>common</c> database.
         /// </summary>
         [Category("CacheNotify")]
-        [Description("Database identifier whose notification table is polled.")]
+        [Description("Database identifier whose notification table is polled. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue("common")]
         public string DatabaseId { get; set; } = "common";
 
