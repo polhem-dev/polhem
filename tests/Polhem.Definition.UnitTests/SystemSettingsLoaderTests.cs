@@ -108,5 +108,29 @@ namespace Polhem.Definition.UnitTests
                 }
             }
         }
+
+        [Fact]
+        [DisplayName("LoadXml returns the settings serialized in the text")]
+        public void LoadXml_ValidXml_ReturnsSettings()
+        {
+            var original = new SystemSettings();
+            original.CommonConfiguration.DefaultLanguage = "en-US";
+
+            var loaded = SystemSettingsLoader.LoadXml(XmlCodec.Serialize(original), "test");
+
+            Assert.Equal("en-US", loaded.CommonConfiguration.DefaultLanguage);
+        }
+
+        [Fact]
+        [DisplayName("LoadXml refuses text that still names a master key source and names the source in the message")]
+        public void LoadXml_MasterKeySource_ThrowsNamingSource()
+        {
+            const string xml = "<SystemSettings><BackendConfiguration><SecurityKeySettings>" +
+                "<MasterKeySource Type=\"File\" /></SecurityKeySettings></BackendConfiguration></SystemSettings>";
+
+            var ex = Assert.Throws<InvalidOperationException>(() => SystemSettingsLoader.LoadXml(xml, "The stored row"));
+
+            Assert.StartsWith("The stored row sets SecurityKeySettings/MasterKeySource", ex.Message, StringComparison.Ordinal);
+        }
     }
 }

@@ -81,7 +81,8 @@ namespace Polhem.Business.UnitTests
                     SessionInfoService = sp.GetRequiredService<ISessionInfoService>(),
                     LanguageService = new LanguageService(access, null),
                     BoFactory = sp.GetRequiredService<IBusinessObjectFactory>(),
-                    Services = new TestOverrideServiceProvider(sp, (typeof(PathOptions), tempPaths)),
+                    Services = new TestOverrideServiceProvider(sp,
+                        (typeof(PathOptions), tempPaths), (typeof(ISettingsStorage), new FileSettingsStorage(tempPaths))),
                 };
                 var bo = new SystemBusinessObject(ctx, Guid.Empty, SysProgIds.System, isLocalCall: true);
 

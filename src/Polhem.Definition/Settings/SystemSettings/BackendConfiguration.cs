@@ -62,7 +62,7 @@ namespace Polhem.Definition.Settings
         /// point.
         /// </remarks>
         [Category("Backend")]
-        [Description("Expired session cleanup settings.")]
+        [Description("Expired session cleanup settings. Read when the host starts; a change takes effect after a restart.")]
         public SessionCleanupOptions SessionCleanupOptions { get; set; } = new SessionCleanupOptions();
 
         /// <summary>

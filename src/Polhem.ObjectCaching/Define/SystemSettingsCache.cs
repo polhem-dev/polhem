@@ -1,6 +1,6 @@
-using Polhem.Core;
 using Polhem.Definition;
 using Polhem.Definition.Settings;
+using Polhem.Definition.Storage;
 
 namespace Polhem.ObjectCaching.Define
 {
@@ -9,16 +9,26 @@ namespace Polhem.ObjectCaching.Define
     /// </summary>
     public sealed class SystemSettingsCache : ObjectCache<SystemSettings>
     {
-        private readonly PathOptions _paths;
+        private readonly ISettingsStorage _storage;
 
         /// <summary>
-        /// Initializes a new <see cref="SystemSettingsCache"/>.
+        /// Initializes a new <see cref="SystemSettingsCache"/> over <c>SystemSettings.xml</c>.
         /// </summary>
         /// <param name="paths">Path options used to resolve the SystemSettings.xml location.</param>
         /// <param name="cachePrefix">Per-owner cache namespace (see <see cref="ObjectCache{T}"/>).</param>
-        public SystemSettingsCache(PathOptions paths, string cachePrefix = "") : base(cachePrefix)
+        public SystemSettingsCache(PathOptions paths, string cachePrefix = "")
+            : this(new FileSettingsStorage(paths ?? throw new ArgumentNullException(nameof(paths))), cachePrefix)
         {
-            _paths = paths ?? throw new ArgumentNullException(nameof(paths));
+        }
+
+        /// <summary>
+        /// Initializes a new <see cref="SystemSettingsCache"/> over a settings storage.
+        /// </summary>
+        /// <param name="storage">Where the settings are read from.</param>
+        /// <param name="cachePrefix">Per-owner cache namespace (see <see cref="ObjectCache{T}"/>).</param>
+        internal SystemSettingsCache(ISettingsStorage storage, string cachePrefix) : base(cachePrefix)
+        {
+            _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         }
 
         /// <summary>
@@ -27,7 +37,9 @@ namespace Polhem.ObjectCaching.Define
         protected override CacheItemPolicy GetPolicy()
         {
             var policy = new CacheItemPolicy(CacheTimeKind.SlidingTime, 20);
-            policy.ChangeMonitorFilePaths = new string[] { _paths.GetSystemSettingsFilePath() };
+            var changeSource = _storage.GetChangeSource(DefineType.SystemSettings);
+            policy.ChangeMonitorFilePaths = changeSource.FilePaths;
+            policy.ChangeNotifyKey = changeSource.NotifyKey;
             return policy;
         }
 
@@ -35,13 +47,6 @@ namespace Polhem.ObjectCaching.Define
         /// Creates an instance of the system settings.
         /// </summary>
         /// <returns>The system settings instance.</returns>
-        protected override SystemSettings? CreateInstance()
-        {
-            string filePath = _paths.GetSystemSettingsFilePath();
-            FileUtilities.EnsureFileExists(filePath);
-
-            // The loader refuses a leftover master key source, as it does at startup.
-            return SystemSettingsLoader.Load(filePath);
-        }
+        protected override SystemSettings? CreateInstance() => _storage.GetSystemSettings();
     }
 }

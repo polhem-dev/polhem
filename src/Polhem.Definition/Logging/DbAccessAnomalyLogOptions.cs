@@ -17,7 +17,7 @@ namespace Polhem.Definition.Logging
         /// Error: log only errors and exceptions.
         /// Warning: log errors, exceptions, and abnormal cases (slow queries, large updates, large result sets).
         /// </summary>
-        [Description("Logging level (Error: only errors, Warning: includes abnormal cases).")]
+        [Description("Logging level (Error: only errors, Warning: includes abnormal cases). Read when the host starts; a change takes effect after a restart.")]
         [Category("Logging")]
         public DbAccessAnomalyLogLevel Level { get; set; } = DbAccessAnomalyLogLevel.Warning;
 
@@ -26,7 +26,7 @@ namespace Polhem.Definition.Logging
         /// Exceeding this threshold will be logged as abnormal (default: 10000).
         /// A value less than or equal to 0 disables this check.
         /// </summary>
-        [Description("Threshold for affected rows (default: 10000). <=0 disables this check.")]
+        [Description("Threshold for affected rows (default: 10000). <=0 disables this check. Read when the host starts; a change takes effect after a restart.")]
         [Category("Logging")]
         public int AffectedRowThreshold { get; set; } = 10000;
 
@@ -35,7 +35,7 @@ namespace Polhem.Definition.Logging
         /// Exceeding this value is considered an abnormal case (default: 10000).
         /// A value less than or equal to 0 disables logging for result rows.
         /// </summary>
-        [Description("Threshold for result rows (default: 10000). <=0 disables logging for result rows.")]
+        [Description("Threshold for result rows (default: 10000). <=0 disables logging for result rows. Read when the host starts; a change takes effect after a restart.")]
         [Category("Logging")]
         public int ResultRowThreshold { get; set; } = 10000;
 
@@ -45,7 +45,7 @@ namespace Polhem.Definition.Logging
         /// Applies to SELECT, INSERT, UPDATE, DELETE.
         /// A value less than or equal to 0 disables logging for execution time.
         /// </summary>
-        [Description("Threshold for execution time in seconds (default: 300). <=0 disables logging for execution time.")]
+        [Description("Threshold for execution time in seconds (default: 300). <=0 disables logging for execution time. Read when the host starts; a change takes effect after a restart.")]
         [Category("Logging")]
         public int ExecutionTimeThreshold { get; set; } = 300;
 

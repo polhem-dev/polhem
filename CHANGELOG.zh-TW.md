@@ -17,6 +17,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 各套件改用 Polhem.JsonRpc 1.4.0：自己直接參考其套件的應用要一起升版，ProgId `rpc` 不再能被呼叫，`HttpTransport` 不再採用其 `HttpClient` 上設定的 `Accept` 標頭。
 - **破壞性：** `SystemSettings.xml` 不再記錄主金鑰來源，改由宿主提供 `IMasterKeyProvider`（預設讀環境變數 `POLHEM_MASTER_KEY`）；仍含 `MasterKeySource` 的檔案會載入失敗。
 - **破壞性：** 權限模型改經 `IDefineStorage` 儲存：使用 `DbDefineStorage` 時從 `st_define` 讀取，不再讀 `PermissionModels.xml`；`PermissionModelsCache` 改接收 `IDefineStorage`。
+- 後端主機可改從 common 資料庫的 `st_define` 讀取 `SystemSettings` 與 `DatabaseSettings`（在 `Polhem:CommonDatabase` 設定中指定），讓多台主機共用同一份。
 - business object 不公開串流方法：`PolhemMethodPolicy` 只放行一個參數的方法。
 - Blazor 套件改需 ASP.NET Core Components 10.0.16，修正 `Microsoft.Extensions.Validation` 的 CVE-2026-136568。
 - Avalonia 12.2.2 與 Semi.Avalonia 12.2.0。

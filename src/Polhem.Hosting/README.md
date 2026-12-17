@@ -40,7 +40,7 @@ this package. A head that runs the backend in its own process references both: i
 
 | Class / Member | Purpose |
 |----------------|---------|
-| `PolhemHostApplicationBuilderExtensions.AddPolhemBackend` | Brings the backend up in a host built with an `IHostApplicationBuilder` (a web application, a Worker Service, a generic host): finds the `Define` folder above the build output unless `PolhemBackendOptions.DefinePath` names one, adds the framework's default definitions it does not have yet, reads `SystemSettings.xml`, initializes `SysInfo`, and calls `AddPolhemPayload` and `AddPolhemFramework`. Returns the `PathOptions` it registered |
+| `PolhemHostApplicationBuilderExtensions.AddPolhemBackend` | Brings the backend up in a host built with an `IHostApplicationBuilder` (a web application, a Worker Service, a generic host): finds the `Define` folder above the build output unless `PolhemBackendOptions.DefinePath` names one, adds the framework's default definitions it does not have yet, reads `SystemSettings.xml` (or, when a common database is named, the settings stored in it), initializes `SysInfo`, and calls `AddPolhemPayload` and `AddPolhemFramework`. Returns the `PathOptions` it registered |
 | `PolhemFrameworkServiceCollectionExtensions.AddPolhemFramework` | Registers the framework services (`IDefineAccess`, `IDbAccessFactory`, `IBusinessObjectFactory`, the JSON-RPC dispatcher and its options, `IInProcessTransportFactory` (used by `PolhemApiClient.CreateLocal`), the hosted services, …) into the supplied `IServiceCollection` |
 | `PolhemFrameworkServiceCollectionExtensions.AddPolhemApiKeyGateCheck` | Logs at startup while no API key has been issued. For a host that serves the API over HTTP |
 | `PolhemFrameworkServiceCollectionExtensions.AddPolhemPayload` | Registers the payload options (compressor, encryptor, frame) the server reads and writes the payload envelope with, from `CommonConfiguration.ApiPayloadOptions`. Without it the defaults apply: gzip, aes-cbc-hmac, no frame. A .NET client keeps the same settings in `PolhemApiClient.PayloadOptions` |
@@ -96,6 +96,58 @@ section.
 
 **Every backend host of one deployment must use the same master key**, since the encrypted keys and database
 passwords in the shared settings were encrypted with it.
+
+### Settings shared by several hosts
+
+By default each host reads `SystemSettings.xml` and `DatabaseSettings.xml` from its definition folder, so a deployment
+with several backend hosts keeps one copy per host. A host can read both from the `st_define` table of its common
+database instead; every host of the deployment then reads the same rows. Name the common database in the host's
+configuration:
+
+```json
+{
+  "Polhem": {
+    "CommonDatabase": { "DatabaseType": "SQLServer", "ConnectionString": "Server=db;Database=common;..." },
+    "Security": { "IsDebugMode": false, "AllowedTypeNamespaces": [ "Contoso.Models" ] }
+  }
+}
+```
+
+Supply the connection string as a secret (an environment variable such as
+`Polhem__CommonDatabase__ConnectionString`, or a key vault configuration provider). It is used as it is: it cannot be
+`enc:`-encrypted, because the key that decrypts database passwords is in the settings it is needed to read.
+`PolhemBackendOptions.CommonDatabase` sets the same in code and wins over the section. Register the database's provider
+and dialect before calling `AddPolhemBackend`.
+
+In this mode:
+
+- The stored `DatabaseSettings` holds the company and log databases. The host adds the `common` item from its own
+  configuration; a stored `common` item stops the host.
+- `IsDebugMode` and `AllowedTypeNamespaces` come from the host's `Polhem:Security` section (or
+  `PolhemBackendOptions.HostSecurity`), so one change cannot turn them on for every host. Stored values for them stop
+  the host. Outside this mode the section is refused: those values stay in `SystemSettings.xml`.
+- Every other definition is kept in the same database, by `DbDefineStorage`; naming another storage in
+  `BackendComponents.DefineStorage`, or another access than `CacheDefineAccess` in `BackendComponents.DefineAccess`,
+  stops the host.
+- **Write access to `st_define` is deployment authority.** The stored settings name the component and business object
+  types every host loads, so grant it only to the people and tools that deploy the application.
+- A missing settings row stops the host and names the row. The host never falls back to the files.
+- A change saved on one host reaches the others through the cache-notify table. Settings read only while the services
+  are registered, such as the component type names and the payload options, apply after a restart, and the host logs a
+  warning naming each one that changed.
+
+To put the settings in the database, save them through `DbDefineStorage`, for example from a one-off tool that reads
+the existing files:
+
+```csharp
+using var connections = new DbConnectionManagerService(provider);  // an IDatabaseSettingsProvider with the common item
+var storage = new DbDefineStorage(connections, new CacheNotifyService(), "common");
+storage.SaveSystemSettings(SystemSettingsLoader.Load(paths));
+storage.SaveDatabaseSettings(databaseSettingsWithoutTheCommonItem);
+```
+
+The design and the reasons are in
+[ADR-069](../../maintainers/adr/adr-069-settings-from-the-common-database.md).
 
 `AddJsonRpcServer` comes from `Polhem.JsonRpc.AspNetCore` and builds on the JSON-RPC options `AddPolhemFramework`
 registered; `MapJsonRpc` publishes them at `POST /api`.

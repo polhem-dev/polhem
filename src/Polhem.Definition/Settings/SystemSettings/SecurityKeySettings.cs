@@ -14,7 +14,7 @@ namespace Polhem.Definition.Settings
         /// <summary>
         /// API transport key (encrypted with master key, base64 string).
         /// </summary>
-        [Description("API transport key (encrypted with master key, base64 string).")]
+        [Description("API transport key (encrypted with master key, base64 string). Read when the host starts; a change takes effect after a restart.")]
         [Category("Security")]
         [PasswordPropertyText(true)]
         public string ApiEncryptionKey { get; set; } = string.Empty;
@@ -22,7 +22,7 @@ namespace Polhem.Definition.Settings
         /// <summary>
         /// Cookie key (encrypted with master key, base64 string).
         /// </summary>
-        [Description("Cookie key (encrypted with master key, base64 string).")]
+        [Description("Cookie key (encrypted with master key, base64 string). Read when the host starts; a change takes effect after a restart.")]
         [Category("Security")]
         [PasswordPropertyText(true)]
         public string CookieEncryptionKey { get; set; } = string.Empty;
@@ -30,7 +30,7 @@ namespace Polhem.Definition.Settings
         /// <summary>
         /// Config sensitive data encryption key (encrypted with master key, base64 string).
         /// </summary>
-        [Description("Encryption key for sensitive data in config files (encrypted with master key, base64 string).")]
+        [Description("Encryption key for sensitive data in config files (encrypted with master key, base64 string). Read when the host starts; a change takes effect after a restart.")]
         [Category("Security")]
         [PasswordPropertyText(true)]
         public string ConfigEncryptionKey { get; set; } = string.Empty;
@@ -38,7 +38,7 @@ namespace Polhem.Definition.Settings
         /// <summary>
         /// Database sensitive field encryption key (encrypted with master key, base64 string).
         /// </summary>
-        [Description("Encryption key for sensitive fields in the database (encrypted with master key, base64 string).")]
+        [Description("Encryption key for sensitive fields in the database (encrypted with master key, base64 string). Read when the host starts; a change takes effect after a restart.")]
         [Category("Security")]
         [PasswordPropertyText(true)]
         public string DatabaseEncryptionKey { get; set; } = string.Empty;

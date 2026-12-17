@@ -38,11 +38,57 @@ namespace Polhem.Hosting.DependencyInjection
             var resolvedName = string.IsNullOrWhiteSpace(typeName) ? BackendDefaultTypes.DefineAccess : typeName;
             var type = LoadComponentType(nameof(BackendComponents.DefineAccess), resolvedName, typeof(IDefineAccess));
 
+            // NOTE: built directly, because two of its constructors take as many parameters and both can be
+            // satisfied, which `ActivatorUtilities` refuses as ambiguous. This one saves the settings through the
+            // registered settings storage, the one the settings caches read from.
+            if (type == typeof(CacheDefineAccess))
+            {
+                return new CacheDefineAccess(
+                    sp.GetRequiredService<IDefineStorage>(),
+                    sp.GetRequiredService<ISettingsStorage>(),
+                    sp.GetRequiredService<ICacheContainer>(),
+                    configEncryptionKey,
+                    sp.GetService<ICustomizeDefineReader>(),
+                    sp.GetService<Microsoft.Extensions.Logging.ILogger<CacheDefineAccess>>());
+            }
+
             bool takesKey = type.GetConstructors()
                 .Any(ctor => ctor.GetParameters().Any(parameter => parameter.ParameterType == typeof(byte[])));
             object[] arguments = takesKey ? [configEncryptionKey] : [];
             return (IDefineAccess)ActivatorUtilities.CreateInstance(sp, type, arguments);
         }
+
+        /// <summary>
+        /// Refuses, in a host that reads its settings from its common database, a configured definition storage other
+        /// than <see cref="Polhem.Db.Storage.DbDefineStorage"/> and a configured definition access other than
+        /// <see cref="CacheDefineAccess"/>.
+        /// </summary>
+        /// <remarks>
+        /// Only <see cref="CacheDefineAccess"/> is built over the registered <see cref="ISettingsStorage"/>. Another
+        /// access, a subclass included, would save the settings to the definition folder while the caches read them
+        /// from the database, so a save would vanish.
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">Another storage or access is configured.</exception>
+        private static void RequireDatabaseDefineComponents(BackendComponents components)
+        {
+            RequireComponent(nameof(BackendComponents.DefineStorage), components.DefineStorage,
+                typeof(IDefineStorage), typeof(Polhem.Db.Storage.DbDefineStorage));
+            RequireComponent(nameof(BackendComponents.DefineAccess), components.DefineAccess,
+                typeof(IDefineAccess), typeof(CacheDefineAccess));
+        }
+
+        private static void RequireComponent(string settingName, string? configured, Type contract, Type required)
+        {
+            if (string.IsNullOrWhiteSpace(configured)) return;
+            var type = LoadComponentType(settingName, configured, contract);
+            if (type != required)
+            {
+                throw new InvalidOperationException(
+                    $"BackendComponents.{settingName} names '{configured}', but a host that reads its settings from its " +
+                    $"common database uses {required.Name}. Leave the setting empty.");
+            }
+        }
+
 
         /// <summary>
         /// Creates the configured <see cref="IDefineStorage"/> implementation: through its

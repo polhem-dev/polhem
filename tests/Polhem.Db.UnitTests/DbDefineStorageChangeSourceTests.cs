@@ -24,11 +24,7 @@ namespace Polhem.Db.UnitTests
         public DbDefineStorageChangeSourceTests(SharedDbFixture fx) { _fx = fx; }
 
         /// <summary>The types this storage never saves, each with the reason.</summary>
-        private static readonly Dictionary<DefineType, string> s_notSavedHere = new()
-        {
-            [DefineType.SystemSettings] = "file-based startup bootstrap",
-            [DefineType.DatabaseSettings] = "file-based startup bootstrap",
-        };
+        private static readonly Dictionary<DefineType, string> s_notSavedHere = [];
 
         private sealed record SaveCase(Action<DbDefineStorage> Save, string[] Keys);
 
@@ -42,6 +38,8 @@ namespace Polhem.Db.UnitTests
 
             return new Dictionary<DefineType, SaveCase>
             {
+                [DefineType.SystemSettings] = new(s => s.SaveSystemSettings(new SystemSettings()), []),
+                [DefineType.DatabaseSettings] = new(s => s.SaveDatabaseSettings(new DatabaseSettings()), []),
                 [DefineType.DbCategorySettings] = new(s => s.SaveDbCategorySettings(new DbCategorySettings()), []),
                 [DefineType.ProgramSettings] = new(s => s.SaveProgramSettings(new ProgramSettings()), []),
                 [DefineType.CurrencySettings] = new(s => s.SaveCurrencySettings([]), []),

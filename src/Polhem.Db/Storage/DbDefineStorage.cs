@@ -22,8 +22,9 @@ namespace Polhem.Db.Storage
     /// observe the change via the notification table and evict the corresponding cache.
     /// </summary>
     /// <remarks>
-    /// Stores the definition types <see cref="IDefineStorage"/> declares. <see cref="SystemSettings"/> /
-    /// <see cref="DatabaseSettings"/> remain file-based (startup bootstrap) and never reach this storage.
+    /// Stores the definition types <see cref="IDefineStorage"/> declares, and, as an <see cref="ISettingsStorage"/>,
+    /// <see cref="SystemSettings"/> and <see cref="DatabaseSettings"/>. A host reads those two from here only when it is
+    /// given a connection to its common database; otherwise they stay in its definition folder.
     /// <para>
     /// <c>define_type</c> is the cached type's name (<c>typeof(T).Name</c>), so it equals the cache
     /// group used by the cache container's convention-based eviction dispatch — the bump key
@@ -32,7 +33,7 @@ namespace Polhem.Db.Storage
     /// because Oracle treats <c>''</c> as <c>NULL</c> and primary-key columns cannot be NULL).
     /// </para>
     /// </remarks>
-    public sealed class DbDefineStorage : IDefineStorage, ICustomizeDefineReader, ICustomizeDefineWriter
+    public sealed class DbDefineStorage : IDefineStorage, ISettingsStorage, ICustomizeDefineReader, ICustomizeDefineWriter
     {
         /// <summary>The database identifier hosting <c>st_define</c> (and <c>st_cache_notify</c>).</summary>
         public const string DefineDatabaseId = "common";
@@ -107,6 +108,42 @@ namespace Polhem.Db.Storage
         private T Resolve<T>()
             => (T)(_serviceProvider!.GetService(typeof(T))
                 ?? throw new InvalidOperationException($"Required service is not available: {typeof(T).Name}."));
+
+        #region ISettingsStorage
+
+        /// <inheritdoc/>
+        /// <remarks>
+        /// The row is read through <see cref="SystemSettingsLoader.LoadXml"/>, which refuses a leftover master key
+        /// source as it does for a file.
+        /// </remarks>
+        public SystemSettings GetSystemSettings()
+        {
+            var xml = ReadContent(nameof(SystemSettings), BaseCustomizeId, SingletonKey)
+                ?? throw new DefinitionNotFoundException(DefineType.SystemSettings, string.Empty);
+            return SystemSettingsLoader.LoadXml(xml, $"The {nameof(SystemSettings)} row of {TableName}");
+        }
+
+        /// <inheritdoc/>
+        public void SaveSystemSettings(SystemSettings settings)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            Write(settings, SingletonKey);
+        }
+
+        /// <inheritdoc/>
+        public DatabaseSettings GetDatabaseSettings()
+            => ReadRequired<DatabaseSettings>(BaseCustomizeId, SingletonKey);
+
+        /// <inheritdoc/>
+        public void SaveDatabaseSettings(DatabaseSettings settings)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            Write(settings, SingletonKey);
+        }
+
+        DefineChangeSource ISettingsStorage.GetChangeSource(DefineType defineType) => GetChangeSource(defineType);
+
+        #endregion
 
         #region IDefineStorage
 
@@ -480,6 +517,8 @@ namespace Polhem.Db.Storage
         {
             string? notifyKey = defineType switch
             {
+                DefineType.SystemSettings => BuildNotifyKey(nameof(SystemSettings), SingletonKey),
+                DefineType.DatabaseSettings => BuildNotifyKey(nameof(DatabaseSettings), SingletonKey),
                 DefineType.DbCategorySettings => BuildNotifyKey(nameof(DbCategorySettings), SingletonKey),
                 DefineType.CurrencySettings => BuildNotifyKey(nameof(CurrencySettings), SingletonKey),
                 DefineType.UnitSettings => BuildNotifyKey(nameof(UnitSettings), SingletonKey),

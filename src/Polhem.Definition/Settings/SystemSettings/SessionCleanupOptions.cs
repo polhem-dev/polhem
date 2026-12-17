@@ -25,7 +25,7 @@ namespace Polhem.Definition.Settings
         /// the rows by its own means can turn it off.
         /// </remarks>
         [Category("SessionCleanup")]
-        [Description("Whether the expired session cleanup job is enabled.")]
+        [Description("Whether the expired session cleanup job is enabled. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(true)]
         public bool Enabled { get; set; } = true;
 
@@ -38,7 +38,7 @@ namespace Polhem.Definition.Settings
         /// therefore trades table size against database load, not correctness.
         /// </remarks>
         [Category("SessionCleanup")]
-        [Description("Interval in seconds between cleanup passes.")]
+        [Description("Interval in seconds between cleanup passes. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(3600)]
         public int IntervalSeconds { get; set; } = 3600;
 
