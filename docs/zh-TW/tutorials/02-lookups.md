@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/02-lookups.md blob: 986959ac726489fba23a6e17150d793d8420271f -->
+<!-- source: en/tutorials/02-lookups.md blob: 29e52c72a2b5782debd227d7414b27a72d8f22be -->
 # 查詢挑選：產品、供應商與類別
 
 [English](../../en/tutorials/02-lookups.md)
@@ -61,10 +61,15 @@
 
 [Define/MenuSettings.xml](../../../samples/Tutorial/Step02/Define/MenuSettings.xml#menu "snippet")
 
-建立資料表並啟動網站：
+在 `Define/ProgramSettings.xml` 登記這兩張表單，以及它們提供的動作：
+
+[Define/ProgramSettings.xml](../../../samples/Tutorial/Step02/Define/ProgramSettings.xml#programs "snippet")
+
+建立資料表、讓 `Administrator` 角色可以使用新表單，再啟動網站：
 
 ```bash
 dotnet run -- db upgrade
+dotnet run -- db seed-admin --company northwind
 dotnet run
 ```
 

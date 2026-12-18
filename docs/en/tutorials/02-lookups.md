@@ -72,10 +72,15 @@ and the two forms to the menu in `Define/MenuSettings.xml`:
 
 [Define/MenuSettings.xml](../../../samples/Tutorial/Step02/Define/MenuSettings.xml#menu "snippet")
 
-Build the tables and start the site:
+Register the two forms in `Define/ProgramSettings.xml`, with the actions they offer:
+
+[Define/ProgramSettings.xml](../../../samples/Tutorial/Step02/Define/ProgramSettings.xml#programs "snippet")
+
+Build the tables, let the `Administrator` role use the new forms, and start the site:
 
 ```bash
 dotnet run -- db upgrade
+dotnet run -- db seed-admin --company northwind
 dotnet run
 ```
 

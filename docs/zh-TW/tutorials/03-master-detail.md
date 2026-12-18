@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/03-master-detail.md blob: ce1608535a8cbfde95a3cb5189f5700629f04697 -->
+<!-- source: en/tutorials/03-master-detail.md blob: b93d6f5e83dce0b49821ef385d0616d49dd49338 -->
 # 主檔明細：訂單與它的明細
 
 [English](../../en/tutorials/03-master-detail.md)
@@ -60,10 +60,15 @@
 
 [Define/MenuSettings.xml](../../../samples/Tutorial/Step03/Define/MenuSettings.xml#menu "snippet")
 
-建立資料表並啟動網站：
+在 `Define/ProgramSettings.xml` 登記這兩張表單，以及它們提供的動作：
+
+[Define/ProgramSettings.xml](../../../samples/Tutorial/Step03/Define/ProgramSettings.xml#programs "snippet")
+
+建立資料表、讓 `Administrator` 角色可以使用新表單，再啟動網站：
 
 ```bash
 dotnet run -- db upgrade
+dotnet run -- db seed-admin --company northwind
 dotnet run
 ```
 

@@ -6,6 +6,7 @@
 !/*/Define/DatabaseSettings.xml
 !/*/Define/DbCategorySettings.xml
 !/*/Define/MenuSettings.xml
+!/*/Define/ProgramSettings.xml
 !/*/Define/FormSchema/*.FormSchema.xml
 !/*/Define/FormLayout/*.FormLayout.xml
 !/*/Define/TableSchema/company/ft_*.TableSchema.xml

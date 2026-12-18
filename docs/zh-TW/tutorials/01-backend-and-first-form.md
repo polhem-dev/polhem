@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/01-backend-and-first-form.md blob: 7cd77802dbde631fe39a09d46e8b36e7f0d76cfd -->
+<!-- source: en/tutorials/01-backend-and-first-form.md blob: 21994123cf72218a4dae64915a2cdb1ed0e61990 -->
 # 後端與第一個表單：類別
 
 [English](../../en/tutorials/01-backend-and-first-form.md)
@@ -93,7 +93,9 @@ dotnet run -- db upgrade
 dotnet run -- db seed-admin --company northwind --company-name "Northwind Traders"
 ```
 
-指令會詢問使用者 `admin` 的密碼，或從 `POLHEM_ADMIN_PASSWORD` 環境變數讀取。記住它：第 6 節要用它登入。
+指令會詢問使用者 `admin` 的密碼，或從 `POLHEM_ADMIN_PASSWORD` 環境變數讀取。記住它：第 6 節要用它登入。指令也會給
+`admin` 一個 `Administrator` 角色，持有後端所知每張表單的每個動作。使用者只能透過角色使用表單，所以每次新增表單後都要再執行一次
+這個指令，第 5 節就會這麼做。
 
 和主金鑰一樣，不要把 `northwind.db` 放進版本控制。
 
@@ -139,6 +141,15 @@ dotnet run -- db seed-admin --company northwind --company-name "Northwind Trader
 
 版面由區段組成，區段依編輯畫面顯示的順序列出它的欄位。版面沒有列出的欄位（例如 `sys_rowid`）仍屬於表單，只是不顯示。
 
+### 登記表單
+
+後端只提供 `Define/ProgramSettings.xml` 登記的表單，這個檔案由第一次執行寫入。在它的 `Items` 加入這一行：
+
+[Define/ProgramSettings.xml](../../../samples/Tutorial/Step01/Define/ProgramSettings.xml#programs "snippet")
+
+`Actions` 列出表單提供的動作：這裡是新增、讀取、更新與刪除記錄。要求其他動作的呼叫會被拒絕，呼叫檔案沒有列出的表單也一律拒絕。
+網站第一次啟動時，也會把框架自己的項目（`System`、`AuditLog`、`AuditRule`）加進這個檔案，並在改寫時拿掉檔案的註解。
+
 ### 選單
 
 建立 `Define/MenuSettings.xml`，讓表單出現在選單裡：
@@ -151,7 +162,13 @@ dotnet run -- db seed-admin --company northwind --company-name "Northwind Trader
 dotnet run -- db upgrade
 ```
 
-只會建立 `company.ft_category`；其他資料表已經存在。
+只會建立 `company.ft_category`；其他資料表已經存在。接著讓 `Administrator` 角色可以使用新表單：
+
+```bash
+dotnet run -- db seed-admin --company northwind
+```
+
+使用者、公司與角色都已存在，所以指令不會變更它們，只會為 `Category` 補上角色的授權。它仍會詢問密碼，但不會套用到既有使用者。
 
 ## 6. 執行網站
 
@@ -179,6 +196,6 @@ POLHEM_ADMIN_PASSWORD='<你的密碼>' ./call-api.sh
 
 ## 你完成了什麼
 
-一個會讓使用者登入、在瀏覽器與 JSON-RPC 上提供一個表單的網站，資料在一個資料庫裡。這個表單是三個 XML 檔加兩行設定。
+一個會讓使用者登入、在瀏覽器與 JSON-RPC 上提供一個表單的網站，資料在一個資料庫裡。這個表單是三個 XML 檔加三行設定。
 
 下一章加入彼此參照的表單：產品挑選它的供應商與類別。
