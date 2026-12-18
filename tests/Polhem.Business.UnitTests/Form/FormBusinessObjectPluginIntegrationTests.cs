@@ -19,11 +19,11 @@ namespace Polhem.Business.UnitTests.Form
     /// The unit level (<c>FormPluginRunnerTests</c>) already pins down the runner's own order and lifecycle. This verifies that
     /// <see cref="FormBusinessObject"/> connects the runner in the right places, which unit tests cannot see.
     /// </remarks>
-    public class FormBusinessObjectPluginIntegrationTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectPluginIntegrationTests : IClassFixture<PermittedSharedDbFixture>
     {
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectPluginIntegrationTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectPluginIntegrationTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [DbFact(DatabaseType.SQLite)]
         [DisplayName("SQLite: a column changed by a BeforeSave plugin is really written to the database")]

@@ -200,17 +200,16 @@ namespace Polhem.Business.UnitTests.Form
         }
 
         [Fact]
-        [DisplayName("A form without a PermissionModelId saves an Added row with any owner, since it has no record scope")]
-        public void Save_FormWithoutPermissionModel_IgnoresNewValueScope()
+        [DisplayName("A form without a PermissionModelId still checks an Added row against the scope of its implicit model")]
+        public void Save_FormWithoutPermissionModel_EnforcesNewValueScope()
         {
             var repo = new RecordingRepo();
             var ds = NewDataSet();
             AddMaster(ds, Guid.NewGuid(), s_someoneElse);
 
-            var ex = Record.Exception(() => Bo(repo, permissionModelId: string.Empty).Save(new SaveArgs { DataSet = ds }));
+            Assert.Throws<ForbiddenException>(() => Bo(repo, permissionModelId: string.Empty).Save(new SaveArgs { DataSet = ds }));
 
-            Assert.Null(ex);
-            Assert.Single(repo.Saved);
+            Assert.Empty(repo.Saved);
         }
 
         // -------- New values under the department scopes --------
@@ -290,6 +289,7 @@ namespace Polhem.Business.UnitTests.Form
                 BoFactory = _fx.GetRequiredService<IBusinessObjectFactory>(),
                 Services = new TestOverrideServiceProvider(_fx.Provider,
                 [
+                    (typeof(IPermissionModelService), PermitAllPermissions.ModelsRegistering(defineAccess, ProgId)),
                     (typeof(ICompanyAuthorizationService), new AllowAll()),
                     (typeof(IScopeResolver), resolver ?? new OwnScopeResolver()),
                     (typeof(IRepositoryFactory), new RepoFactory(repo)),

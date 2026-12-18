@@ -23,13 +23,13 @@ namespace Polhem.Business.UnitTests.Form
     /// BO → <see cref="DataFormRepository"/> → <c>IFormCommandBuilder</c> → real DB.
     /// Seed data and cleanup follow the <c>EmployeeBuildSelectIntegrationTests</c> pattern.
     /// </summary>
-    public class FormBusinessObjectGetListTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectGetListTests : IClassFixture<PermittedSharedDbFixture>
     {
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
         private const string CategoryId = "company";
         private const string ProgId = "Employee";
 
-        public FormBusinessObjectGetListTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectGetListTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("GetList throws ArgumentNullException for null")]
@@ -646,11 +646,11 @@ namespace Polhem.Business.UnitTests.Form
         /// </summary>
         private sealed class TestContext
         {
-            private readonly SharedDbFixture _fx;
+            private readonly PermittedSharedDbFixture _fx;
             private readonly string _databaseId;
             private readonly IDataFormRepository _repository;
 
-            public TestContext(SharedDbFixture fx, DatabaseType dbType)
+            public TestContext(PermittedSharedDbFixture fx, DatabaseType dbType)
             {
                 _fx = fx;
                 DbType = dbType;

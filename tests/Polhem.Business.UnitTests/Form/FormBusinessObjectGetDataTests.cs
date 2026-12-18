@@ -16,11 +16,11 @@ namespace Polhem.Business.UnitTests.Form
     /// DataSet keeps the framework invariants <c>DataSetName == ProgId</c> and <c>Tables[ProgId]</c> is the
     /// master, with every row state <see cref="DataRowState.Unchanged"/>.
     /// </summary>
-    public class FormBusinessObjectGetDataTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectGetDataTests : IClassFixture<PermittedSharedDbFixture>
     {
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectGetDataTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectGetDataTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("GetData throws ArgumentNullException for null")]

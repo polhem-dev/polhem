@@ -39,7 +39,8 @@ On a Polhem backend that is already wired up (see `polhem-app-scaffold`), adding
 | `Define/TableSchema/<categoryId>/<table>.TableSchema.xml` | DB table structure + indexes | The seeder cannot create the table / CRUD fails; analyzers report `POLHEM2002` (`MissingTableSchema`) |
 | `Define/DbCategorySettings.xml`: a `<TableItem>` in the matching category | Registers the table → only then does the seeder create it and the router know table→db | The table is not created; analyzers report `POLHEM2001` (`TableNotRegisteredInCategory`) |
 | `Define/MenuSettings.xml`: a `<MenuEntry Id="..." ProgId="<ProgId>" />` in a `<MenuFolder>` | Puts the form on the client's navigation menu | The form works but does not appear in the menu |
-| `Define/ProgramSettings.xml`: a `<ProgramItem ProgId="<ProgId>" />` | The server-side type registry: binds a custom `BusinessObject` / `Repository` to the progId | **Required only when you bind a BO or Repository.** Without an entry the progId resolves to the framework's `FormBusinessObject` and `DataFormRepository`. Northwind still lists every form: the entry supplies the progId's canonical spelling and puts the form in the startup check that warns about forms without a `PermissionModelId` |
+| `Define/ProgramSettings.xml`: a `<ProgramItem ProgId="<ProgId>" Actions="Create Read Update Delete" />` | The server-side registry: the actions the form offers, and optionally a custom `BusinessObject` / `Repository` | **Every call to the form is refused.** A ProgId that is not registered, or that declares no `Actions`, offers nothing; the host logs a startup warning naming it. Without `BusinessObject` / `Repository` the progId resolves to the framework's `FormBusinessObject` and `DataFormRepository` |
+| `Define/PermissionModels.xml`: a `<PermissionModelMember ProgId="<ProgId>" />` in a model whose `Rules` cover the form's actions (optional) | Puts the form in a shared permission model | The form is its own implicit model, id = ProgId; grant that id in `st_role_grant`, or nobody can open the form |
 
 `ProgramSettings` is not the menu: it is a flat `<Items>` list, server-side only (remote `GetDefine` refuses it).
 The menu layout (folders, order, captions, `Visible`) is `MenuSettings`; see `docs/en/definitions/definition-files-overview.md`
@@ -137,7 +138,9 @@ records in the UI).
 ## Completion check
 
 - [ ] FormSchema, FormLayout, TableSchema, DbCategorySettings `TableItem` and MenuSettings `MenuEntry` all changed;
-      ProgramSettings `ProgramItem` added if a BO or Repository is bound
+      ProgramSettings `ProgramItem` added with its `Actions`
+- [ ] The form's permission model (a `PermissionModels` member, or the implicit model named after the ProgId) is granted to
+      the roles that use it
 - [ ] Business table has `CategoryId="company"`, TableSchema is in the `company/` folder
 - [ ] Lookup source table has `LookupFields`; `ref_*` columns are marked `Type="RelationField"`
 - [ ] Restart server + front end: the form appears in the menu, CRUD works, the lookup popup works

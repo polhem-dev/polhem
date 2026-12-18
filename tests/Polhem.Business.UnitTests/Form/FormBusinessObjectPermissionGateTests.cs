@@ -16,8 +16,8 @@ namespace Polhem.Business.UnitTests.Form
 {
     /// <summary>
     /// Tests of the layer-one permission gate in FormBusinessObject. A fake ICompanyAuthorizationService controls the result of Can,
-    /// verifying that an unauthorized action is blocked (ForbiddenException), an authorized one passes, Save checks each row's RowState, and an empty
-    /// PermissionModelId skips the gate. The interception happens before the repository, so no real DB is needed.
+    /// verifying that an unauthorized action is blocked (ForbiddenException), an authorized one passes, Save checks each row's RowState, and a form
+    /// without a PermissionModelId is guarded by its implicit model. The interception happens before the repository, so no real DB is needed.
     /// </summary>
     /// <remarks>
     /// NOTE: "no real DB is needed" used to be only an intention. The BO was constructed with a bare <c>Guid.NewGuid()</c>, and inside the methods
@@ -29,8 +29,8 @@ namespace Polhem.Business.UnitTests.Form
     {
         // FormSchema 'PermGateForm' declares PermissionModelId='PermGateModel', so the gate is enabled.
         private const string GatedProgId = "PermGateForm";
-        // 'Employee' declares no PermissionModelId, so the gate is skipped.
-        private const string UngatedProgId = "Employee";
+        // 'Employee' declares no PermissionModelId and no permission model lists it, so it is its own model.
+        private const string ImplicitModelProgId = "Employee";
 
         private readonly PolhemTestFixture _fx;
         public FormBusinessObjectPermissionGateTests(PolhemTestFixture fx) { _fx = fx; }
@@ -39,6 +39,7 @@ namespace Polhem.Business.UnitTests.Form
         {
             var overrides = new List<(Type, object?)>
             {
+                (typeof(IPermissionModelService), PermitAllPermissions.ModelsRegistering(_fx.GetRequiredService<Polhem.Definition.Storage.IDefineAccess>())),
                 (typeof(ICompanyAuthorizationService), new FakeAuth(allowed)),
                 (typeof(IScopeResolver), new StubScopeResolver()),
             };
@@ -338,16 +339,30 @@ namespace Polhem.Business.UnitTests.Form
         }
 
         [Fact]
-        [DisplayName("The gate is skipped when FormSchema declares no PermissionModelId (backward compatible)")]
-        public void EmptyPermissionModelId_SkipsGate()
+        [DisplayName("A form whose FormSchema names no PermissionModelId is guarded by its implicit model, named after its ProgId")]
+        public void EmptyPermissionModelId_GuardedByImplicitModel()
         {
-            // Employee has no PermissionModelId, so even with Can denying everything the gate does not check and passes.
-            var bo = Bo(PermissionActions.None, new StubRepo(), UngatedProgId);
+            // Employee names no PermissionModelId and no permission model lists it, so it is its own model.
+            var bo = Bo(PermissionActions.None, new StubRepo(), ImplicitModelProgId);
 
-            var ex = Record.Exception(() => bo.GetList(new GetListArgs()));
+            var ex = Assert.Throws<ForbiddenException>(() => bo.GetList(new GetListArgs()));
 
-            Assert.Null(ex);
+            Assert.Contains($"model '{ImplicitModelProgId}'", ex.Message, StringComparison.Ordinal);
         }
+
+        [Fact]
+        [DisplayName("A business object built with a ProgId casing the registry does not use is refused, even when every action is granted")]
+        public void OtherCasingOfRegisteredProgId_Refused()
+        {
+            // `BusinessObjectFactory` canonicalizes registered ProgIds; an object built directly with another casing
+            // matches no registered function, so it offers nothing.
+            var bo = Bo(CrudActions, new StubRepo(), GatedProgId.ToUpperInvariant());
+
+            Assert.Throws<ForbiddenException>(() => bo.GetList(new GetListArgs()));
+        }
+
+        private const PermissionActions CrudActions =
+            PermissionActions.Create | PermissionActions.Read | PermissionActions.Update | PermissionActions.Delete;
 
         private sealed class FakeAuth : ICompanyAuthorizationService
         {

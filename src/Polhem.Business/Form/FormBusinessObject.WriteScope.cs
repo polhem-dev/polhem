@@ -30,8 +30,7 @@ namespace Polhem.Business.Form
         /// record). Each is confirmed in the caller's scope against the database, not the supplied
         /// payload, so a forged DataSet cannot relabel its way past the boundary. <c>Added</c> rows
         /// have no stored record to check; their values are checked by
-        /// <see cref="EnforceNewValueScope"/> instead. A no-op when the form declares no
-        /// <c>PermissionModelId</c>.
+        /// <see cref="EnforceNewValueScope"/> instead.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -68,7 +67,6 @@ namespace Polhem.Business.Form
         private void EnforceWriteScope(DataSet dataSet, IDataFormRepository repository)
         {
             var schema = DefineAccess.GetFormSchema(ProgId);
-            if (string.IsNullOrEmpty(schema.PermissionModelId)) { return; }
 
             var masterTableName = schema.MasterTable?.TableName;
             if (string.IsNullOrEmpty(masterTableName)) { return; }
@@ -80,12 +78,12 @@ namespace Polhem.Business.Form
                     throw new ForbiddenException(PolhemMessages.PermissionMasterRowMissing,
                         "Save must carry the '{0}' row the details belong to; " +
                         "record scope on model '{1}' cannot be resolved without it.",
-                        masterTableName, schema.PermissionModelId);
+                        masterTableName, PermissionModelId);
                 }
                 return;
             }
 
-            RejectRekeyedRows(dataSet, schema.PermissionModelId);
+            RejectRekeyedRows(dataSet, PermissionModelId);
 
             var masterTable = dataSet.Tables[masterTableName]!;
             bool hasRowId = masterTable.Columns.Contains(SysFields.RowId);
@@ -116,8 +114,8 @@ namespace Polhem.Business.Form
         /// owner and department columns the database check uses. A scope column that the payload does
         /// not carry counts as empty, so the row is refused. It runs after the <c>BeforeSave</c>
         /// step, so owner or department values that a default expression, an override of
-        /// <see cref="DoBeforeSave"/> or a plugin fills in are the ones checked. A no-op when the form
-        /// declares no <c>PermissionModelId</c> or the action's scope is unrestricted.
+        /// <see cref="DoBeforeSave"/> or a plugin fills in are the ones checked. A no-op when the action's
+        /// scope is unrestricted.
         /// </para>
         /// </remarks>
         /// <param name="dataSet">The DataSet about to be persisted.</param>
@@ -125,7 +123,6 @@ namespace Polhem.Business.Form
         private void EnforceNewValueScope(DataSet dataSet)
         {
             var schema = DefineAccess.GetFormSchema(ProgId);
-            if (string.IsNullOrEmpty(schema.PermissionModelId)) { return; }
 
             var masterTableName = schema.MasterTable?.TableName;
             if (string.IsNullOrEmpty(masterTableName) || !dataSet.Tables.Contains(masterTableName)) { return; }
@@ -140,7 +137,7 @@ namespace Polhem.Business.Form
                 if (scopeFilter != null && !ScopeFilterEvaluator.Matches(scopeFilter, row, DataRowVersion.Current))
                 {
                     throw new ForbiddenException(PolhemMessages.PermissionSavedRecordOutOfScope,
-                        "The saved record would fall outside the '{0}' scope on model '{1}'.", action, schema.PermissionModelId);
+                        "The saved record would fall outside the '{0}' scope on model '{1}'.", action, PermissionModelId);
                 }
             }
         }
@@ -149,7 +146,7 @@ namespace Polhem.Business.Form
         /// Returns a function that resolves the record-scope filter of an action, at most once per
         /// action.
         /// </summary>
-        /// <param name="schema">The form schema, for the permission model.</param>
+        /// <param name="schema">The form schema, for its scope columns.</param>
         /// <remarks>
         /// Resolution happens on first use, so a save that needs no scope resolves nothing, and N rows
         /// of the same action reuse one filter.
@@ -164,7 +161,7 @@ namespace Polhem.Business.Form
                 if (scopeByAction.TryGetValue(action, out var cached)) { return cached; }
 
                 resolver ??= Services.GetRequiredService<IScopeResolver>();
-                var resolved = resolver.ResolveFilter(CompanyScope, schema.PermissionModelId, action, schema);
+                var resolved = resolver.ResolveFilter(CompanyScope, PermissionModelId, action, schema);
                 scopeByAction[action] = resolved;
                 return resolved;
             };
@@ -201,7 +198,7 @@ namespace Polhem.Business.Form
         /// </summary>
         /// <param name="masterTable">The master table in the payload.</param>
         /// <param name="hasRowId">Whether the table carries a rowid column at all.</param>
-        /// <param name="schema">The form schema, for the permission model.</param>
+        /// <param name="schema">The form schema, for its scope columns.</param>
         /// <param name="repository">The repository used for the authoritative in-scope check.</param>
         /// <exception cref="ForbiddenException">A changed row is outside the caller's scope.</exception>
         private void EnforceMasterRowScope(
@@ -218,7 +215,7 @@ namespace Polhem.Business.Form
 
                 if (!repository.ExistsInScope(RowIdOf(row, hasRowId), scopeFilter))
                     throw new ForbiddenException(PolhemMessages.PermissionRecordOutOfScope,
-                        "Record out of scope for '{0}' on model '{1}'.", action, schema.PermissionModelId);
+                        "Record out of scope for '{0}' on model '{1}'.", action, PermissionModelId);
             }
         }
 
@@ -299,7 +296,7 @@ namespace Polhem.Business.Form
         /// <param name="repository">The repository that reads the stored owners.</param>
         /// <exception cref="ForbiddenException">A detail row belongs, or claims to belong, to a master
         /// outside this payload.</exception>
-        private static void EnforceDetailOwnership(
+        private void EnforceDetailOwnership(
             DataSet dataSet, FormSchema schema, string masterTableName,
             HashSet<Guid> carriedMasterRowIds, HashSet<Guid> existingMasterRowIds, IDataFormRepository repository)
         {
@@ -308,7 +305,7 @@ namespace Polhem.Business.Form
                 if (StringUtilities.IsEquals(table.TableName, masterTableName)) { continue; }
 
                 if (table.Columns.Contains(SysFields.MasterRowId))
-                    EnforceTableOwnership(table, carriedMasterRowIds, schema.PermissionModelId);
+                    EnforceTableOwnership(table, carriedMasterRowIds, PermissionModelId);
 
                 // A payload table the schema does not declare is never written by the repository, so
                 // it has no stored rows to verify.

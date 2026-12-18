@@ -23,11 +23,11 @@ namespace Polhem.Api.Server.UnitTests.Form
     /// <c>sys_rowid,sys_id,sys_name</c> applies), the OR Contains filter built from SearchText, and the default paging
     /// when no Paging is sent.
     /// </summary>
-    public class GetLookupJsonRpcRoundTripTests : IClassFixture<PolhemTestFixture>
+    public class GetLookupJsonRpcRoundTripTests : IClassFixture<PermittedTestFixture>
     {
         private readonly PolhemTestFixture _fx;
 
-        public GetLookupJsonRpcRoundTripTests(PolhemTestFixture fx) { _fx = fx; }
+        public GetLookupJsonRpcRoundTripTests(PermittedTestFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Employee.GetLookup through the JSON-RPC dispatcher queries with the default field set and returns the stub DataTable")]

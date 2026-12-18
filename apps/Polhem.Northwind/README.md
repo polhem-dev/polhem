@@ -278,7 +278,7 @@ With auditing enabled in `SystemSettings.xml`, **every successful, failed and lo
 
 **Which forms are audited is a per-form decision, not one switch for everything.** `SystemSettings.xml` sets the deployment-wide defaults — this demo records changes and does not record reads — and `st_audit_rule` overrides them one form at a time. The seeder writes three rows to make the mechanism visible: `Order` and `Customer` turn read logging **on** against the deployment default and mark their entries sensitive; `Category` turns change logging **off**, because reference data churn is noise in an audit trail. Every other form carries no row and simply inherits. The rules live in the company database and are edited through the **Audit Rules** form under Administration.
 
-> The form keeps the framework's `PermissionModelId`, and the demo grants that model to `OrderClerk`, so `demo` and `demo-tw` can edit the rules and `demo-ro` cannot open them. Enforcement is fail-closed: without a grant nobody could open the form. **A real deployment grants it to an administrator role**: anyone who can edit these rules can decide what is and is not recorded.
+> The form belongs to the framework's `AuditRule` permission model, and the demo grants that model to `OrderClerk`, so `demo` and `demo-tw` can edit the rules and `demo-ro` cannot open them. Enforcement is fail-closed: without a grant nobody could open the form. **A real deployment grants it to an administrator role**: anyone who can edit these rules can decide what is and is not recorded.
 
 ## Northwind → polhem model mapping
 
@@ -306,7 +306,7 @@ This is the whole argument in one table.
 | Master-detail save as one unit | **framework** | repository, driven by the multi-table `FormSchema` |
 | Order's required fields and per-line amount | **definition** | `Order.FormSchema.xml`: `Rules` (`FormRule`) and a `ValueExpression` field |
 | A picked product's unit price on the order line | **definition + framework** | `ValueChangeCallback` + a `LookupOnly` mapping; framework `FieldValueChange` |
-| Who may create, read, update and delete each form's records | **definition + framework** | `PermissionModels.xml`, `FormSchema.PermissionModelId`, the role tables; framework enforcement, front-end degradation |
+| Who may create, read, update and delete each form's records | **definition + framework** | `ProgramSettings.xml` (the actions each form offers), `PermissionModels.xml` (which model each form belongs to), the role tables; framework enforcement, front-end degradation |
 | progId to business-object and repository binding | **definition** | `ProgramSettings.xml` (the type registry) |
 | Navigation menu (grouped form list) | **definition** | `MenuSettings.xml` |
 | Localized captions and display names | **definition** | `Define/Language/{lang}/{progId}.Language.xml` |

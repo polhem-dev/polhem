@@ -119,8 +119,8 @@ The correct approach is to follow the framework's two steps; it costs less than 
   ⚠️ **Re-fetch the connector**: `ClientInfo.ApplyLoginResult` discards the cached connector
   (it was built with the empty pre-login token). Reusing the local variable from before login gives
   "AccessToken is required or invalid".
-- If a form has no `PermissionModelId`, empty roles are fine — both server and front end short-circuit when
-  `modelId` is empty.
+- Every form is guarded: a form needs its `ProgramItem` with `Actions`, and a role granted its permission model (a
+  form no model lists is its own model, id = ProgId), or every call to it is refused.
 
 Implementation to compare against: `apps/Polhem.Northwind/Polhem.Northwind.Backend/NorthwindSchemaSeeder.cs`
 (`SeedCommon`) and `apps/Polhem.Northwind/Polhem.Northwind.UI/ViewModels/LoginViewModel.cs`.
@@ -164,6 +164,7 @@ when empty).
 Two definition files, with different readers:
 
 1. **`Define/ProgramSettings.xml` — the server-side type registry.** A flat `<Items>` list of `<ProgramItem>`:
+   `Actions` declares the actions the form offers (without it every call is refused);
    `BusinessObject="Ns.Type, Asm"` → `ProgramSettingsBoTypeResolver` (the default `IBoTypeResolver`) loads the custom
    `FormBusinessObject`; `Repository` binds a `DataFormRepository` subclass the same way. Empty or absent → framework
    default (pure definition CRUD). A name that is present but will not load throws. Remote `GetDefine` refuses this

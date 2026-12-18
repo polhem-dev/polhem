@@ -165,6 +165,10 @@ with the current code:
 - **2026-09-27: The action enum is `PermissionActions`.** The `PermissionAction` in a rule's `(PermissionAction,
   ScopeStrategy)` pair above is now the flags enum `PermissionActions`
   (`src/Polhem.Definition/Settings/Permission/PermissionActions.cs`); the pair is otherwise unchanged.
+- **2026-12-18: No form is unguarded.** Under [ADR-070](adr-070-permission-models-bound-to-progids-at-run-time.md)
+  a form without a `PermissionModelId` is guarded by the model it is composed into, so the warning above is removed. The
+  host now warns about the stored forms that every call refuses because of how they are registered
+  (`src/Polhem.Hosting/Registry/RefusedFormWarningService.cs`).
 
 ## References
 

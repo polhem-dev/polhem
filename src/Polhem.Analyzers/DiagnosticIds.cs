@@ -113,12 +113,6 @@ namespace Polhem.Analyzers
         public const string RepositoryBypassesCompanyBinding = "POLHEM3004";
 
         /// <summary>
-        /// A form schema declares no <c>PermissionModelId</c>, so its layer-1 authorization is a
-        /// no-op and every authenticated caller may read and write through it.
-        /// </summary>
-        public const string MissingPermissionModelId = "POLHEM1008";
-
-        /// <summary>
         /// Identifiers that are reserved and never reused: POLHEM4001 to POLHEM4004.
         /// </summary>
         /// <remarks>

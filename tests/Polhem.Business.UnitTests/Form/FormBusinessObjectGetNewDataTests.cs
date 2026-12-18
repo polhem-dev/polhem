@@ -15,11 +15,11 @@ namespace Polhem.Business.UnitTests.Form
     /// is <see cref="DataRowState.Added"/>, and the framework invariants <c>DataSetName == ProgId</c>
     /// and <c>Tables[ProgId]</c> is the master hold.
     /// </summary>
-    public class FormBusinessObjectGetNewDataTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectGetNewDataTests : IClassFixture<PermittedSharedDbFixture>
     {
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectGetNewDataTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectGetNewDataTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("GetNewData throws ArgumentNullException for null")]

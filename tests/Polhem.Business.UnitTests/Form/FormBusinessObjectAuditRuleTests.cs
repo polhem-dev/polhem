@@ -19,13 +19,13 @@ namespace Polhem.Business.UnitTests.Form
     /// this verifies the BO's decision logic, not how rules are read (that is covered by
     /// <c>AuditRuleRepositoryTests</c> and <c>AuditRuleServiceTests</c>).
     /// </remarks>
-    public class FormBusinessObjectAuditRuleTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectAuditRuleTests : IClassFixture<PermittedSharedDbFixture>
     {
         private const string CompanyId = "AUDITRULE";
 
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectAuditRuleTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectAuditRuleTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         private sealed class CapturingAuditLogWriter : IAuditLogWriter
         {
@@ -136,43 +136,6 @@ namespace Polhem.Business.UnitTests.Form
                 var entry = Assert.IsType<ChangeAuditEntry>(Assert.Single(writer.Entries));
                 Assert.Equal(ChangeKind.Insert, entry.ChangeKind);
                 Assert.True(entry.IsSensitive);
-            }
-            finally
-            {
-                TryDelete(ctx, rowId);
-            }
-        }
-
-        [DbFact(DatabaseType.SQLite)]
-        [DisplayName("An unregistered form called with different casing still gets its audit rule, and the entry carries the schema's progId")]
-        public void Save_UnregisteredFormInOtherCasing_StillGetsItsAuditRule()
-        {
-            // `BusinessObjectFactory` canonicalizes only reserved and registered progIds, so an unregistered form
-            // called as `EMPLOYEE.Save` is built with the caller's casing. This constructs that object directly.
-            var ctx = new CrudTestContext(_fx, DatabaseType.SQLite);
-            var writer = new CapturingAuditLogWriter();
-            var rowId = Guid.NewGuid();
-            string runId = Guid.NewGuid().ToString("N")[..8];
-            string callerCasing = CrudTestContext.ProgId.ToUpperInvariant();
-
-            try
-            {
-                var dataSet = ctx.Repository.GetNewData();
-                var master = dataSet.Tables[CrudTestContext.ProgId]!;
-                master.Rows[0][SysFields.RowId] = rowId;
-                master.Rows[0]["sys_id"] = $"C{runId}";
-                master.Rows[0][SysFields.Name] = "大小寫";
-
-                var context = ctx.CreateContextWithOverrides(
-                    Overrides(writer, Rule(AuditRuleMode.On, AuditRuleMode.Off, sensitive: true),
-                        changeEnabled: false, accessEnabled: false));
-                new FormBusinessObject(context, CreateSessionToken(), callerCasing)
-                    .Save(new SaveArgs { DataSet = dataSet });
-
-                var entry = Assert.IsType<ChangeAuditEntry>(Assert.Single(writer.Entries));
-                Assert.True(entry.IsSensitive);
-                Assert.Equal(CrudTestContext.ProgId, entry.ProgId);
-                Assert.Equal(CrudTestContext.ProgId + ".Save", entry.Source);
             }
             finally
             {

@@ -13,11 +13,11 @@ namespace Polhem.Api.Server.UnitTests.Form
     /// <see cref="FieldValueChangeResponse"/>. What the business object resolves against a database is covered by
     /// <c>FormBusinessObjectFieldValueChangeTests</c>.
     /// </summary>
-    public class FieldValueChangeJsonRpcRoundTripTests : IClassFixture<PolhemTestFixture>
+    public class FieldValueChangeJsonRpcRoundTripTests : IClassFixture<PermittedTestFixture>
     {
         private readonly PolhemTestFixture _fx;
 
-        public FieldValueChangeJsonRpcRoundTripTests(PolhemTestFixture fx) { _fx = fx; }
+        public FieldValueChangeJsonRpcRoundTripTests(PermittedTestFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Employee.FieldValueChange on a field not marked for callbacks dispatches and returns an empty FieldValueChangeResponse")]

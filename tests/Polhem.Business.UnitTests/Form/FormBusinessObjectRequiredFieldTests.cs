@@ -15,7 +15,7 @@ namespace Polhem.Business.UnitTests.Form
     /// <see cref="FormBusinessObject.Save"/> refuses a row that leaves a <see cref="FormField.Required"/> field empty,
     /// after the server has filled its own values and before anything is written.
     /// </summary>
-    public class FormBusinessObjectRequiredFieldTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectRequiredFieldTests : IClassFixture<PermittedSharedDbFixture>
     {
         private const string Code = "code";
         private const string Note = "note";
@@ -25,9 +25,9 @@ namespace Polhem.Business.UnitTests.Form
         private const string ItemCaption = "Item";
         private const string DetailDisplayName = "Lines";
 
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectRequiredFieldTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectRequiredFieldTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [DbFact(DatabaseType.SQLite)]
         [DisplayName("An added master row with an empty required field is refused with a keyed message naming the caption, and nothing is written")]

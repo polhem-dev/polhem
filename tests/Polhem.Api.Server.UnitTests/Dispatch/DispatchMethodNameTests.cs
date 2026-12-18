@@ -14,14 +14,14 @@ namespace Polhem.Api.Server.UnitTests.Dispatch
     // These tests assert masked messages, and masking depends on the process-wide static `SysInfo.IsDebugMode`.
     // So they are serialized with the test classes that toggle that flag (see `SysInfoStaticCollection`).
     [Collection(SysInfoStaticCollection.Name)]
-    public class DispatchMethodNameTests : IClassFixture<PolhemTestFixture>
+    public class DispatchMethodNameTests : IClassFixture<PermittedTestFixture>
     {
         /// <summary>The longest progId or action the method name accepts.</summary>
         private const int MaxMethodPartLength = 64;
 
         private readonly PolhemTestFixture _fx;
 
-        public DispatchMethodNameTests(PolhemTestFixture fx)
+        public DispatchMethodNameTests(PermittedTestFixture fx)
         {
             _fx = fx;
         }
@@ -107,6 +107,7 @@ namespace Polhem.Api.Server.UnitTests.Dispatch
         public async Task ProgIdWithoutFormSchema_DebugMode_MessageCarriesNoPath()
         {
             string progId = "NoSuchForm" + Guid.NewGuid().ToString("N")[..8];
+            PermitAllPermissions.Admit(_fx, progId);
             var request = new TestRpcRequest
             {
                 Method = progId + ".GetList",

@@ -24,7 +24,7 @@ The Action and Record dimensions are the authoritative gate. Both read their per
 
 ## 1. Define permission models
 
-A **permission model** is a business entity (e.g. `PurchaseOrder`), deliberately distinct from a form's `progId`. Models live in a single registry (`PermissionModels`, `DefineType.PermissionModels`). Each model declares, per action, a default record-scope strategy:
+A **permission model** is a group of functions that roles are granted together (e.g. `PurchaseOrder`), deliberately distinct from a form's `progId`. Models live in a single registry (`PermissionModels`, `DefineType.PermissionModels`). Each model declares the actions it can grant, each with a default record-scope strategy, and lists the functions that belong to it:
 
 ```xml
 <PermissionModels>
@@ -37,31 +37,56 @@ A **permission model** is a business entity (e.g. `PurchaseOrder`), deliberately
         <PermissionRule Action="Create" Scope="All" />
         <!-- Print / Export omit Scope → inherit the model's Read scope -->
       </Rules>
+      <Members>
+        <PermissionModelMember ProgId="PO001" />
+        <PermissionModelMember ProgId="PO002" />
+        <PermissionModelMember ProgId="PO009" />
+      </Members>
     </PermissionModel>
   </Models>
 </PermissionModels>
 ```
 
-- `ModelId` is a PascalCase business entity. **One model may be consumed by many forms** (`PO001` create, `PO002` query, `PO009` report all reference `PurchaseOrder`) — granting once enables all three.
-- The model is bound to neither a table nor a column. Scope strategies are pure semantics; the concrete columns come from the FormSchema (next section).
+- `ModelId` is a PascalCase business entity. **One model may hold many functions** (`PO001` create, `PO002` query, `PO009` report are all members of `PurchaseOrder`) — granting once enables all three. A function belongs to one model.
+- A model's `Rules` are the actions it can grant. They must cover every action its members offer (section 2).
+- The model is bound to neither a table nor a column. Scope strategies are pure semantics; the concrete columns come from the FormSchema (section 2).
+- A company can keep its own models in its database (`st_permission_model`, `st_permission_model_rule`, `st_permission_model_member`). A company model replaces the definition model with the same id, and its members are claimed before the definition's, so a company can regroup its functions without a new release.
 
 ### Choosing the granularity
 
 A model is the unit a role is granted, so its size decides how finely access can be told apart. The developer chooses it:
 
 - **One model per form** (`ModelId` equal to the form's `ProgId`): each form is granted on its own.
-- **One model shared by several forms**: one grant covers them all, and a form bound to the model later is covered by the grants that already exist. The forms of one model cannot be granted differently.
+- **One model shared by several forms**: one grant covers them all, and a form added to the model later is covered by the grants that already exist. The forms of one model cannot be granted differently.
 
-When unsure, choose one model per form. The binding is written in each FormSchema, and grants are stored by model id in every company's `st_role_grant` (section 3): splitting a model later, or merging two, means moving the grants already stored in each company database to the new model ids. Share a model only between forms that present the same business entity and that every role should reach together.
+When unsure, choose one model per form; a form that no model lists gets one of its own anyway (section 2). Grants are stored by model id in every company's `st_role_grant` (section 3): moving a form to another model changes which grants apply to it at once, while splitting a model or merging two means moving the grants already stored in each company database to the new model ids. Share a model only between forms that present the same business entity and that every role should reach together.
 
 A model does not have to belong to a form: the field sensitivity categories (section 7) are models that no form declares.
 
-## 2. Bind a form to the model
+## 2. Register a function and mark its scope columns
 
-A `FormSchema` declares which model it consumes, and marks which **master-table** columns play the owner / department role:
+Every function a deployment serves is registered in `ProgramSettings`, with the actions it offers:
 
 ```xml
-<FormSchema ProgId="PO001" PermissionModelId="PurchaseOrder" ...>
+<ProgramSettings>
+  <Items>
+    <ProgramItem ProgId="PO001" DisplayName="Purchase Order" Actions="Create Read Update Delete" />
+  </Items>
+</ProgramSettings>
+```
+
+A call to a form business object is allowed only when all three hold:
+
+1. The function offers the action (its `ProgramItem.Actions`).
+2. The function's model can grant the action (its `Rules`), and can grant every other action the function offers. A function that offers an action its model lacks is refused entirely, so extend the model, or move the function to a model that has the action.
+3. One of the caller's roles holds a grant of the action on the model (section 3).
+
+A function finds its model in this order: a company model that lists it, a definition model that lists it, a model whose id equals its ProgId, the model its FormSchema names in the obsolete `PermissionModelId`, and otherwise an **implicit model** whose id is the ProgId. An implicit model can grant whatever its function offers and is granted like any other model. A ProgId that `ProgramSettings` does not register offers nothing, so every call to it is refused, and so is a registered function that declares no `Actions`. At startup a host built with `AddPolhemFramework` logs a warning naming the stored forms that are refused for one of these reasons.
+
+The FormSchema marks which **master-table** columns play the owner / department role:
+
+```xml
+<FormSchema ProgId="PO001" ...>
   <Tables>
     <FormTable TableName="PO001" ...>
       <Fields>
@@ -78,7 +103,7 @@ Rules:
 
 - `ScopeRole` is **master-table only**. Marking it on a detail table is reported by `PermissionBindingValidator` (see [Definition validation](#definition-validation-host-invoked)) — record scope is decided on the master record; details follow it.
 - **A master table may mark multiple `Owner` / `Dept` columns** — each contributes an OR branch. For example a transfer form marks both a from-department (`from_dept`) and a to-department (`to_dept`), so *both* departments' managers can see the record.
-- An empty `PermissionModelId` makes the form **unscoped** — both back-end layers are skipped (gradual adoption / backward compatible).
+- Every form is guarded: there is no form without a model, and no setting that skips the checks.
 
 ## 3. Grant roles
 
@@ -124,19 +149,19 @@ st_user.sys_rowid  ──(st_employee.user_rowid)──▶  st_employee  ──(
 
 On `EnterCompany`, the framework resolves `user → employee → department` once and snapshots `UserRowId`, `EmployeeRowId`, `DeptRowId` onto the session. Scope filtering then runs zero-DB. A user without a linked employee gets empty employee/department — `Own` still matches their `UserRowId`, while `Dept`/`DeptAndSub` match nothing (fail-closed).
 
-Because these rows decide scope, the framework's `Department` and `Employee` forms declare the `Department` and
-`Employee` permission models, which ship in its `PermissionModels.xml`. A user who could edit them could move their
+Because these rows decide scope, the framework's `Department` and `Employee` forms belong to the `Department` and
+`Employee` permission models, which ship in its `PermissionModels.xml`; its `ProgramSettings.xml` registers the two
+forms. A user who could edit them could move their
 own employee row to the top department and widen every `Dept` / `DeptAndSub` scope they hold. Grant `Create`, `Update`
 and `Delete` on the two models only to roles that maintain the organization. Grant `Read` to every role that picks a
 department or an employee in another form: `GetLookup` is not action-gated, but it applies the `Read` record scope
 (section 5), so a role without `Read` finds no candidates. Grant them with scope `All`: neither form marks a department
 or owner field, so a `Dept`, `DeptAndSub` or `Own` grant on them admits no row.
 
-A deployment whose `DefinePath` already held these forms before they declared a model keeps its copies: materializing
-the framework's defaults does not overwrite a file by default (`MaterializeOptions.Overwrite`), and the
-`PermissionModels.xml` the deployment holds, materialized or its own, is the one read. Such a deployment adds `PermissionModelId="Department"` and `PermissionModelId="Employee"` to its two FormSchema
-files, registers the two models in its `PermissionModels.xml`, and grants them. Until then the host logs a warning at
-startup naming every unguarded form over `st_employee` or `st_department`.
+A deployment whose `DefinePath` already held its own `ProgramSettings.xml` keeps it: materializing the framework's
+defaults does not overwrite a file by default (`MaterializeOptions.Overwrite`). Such a deployment registers
+`Department` and `Employee` in it, with the actions they offer, and grants the two models; until then every call to the
+two forms is refused, and the host logs a warning at startup naming them.
 
 ## 5. How enforcement behaves
 
@@ -344,10 +369,11 @@ whatever grants carry that id, but an `Inherit` grant then finds no model defaul
 cheap to act on: at host startup, in a deployment smoke test, or in a CI step over the definitions
 in your `DefinePath`.
 
-What the framework does check at startup is the opposite case: a host built with
-`AddPolhemFramework` logs one warning listing the forms registered in `ProgramSettings` whose
-`FormSchema` declares no `PermissionModelId`, because every authenticated user of the company can
-read and write such a form. The warning never stops the host.
+What the framework does check at startup is whether each stored form can be served at all: a host built with
+`AddPolhemFramework` logs a warning listing the forms that `ProgramSettings` does not register, that declare no
+`Actions`, or that offer an action their model cannot grant, because every call to such a form is refused. The models
+are composed from the definitions alone, so a company's own models are not considered. The warning never stops the
+host.
 
 ```csharp
 var errors = PermissionBindingValidator.Validate(allFormSchemas, permissionModels);

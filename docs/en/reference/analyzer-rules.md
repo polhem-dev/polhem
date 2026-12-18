@@ -25,23 +25,6 @@ build time, where the message can name both the cause and the fix.
 | POLHEM1005 | Error | A relation mapping's `DestinationField` must be a declared field |
 | POLHEM1006 | Warning | A field marked `Type="RelationField"` should be populated by a mapping the query join reads (one without `LookupOnly="true"`) |
 | POLHEM1007 | Error | A table must not declare the same field name twice |
-| POLHEM1008 | Info | A form schema with no `PermissionModelId` is open to every authenticated caller — layer-1 authorization is a no-op for it |
-
-
-> **POLHEM1008 is invisible by default, and that is a deliberate trade-off.** Leaving unmarked forms
-> open is the framework's gradual-adoption stance (see
-> [Bind a form to the model](../security/permission-authorization.md#2-bind-a-form-to-the-model)), and a warning
-> would fail the build of every deployment that treats warnings as errors and is midway through
-> adopting permission models. The cost is that `Info` maps to an MSBuild message, which the default
-> verbosity does not print — and every definition analyzer is a compilation-end diagnostic, so IDEs do
-> not surface it live either. **The rule exists, but you will not see it.** Raise it in `.globalconfig`
-> once a deployment has finished adopting permission models, and it starts doing real work (a
-> definition file rule does not read `.editorconfig`; see [Adjusting severity](#adjusting-severity)):
->
-> ```ini
-> is_global = true
-> dotnet_diagnostic.POLHEM1008.severity = warning
-> ```
 
 ### Definition files — cross file (POLHEM2xxx)
 
