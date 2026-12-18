@@ -51,6 +51,11 @@ namespace Polhem.Analyzers
         public const string DuplicateFieldName = "POLHEM1007";
 
         /// <summary>
+        /// A FormSchema still carries the removed <c>PermissionModelId</c> attribute, which the run time ignores.
+        /// </summary>
+        public const string RemovedPermissionModelId = "POLHEM1009";
+
+        /// <summary>
         /// A FormSchema table is not registered under the matching category in DbCategorySettings.
         /// </summary>
         public const string TableNotRegisteredInCategory = "POLHEM2001";
@@ -90,6 +95,21 @@ namespace Polhem.Analyzers
         /// mapped from.
         /// </summary>
         public const string RelationFieldTypeMismatch = "POLHEM2008";
+
+        /// <summary>
+        /// A permission model lists a member that the function registry does not register.
+        /// </summary>
+        public const string UnregisteredPermissionModelMember = "POLHEM2009";
+
+        /// <summary>
+        /// A ProgId is listed as a member of more than one permission model.
+        /// </summary>
+        public const string DuplicatePermissionModelMember = "POLHEM2010";
+
+        /// <summary>
+        /// A registered function offers an action that the rules of its permission model do not cover.
+        /// </summary>
+        public const string UncoveredFunctionAction = "POLHEM2011";
 
         /// <summary>
         /// A public method on a business object declares no API access control.

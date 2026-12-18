@@ -25,6 +25,7 @@ build time, where the message can name both the cause and the fix.
 | POLHEM1005 | Error | A relation mapping's `DestinationField` must be a declared field |
 | POLHEM1006 | Warning | A field marked `Type="RelationField"` should be populated by a mapping the query join reads (one without `LookupOnly="true"`) |
 | POLHEM1007 | Error | A table must not declare the same field name twice |
+| POLHEM1009 | Warning | A form schema must not carry the removed `PermissionModelId` attribute: the form joins its model as a member in `PermissionModels.xml` |
 
 ### Definition files — cross file (POLHEM2xxx)
 
@@ -38,6 +39,9 @@ build time, where the message can name both the cause and the fix.
 | POLHEM2006 | Warning | A persisted form schema field must exist as a column in the table schema |
 | POLHEM2007 | Info | Language resources should cover the same keys across cultures |
 | POLHEM2008 | Error | A relation field must declare the same `DbType` as the source field it is mapped from (`Integer`/`AutoIncrement`, `Decimal`/`Currency` and `String`/`Text` count as the same, a wider integer is accepted, and `LookupOnly` mappings are not checked) |
+| POLHEM2009 | Warning | A member of a model in `PermissionModels.xml` must be registered in `ProgramSettings.xml`, with the same casing (the ProgIds the framework registers itself are exempt; not checked without a `ProgramSettings.xml`) |
+| POLHEM2010 | Warning | A ProgId must be a member of one model only: the first model that lists it wins |
+| POLHEM2011 | Warning | The model of a function in `ProgramSettings.xml` must have a rule for every action in its `Actions`, or every call to the function is refused |
 
 ### Coding conventions (POLHEM3xxx)
 

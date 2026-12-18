@@ -1,4 +1,4 @@
-<!-- source: en/reference/analyzer-rules.md blob: 2586c6eef9a539e7db28bfe978dac3a8248056fe -->
+<!-- source: en/reference/analyzer-rules.md blob: edccda57e281e18dcfdf4ba9894fd3445ac2b127 -->
 # Analyzer 規則
 
 [English](../../en/reference/analyzer-rules.md) · [← 文件索引](../README.md)
@@ -23,6 +23,7 @@ Polhem 隨套件提供 Roslyn analyzer，把框架慣例變成建置期診斷。
 | POLHEM1005 | Error | 關聯對應的 `DestinationField` 必須是已宣告欄位 |
 | POLHEM1006 | Warning | 標記 `Type="RelationField"` 的欄位應有查詢 JOIN 會讀的對應寫入（不含 `LookupOnly="true"` 的對應） |
 | POLHEM1007 | Error | 同一張表不得重複宣告同名欄位 |
+| POLHEM1009 | Warning | FormSchema 不得再帶有已移除的 `PermissionModelId` 屬性：表單改以 `PermissionModels.xml` 中模型的成員加入模型 |
 
 ### 定義檔——跨檔一致性（POLHEM2xxx）
 
@@ -36,6 +37,9 @@ Polhem 隨套件提供 Roslyn analyzer，把框架慣例變成建置期診斷。
 | POLHEM2006 | Warning | FormSchema 的持久化欄位必須存在於 TableSchema |
 | POLHEM2007 | Info | 各語系應覆蓋相同的翻譯 key |
 | POLHEM2008 | Error | 關聯欄位宣告的 `DbType` 必須與它對應的來源欄位相同（`Integer`/`AutoIncrement`、`Decimal`/`Currency`、`String`/`Text` 視為相同，較寬的整數型別可接受，`LookupOnly` 對應不檢查） |
+| POLHEM2009 | Warning | `PermissionModels.xml` 中模型的成員必須登記在 `ProgramSettings.xml`，大小寫也要相同（框架自行登記的 ProgId 除外；沒有 `ProgramSettings.xml` 時不檢查） |
+| POLHEM2010 | Warning | 一個 ProgId 只能是一個模型的成員：以最先列出它的模型為準 |
+| POLHEM2011 | Warning | `ProgramSettings.xml` 中功能所屬的模型，必須為它 `Actions` 的每個動作訂有規則，否則對這個功能的每次呼叫都會被拒絕 |
 
 ### 程式碼慣例（POLHEM3xxx）
 
