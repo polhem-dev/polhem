@@ -49,5 +49,21 @@ namespace Polhem.Hosting.Database
         /// installation-wide assets such as API keys.
         /// </summary>
         public bool DeploymentAdmin { get; set; } = true;
+
+        /// <summary>
+        /// The id of the role <see cref="AdministratorRole"/> creates.
+        /// </summary>
+        public const string AdministratorRoleId = "Administrator";
+
+        /// <summary>
+        /// Gets or sets whether the seed gives the user the <see cref="AdministratorRoleId"/> role in the company, holding
+        /// every action of every permission model the definitions compose with the <c>All</c> record scope.
+        /// </summary>
+        /// <remarks>
+        /// Every call on a form needs a role that holds the action, so without this role the administrator can sign in
+        /// but use nothing. The role, its assignment and each grant are written only when missing: running the seed
+        /// again after registering more forms adds their grants and leaves everything else as it is.
+        /// </remarks>
+        public bool AdministratorRole { get; set; } = true;
     }
 }

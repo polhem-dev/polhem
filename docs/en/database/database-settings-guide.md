@@ -602,7 +602,7 @@ already exists is left as it is.
 | `db check` | Opens a connection to each `DatabaseItem` and reports `ok` or the engine's error. Nothing is created, except that SQLite creates an empty file when its connection string allows it. |
 | `db upgrade [--dry-run] [--allow-narrowing] [--full-compare] [--table <name>]...` | For each category in `DbCategorySettings`, builds or upgrades every table in every `DatabaseItem` whose `CategoryId` is that category. `--table` limits it to the named tables and can be repeated; a name no category registers is reported and fails the command. `--dry-run` prints the statements without running them; `--allow-narrowing` permits changes that shorten a column. A table whose upgrade record in `st_table_upgrade` says it already has its current definition is not compared with the database; `--full-compare` compares every table, which finds a change made to a table by hand. Each table's line says `unchanged (upgrade record)` when its record was trusted, and notes when the previous upgrade of the table failed or did not finish. |
 | `db add-company-column [--dry-run]` | Adds `sys_company_id` and company-led unique indexes to every table schema registered under the `company` category that lacks them, and saves the definitions. `--dry-run` lists them without saving. Run `db upgrade` afterwards to apply them to the databases. |
-| `db seed-admin --company <id> [options]` | Creates the first user, a company and the user's access to it in the common database. The company id is up to 10 ASCII letters and digits and is stored in lowercase (`ACME` becomes `acme`); signing in to the company accepts it in any case. Options: `--user` (default `admin`), `--name`, `--company-name`, `--company-database`, `--currency` (default `USD`), `--no-deployment-admin`. |
+| `db seed-admin --company <id> [options]` | Creates the first user, a company and the user's access to it in the common database, and gives the user the `Administrator` role in the company. The company id is up to 10 ASCII letters and digits and is stored in lowercase (`ACME` becomes `acme`); signing in to the company accepts it in any case. Options: `--user` (default `admin`), `--name`, `--company-name`, `--company-database`, `--currency` (default `USD`), `--no-deployment-admin`, `--no-admin-role`. |
 
 **`db create` per engine.** The login in the connection string needs permission to create databases. When it has
 none, have a DBA create them and continue with `db upgrade`.
@@ -634,7 +634,15 @@ password. The password is read from the `POLHEM_ADMIN_PASSWORD` environment vari
 there is no command-line option for it. `--company-database` may be omitted when exactly one `DatabaseItem` belongs to
 the `company` category. The user is created as a deployment administrator (see
 [Permission & Authorization §12](../security/permission-authorization.md#12-appointing-an-administrator)) unless
-`--no-deployment-admin` is given. No roles are created: forms without a permission model need none.
+`--no-deployment-admin` is given.
+
+Every call on a form needs a role that holds the action (see
+[Permission & Authorization §3](../security/permission-authorization.md#3-grant-roles)), so the command also creates
+an `Administrator` role in the company's database, assigns it to the user, and grants it every action of every
+permission model, each with the `All` record scope. The models are the ones `ProgramSettings.xml` and
+`PermissionModels.xml` compose, a form that no model claims included. Run the command again after registering more
+forms: it adds the grants they need and changes nothing else, so a grant you narrowed keeps its scope. A company's own
+models, stored in its database, are not read. `--no-admin-role` leaves roles alone.
 
 The exit code is `0` on success, `1` when an item failed and `2` when the command line could not be understood.
 `db create` and `db upgrade` never wait for input, and `db upgrade` writes each table's line as soon as the table is

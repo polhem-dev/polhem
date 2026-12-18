@@ -53,7 +53,11 @@ namespace Polhem.Hosting.Database
             "                                schemas registered under the company category that lack them.\n" +
             "  db seed-admin --company <id> [--company-name <name>] [--company-database <id>]\n" +
             "                [--user <id>] [--name <name>] [--currency <code>] [--no-deployment-admin]\n" +
-            "                                Create the first administrator, a company and the access between them.\n" +
+            "                [--no-admin-role]\n" +
+            "                                Create the first administrator, a company and the access between them,\n" +
+            "                                and give the administrator the Administrator role, holding every action\n" +
+            "                                of every permission model. Running it again adds the grants of forms\n" +
+            "                                registered since; --no-admin-role leaves roles alone.\n" +
             "                                The password is read from " + PasswordVariable + " or prompted for.\n";
 
         /// <summary>
@@ -284,6 +288,7 @@ namespace Polhem.Hosting.Database
             var seed = new AdministratorSeed
             {
                 DeploymentAdmin = !TakeFlag(ref options, "--no-deployment-admin"),
+                AdministratorRole = !TakeFlag(ref options, "--no-admin-role"),
             };
             seed.UserId = TakeValue(ref options, "--user") ?? seed.UserId;
             seed.UserName = TakeValue(ref options, "--name") ?? string.Empty;
@@ -304,6 +309,13 @@ namespace Polhem.Hosting.Database
             output.WriteLine($"  company {seed.CompanyId} (database {result.CompanyDatabaseId}): " +
                              (result.CompanyCreated ? CreatedText : "exists, left unchanged"));
             output.WriteLine($"  access {seed.UserId} -> {seed.CompanyId}: {(result.AccessGranted ? "granted" : "exists")}");
+            if (seed.AdministratorRole)
+            {
+                output.WriteLine($"  role {AdministratorSeed.AdministratorRoleId}: " +
+                                 (result.AdministratorRoleCreated ? CreatedText : "exists") +
+                                 (result.AdministratorRoleAssigned ? $", assigned to {seed.UserId}" : string.Empty) +
+                                 $", {result.AdministratorRoleGrantsAdded} grant(s) added");
+            }
             output.WriteLine("Done.");
             return Success;
         }

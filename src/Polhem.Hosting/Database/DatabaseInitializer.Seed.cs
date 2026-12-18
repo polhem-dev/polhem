@@ -8,7 +8,7 @@ using Polhem.Definition.Storage;
 namespace Polhem.Hosting.Database
 {
     /// <content>
-    /// Seeding the first administrator, company and access grant.
+    /// Seeding the first administrator, company and access grant, and the administrator role.
     /// </content>
     internal sealed partial class DatabaseInitializer
     {
@@ -49,13 +49,74 @@ namespace Polhem.Hosting.Database
                     DefaultCurrency = seed.DefaultCurrency,
                 });
 
+            var role = seed.AdministratorRole
+                ? SeedAdministratorRole(seed.UserId, companyId, companyDatabaseId)
+                : default;
+
             return new AdministratorSeedResult
             {
                 UserCreated = outcome.UserCreated,
                 CompanyCreated = outcome.CompanyCreated,
                 AccessGranted = outcome.AccessGranted,
                 CompanyDatabaseId = companyDatabaseId,
+                AdministratorRoleCreated = role.RoleCreated,
+                AdministratorRoleAssigned = role.RoleAssigned,
+                AdministratorRoleGrantsAdded = role.GrantsAdded,
             };
+        }
+
+        private AdministratorRoleOutcome SeedAdministratorRole(string userId, string companyId, string companyDatabaseId)
+        {
+            return _repositoryFactory.Value.Create<IAdministratorSeedRepository>().SeedAdministratorRole(
+                new AdministratorRoleRecord
+                {
+                    CompanyDatabaseId = companyDatabaseId,
+                    CompanyId = companyId,
+                    UserId = userId,
+                    RoleId = AdministratorSeed.AdministratorRoleId,
+                    RoleName = AdministratorSeed.AdministratorRoleId,
+                    Grants = ComposeAdministratorGrants(),
+                });
+        }
+
+        /// <summary>
+        /// Returns every action of every model the definitions compose, each with the <see cref="ScopeStrategy.All"/>
+        /// scope.
+        /// </summary>
+        /// <remarks>
+        /// The models are the ones <see cref="ComposedPermissionModels.Compose"/> builds from the registry and the
+        /// <see cref="PermissionModels"/> definition, implicit models included. A company's own models live in its
+        /// database and are not read here: a role editor grants them.
+        /// </remarks>
+        private List<RoleGrantRow> ComposeAdministratorGrants()
+        {
+            var programs = ReadOrEmpty(_defineAccess.GetProgramSettings, () => new ProgramSettings());
+            var definition = ReadOrEmpty(_defineAccess.GetPermissionModels, () => new PermissionModels());
+            var composed = ComposedPermissionModels.Compose(programs, definition, null);
+
+            var grants = new List<RoleGrantRow>();
+            foreach (var model in composed.Models.Models ?? [])
+            {
+                var actions = model.Actions;
+                foreach (var action in Enum.GetValues<PermissionActions>())
+                {
+                    if (action != PermissionActions.None && actions.HasFlag(action))
+                        grants.Add(new RoleGrantRow(AdministratorSeed.AdministratorRoleId, model.ModelId, action, ScopeStrategy.All));
+                }
+            }
+            return grants;
+        }
+
+        private static T ReadOrEmpty<T>(Func<T?> read, Func<T> empty) where T : class
+        {
+            try
+            {
+                return read() ?? empty();
+            }
+            catch (FileNotFoundException)
+            {
+                return empty();
+            }
         }
 
         private void ValidateSeed(AdministratorSeed seed, string userName, string companyName)

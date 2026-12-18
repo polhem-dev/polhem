@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 0f999b596811c0f4cbaf6c010a396c8ad4adc571 -->
+<!-- source: en/security/permission-authorization.md blob: f542abc51f4d6ca1f7a0037db706713b187fda40 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -137,6 +137,9 @@ INSERT INTO st_user_role (sys_company_id, user_id, role_id) VALUES ('acme', 'ali
 ```
 
 `scope = Inherit (0)` → 取 model 該 action 的預設（第 1 節）。
+
+新部署一開始只有一個角色：`db seed-admin` 會在它建立的公司裡建立 `Administrator`，指派給它建立的使用者，並授予每個
+model 的每個動作，範圍一律為 `All`（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。其他角色都由你自行建立。
 
 ## 4. 連結使用者與員工（部門 scope 需要）
 
@@ -330,7 +333,7 @@ API 金鑰方法**只對遠端呼叫**做這道判定。行程內呼叫免管理
 
 > **升級注意：** 若部署端原本是透過自建的 `st_user` 維護表單設定密碼，此改動之後該欄會在存檔時被靜默剔除。請改走專門的密碼操作、由它負責雜湊；表單無法產生 `VerifyPassword` 接受的值。
 
-框架不出貨任何 `st_user` 資料列。全新部署的第一位使用者由主機的 `db seed-admin` 指令建立（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)），除非指定 `--no-deployment-admin`，否則建立為部署管理員。它不會變更既有使用者，也不寫稽核紀錄，因為它在沒有 session 的情況下執行。其他使用者的欄位預設都是「非管理員」。
+框架不出貨任何 `st_user` 資料列。全新部署的第一位使用者由主機的 `db seed-admin` 指令建立（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)），除非指定 `--no-deployment-admin`，否則建立為部署管理員；除非指定 `--no-admin-role`，也會給這位使用者第 3 節的 `Administrator` 角色。它不會變更既有使用者，也不寫稽核紀錄，因為它在沒有 session 的情況下執行。其他使用者的欄位預設都是「非管理員」。
 
 ## 13. 稽核留痕
 

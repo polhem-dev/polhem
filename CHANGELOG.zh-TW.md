@@ -20,6 +20,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 每張表單都經由所屬的權限模型把關：沒有模型的表單在其隱含模型被授權前一律拒絕；`ProgramSettings` 沒有連同 `Actions` 登記的 ProgId 一律拒絕；`ScopeResolver` 改接收 `IPermissionModelService`；移除 POLHEM1008。
 - **破壞性：** 移除 `FormSchema.PermissionModelId`：表單改以 `PermissionModels.xml` 中模型的 `Members` 加入模型，仍帶有這個屬性的定義會落到表單的隱含模型。
 - **破壞性：** 前端改以 `ProgramCapabilities`（`EnterCompany` 新回傳的每個功能的動作）決定表單命令：`IElementCapabilityResolver.Can` 改為 `CanPerform`，`SessionCompanyBinder` 改接收 `IPermissionModelService`。
+- `db seed-admin` 會給管理員 `Administrator` 角色，持有每個權限模型的每個動作；再執行一次會補上之後登記的表單。
 - 權限模型以成員列出它的功能，公司可以在自己的資料庫保存自己的模型，`ProgramItem.Actions` 宣告每個功能提供的動作。
 - 後端主機可改從 common 資料庫的 `st_define` 讀取 `SystemSettings` 與 `DatabaseSettings`（在 `Polhem:CommonDatabase` 設定中指定），讓多台主機共用同一份；`polhem-db import` 把定義資料夾寫入該處，其他 `polhem-db` 指令也改讀它。
 - business object 不公開串流方法：`PolhemMethodPolicy` 只放行一個參數的方法。

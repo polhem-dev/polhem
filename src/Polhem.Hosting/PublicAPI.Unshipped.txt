@@ -64,3 +64,12 @@ Polhem.Hosting.Database.DefinitionImportRequest.DefaultsOptions.get -> Polhem.De
 Polhem.Hosting.Database.DefinitionImportRequest.DefaultsOptions.init -> void
 Polhem.Hosting.Database.DefinitionImportRequest.IncludeDefaults.get -> bool
 Polhem.Hosting.Database.DefinitionImportRequest.IncludeDefaults.init -> void
+Polhem.Hosting.Database.AdministratorSeed.AdministratorRole.get -> bool
+Polhem.Hosting.Database.AdministratorSeed.AdministratorRole.set -> void
+Polhem.Hosting.Database.AdministratorSeedResult.AdministratorRoleAssigned.get -> bool
+Polhem.Hosting.Database.AdministratorSeedResult.AdministratorRoleAssigned.init -> void
+Polhem.Hosting.Database.AdministratorSeedResult.AdministratorRoleCreated.get -> bool
+Polhem.Hosting.Database.AdministratorSeedResult.AdministratorRoleCreated.init -> void
+Polhem.Hosting.Database.AdministratorSeedResult.AdministratorRoleGrantsAdded.get -> int
+Polhem.Hosting.Database.AdministratorSeedResult.AdministratorRoleGrantsAdded.init -> void
+const Polhem.Hosting.Database.AdministratorSeed.AdministratorRoleId = "Administrator" -> string!

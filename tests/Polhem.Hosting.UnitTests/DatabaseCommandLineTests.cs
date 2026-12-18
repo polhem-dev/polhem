@@ -14,6 +14,7 @@ namespace Polhem.Hosting.UnitTests
         private static readonly string[] s_create = ["db", "create"];
         private static readonly string[] s_upgradeDryRun = ["db", "upgrade", "--dry-run", "--allow-narrowing"];
         private static readonly string[] s_seed = ["db", "seed-admin", "--company", "ACME", "--user", "boss", "--no-deployment-admin"];
+        private static readonly string[] s_seedNoAdminRole = ["db", "seed-admin", "--company", "ACME", "--no-admin-role"];
         private static readonly string[] s_seedNoCompany = ["db", "seed-admin"];
         private static readonly string[] s_seedWithPassword = ["db", "seed-admin", "--company", "ACME", "--password", Secret];
         private static readonly string[] s_unknown = ["db", "drop"];
@@ -205,6 +206,32 @@ namespace Polhem.Hosting.UnitTests
             Assert.Equal("ACME", fake.LastSeed?.CompanyId);
             Assert.False(fake.LastSeed?.DeploymentAdmin);
             Assert.DoesNotContain(Secret, output.ToString(), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("db seed-admin asks for the administrator role by default and reports it")]
+        public void TryRun_SeedAdmin_RequestsAdministratorRole()
+        {
+            var (services, fake) = CreateServices();
+            var output = new StringWriter();
+
+            Run(services, s_seed, output);
+
+            Assert.True(fake.LastSeed?.AdministratorRole);
+            Assert.Contains("role Administrator: created, assigned to boss, 3 grant(s) added", output.ToString(), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("db seed-admin --no-admin-role turns the administrator role off and reports no role")]
+        public void TryRun_SeedAdminNoAdminRole_TurnsRoleOff()
+        {
+            var (services, fake) = CreateServices();
+            var output = new StringWriter();
+
+            Assert.Equal(DatabaseCommandLine.Success, Run(services, s_seedNoAdminRole, output));
+
+            Assert.False(fake.LastSeed?.AdministratorRole);
+            Assert.DoesNotContain("role ", output.ToString(), StringComparison.Ordinal);
         }
 
         [Fact]
@@ -447,7 +474,16 @@ namespace Polhem.Hosting.UnitTests
             public AdministratorSeedResult SeedAdministrator(AdministratorSeed seed)
             {
                 LastSeed = seed;
-                return new AdministratorSeedResult { UserCreated = true, CompanyCreated = true, AccessGranted = true, CompanyDatabaseId = "company" };
+                return new AdministratorSeedResult
+                {
+                    UserCreated = true,
+                    CompanyCreated = true,
+                    AccessGranted = true,
+                    CompanyDatabaseId = "company",
+                    AdministratorRoleCreated = seed.AdministratorRole,
+                    AdministratorRoleAssigned = seed.AdministratorRole,
+                    AdministratorRoleGrantsAdded = seed.AdministratorRole ? 3 : 0,
+                };
             }
         }
     }
