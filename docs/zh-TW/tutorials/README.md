@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/README.md blob: f1801d60b74b983198dbb1907fb585981972d4df -->
+<!-- source: en/tutorials/README.md blob: 1901325ccde151b89d57edb25679092874ac347e -->
 # 從零打造 Northwind
 
 [English](../../en/tutorials/README.md) · [← 文件索引](../README.md)
@@ -17,12 +17,14 @@ Polhem 依據定義產生表單的資料表、API 與畫面：定義是 XML 檔�
 | [2. 查詢挑選](02-lookups.md) | `Supplier` 與 `Product` | 關聯欄位與欄位對應：產品挑選它的供應商與類別，不寫程式 |
 | [3. 主檔明細](03-master-detail.md) | `Customer`，以及含明細的 `Order` | 有明細資料表的表單，以及編輯明細的表格 |
 | [4. 規則與第一個業務物件](04-rules-and-business-object.md) | 訂單的金額、總額與檢查，以及它的編號與狀態 | 表單結構描述中的計算欄位與規則、業務物件與它的儲存庫、會詢問伺服器的欄位變更 |
+| [5. 權限](05-permissions.md) | 一位助理與一個唯讀帳號 | 權限模型、角色與授權，以及只提供角色允許內容的畫面 |
 
 ## 開始之前
 
 - **.NET SDK 10.0.400 以上。** Polhem 套件需要它的編譯器。
 - **程式碼編輯器。** 任何一種都行；各章只會編輯檔案與執行 `dotnet` 指令。
-- **curl 與 jq**，用在第 1 章從終端機呼叫 API 的那一步。那一步可以略過。
+- **curl 與 jq**，用在第 1 章與第 5 章從終端機呼叫 API 的步驟。這些步驟可以略過。
+- **`sqlite3` 指令**，第 5 章用它把角色寫入資料庫。
 
 不需要資料庫伺服器：SQLite 是網站自己建立的檔案。
 

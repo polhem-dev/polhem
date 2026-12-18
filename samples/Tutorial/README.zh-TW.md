@@ -10,6 +10,7 @@
 | [`Step02`](Step02/) | [2. 查詢挑選](../../docs/zh-TW/tutorials/02-lookups.md) |
 | [`Step03`](Step03/) | [3. 主檔明細](../../docs/zh-TW/tutorials/03-master-detail.md) |
 | [`Step04`](Step04/) | [4. 規則與第一個業務物件](../../docs/zh-TW/tutorials/04-rules-and-business-object.md) |
+| [`Step05`](Step05/) | [5. 權限](../../docs/zh-TW/tutorials/05-permissions.md) |
 
 ## 執行一章
 
@@ -22,6 +23,8 @@ dotnet run
 ```
 
 接著開啟 <http://localhost:5180>，以 `admin` 登入公司 `northwind`。`seed-admin` 會詢問密碼，或從 `POLHEM_ADMIN_PASSWORD` 讀取。第一次執行會把框架的預設定義寫進 `Define/`、主金鑰寫到 `Define/Master.key`、資料庫寫到 `northwind.db`；它們都不進版本控制。
+
+從 `Step05` 起，各章還會加入使用者與角色；指令列在該章裡。
 
 ## 建置
 

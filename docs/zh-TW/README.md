@@ -1,4 +1,4 @@
-<!-- source: en/README.md blob: 15db6a2d75d37274f0516f7b975fe3b10735c646 -->
+<!-- source: en/README.md blob: 9bcf45eb48440aa5bc0fabe00ef07bc8b5823b89 -->
 # Polhem 文件
 
 [English](../en/README.md)
@@ -44,6 +44,7 @@
 | [2. 查詢挑選](tutorials/02-lookups.md) | 教學 | `Supplier` 與 `Product`：關聯欄位與欄位對應，不寫程式 |
 | [3. 主檔明細](tutorials/03-master-detail.md) | 教學 | `Customer`，以及含明細的 `Order`：有明細資料表的表單與它的表格 |
 | [4. 規則與業務物件](tutorials/04-rules-and-business-object.md) | 教學 | 表單結構描述中的計算欄位與規則，再以 `OrderBO` 處理訂單編號、狀態與庫存警告 |
+| [5. 權限](tutorials/05-permissions.md) | 教學 | 權限模型、助理角色與唯讀角色，以及隱藏角色不能做之事的畫面 |
 
 ## 3. 核心概念
 

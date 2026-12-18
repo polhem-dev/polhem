@@ -20,12 +20,14 @@ SQLite file, and serves the same backend to other clients over JSON-RPC.
 | [2. Lookups](02-lookups.md) | `Supplier` and `Product` | Relation fields and field mappings: a product picks its supplier and category, with no code |
 | [3. Master-detail](03-master-detail.md) | `Customer` and `Order` with its lines | A form with a detail table, and the grid that edits it |
 | [4. Rules and the first business object](04-rules-and-business-object.md) | Amounts, totals and checks on the order, its number and its status | Computed fields and rules in the form schema, a business object and its repository, a field change that asks the server |
+| [5. Permissions](05-permissions.md) | A clerk and a read-only account | Permission models, roles and grants, and screens that offer only what a role allows |
 
 ## Before you start
 
 - **The .NET SDK 10.0.400 or later.** The Polhem packages need its compiler.
 - **A code editor.** Any will do; the chapters only edit files and run `dotnet` commands.
-- **curl and jq**, for the one step of chapter 1 that calls the API from a terminal. You can skip that step.
+- **curl and jq**, for the steps of chapters 1 and 5 that call the API from a terminal. You can skip those steps.
+- **The `sqlite3` command**, which chapter 5 uses to write roles into the database.
 
 No database server is needed: SQLite is a file the site creates.
 
