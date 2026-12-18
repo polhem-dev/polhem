@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/README.md blob: 7e372f073094491d3403eb733441bcf4d16ad659 -->
+<!-- source: en/tutorials/README.md blob: f1801d60b74b983198dbb1907fb585981972d4df -->
 # 從零打造 Northwind
 
 [English](../../en/tutorials/README.md) · [← 文件索引](../README.md)
@@ -16,6 +16,7 @@ Polhem 依據定義產生表單的資料表、API 與畫面：定義是 XML 檔�
 | [1. 後端與第一個表單](01-backend-and-first-form.md) | 網站，以及 `Category` 表單 | 主機、定義資料夾、`FormSchema`、`TableSchema`、`FormLayout`、選單、資料庫指令、JSON-RPC 端點 |
 | [2. 查詢挑選](02-lookups.md) | `Supplier` 與 `Product` | 關聯欄位與欄位對應：產品挑選它的供應商與類別，不寫程式 |
 | [3. 主檔明細](03-master-detail.md) | `Customer`，以及含明細的 `Order` | 有明細資料表的表單，以及編輯明細的表格 |
+| [4. 規則與第一個業務物件](04-rules-and-business-object.md) | 訂單的金額、總額與檢查，以及它的編號與狀態 | 表單結構描述中的計算欄位與規則、業務物件與它的儲存庫、會詢問伺服器的欄位變更 |
 
 ## 開始之前
 

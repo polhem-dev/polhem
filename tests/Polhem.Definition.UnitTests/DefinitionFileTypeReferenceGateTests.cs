@@ -28,7 +28,8 @@ namespace Polhem.Definition.UnitTests
             var root = RepoRoot.Find();
             var references = EnumerateDefinitionFiles(root)
                 .SelectMany(file => s_typeReference.Matches(File.ReadAllText(file))
-                    .Select(m => (File: Path.GetRelativePath(root, file),
+                    .Select(m => (Path: file,
+                                  File: Path.GetRelativePath(root, file),
                                   Type: m.Groups["type"].Value,
                                   Assembly: m.Groups["assembly"].Value)))
                 .ToList();
@@ -38,7 +39,7 @@ namespace Polhem.Definition.UnitTests
             Assert.NotEmpty(references);
 
             var failures = references
-                .Where(r => !IsDeclared(root, r.Type, r.Assembly))
+                .Where(r => !IsDeclared(root, r.Path, r.Type, r.Assembly))
                 .Select(r => $"{r.File}: {r.Type}, {r.Assembly}")
                 .ToList();
 
@@ -57,10 +58,11 @@ namespace Polhem.Definition.UnitTests
                         && !parts.Contains("obj", StringComparer.Ordinal);
                 });
 
-        private static bool IsDeclared(string root, string fullTypeName, string assemblyName)
+        private static bool IsDeclared(string root, string definitionFile, string fullTypeName, string assemblyName)
         {
-            var project = Directory.EnumerateFiles(root, assemblyName + ".csproj", SearchOption.AllDirectories)
-                .FirstOrDefault();
+            var project = FindOwningProject(root, definitionFile, assemblyName)
+                ?? Directory.EnumerateFiles(root, assemblyName + ".csproj", SearchOption.AllDirectories)
+                    .FirstOrDefault();
             if (project == null) { return false; }
 
             var lastDot = fullTypeName.LastIndexOf('.');
@@ -76,6 +78,21 @@ namespace Polhem.Definition.UnitTests
             return Directory.EnumerateFiles(Path.GetDirectoryName(project)!, "*.cs", SearchOption.AllDirectories)
                 .Select(File.ReadAllText)
                 .Any(text => namespacePattern.IsMatch(text) && declarationPattern.IsMatch(text));
+        }
+
+        // Several projects can share an assembly name, such as the tutorial's steps, which are each the same
+        // application at a later stage. A definition file names the types of the project it belongs to, so that
+        // project is looked for first, in the folders above the file.
+        private static string? FindOwningProject(string root, string definitionFile, string assemblyName)
+        {
+            for (var dir = Path.GetDirectoryName(definitionFile);
+                 dir != null && dir.Length >= root.Length;
+                 dir = Path.GetDirectoryName(dir))
+            {
+                var candidate = Path.Combine(dir, assemblyName + ".csproj");
+                if (File.Exists(candidate)) { return candidate; }
+            }
+            return null;
         }
     }
 }

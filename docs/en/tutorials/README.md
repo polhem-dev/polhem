@@ -19,6 +19,7 @@ SQLite file, and serves the same backend to other clients over JSON-RPC.
 | [1. The backend and the first form](01-backend-and-first-form.md) | The site, and the `Category` form | The host, the definition folder, `FormSchema`, `TableSchema`, `FormLayout`, the menu, the database commands, the JSON-RPC endpoint |
 | [2. Lookups](02-lookups.md) | `Supplier` and `Product` | Relation fields and field mappings: a product picks its supplier and category, with no code |
 | [3. Master-detail](03-master-detail.md) | `Customer` and `Order` with its lines | A form with a detail table, and the grid that edits it |
+| [4. Rules and the first business object](04-rules-and-business-object.md) | Amounts, totals and checks on the order, its number and its status | Computed fields and rules in the form schema, a business object and its repository, a field change that asks the server |
 
 ## Before you start
 
