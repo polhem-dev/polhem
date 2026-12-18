@@ -102,8 +102,9 @@ const config = {
           buildsApi
             ? { type: 'docSidebar', docsPluginId: 'api', sidebarId: 'api', position: 'left', label: 'API' }
             : // `pathname://` makes it a plain link to a page outside this locale's build; the locale's own base URL
-              // would otherwise be put in front of it.
-              { href: `pathname://${baseUrl}api`, autoAddBaseUrl: false, position: 'left', label: 'API' },
+              // would otherwise be put in front of it. Such a link counts as external, so `target` keeps it in the same
+              // tab and `html` in place of `label` leaves out the external-link icon.
+              { href: `pathname://${baseUrl}api`, autoAddBaseUrl: false, target: '_self', position: 'left', html: 'API' },
           { href: `${repoUrl}/tree/main/apps/Polhem.Northwind`, position: 'left', label: 'Samples' },
           { type: 'docSidebar', sidebarId: 'changelog', position: 'left', label: 'Changelog' },
           { type: 'localeDropdown', position: 'right' },
