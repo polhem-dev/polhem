@@ -178,6 +178,72 @@ namespace Polhem.Hosting.UnitTests
             Assert.Equal(afterFirst, ReadRegistryFromDisk().Items!.Count);
         }
 
+        [Fact]
+        [DisplayName("Rewriting the registry keeps every property of an existing entry")]
+        public async Task StartAsync_ExistingEntry_KeepsEveryProperty()
+        {
+            // Every public settable property gets a non-default value, so a property the rewrite does not copy
+            // shows up as a difference, including one added after this test was written.
+            var order = new ProgramItem("Order", "Order");
+            foreach (var property in typeof(ProgramItem).GetProperties()
+                         .Where(p => p.CanWrite && p.GetSetMethod() != null && p.GetIndexParameters().Length == 0)
+                         .Where(p => p.Name is not nameof(ProgramItem.ProgId) and not "Key" and not "Tag"))
+            {
+                property.SetValue(order, NonDefaultValue(property.PropertyType, property.Name));
+            }
+            var existing = new ProgramSettings();
+            existing.Items!.Add(order);
+            string expected = XmlCodec.Serialize(order);
+            new FileDefineStorage(_paths).SaveProgramSettings(existing);
+
+            await CreateService(CreateAccess()).StartAsync(CancellationToken.None);
+
+            Assert.Equal(expected, XmlCodec.Serialize(ReadRegistryFromDisk().Items!["Order"]));
+        }
+
+        private static object NonDefaultValue(Type type, string name)
+        {
+            if (type == typeof(string)) { return "value-of-" + name; }
+            if (type.IsEnum) { return Enum.GetValues(type).Cast<object>().Last(); }
+            throw new InvalidOperationException(
+                $"ProgramItem.{name} is a {type.Name}; give this test a non-default value for it.");
+        }
+
+        [Fact]
+        [DisplayName("A reserved form registered without actions gets the framework's actions")]
+        public async Task StartAsync_ReservedEntryWithoutActions_GetsFrameworkActions()
+        {
+            var existing = new ProgramSettings();
+            foreach (var binding in ReservedProgIds.All)
+            {
+                existing.Items!.Add(binding.ProgId, binding.ProgId).BusinessObject = binding.DefaultTypeName;
+            }
+            new FileDefineStorage(_paths).SaveProgramSettings(existing);
+
+            await CreateService(CreateAccess()).StartAsync(CancellationToken.None);
+
+            var auditRule = ReservedProgIds.Find(SysProgIds.AuditRule)!;
+            Assert.NotEqual(PermissionActions.None, auditRule.Actions);
+            Assert.Equal(auditRule.Actions, ReadRegistryFromDisk().Items![SysProgIds.AuditRule].Actions);
+        }
+
+        [Fact]
+        [DisplayName("Actions a host declares on a reserved form are kept")]
+        public async Task StartAsync_ReservedEntryWithActions_KeepsThem()
+        {
+            var existing = new ProgramSettings();
+            foreach (var binding in ReservedProgIds.All)
+            {
+                existing.Items!.Add(binding.ProgId, binding.ProgId).BusinessObject = binding.DefaultTypeName;
+            }
+            existing.Items![SysProgIds.AuditRule].Actions = PermissionActions.Read;
+            new FileDefineStorage(_paths).SaveProgramSettings(existing);
+
+            await CreateService(CreateAccess()).StartAsync(CancellationToken.None);
+
+            Assert.Equal(PermissionActions.Read, ReadRegistryFromDisk().Items![SysProgIds.AuditRule].Actions);
+        }
+
         // ---- Test doubles ----
 
         public sealed class CustomSystemBo : SystemBusinessObject

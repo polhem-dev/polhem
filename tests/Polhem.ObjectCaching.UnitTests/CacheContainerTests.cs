@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
-using Polhem.Definition.Storage;
 using Polhem.Tests.Shared;
 
 namespace Polhem.ObjectCaching.UnitTests
@@ -79,12 +78,13 @@ namespace Polhem.ObjectCaching.UnitTests
         }
 
         [Fact]
-        [DisplayName("ProgramSettings.Get throws DefinitionNotFoundException when tests/Define has no ProgramSettings.xml")]
-        public void ProgramSettings_NoSettingsFile_ThrowsDefinitionNotFound()
+        [DisplayName("ProgramSettings.Get loads the registry from tests/Define")]
+        public void ProgramSettings_Get_ReturnsRegistry()
         {
-            // There is no ProgramSettings.xml under tests/Define, so `ProgramSettingsCache.CreateInstance` throws
-            // `DefinitionNotFoundException`. The point is to cover the file-load path of `ProgramSettingsCache.Get`.
-            Assert.Throws<DefinitionNotFoundException>(() => Cache.ProgramSettings.Get());
+            var settings = Cache.ProgramSettings.Get();
+
+            Assert.True(settings!.Items!.Contains("Department"));
+            Assert.Same(settings, Cache.ProgramSettings.Get());
         }
 
         [Fact]

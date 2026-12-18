@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The test permission models. Each model lists the forms it covers as members, the same forms whose
+  FormSchema names it in PermissionModelId.
+-->
+<PermissionModels xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Models>
+    <PermissionModel ModelId="AuditRule" DisplayName="Audit Rule">
+      <Rules>
+        <PermissionRule Action="Create" />
+        <PermissionRule Action="Read" />
+        <PermissionRule Action="Update" />
+        <PermissionRule Action="Delete" />
+      </Rules>
+      <Members>
+        <PermissionModelMember ProgId="AuditRule" />
+      </Members>
+    </PermissionModel>
+    <PermissionModel ModelId="PermGateModel" DisplayName="Permission gate test">
+      <Rules>
+        <PermissionRule Action="Create" />
+        <PermissionRule Action="Read" />
+        <PermissionRule Action="Update" />
+        <PermissionRule Action="Delete" />
+      </Rules>
+      <Members>
+        <PermissionModelMember ProgId="PermGateForm" />
+      </Members>
+    </PermissionModel>
+  </Models>
+</PermissionModels>

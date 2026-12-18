@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The test registry: every FormSchema in this folder, plus the framework's reserved progIds. A form
+  declares the actions it offers; a progId the registry does not list offers none. System and AuditLog
+  are not forms and offer no action.
+-->
+<ProgramSettings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Items>
+    <ProgramItem ProgId="System" DisplayName="System" />
+    <ProgramItem ProgId="AuditLog" DisplayName="AuditLog" />
+    <ProgramItem ProgId="AuditRule" DisplayName="Audit Rule" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Category" DisplayName="Category" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Customer" DisplayName="Customer" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Department" DisplayName="Department" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Employee" DisplayName="Employee" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Order" DisplayName="Order" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="PermGateForm" DisplayName="權限 Gate 測試" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Product" DisplayName="Product" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Project" DisplayName="專案" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Shipper" DisplayName="Shipper" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Supplier" DisplayName="Supplier" Actions="Create Read Update Delete" />
+  </Items>
+</ProgramSettings>

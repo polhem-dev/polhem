@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The demo's permission model registry: one model per form, named after its ProgId, which each
-  FormSchema opts into with PermissionModelId. Enforcement is fail-closed, so every form the menu
+  The demo's permission model registry: one model per form, named after its ProgId and listing that
+  form as its member. Enforcement is fail-closed, so every form the menu
   offers is bound to a model and granted through one of two roles (SeedData/RoleGrant.json):
 
   - OrderClerk (demo, demo-tw) holds every action on every model.
@@ -23,6 +23,9 @@
         <PermissionRule Action="Update" Scope="All" />
         <PermissionRule Action="Delete" Scope="All" />
       </Rules>
+      <Members>
+        <PermissionModelMember ProgId="Order" />
+      </Members>
     </PermissionModel>
     <PermissionModel ModelId="Product" DisplayName="Product">
       <Rules>
@@ -31,6 +34,9 @@
         <PermissionRule Action="Update" Scope="All" />
         <PermissionRule Action="Delete" Scope="All" />
       </Rules>
+      <Members>
+        <PermissionModelMember ProgId="Product" />
+      </Members>
     </PermissionModel>
     <PermissionModel ModelId="Category" DisplayName="Category">
       <Rules>
@@ -39,6 +45,9 @@
         <PermissionRule Action="Update" Scope="All" />
         <PermissionRule Action="Delete" Scope="All" />
       </Rules>
+      <Members>
+        <PermissionModelMember ProgId="Category" />
+      </Members>
     </PermissionModel>
     <PermissionModel ModelId="Supplier" DisplayName="Supplier">
       <Rules>
@@ -47,6 +56,9 @@
         <PermissionRule Action="Update" Scope="All" />
         <PermissionRule Action="Delete" Scope="All" />
       </Rules>
+      <Members>
+        <PermissionModelMember ProgId="Supplier" />
+      </Members>
     </PermissionModel>
     <PermissionModel ModelId="Customer" DisplayName="Customer">
       <Rules>
@@ -55,6 +67,9 @@
         <PermissionRule Action="Update" Scope="All" />
         <PermissionRule Action="Delete" Scope="All" />
       </Rules>
+      <Members>
+        <PermissionModelMember ProgId="Customer" />
+      </Members>
     </PermissionModel>
     <PermissionModel ModelId="Shipper" DisplayName="Shipper">
       <Rules>
@@ -63,6 +78,9 @@
         <PermissionRule Action="Update" Scope="All" />
         <PermissionRule Action="Delete" Scope="All" />
       </Rules>
+      <Members>
+        <PermissionModelMember ProgId="Shipper" />
+      </Members>
     </PermissionModel>
     <PermissionModel ModelId="Department" DisplayName="Department">
       <Rules>
@@ -71,6 +89,9 @@
         <PermissionRule Action="Update" Scope="All" />
         <PermissionRule Action="Delete" Scope="All" />
       </Rules>
+      <Members>
+        <PermissionModelMember ProgId="Department" />
+      </Members>
     </PermissionModel>
     <PermissionModel ModelId="Employee" DisplayName="Employee">
       <Rules>
@@ -79,6 +100,9 @@
         <PermissionRule Action="Update" Scope="All" />
         <PermissionRule Action="Delete" Scope="All" />
       </Rules>
+      <Members>
+        <PermissionModelMember ProgId="Employee" />
+      </Members>
     </PermissionModel>
     <PermissionModel ModelId="AuditRule" DisplayName="Audit Rule">
       <Rules>
@@ -87,6 +111,9 @@
         <PermissionRule Action="Update" Scope="All" />
         <PermissionRule Action="Delete" Scope="All" />
       </Rules>
+      <Members>
+        <PermissionModelMember ProgId="AuditRule" />
+      </Members>
     </PermissionModel>
   </Models>
 </PermissionModels>

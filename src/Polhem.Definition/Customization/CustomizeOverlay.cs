@@ -118,6 +118,7 @@ namespace Polhem.Definition.Customization
             {
                 BusinessObject = Prefer(customizeItem.BusinessObject, baseItem.BusinessObject),
                 Repository = Prefer(customizeItem.Repository, baseItem.Repository),
+                Actions = customizeItem.Actions == PermissionActions.None ? baseItem.Actions : customizeItem.Actions,
             };
         }
 

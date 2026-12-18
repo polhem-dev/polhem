@@ -231,8 +231,8 @@ namespace Polhem.Definition.UnitTests.Customization
         }
 
         [Fact]
-        [DisplayName("ProgramItem: every writable string property takes part in the field-level merge (a new property not wired in turns this red)")]
-        public void FindProgramItem_EveryWritableStringProperty_TakesPartInTheMerge()
+        [DisplayName("ProgramItem: every writable property takes part in the field-level merge (a new property not wired in turns this red)")]
+        public void FindProgramItem_EveryWritableProperty_TakesPartInTheMerge()
         {
             var properties = MergedProgramItemProperties();
             Assert.NotEmpty(properties);
@@ -242,10 +242,10 @@ namespace Polhem.Definition.UnitTests.Customization
                 // Every base property has a value; the customization sets only the one under test.
                 var baseItem = new ProgramItem { ProgId = "Order" };
                 foreach (var other in properties)
-                    other.SetValue(baseItem, $"base-{other.Name}");
+                    other.SetValue(baseItem, LayerValue(other, customize: false));
 
                 var customizeItem = new ProgramItem { ProgId = "Order" };
-                property.SetValue(customizeItem, $"cust-{property.Name}");
+                property.SetValue(customizeItem, LayerValue(property, customize: true));
 
                 var cust = new ProgramSettings();
                 cust.Items!.Add(customizeItem);
@@ -254,22 +254,37 @@ namespace Polhem.Definition.UnitTests.Customization
 
                 var merged = CustomizeOverlay.FindProgramItem(cust, @base, "Order")!;
 
-                Assert.Equal($"cust-{property.Name}", property.GetValue(merged));
+                Assert.Equal(LayerValue(property, customize: true), property.GetValue(merged));
                 foreach (var other in properties.Where(p => p.Name != property.Name))
-                    Assert.Equal($"base-{other.Name}", other.GetValue(merged));
+                    Assert.Equal(LayerValue(other, customize: false), other.GetValue(merged));
             }
         }
 
         /// <summary>
-        /// The writable string properties a merged <see cref="ProgramItem"/> must carry, i.e. every
-        /// one except the identity the two layers share.
+        /// The writable properties a merged <see cref="ProgramItem"/> must carry, i.e. every one except the identity
+        /// the two layers share and the runtime-only <c>Tag</c>.
         /// </summary>
         private static PropertyInfo[] MergedProgramItemProperties()
             => typeof(ProgramItem)
                 .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(p => p.PropertyType == typeof(string) && p.CanRead && p.CanWrite)
-                .Where(p => p.Name is not (nameof(ProgramItem.ProgId) or nameof(ProgramItem.Key)))
+                .Where(p => p.CanRead && p.CanWrite && p.GetIndexParameters().Length == 0)
+                .Where(p => p.Name is not (nameof(ProgramItem.ProgId) or nameof(ProgramItem.Key) or nameof(ProgramItem.Tag)))
                 .ToArray();
+
+        /// <summary>
+        /// A declared value for one layer, different between the two layers. A property of a type this does not know
+        /// fails the test, so a new property cannot slip past the merge check.
+        /// </summary>
+        private static object LayerValue(PropertyInfo property, bool customize)
+        {
+            if (property.PropertyType == typeof(string)) { return $"{(customize ? "cust" : "base")}-{property.Name}"; }
+            if (property.PropertyType == typeof(PermissionActions))
+            {
+                return customize ? PermissionActions.Delete : PermissionActions.Read;
+            }
+            throw new InvalidOperationException(
+                $"ProgramItem.{property.Name} is a {property.PropertyType.Name}; give LayerValue a value for it.");
+        }
 
         // ---- PluginSettings: concatenated per progId ----
 

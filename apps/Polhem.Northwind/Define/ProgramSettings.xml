@@ -6,17 +6,17 @@
          so startup self-registration has nothing missing to add — that path rewrites this whole
          file, comments included. -->
     <ProgramItem ProgId="System" DisplayName="System" />
-    <ProgramItem ProgId="Category" DisplayName="Categories" />
-    <ProgramItem ProgId="Supplier" DisplayName="Suppliers" />
-    <ProgramItem ProgId="Customer" DisplayName="Customers" />
-    <ProgramItem ProgId="Shipper" DisplayName="Shippers" />
-    <ProgramItem ProgId="Product" DisplayName="Products" />
-    <ProgramItem ProgId="Department" DisplayName="Departments" />
-    <ProgramItem ProgId="Employee" DisplayName="Employees" />
-    <ProgramItem ProgId="Order" DisplayName="Orders" BusinessObject="Polhem.Northwind.Backend.BusinessObjects.OrderBO, Polhem.Northwind.Backend" Repository="Polhem.Northwind.Backend.Repositories.OrderRepository, Polhem.Northwind.Backend" />
+    <ProgramItem ProgId="Category" DisplayName="Categories" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Supplier" DisplayName="Suppliers" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Customer" DisplayName="Customers" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Shipper" DisplayName="Shippers" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Product" DisplayName="Products" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Department" DisplayName="Departments" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Employee" DisplayName="Employees" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Order" DisplayName="Orders" BusinessObject="Polhem.Northwind.Backend.BusinessObjects.OrderBO, Polhem.Northwind.Backend" Repository="Polhem.Northwind.Backend.Repositories.OrderRepository, Polhem.Northwind.Backend" Actions="Create Read Update Delete" />
     <ProgramItem ProgId="AuditLog" DisplayName="AuditLog" BusinessObject="Polhem.Business.AuditLog.AuditLogBusinessObject, Polhem.Business" />
     <!-- No BusinessObject attribute: AuditRule is a framework-reserved progId and resolves to
          AuditRuleBusinessObject on its own. -->
-    <ProgramItem ProgId="AuditRule" DisplayName="Audit Rules" />
+    <ProgramItem ProgId="AuditRule" DisplayName="Audit Rules" Actions="Create Read Update Delete" />
   </Items>
 </ProgramSettings>

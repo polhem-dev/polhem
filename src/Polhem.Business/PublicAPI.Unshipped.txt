@@ -1,1 +1,3 @@
 #nullable enable
+Polhem.Business.ReservedProgIdBinding.Actions.get -> Polhem.Definition.Settings.PermissionActions
+Polhem.Business.ReservedProgIdBinding.Actions.init -> void
