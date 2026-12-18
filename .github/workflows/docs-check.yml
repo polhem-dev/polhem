@@ -51,3 +51,29 @@ jobs:
     # Fails when the diagrams of the dependency map differ from the project references in src/.
     - name: Check the dependency map
       run: ./check-dependency-map.sh
+
+  # Builds the documentation website from docs/ (see website/scripts/sync-docs.mjs). A broken link or anchor, or a
+  # document that does not render, fails the build. Separate from `docs` because it needs Node and takes about a
+  # minute, while the scripts above finish in seconds.
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+
+    - name: Set up Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+      with:
+        node-version: '24'
+        cache: npm
+        cache-dependency-path: website/package-lock.json
+
+    - name: Install dependencies
+      working-directory: website
+      run: npm ci
+
+    - name: Build the site
+      working-directory: website
+      run: npm run build

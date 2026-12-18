@@ -1,0 +1,46 @@
+# Documentation website hosting
+
+The documentation website is `website/`, a Docusaurus site built from the public documents under `docs/`. It is
+published to GitHub Pages at <https://polhem-dev.github.io/polhem/>.
+
+`website/` holds no documents. `website/scripts/sync-docs.mjs` copies `docs/en` and `docs/zh-TW` into the site before
+every start and build; its header lists what it changes on the way and how the docs sidebar follows `docs/en/README.md`.
+A document is changed under `docs/`, never in the copy.
+
+## Building it locally
+
+```bash
+cd website
+npm ci
+npm start              # English, with live reload; npm run start:zh-TW for Traditional Chinese
+npm run build          # both locales into website/build, as CI builds them
+```
+
+`npm start` serves one locale at a time, so the language menu only works on a built site (`npm run serve`, or the
+`docs-website` entry of `.claude/launch.json`).
+
+## Workflows
+
+| Workflow | When | What |
+|----------|------|------|
+| `docs-check.yml`, job `website` | every pull request, the merge queue and every push to `main` | builds the site; a broken link or anchor fails it |
+| `docs-website.yml` | a push to `main` that changes `docs/`, `website/` or the workflow, or by hand | builds the site with the full history (for the last-updated dates) and deploys it |
+
+## Repository settings
+
+These live in the repository's settings, not in a file, so they are recorded here.
+
+| Setting | Value | Why |
+|---------|-------|-----|
+| Settings > Pages > Source | GitHub Actions | `docs-website.yml` uploads the built site; nothing is committed to a `gh-pages` branch |
+| Settings > Environments > `github-pages` | created by GitHub when Pages is enabled | `docs-website.yml` deploys to it |
+
+## Moving to its own domain
+
+The site is planned to move to a subdomain of `polhem.dev`. That takes three changes, made together:
+
+1. A DNS `CNAME` record for the subdomain pointing to `polhem-dev.github.io`.
+2. The custom domain in Settings > Pages, with HTTPS enforced once the certificate is issued.
+3. In `website/docusaurus.config.js`, `url` becomes the new origin and `baseUrl` becomes `/`.
+
+GitHub redirects the old `polhem-dev.github.io/polhem/` addresses to the new domain.
