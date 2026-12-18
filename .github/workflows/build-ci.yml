@@ -7,6 +7,7 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
+      - 'samples/Tutorial/**'
       - '*.slnx'
       - '*.props'
       - '.github/workflows/build-ci.yml'
@@ -166,6 +167,12 @@ jobs:
     - name: Strict build (analyzer gate)
       if: steps.changes.outputs.build == 'true'
       run: dotnet build Polhem.slnx --configuration Release
+
+    # The chapter projects of the tutorial are built, not run. Their pages show code read from these files, so a
+    # framework change that breaks a chapter fails here, and the website build fails when a region they show is gone.
+    - name: Build the tutorial chapters
+      if: steps.changes.outputs.build == 'true'
+      run: dotnet build samples/Tutorial/Tutorial.slnx --configuration Release
 
     # Placed after the strict build: the containers have been starting in the background for about a minute since
     # "Start extra database containers", so they are usually ready and the wait costs almost nothing.

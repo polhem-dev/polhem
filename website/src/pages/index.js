@@ -4,13 +4,12 @@ import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import styles from './index.module.css';
 
-// NOTE: the tutorial series and the API reference come in later stages; until then the first card and the main
-// button lead to Getting Started, and the third card to the live demo.
+// NOTE: the API reference comes in a later stage; until then the third card leads to the live demo.
 const cards = [
   {
-    to: '/docs/getting-started',
-    title: translate({ id: 'home.card.start.title', message: 'Getting Started' }),
-    text: translate({ id: 'home.card.start.text', message: 'Build your first Polhem backend from scratch' }),
+    to: '/docs/tutorials',
+    title: translate({ id: 'home.card.tutorials.title', message: 'Tutorials' }),
+    text: translate({ id: 'home.card.tutorials.text', message: 'Build Northwind from scratch, chapter by chapter' }),
   },
   {
     to: '/docs',
@@ -42,8 +41,8 @@ export default function Home() {
           </Translate>
         </p>
         <div className={styles.buttons}>
-          <Link className="button button--primary button--lg" to="/docs/getting-started">
-            <Translate id="home.button.start">Get started</Translate>
+          <Link className="button button--primary button--lg" to="/docs/tutorials">
+            <Translate id="home.button.tutorial">Start the tutorial</Translate>
           </Link>
           <Link className="button button--secondary button--lg" href="https://polhem-northwind.onrender.com/">
             <Translate id="home.button.demo">Try the live demo</Translate>

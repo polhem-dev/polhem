@@ -12,15 +12,25 @@
 //   - A relative link that leaves docs/<language>/ (to wire-contracts/, maintainers/, a check script, a source file)
 //     becomes a link to the file on GitHub, since the site only holds docs/.
 //
+//   - A snippet link (a line holding only a link titled "snippet") becomes the code it points to; see snippets.mjs.
+//   - In a tutorial chapter (a document under tutorials/ other than its README.md), the first line under the title
+//     says how long the chapter takes and where its complete code is, as parts separated by " · ". It becomes a row
+//     of labels; a chapter without it fails the build.
+//
 // The docs sidebar follows the numbered sections of docs/en/README.md: each section becomes a category holding the
 // documents its table links to, in order, and the category labels of the other languages come from the numbered
 // sections of their own README.md, matched by position. A document the index does not list is put in a last category
 // and reported, so the index and the site do not drift apart unnoticed.
+//
+// The documents under tutorials/ have a sidebar of their own, reached from the Tutorials item of the navbar. The
+// index lists them like any others: the first link of their section names the series and opens its README.md, the
+// following links are the chapters, and the link texts become the labels, in each language from its own index.
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { expandSnippets } from './snippets.mjs';
 
 const websiteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoDir = path.resolve(websiteDir, '..');
@@ -31,6 +41,7 @@ const GITHUB_BLOB = 'https://github.com/polhem-dev/polhem/blob/main/';
 const GITHUB_TREE = 'https://github.com/polhem-dev/polhem/tree/main/';
 const CHANGELOG_DIR = 'changelogs';
 const UNLISTED_LABEL = 'More';
+const TUTORIALS_DIR = 'tutorials';
 
 // The output folder of each language. Other locales follow the layout Docusaurus expects for translated docs.
 const targets = {
@@ -149,10 +160,46 @@ function readLastUpdates() {
 
 const lastUpdates = readLastUpdates();
 
+const isTutorialChapter = (rel) => rel.startsWith(`${TUTORIALS_DIR}/`) && path.basename(rel) !== 'README.md';
+
+const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// Inline Markdown of a tutorial label: code spans and links, whose targets must leave docs/ (the complete code).
+function labelHtml(text, fileRel, lang) {
+  const code = (s) => escapeHtml(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+  let html = '';
+  let rest = text;
+  for (let m = rest.match(/\[([^\]]+)\]\(([^)\s]+)\)/); m; m = rest.match(/\[([^\]]+)\]\(([^)\s]+)\)/)) {
+    const href = rewriteTarget(m[2], fileRel, lang);
+    if (!/^https:/.test(href)) {
+      throw new Error(`docs/${lang}/${fileRel}: the link in the chapter's time and code line must leave docs/ (${m[2]}).`);
+    }
+    html += code(rest.slice(0, m.index)) + `<a href="${escapeHtml(href)}">${code(m[1])}</a>`;
+    rest = rest.slice(m.index + m[0].length);
+  }
+  return html + code(rest);
+}
+
+function renderTutorialMeta(lines, fileRel, lang) {
+  const title = lines.findIndex((l) => l.startsWith('# '));
+  const meta = lines.findIndex((l, i) => i > title && l.trim() !== '');
+  if (title < 0 || meta < 0 || !lines[meta].includes(SWITCH_SEPARATOR)) {
+    throw new Error(
+      `docs/${lang}/${fileRel}: a tutorial chapter needs its time and complete code under the title, as parts separated by "${SWITCH_SEPARATOR}".`,
+    );
+  }
+  const parts = lines[meta].split(SWITCH_SEPARATOR).map((part) => `<span>${labelHtml(part.trim(), fileRel, lang)}</span>`);
+  const out = [...lines];
+  out[meta] = `<p class="tutorial-meta">${parts.join('')}</p>`;
+  return out;
+}
+
 function adaptDocument(text, fileRel, lang) {
   let lines = text.split('\n');
   if (lang !== SOURCE_LANG && /^<!-- source: .* -->$/.test(lines[0])) lines = lines.slice(1);
   lines = removeLanguageLinks(lines);
+  lines = expandSnippets(lines, path.join(docsDir, lang, fileRel), repoDir);
+  if (isTutorialChapter(fileRel)) lines = renderTutorialMeta(lines, fileRel, lang);
   lines = rewriteLinks(lines, fileRel, lang);
   const date = lastUpdates.get(`docs/${lang}/${fileRel}`);
   if (date) lines.unshift('---', 'last_update:', `  date: ${date}`, '---', '');
@@ -204,24 +251,56 @@ function versionKey(name) {
   return name.replace(/\.md$/, '').split('.').map((n) => n.padStart(6, '0')).join('.');
 }
 
+const isTutorial = (rel) => rel.startsWith(`${TUTORIALS_DIR}/`);
+
+// The tutorial sidebar: one category named by the first link of the section that lists the tutorials, opening the
+// series' README.md, with the chapters under it labelled by their link texts.
+function tutorialSidebar(section, enFiles) {
+  const [series, ...chapters] = section.links.map((l) => ({ ...l, resolved: toPosix(path.normalize(l.target)) }));
+  if (series.resolved !== `${TUTORIALS_DIR}/README.md`) {
+    throw new Error(`docs/${SOURCE_LANG}/README.md: the tutorials section must start with ${TUTORIALS_DIR}/README.md.`);
+  }
+  const items = chapters.map((c) => {
+    if (!isTutorial(c.resolved) || !enFiles.includes(c.resolved)) {
+      throw new Error(`docs/${SOURCE_LANG}/README.md: ${c.target} in the tutorials section is not a tutorial document.`);
+    }
+    return { type: 'doc', id: docId(c.resolved), label: c.label };
+  });
+  return [{ type: 'category', label: series.label, collapsible: false, link: { type: 'doc', id: docId(series.resolved) }, items }];
+}
+
+function tutorialSectionIndex(sections) {
+  return sections.findIndex((s) => s.links.some((l) => isTutorial(toPosix(path.normalize(l.target)))));
+}
+
 function buildSidebars() {
   const enFiles = listFiles(path.join(docsDir, SOURCE_LANG)).filter((f) => f.endsWith('.md'));
   const listed = new Set(['README.md']);
   const docs = [{ type: 'doc', id: 'README' }];
+  const sections = readIndexSections(SOURCE_LANG);
+  const tutorialAt = tutorialSectionIndex(sections);
+  let tutorials = [];
 
-  for (const section of readIndexSections(SOURCE_LANG)) {
+  sections.forEach((section, index) => {
+    if (index === tutorialAt) {
+      tutorials = tutorialSidebar(section, enFiles);
+      for (const l of section.links) listed.add(toPosix(path.normalize(l.target)));
+      return;
+    }
     const items = [];
     for (const { label, target } of section.links) {
       const resolved = toPosix(path.normalize(target));
       if (resolved.startsWith('../')) {
         items.push({ type: 'link', label, href: rewriteTarget(target, 'README.md', SOURCE_LANG) });
+      } else if (isTutorial(resolved)) {
+        throw new Error(`docs/${SOURCE_LANG}/README.md: ${target} is a tutorial, listed outside the tutorials section.`);
       } else if (enFiles.includes(resolved) && !listed.has(resolved)) {
         listed.add(resolved);
         items.push({ type: 'doc', id: docId(resolved) });
       }
     }
     docs.push({ type: 'category', label: section.label, collapsed: false, items });
-  }
+  });
 
   const unlisted = enFiles.filter((f) => !listed.has(f) && !f.startsWith(`${CHANGELOG_DIR}/`));
   if (unlisted.length > 0) {
@@ -237,7 +316,7 @@ function buildSidebars() {
 
   const out = path.join(websiteDir, 'generated', 'sidebars.json');
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, JSON.stringify({ docs, changelog }, null, 2));
+  fs.writeFileSync(out, JSON.stringify({ tutorials, docs, changelog }, null, 2));
 }
 
 // Category labels of a translated sidebar, taken from that language's own README sections by position.
@@ -245,10 +324,20 @@ function writeSidebarTranslations(lang) {
   const source = readIndexSections(SOURCE_LANG);
   const translated = readIndexSections(lang);
   const messages = {};
+  const tutorialAt = tutorialSectionIndex(source);
   source.forEach((section, i) => {
-    if (translated[i]) {
+    if (!translated[i]) return;
+    if (i !== tutorialAt) {
       messages[`sidebar.docs.category.${section.label}`] = { message: translated[i].label };
+      return;
     }
+    // The tutorial labels are link texts: the series, then each chapter, matched by position.
+    const [series, ...chapters] = section.links;
+    const [tSeries, ...tChapters] = translated[i].links;
+    if (tSeries) messages[`sidebar.tutorials.category.${series.label}`] = { message: tSeries.label };
+    chapters.forEach((c, j) => {
+      if (tChapters[j]) messages[`sidebar.tutorials.doc.${c.label}`] = { message: tChapters[j].label };
+    });
   });
   const out = path.join(path.dirname(targets[lang]), 'current.json');
   fs.writeFileSync(out, JSON.stringify(messages, null, 2));

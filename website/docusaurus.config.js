@@ -53,6 +53,9 @@ const config = {
           editUrl: ({ locale, docPath }) => `${repoUrl}/edit/main/docs/${locale}/${docPath}`,
           editLocalizedFiles: true,
           showLastUpdateTime: true,
+          // The tutorial chapters are numbered in their file names (01-...). Keeping the number in the doc id and
+          // the URL keeps both equal to the file name, which the sidebar and the links rely on.
+          numberPrefixParser: false,
         },
         blog: false,
         theme: {
@@ -68,6 +71,7 @@ const config = {
       navbar: {
         title: 'Polhem',
         items: [
+          { type: 'docSidebar', sidebarId: 'tutorials', position: 'left', label: 'Tutorials' },
           { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs' },
           { href: `${repoUrl}/tree/main/apps/Polhem.Northwind`, position: 'left', label: 'Samples' },
           { type: 'docSidebar', sidebarId: 'changelog', position: 'left', label: 'Changelog' },
@@ -81,6 +85,7 @@ const config = {
           {
             title: 'Learn',
             items: [
+              { label: 'Tutorials', to: '/docs/tutorials' },
               { label: 'Getting Started', to: '/docs/getting-started' },
               { label: 'Docs', to: '/docs' },
             ],

@@ -1,0 +1,29 @@
+# Northwind from Scratch — Complete Code
+
+**English** | [繁體中文](README.zh-TW.md)
+
+The complete code of each chapter of the [Northwind from Scratch](../../docs/en/tutorials/README.md) tutorial. Each folder is the whole application at the end of its chapter, not the changes of that chapter.
+
+| Folder | Chapter |
+|--------|---------|
+| [`Step01`](Step01/) | [1. The backend and the first form](../../docs/en/tutorials/01-backend-and-first-form.md) |
+
+## Run a chapter
+
+From the chapter's folder:
+
+```bash
+dotnet run -- db upgrade
+dotnet run -- db seed-admin --company northwind --company-name "Northwind Traders"
+dotnet run
+```
+
+Then open <http://localhost:5180> and sign in to the company `northwind` as `admin`. `seed-admin` asks for the password, or reads it from `POLHEM_ADMIN_PASSWORD`. The first run writes the framework's default definitions into `Define/`, a master key to `Define/Master.key` and the database to `northwind.db`; none of them is committed.
+
+## Build
+
+```bash
+dotnet build samples/Tutorial/Tutorial.slnx
+```
+
+The chapters reference the Polhem projects under `src/` instead of the packages, so they build against the source the tutorial documents. An application of your own references the packages, as chapter 1 shows. CI builds every chapter.

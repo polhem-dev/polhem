@@ -20,6 +20,8 @@ public class TemplateJsonRpcVersionTests
         "README.zh-TW.md",
         Path.Combine("docs", "en", "getting-started", "getting-started.md"),
         Path.Combine("docs", "zh-TW", "getting-started", "getting-started.md"),
+        Path.Combine("docs", "en", "tutorials", "01-backend-and-first-form.md"),
+        Path.Combine("docs", "zh-TW", "tutorials", "01-backend-and-first-form.md"),
     ];
 
     [Fact]
@@ -41,7 +43,7 @@ public class TemplateJsonRpcVersionTests
     }
 
     [Fact]
-    [DisplayName("Every dotnet add package of a Polhem.JsonRpc package in the getting-started documents names the pinned version")]
+    [DisplayName("Every dotnet add package of a Polhem.JsonRpc package in the getting-started and tutorial documents names the pinned version")]
     public void DocumentInstallCommands_NameThePinnedVersion()
     {
         var expected = $"--version {PinnedVersion().Trim('[', ']')}";

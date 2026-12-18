@@ -14,10 +14,14 @@ Which cases differ, and which have no counterpart, is in the README of each Blaz
 
 For a complete application with a backend, sign-in and a database, see [`apps/Polhem.Northwind`](../apps/Polhem.Northwind/README.md). To build a backend from an empty folder, see [Getting Started](../docs/en/getting-started/getting-started.md).
 
+## Tutorial
+
+[`Tutorial`](Tutorial/README.md) holds the complete code of each chapter of the [Northwind from Scratch](../docs/en/tutorials/README.md) tutorial, one application per chapter. It has its own solution, `Tutorial/Tutorial.slnx`.
+
 ## Build
 
 ```bash
 dotnet build samples/Polhem.Samples.slnx
 ```
 
-The projects reference `src/` directly, so a change to a library shows on the next run. The main `Polhem.slnx` and `./test.sh` do not include them.
+The projects reference `src/` directly, so a change to a library shows on the next run. The main `Polhem.slnx` and `./test.sh` do not include them, nor the tutorial chapters.

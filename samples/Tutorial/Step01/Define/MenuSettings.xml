@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MenuSettings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Items>
+    <!-- #region menu -->
+    <MenuFolder Id="master-data" Caption="Master Data" Order="10">
+      <Items>
+        <MenuEntry Id="category" Caption="Categories" Order="10" ProgId="Category" />
+      </Items>
+    </MenuFolder>
+    <!-- #endregion -->
+  </Items>
+</MenuSettings>

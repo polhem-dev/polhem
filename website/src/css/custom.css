@@ -19,3 +19,23 @@
   --ifm-color-primary-lighter: #aecff1;
   --ifm-color-primary-lightest: #d6e7f8;
 }
+
+/* The time and complete-code labels under the title of a tutorial chapter (see scripts/sync-docs.mjs). */
+.tutorial-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tutorial-meta span {
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: var(--ifm-color-emphasis-200);
+  font-size: 0.875rem;
+}
+
+.tutorial-meta code {
+  background: none;
+  border: none;
+  padding: 0;
+}
