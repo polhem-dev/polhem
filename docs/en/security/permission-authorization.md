@@ -381,6 +381,11 @@ What the framework does check at startup is whether each stored form can be serv
 are composed from the definitions alone, so a company's own models are not considered. The warning never stops the
 host.
 
+The build reports the same mistakes in the definition files earlier, through the analyzer rules
+[POLHEM1009 and POLHEM2009 to POLHEM2011](../reference/analyzer-rules.md): a FormSchema that still carries
+`PermissionModelId`, a model member that `ProgramSettings.xml` does not register, a ProgId listed by two models, and a
+function whose model does not cover its `Actions`.
+
 ```csharp
 var errors = PermissionBindingValidator.Validate(allFormSchemas, permissionModels);
 if (errors.Count > 0)

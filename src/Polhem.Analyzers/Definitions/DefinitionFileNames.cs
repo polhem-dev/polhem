@@ -34,6 +34,16 @@ namespace Polhem.Analyzers.Definitions
         public const string DbCategorySettings = "DbCategorySettings.xml";
 
         /// <summary>
+        /// File name of the function registry, which lists every ProgId with the actions it offers.
+        /// </summary>
+        public const string ProgramSettings = "ProgramSettings.xml";
+
+        /// <summary>
+        /// File name of the permission models, which group functions under shared rules.
+        /// </summary>
+        public const string PermissionModels = "PermissionModels.xml";
+
+        /// <summary>
         /// Determines whether the specified path is a form schema definition file.
         /// </summary>
         /// <param name="path">The file path to test.</param>
@@ -72,6 +82,22 @@ namespace Polhem.Analyzers.Definitions
         /// <returns><c>true</c> when the file name matches the database category settings.</returns>
         public static bool IsDbCategorySettings(string path)
             => string.Equals(GetFileName(path), DbCategorySettings, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Determines whether the specified path is the function registry file.
+        /// </summary>
+        /// <param name="path">The file path to test.</param>
+        /// <returns><c>true</c> when the file name matches the function registry.</returns>
+        public static bool IsProgramSettings(string path)
+            => string.Equals(GetFileName(path), ProgramSettings, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Determines whether the specified path is the permission models file.
+        /// </summary>
+        /// <param name="path">The file path to test.</param>
+        /// <returns><c>true</c> when the file name matches the permission models.</returns>
+        public static bool IsPermissionModels(string path)
+            => string.Equals(GetFileName(path), PermissionModels, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Gets the identifier a sidecar definition file is named after.
