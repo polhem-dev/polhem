@@ -1,0 +1,22 @@
+{
+  "title": {
+    "message": "Polhem",
+    "description": "The title in the navbar"
+  },
+  "item.label.Docs": {
+    "message": "文件",
+    "description": "Navbar item with label Docs"
+  },
+  "item.label.Samples": {
+    "message": "範例",
+    "description": "Navbar item with label Samples"
+  },
+  "item.label.Changelog": {
+    "message": "更新紀錄",
+    "description": "Navbar item with label Changelog"
+  },
+  "item.label.GitHub": {
+    "message": "GitHub",
+    "description": "Navbar item with label GitHub"
+  }
+}
