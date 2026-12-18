@@ -1,0 +1,18 @@
+# The first run of a chapter's site adds the framework's default definitions to its Define folder, and creates the
+# master key and the SQLite database. Only the definitions the tutorial asks you to write are kept here; the others
+# come from the framework version the site runs on.
+/*/Define/**
+!/*/Define/**/
+!/*/Define/DatabaseSettings.xml
+!/*/Define/DbCategorySettings.xml
+!/*/Define/MenuSettings.xml
+!/*/Define/FormSchema/*.FormSchema.xml
+!/*/Define/FormLayout/*.FormLayout.xml
+!/*/Define/TableSchema/company/ft_*.TableSchema.xml
+/*/Define/FormSchema/Department.FormSchema.xml
+/*/Define/FormSchema/Employee.FormSchema.xml
+/*/Define/FormSchema/AuditRule.FormSchema.xml
+/*/Define/FormLayout/Department.FormLayout.xml
+/*/Define/FormLayout/Employee.FormLayout.xml
+/*/Define/FormLayout/AuditRule.FormLayout.xml
+/*/northwind.db*

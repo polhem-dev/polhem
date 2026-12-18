@@ -1,9 +1,9 @@
 {
-  "home.card.start.title": {
-    "message": "開始使用"
+  "home.card.tutorials.title": {
+    "message": "教學"
   },
-  "home.card.start.text": {
-    "message": "從零建立第一個 Polhem 後端"
+  "home.card.tutorials.text": {
+    "message": "一章一章從零打造 Northwind"
   },
   "home.card.docs.title": {
     "message": "文件"
@@ -26,8 +26,8 @@
   "home.tagline": {
     "message": "新增一張含新增、查詢、修改、刪除，清單瀏覽與跨表查詢的畫面，只需要幾個 XML 定義檔。"
   },
-  "home.button.start": {
-    "message": "開始使用"
+  "home.button.tutorial": {
+    "message": "開始教學"
   },
   "home.button.demo": {
     "message": "試用線上 demo"

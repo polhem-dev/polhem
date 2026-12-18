@@ -1,0 +1,36 @@
+# Northwind from Scratch
+
+[繁體中文](../../zh-TW/tutorials/README.md) · [← Docs Index](../README.md)
+
+> Build a small order-entry application, Northwind, one chapter at a time. Each chapter ends with an application that
+> runs, and each adds a few definition files to the one before.
+
+Polhem builds the database tables, the API and the screens of a form from its definitions: XML files that say which
+fields the form has, how they are stored and how they are laid out. This series starts from an empty folder and adds
+one form after another, so you see what each definition file does and what the framework does with it.
+
+The application is a Blazor Server site on MudBlazor. It runs the backend in its own process, keeps its data in a
+SQLite file, and serves the same backend to other clients over JSON-RPC.
+
+## Chapters
+
+| Chapter | You build | You learn |
+|---------|-----------|-----------|
+| [1. The backend and the first form](01-backend-and-first-form.md) | The site, and the `Category` form | The host, the definition folder, `FormSchema`, `TableSchema`, `FormLayout`, the menu, the database commands, the JSON-RPC endpoint |
+
+## Before you start
+
+- **The .NET SDK 10.0.400 or later.** The Polhem packages need its compiler.
+- **A code editor.** Any will do; the chapters only edit files and run `dotnet` commands.
+- **curl and jq**, for the one step of chapter 1 that calls the API from a terminal. You can skip that step.
+
+No database server is needed: SQLite is a file the site creates.
+
+## The complete code
+
+The complete code of every chapter is in [`samples/Tutorial`](../../../samples/Tutorial/README.md) in the Polhem
+repository, one folder per chapter: `Step01` is the application at the end of chapter 1, and so on. Each folder is a
+whole application, not the changes of that chapter, so you can start from any of them or compare it with your own.
+
+The code shown in the chapters is read from those files when this site is built, and the CI of the repository builds
+those projects, so a page cannot show code that differs from the project.

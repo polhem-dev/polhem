@@ -11,9 +11,10 @@ The listing is ordered by **where you are in the journey**, not by subject. Each
 **Reading paths**
 
 - **First contact** → read the three documents under [Start Here](#1-start-here); that is enough to build something.
-- **Want to understand the trade-offs** → add [Concepts](#2-concepts).
-- **Stuck mid-build** → look up the matching document under [Guides](#3-guides).
-- **Writing fields, naming things, calling an API** → go straight to [Reference](#4-reference).
+- **Learning by building** → follow the [Tutorials](#2-tutorials) from chapter 1.
+- **Want to understand the trade-offs** → add [Concepts](#3-concepts).
+- **Stuck mid-build** → look up the matching document under [Guides](#4-guides).
+- **Writing fields, naming things, calling an API** → go straight to [Reference](#5-reference).
 
 ---
 
@@ -31,7 +32,17 @@ Read these three and you can build your first application.
 >
 > Want the bird's-eye list of what the framework already does for you? See [Framework Capabilities](getting-started/framework-capabilities.md).
 
-## 2. Concepts
+## 2. Tutorials
+
+Build a small order-entry application, chapter by chapter. Each chapter ends with an application that runs, and its
+complete code is in [`samples/Tutorial`](../../samples/Tutorial/README.md).
+
+| Document | Kind | Description |
+|----------|------|-------------|
+| [Northwind from Scratch](tutorials/README.md) | Tutorial | What the series builds, what you need, and where the code of each chapter is |
+| [1. Backend and first form](tutorials/01-backend-and-first-form.md) | Tutorial | The Blazor Server site, the SQLite database, and the `Category` form from three definition files |
+
+## 3. Concepts
 
 Why the framework is built the way it is.
 
@@ -44,7 +55,7 @@ Why the framework is built the way it is.
 | [Project Dependency Map](architecture/dependency-map.md) | Concept | How the `src/` projects depend on each other, and the rules that keep the graph acyclic |
 | [Caching](guides/caching.md) | Concept | How definition and database-backed caches work: the read path, the invalidation signals, and the notification-table mechanism for cross-process / multi-node deployments |
 
-## 3. Guides
+## 4. Guides
 
 How to actually do a thing.
 
@@ -66,7 +77,7 @@ How to actually do a thing.
 | [List Query Conditions](guides/list-query-conditions.md) | Guide | Letting users narrow a form's list with conditions added one row at a time: declaring `QueryFields`, what each field kind accepts, how conditions combine and match text, and hosting the query panel in a view of your own |
 | [Migrating from Bee.NET](guides/migrating-from-bee-net.md) | Guide | Upgrading an application from the `Bee.*` packages: renamed packages, namespaces and types, names the compiler does not check, settings, and what changes at the switch |
 
-## 4. Reference
+## 5. Reference
 
 Look things up while you work.
 
@@ -83,7 +94,7 @@ Look things up while you work.
 | [Analyzer Rules](reference/analyzer-rules.md) | Reference | The build diagnostics shipped with the packages: rule list, how to adjust severity, versioning policy |
 | [Development Constraints and Anti-Patterns](architecture/development-constraints.md) | Reference | Framework constraints and forbidden practices; also useful as a reference for AI coding tools |
 
-## 5. Deep Dive
+## 6. Deep Dive
 
 | Folder | Description |
 |--------|-------------|

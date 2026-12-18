@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/Step01/">
+    <Project Path="Step01/Northwind.csproj" />
+  </Folder>
+</Solution>

@@ -14,10 +14,14 @@
 
 含後端、登入和資料庫的完整應用見 [`apps/Polhem.Northwind`](../apps/Polhem.Northwind/README.zh-TW.md)。從空資料夾建立後端見 [Getting Started](../docs/zh-TW/getting-started/getting-started.md)。
 
+## 教學
+
+[`Tutorial`](Tutorial/README.zh-TW.md) 存放[從零打造 Northwind](../docs/zh-TW/tutorials/README.md) 教學每一章的完整程式碼，一章一個應用程式。它有自己的方案 `Tutorial/Tutorial.slnx`。
+
 ## 建置
 
 ```bash
 dotnet build samples/Polhem.Samples.slnx
 ```
 
-專案直接參考 `src/`，函式庫改動下次執行就會生效。主要的 `Polhem.slnx` 和 `./test.sh` 不包含它們。
+專案直接參考 `src/`，函式庫改動下次執行就會生效。主要的 `Polhem.slnx` 和 `./test.sh` 不包含它們，也不包含教學各章。

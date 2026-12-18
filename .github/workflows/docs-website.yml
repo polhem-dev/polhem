@@ -10,6 +10,7 @@ on:
     paths:
       - 'docs/**'
       - 'website/**'
+      - 'samples/Tutorial/**'
       - '.github/workflows/docs-website.yml'
   workflow_dispatch:
 

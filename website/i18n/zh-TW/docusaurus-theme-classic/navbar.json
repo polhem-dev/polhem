@@ -3,6 +3,10 @@
     "message": "Polhem",
     "description": "The title in the navbar"
   },
+  "item.label.Tutorials": {
+    "message": "教學",
+    "description": "Navbar item with label Tutorials"
+  },
   "item.label.Docs": {
     "message": "文件",
     "description": "Navbar item with label Docs"
