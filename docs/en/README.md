@@ -46,6 +46,7 @@ complete code is in [`samples/Tutorial`](../../samples/Tutorial/README.md).
 | [4. Rules and business object](tutorials/04-rules-and-business-object.md) | Tutorial | Computed fields and rules in the form schema, then `OrderBO` for the order number, the status and a stock warning |
 | [5. Permissions](tutorials/05-permissions.md) | Tutorial | Permission models, a clerk role and a read-only role, and screens that hide what a role cannot do |
 | [6. Languages and customization](tutorials/06-languages-and-customization.md) | Tutorial | Traditional Chinese language resources, then a customization that changes two captions for one company |
+| [7. Two front ends](tutorials/07-front-ends.md) | Tutorial | The Blazor site and an Avalonia desktop application over the same backend |
 
 ## 3. Concepts
 
