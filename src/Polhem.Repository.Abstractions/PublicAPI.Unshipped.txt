@@ -34,3 +34,5 @@ static Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.operator =
 ~override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.Equals(object obj) -> bool
 ~override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.ToString() -> string
 Polhem.Repository.Abstractions.System.IRolePermissionRepository.NotifyPermissionsChanged(string! companyId) -> void
+Polhem.Repository.Abstractions.System.IDetailRowLinkRepository
+Polhem.Repository.Abstractions.System.IDetailRowLinkRepository.LinkUnlinkedRows(string! databaseId, string! detailTable, string! masterTable, string! masterIdField) -> int

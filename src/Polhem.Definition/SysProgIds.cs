@@ -33,6 +33,12 @@ namespace Polhem.Definition
         public const string PermissionModel = "PermissionModel";
 
         /// <summary>
+        /// Company role maintenance (the <c>st_role</c> form with its grant and user-role tables). Doubles as the
+        /// permission model id gating who may decide which users hold which grants.
+        /// </summary>
+        public const string Role = "Role";
+
+        /// <summary>
         /// Employee maintenance (the <c>st_employee</c> form), which links a user to a position in a company. A query
         /// condition on a field related to it offers the signed-in user's own employee.
         /// </summary>

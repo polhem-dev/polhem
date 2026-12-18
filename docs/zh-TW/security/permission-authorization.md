@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: d27d5d389d35046960fa58a6932c43409fa91fde -->
+<!-- source: en/security/permission-authorization.md blob: fa7ba17e0b2fdf0c4e010a61c2c8cab170609166 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -141,6 +141,17 @@ INSERT INTO st_user_role (sys_company_id, user_id, role_id) VALUES ('acme', 'ali
 
 新部署一開始只有一個角色：`db seed-admin` 會在它建立的公司裡建立 `Administrator`，指派給它建立的使用者，並授予每個
 model 的每個動作，範圍一律為 `All`（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。其他角色都由你自行建立。
+
+公司在框架的 `Role` 表單（`RoleBusinessObject`）維護角色，不必手寫這些資料列：角色本身、它的授權與它的使用者。權限模型與使用者
+都是直接輸入，輸入當下與儲存時各檢查一次：模型必須是公司的模型且能授與該動作，同一模型的同一動作只出現一次，每位使用者都必須存在
+且能進入這家公司。已儲存的角色不能變更代碼，因為授權與指派都以代碼指向它。變更立即生效，本程序如此，其他程序則透過 cache-notify
+資料表跟進。這張表單是它自己的 `Role` 模型唯一的成員，`db seed-admin` 會把這個模型授予 `Administrator`。
+
+沒有任何機制阻止管理員移除自己開啟這張表單所需的授權。對同一位使用者與公司再執行一次 `db seed-admin`，就會把 `Administrator`
+角色缺少的授權全部補回。
+
+`st_role_grant` 與 `st_user_role` 也帶有 `sys_master_rowid`，也就是所屬角色的 row id，表單靠它連結明細。沒有這個值的資料列
+（手寫的，或 1.17.0 之前寫入的）會由 `db upgrade` 依 `role_id` 連到同一家公司裡的角色。
 
 ## 4. 連結使用者與員工（部門 scope 需要）
 

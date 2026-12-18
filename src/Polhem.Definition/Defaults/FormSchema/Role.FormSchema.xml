@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Company roles: a role, the permissions it grants (Grants) and the users who hold it (Users), maintained per
+  company at run time.
+
+  Deciding who may do what is a privileged operation, so the form is the only member of its own `Role` model
+  (PermissionModels.xml). Enforcement is fail-closed: the model must be granted to a role before anyone can
+  open the form; `db seed-admin` grants it to the administrator role.
+
+  The details carry `role_id` as well as `sys_master_rowid`: the permission snapshot reads grants and user
+  roles by `role_id`, and RoleBusinessObject copies it from the master on every save. Rows written before the
+  details had a master row id are linked by the database initializer. A grant's permission model and a user
+  are text fields: the company's own models cannot be listed by a drop-down from this definition, and users
+  live in the common database, out of the form engine's look-ups. The business object checks each value when
+  it is entered and again on save.
+
+  The action and scope drop-downs take their options from the language enums of the same name; the static
+  English ListItems are the base the localizer falls back to, as in PermissionModel.FormSchema.xml. The codes
+  are the persisted `PermissionActions` and `ScopeStrategy` values; DefaultsTests pins them.
+-->
+<FormSchema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" ProgId="Role" DisplayName="Role" CategoryId="company" ListFields="sys_id,sys_name">
+  <Tables>
+    <FormTable TableName="Role" DbTableName="st_role" DisplayName="Role">
+      <Fields>
+        <FormField FieldName="sys_no" Caption="Sequence No." DbType="AutoIncrement" Visible="false" />
+        <FormField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" Visible="false" />
+        <FormField FieldName="sys_id" Caption="Role Id" DbType="String" MaxLength="20" Required="true" />
+        <FormField FieldName="sys_name" Caption="Role Name" DbType="String" MaxLength="50" />
+        <FormField FieldName="sys_insert_time" Caption="Created At" DbType="DateTime" Visible="false" ReadOnly="true" />
+      </Fields>
+    </FormTable>
+    <FormTable TableName="RoleGrant" DbTableName="st_role_grant" DisplayName="Grants">
+      <Fields>
+        <FormField FieldName="sys_no" Caption="Sequence No." DbType="AutoIncrement" Visible="false" />
+        <FormField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" Visible="false" />
+        <FormField FieldName="sys_master_rowid" Caption="Role Row Id" DbType="Guid" Visible="false" />
+        <FormField FieldName="role_id" Caption="Role Id" DbType="String" MaxLength="20" Visible="false" />
+        <FormField FieldName="model_id" Caption="Permission Model Id" DbType="String" MaxLength="50" ValueChangeCallback="true" Required="true" />
+        <FormField FieldName="action" Caption="Action" DbType="Integer" ControlType="DropDownEdit" Required="true" LangEnumName="PermissionAction">
+          <ListItems>
+            <ListItem Value="1" Text="Create" />
+            <ListItem Value="2" Text="Read" />
+            <ListItem Value="4" Text="Update" />
+            <ListItem Value="8" Text="Delete" />
+            <ListItem Value="16" Text="Print" />
+            <ListItem Value="32" Text="Export" />
+          </ListItems>
+        </FormField>
+        <FormField FieldName="scope" Caption="Record Scope" DbType="Integer" ControlType="DropDownEdit" LangEnumName="ScopeStrategy">
+          <ListItems>
+            <ListItem Value="0" Text="Inherit" />
+            <ListItem Value="1" Text="All" />
+            <ListItem Value="2" Text="Own" />
+            <ListItem Value="3" Text="Department" />
+            <ListItem Value="4" Text="Department and Subordinates" />
+          </ListItems>
+        </FormField>
+      </Fields>
+    </FormTable>
+    <FormTable TableName="RoleUser" DbTableName="st_user_role" DisplayName="Users">
+      <Fields>
+        <FormField FieldName="sys_no" Caption="Sequence No." DbType="AutoIncrement" Visible="false" />
+        <FormField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" Visible="false" />
+        <FormField FieldName="sys_master_rowid" Caption="Role Row Id" DbType="Guid" Visible="false" />
+        <FormField FieldName="role_id" Caption="Role Id" DbType="String" MaxLength="20" Visible="false" />
+        <FormField FieldName="user_id" Caption="User Id" DbType="String" MaxLength="20" ValueChangeCallback="true" Required="true" />
+      </Fields>
+    </FormTable>
+  </Tables>
+</FormSchema>

@@ -179,6 +179,9 @@ public static partial class NorthwindSchemaSeeder
         foreach (var seed in s_seeds)
             StampCompany(dbAccess, seed.Table);
 
+        LinkToRole(dbAccess, "st_role_grant");
+        LinkToRole(dbAccess, "st_user_role");
+
         foreach (var account in s_accounts)
             LinkEmployee(commonDbAccess, dbAccess, account);
 
@@ -575,6 +578,23 @@ public static partial class NorthwindSchemaSeeder
         var sql = $"UPDATE {table} SET {SysFields.CompanyId} = {{0}} " +
                   $"WHERE {SysFields.CompanyId} IS NULL OR {SysFields.CompanyId} = ''";
         dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, NorthwindCredentials.CompanyId));
+    }
+
+    /// <summary>
+    /// Links each grant or user role that is not linked to a role yet to the role it names, so the Role form reads it.
+    /// </summary>
+    /// <remarks>
+    /// The seed files name the role by <c>role_id</c> only. Rows inserted on this start and rows of a
+    /// <c>northwind.db</c> seeded before the link column existed are both linked here, after they have their company;
+    /// a linked row is left alone. A deployment gets the same from the framework's database upgrade.
+    /// </remarks>
+    private static void LinkToRole(DbAccess dbAccess, string table)
+    {
+        var match = $"FROM st_role m WHERE m.{SysFields.CompanyId} = {table}.{SysFields.CompanyId} AND m.{SysFields.Id} = {table}.role_id";
+        var sql = $"UPDATE {table} SET {SysFields.MasterRowId} = (SELECT m.{SysFields.RowId} {match}) " +
+                  $"WHERE NOT EXISTS (SELECT 1 FROM st_role l WHERE l.{SysFields.RowId} = {table}.{SysFields.MasterRowId}) " +
+                  $"AND EXISTS (SELECT 1 {match})";
+        dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql));
     }
 
     // Whether a stored row matches the seed row on every key column, read inside the insert transaction so the

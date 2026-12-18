@@ -30,6 +30,10 @@ namespace Polhem.Business
             {
                 Actions = PermissionActions.Create | PermissionActions.Read | PermissionActions.Update | PermissionActions.Delete,
             },
+            new(SysProgIds.Role, typeof(RoleBusinessObject), typeof(FormBusinessObject))
+            {
+                Actions = PermissionActions.Create | PermissionActions.Read | PermissionActions.Update | PermissionActions.Delete,
+            },
         ];
 
         /// <summary>

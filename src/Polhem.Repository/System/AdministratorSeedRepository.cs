@@ -74,8 +74,11 @@ namespace Polhem.Repository.System
             string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
             string company = $"{Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}";
 
-            bool roleCreated = Count(dbAccess,
-                $"SELECT COUNT(*) FROM {Q(RoleTable)} WHERE {company} AND {Q(SysFields.Id)} = {{0}}", record.RoleId) == 0;
+            var storedRoleRowId = dbAccess.ExecuteScalar(
+                $"SELECT {Q(SysFields.RowId)} FROM {Q(RoleTable)} WHERE {company} AND {Q(SysFields.Id)} = {{0}}", record.RoleId);
+            bool roleCreated = storedRoleRowId is null or DBNull;
+            // The grants and the user role link to the role by row id as well as by role id, so the role form reads them.
+            var roleRowId = roleCreated ? Guid.NewGuid() : ValueUtilities.CGuid(storedRoleRowId!);
             bool roleAssigned = Count(dbAccess,
                 $"SELECT COUNT(*) FROM {Q(UserRoleTable)} WHERE {company} AND {Q("user_id")} = {{0}} AND {Q("role_id")} = {{1}}",
                 record.UserId, record.RoleId) == 0;
@@ -87,23 +90,24 @@ namespace Polhem.Repository.System
                 batch.Commands.Add(new DbCommandSpec(DbCommandKind.NonQuery,
                     $"INSERT INTO {Q(RoleTable)} ({Q(SysFields.RowId)}, {Q(SysFields.CompanyId)}, {Q(SysFields.Id)}, {Q(SysFields.Name)}) " +
                     $"VALUES ({{0}}, {CommandTextVariable.CompanyId}, {{1}}, {{2}})",
-                    Guid.NewGuid(), record.RoleId, record.RoleName));
+                    roleRowId, record.RoleId, record.RoleName));
             }
             if (roleAssigned)
             {
                 batch.Commands.Add(new DbCommandSpec(DbCommandKind.NonQuery,
-                    $"INSERT INTO {Q(UserRoleTable)} ({Q(SysFields.RowId)}, {Q(SysFields.CompanyId)}, {Q("user_id")}, {Q("role_id")}) " +
-                    $"VALUES ({{0}}, {CommandTextVariable.CompanyId}, {{1}}, {{2}})",
-                    Guid.NewGuid(), record.UserId, record.RoleId));
+                    $"INSERT INTO {Q(UserRoleTable)} ({Q(SysFields.RowId)}, {Q(SysFields.MasterRowId)}, {Q(SysFields.CompanyId)}, " +
+                    $"{Q("user_id")}, {Q("role_id")}) VALUES ({{0}}, {{1}}, {CommandTextVariable.CompanyId}, {{2}}, {{3}})",
+                    Guid.NewGuid(), roleRowId, record.UserId, record.RoleId));
             }
             int grantsAdded = 0;
             foreach (var grant in record.Grants)
             {
                 if (!held.Add((grant.ModelId, (int)grant.Action))) continue;
                 batch.Commands.Add(new DbCommandSpec(DbCommandKind.NonQuery,
-                    $"INSERT INTO {Q(GrantTable)} ({Q(SysFields.RowId)}, {Q(SysFields.CompanyId)}, {Q("role_id")}, {Q("model_id")}, " +
-                    $"{Q("action")}, {Q("scope")}) VALUES ({{0}}, {CommandTextVariable.CompanyId}, {{1}}, {{2}}, {{3}}, {{4}})",
-                    Guid.NewGuid(), record.RoleId, grant.ModelId, (int)grant.Action, (int)grant.Scope));
+                    $"INSERT INTO {Q(GrantTable)} ({Q(SysFields.RowId)}, {Q(SysFields.MasterRowId)}, {Q(SysFields.CompanyId)}, " +
+                    $"{Q("role_id")}, {Q("model_id")}, {Q("action")}, {Q("scope")}) " +
+                    $"VALUES ({{0}}, {{1}}, {CommandTextVariable.CompanyId}, {{2}}, {{3}}, {{4}}, {{5}})",
+                    Guid.NewGuid(), roleRowId, record.RoleId, grant.ModelId, (int)grant.Action, (int)grant.Scope));
                 grantsAdded++;
             }
 

@@ -52,6 +52,8 @@ namespace Polhem.Api.Server.UnitTests
             { "FormBusinessObject.SetDefaultUserQuery", ("Public", "Authenticated") },
             // Overrides the form callback to report an unregistered ProgId; the base still requires Create or Update.
             { "PermissionModelBusinessObject.FieldValueChange", ("Public", "Authenticated") },
+            // Overrides the form callback to report an unknown permission model or user; the base still requires Create or Update.
+            { "RoleBusinessObject.FieldValueChange", ("Public", "Authenticated") },
             { "AuditLogBusinessObject.GetAccessLog", ("Encrypted", "Authenticated") },
             { "AuditLogBusinessObject.GetApiAnomalyLog", ("Encrypted", "Authenticated") },
             { "AuditLogBusinessObject.GetApiAnomalySummary", ("Encrypted", "Authenticated") },

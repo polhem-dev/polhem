@@ -20,5 +20,7 @@
     <ProgramItem ProgId="AuditRule" DisplayName="Audit Rules" Actions="Create Read Update Delete" />
     <!-- Framework-reserved as well: resolves to PermissionModelBusinessObject on its own. -->
     <ProgramItem ProgId="PermissionModel" DisplayName="Permission Models" Actions="Create Read Update Delete" />
+    <!-- Framework-reserved as well: resolves to RoleBusinessObject on its own. -->
+    <ProgramItem ProgId="Role" DisplayName="Roles" Actions="Create Read Update Delete" />
   </Items>
 </ProgramSettings>

@@ -42,13 +42,13 @@ namespace Polhem.Definition.UnitTests.Settings
         }
 
         [Fact]
-        [DisplayName("Every framework default form is registered in the default ProgramSettings with the actions it offers, except the reserved AuditRule and PermissionModel that startup registers")]
+        [DisplayName("Every framework default form is registered in the default ProgramSettings with the actions it offers, except the reserved AuditRule, PermissionModel and Role that startup registers")]
         public void DefaultFormSchemas_AreRegisteredWithActions()
         {
             const string folder = "src/Polhem.Definition/Defaults";
             var programs = Read<ProgramSettings>(folder, "ProgramSettings.xml");
 
-            var forms = ReadFormSchemas(folder).Where(s => s.ProgId is not (SysProgIds.AuditRule or SysProgIds.PermissionModel)).ToList();
+            var forms = ReadFormSchemas(folder).Where(s => s.ProgId is not (SysProgIds.AuditRule or SysProgIds.PermissionModel or SysProgIds.Role)).ToList();
             Assert.NotEmpty(forms);
             foreach (var schema in forms)
             {
@@ -79,6 +79,7 @@ namespace Polhem.Definition.UnitTests.Settings
         [Theory]
         [InlineData(SysProgIds.AuditRule)]
         [InlineData(SysProgIds.PermissionModel)]
+        [InlineData(SysProgIds.Role)]
         [InlineData("Department")]
         [InlineData(SysProgIds.Employee)]
         [DisplayName("The framework default permission models list the default forms that need a declared model as members")]

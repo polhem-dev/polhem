@@ -38,6 +38,7 @@
 - `AuditLogBusinessObject` -- queries of the change, access, login and anomaly logs (reserved progId `AuditLog`)
 - `AuditRuleBusinessObject` -- maintenance of the audit rules (reserved progId `AuditRule`)
 - `PermissionModelBusinessObject` -- maintenance of a company's permission models (reserved progId `PermissionModel`)
+- `RoleBusinessObject` -- maintenance of a company's roles, their grants and their users (reserved progId `Role`)
 
 ### Authentication & Security
 
@@ -84,7 +85,7 @@
 - `Attributes/` -- `ExecFuncAccessControlAttribute`
 - `AuditLog/` -- `AuditLogBusinessObject`, `AuditRuleBusinessObject` and their arguments and results
 - `Form/` -- `IFormBusinessObject`, `FormBusinessObject` (split by concern), the form plugins, and the form arguments and results
-- `Permission/` -- `ScopeResolver` (record scope), `PermissionModelBusinessObject`
+- `Permission/` -- `ScopeResolver` (record scope), `PermissionModelBusinessObject`, `RoleBusinessObject`
 - `Providers/` -- the encryption key providers, `CacheDataSourceProvider`
 - `Security/` -- `LoginAttemptTracker`, `DeploymentAuthorizationService`
 - `Session/` -- `SessionCompanyBinder`, `EmployeeContextResolver`

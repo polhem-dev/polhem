@@ -1,0 +1,240 @@
+using System.Data;
+using Polhem.Business.Form;
+using Polhem.Core;
+using Polhem.Core.Exceptions;
+using Polhem.Definition;
+using Polhem.Definition.Language;
+using Polhem.Definition.Settings;
+using Polhem.Repository.Abstractions.Factories;
+using Polhem.Repository.Abstractions.System;
+using Microsoft.Extensions.Logging;
+
+namespace Polhem.Business.Permission
+{
+    /// <summary>
+    /// Maintenance business object for a company's roles (<c>st_role</c>, with its grants in <c>st_role_grant</c> and
+    /// its users in <c>st_user_role</c>).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// An ordinary form business object with three duties. Before a save it checks the record: every grant names one
+    /// of the company's permission models and an action that model can grant, no model and action are granted twice,
+    /// and every user exists, can enter the company and is listed once. It copies the master's role id to every grant
+    /// and user, which the permission snapshot reads them by, and keeps a saved role's id from changing. After a save
+    /// or a delete it evicts the company's permission snapshot and announces the change to other processes.
+    /// </para>
+    /// <para>
+    /// The checks read the record as stored as well as the payload, so a caller of the API that sends only the rows
+    /// it changed is checked against the whole record. A save that removes the caller's own access to this form is
+    /// not refused; <c>db seed-admin</c> grants it to the administrator role again.
+    /// </para>
+    /// </remarks>
+    public class RoleBusinessObject : FormBusinessObject
+    {
+        private const string MasterTableName = "Role";
+        private const string GrantTableName = "RoleGrant";
+        private const string UserTableName = "RoleUser";
+        private const string RoleIdField = "role_id";
+        private const string ModelIdField = "model_id";
+        private const string ActionField = "action";
+        private const string ScopeField = "scope";
+        private const string UserIdField = "user_id";
+
+        /// <summary>
+        /// Initializes a new <see cref="RoleBusinessObject"/>.
+        /// </summary>
+        /// <param name="ctx">The business context.</param>
+        /// <param name="accessToken">The current request's access token.</param>
+        /// <param name="progId">The program identifier.</param>
+        /// <param name="isLocalCall">Whether the call originates from a local source.</param>
+        /// <remarks>
+        /// WARNING: the parameter list must match what <see cref="BusinessObjectFactory"/> passes to
+        /// <c>Activator.CreateInstance</c>; the <c>ReservedProgIdConstructionTests</c> gate keeps it true.
+        /// </remarks>
+        public RoleBusinessObject(IBusinessObjectContext ctx, Guid accessToken, string progId, bool isLocalCall = false)
+            : base(ctx, accessToken, progId, isLocalCall)
+        {
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>
+        /// A grant's permission model that the company does not have, or a user who cannot enter the company, gets an
+        /// error on the field, so the operator learns it before saving. The save checks both again.
+        /// </remarks>
+        public override FieldValueChangeResult FieldValueChange(FieldValueChangeArgs args)
+        {
+            var result = base.FieldValueChange(args);
+            if (StringUtilities.IsEmpty(args.Value)) { return result; }
+            string value = args.Value.Trim();
+
+            if (IsField(args, GrantTableName, ModelIdField) && FindModel(GetModels(), value) is null)
+            {
+                result.Errors[ModelIdField] = Format(PolhemMessages.RoleGrantModelUnknown,
+                    "'{0}' is not a permission model of this company.", value);
+            }
+            else if (IsField(args, UserTableName, UserIdField) && !CanEnterCompany(value))
+            {
+                result.Errors[UserIdField] = Format(PolhemMessages.RoleUserUnknown,
+                    "'{0}' is not a user who can enter this company.", value);
+            }
+            return result;
+        }
+
+        /// <inheritdoc/>
+        protected override void DoBeforeSave(SaveContext context)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+            base.DoBeforeSave(context);
+
+            var dataSet = context.DataSet;
+            var master = PermissionFormSupport.LiveRows(dataSet, MasterTableName).ToList();
+            // A save that carries grants or users without their role never gets here: the framework's write scope
+            // refuses detail rows whose master the payload does not carry.
+            if (master.Count == 0) { return; }
+            if (master.Count > 1)
+            {
+                throw new UserMessageException(PolhemMessages.SaveOneRecordRequired,
+                    "Save must carry one '{0}' record: its totals or rules read the rows of '{1}'.",
+                    MasterTableName, GrantTableName);
+            }
+
+            var masterRow = master[0];
+            string roleId = ValueUtilities.CStr(masterRow[SysFields.Id]).Trim();
+            masterRow[SysFields.Id] = roleId;
+            if (masterRow.RowState == DataRowState.Modified
+                && !StringUtilities.IsEquals(ValueUtilities.CStr(masterRow[SysFields.Id, DataRowVersion.Original]), roleId))
+            {
+                throw new UserMessageException(PolhemMessages.RoleIdChanged,
+                    "The id of a saved role cannot be changed, because grants and user roles name the role by it.");
+            }
+
+            PermissionFormSupport.CompleteStoredRows(context, masterRow, [GrantTableName, UserTableName]);
+            PermissionFormSupport.Stamp(dataSet, GrantTableName, RoleIdField, roleId);
+            PermissionFormSupport.Stamp(dataSet, UserTableName, RoleIdField, roleId);
+
+            CheckGrants(dataSet);
+            CheckUsers(dataSet);
+        }
+
+        /// <inheritdoc/>
+        protected override void DoAfterSave(SaveContext context)
+        {
+            base.DoAfterSave(context);
+            InvalidatePermissions();
+        }
+
+        /// <inheritdoc/>
+        protected override void DoAfterDelete(DeleteContext context)
+        {
+            base.DoAfterDelete(context);
+            InvalidatePermissions();
+        }
+
+        /// <summary>
+        /// Checks each grant, and writes its model id in the casing the model declares.
+        /// </summary>
+        private void CheckGrants(DataSet dataSet)
+        {
+            var models = GetModels();
+            var seen = new HashSet<(string ModelId, PermissionActions Action)>();
+            foreach (var row in PermissionFormSupport.LiveRows(dataSet, GrantTableName))
+            {
+                string entered = ValueUtilities.CStr(row[ModelIdField]).Trim();
+                var model = FindModel(models, entered)
+                    ?? throw new UserMessageException(PolhemMessages.RoleGrantModelUnknown,
+                        "'{0}' is not a permission model of this company.", entered);
+                string modelId = model.ModelId;
+                if (!string.Equals(ValueUtilities.CStr(row[ModelIdField]), modelId, StringComparison.Ordinal))
+                {
+                    row[ModelIdField] = modelId;
+                }
+
+                var action = (PermissionActions)ValueUtilities.CInt(row[ActionField]);
+                if (!PermissionFormSupport.IsSingleAction(action)
+                    || !Enum.IsDefined((ScopeStrategy)ValueUtilities.CInt(row[ScopeField])))
+                {
+                    throw new UserMessageException(PolhemMessages.RoleGrantInvalidAction,
+                        "Each grant names one action and a defined record scope.");
+                }
+                if ((model.Actions & action) == 0)
+                {
+                    throw new UserMessageException(PolhemMessages.RoleGrantActionNotGranted,
+                        "The permission model '{0}' cannot grant the action '{1}'.", modelId, action.ToString());
+                }
+                if (!seen.Add((modelId.ToUpperInvariant(), action)))
+                {
+                    throw new UserMessageException(PolhemMessages.RoleGrantDuplicated,
+                        "The action '{1}' of the permission model '{0}' is granted more than once.", modelId, action.ToString());
+                }
+            }
+        }
+
+        /// <summary>
+        /// Checks that each user can enter the company and is listed once.
+        /// </summary>
+        private void CheckUsers(DataSet dataSet)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var row in PermissionFormSupport.LiveRows(dataSet, UserTableName))
+            {
+                string userId = ValueUtilities.CStr(row[UserIdField]).Trim();
+                if (!string.Equals(ValueUtilities.CStr(row[UserIdField]), userId, StringComparison.Ordinal))
+                {
+                    row[UserIdField] = userId;
+                }
+                if (!seen.Add(userId))
+                {
+                    throw new UserMessageException(PolhemMessages.RoleUserDuplicated,
+                        "The user '{0}' is listed more than once.", userId);
+                }
+                if (!CanEnterCompany(userId))
+                {
+                    throw new UserMessageException(PolhemMessages.RoleUserUnknown,
+                        "'{0}' is not a user who can enter this company.", userId);
+                }
+            }
+        }
+
+        private static bool IsField(FieldValueChangeArgs args, string tableName, string fieldName)
+            => string.Equals(args.TableName, tableName, StringComparison.OrdinalIgnoreCase)
+               && string.Equals(args.FieldName, fieldName, StringComparison.OrdinalIgnoreCase);
+
+        private ComposedPermissionModels? GetModels()
+        {
+            string? companyId = CompanyScope.CompanyId;
+            return string.IsNullOrEmpty(companyId)
+                ? null
+                : Services.GetService<IPermissionModelService>()?.Get(companyId);
+        }
+
+        private static PermissionModel? FindModel(ComposedPermissionModels? models, string modelId)
+        {
+            var collection = models?.Models.Models;
+            return collection is not null && StringUtilities.IsNotEmpty(modelId) && collection.Contains(modelId)
+                ? collection[modelId]
+                : null;
+        }
+
+        /// <summary>
+        /// Gets whether the user exists and may enter the session's company.
+        /// </summary>
+        /// <remarks>
+        /// Users live in the common database, so the user id cannot be a foreign key of <c>st_user_role</c>; this
+        /// check is what keeps a mistyped id out.
+        /// </remarks>
+        private bool CanEnterCompany(string userId)
+        {
+            string? companyId = CompanyScope.CompanyId;
+            if (string.IsNullOrEmpty(companyId) || StringUtilities.IsEmpty(userId)) { return false; }
+            var factory = Services.GetService<IRepositoryFactory>();
+            return factory is not null && factory.Create<IUserCompanyRepository>(AccessToken).HasAccess(userId, companyId);
+        }
+
+        private string Format(string fullKey, string englishText, params object[] arguments)
+            => PermissionFormSupport.Format(LanguageService, GetCurrentCustomizeId(), GetCurrentLang(), fullKey, englishText, arguments);
+
+        private void InvalidatePermissions()
+            => PermissionFormSupport.InvalidatePermissions(Services, AccessToken, CompanyScope.CompanyId,
+                Services.GetService<ILogger<RoleBusinessObject>>());
+    }
+}

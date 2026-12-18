@@ -1,0 +1,397 @@
+using System.ComponentModel;
+using System.Data;
+using Polhem.Business.Form;
+using Polhem.Business.Permission;
+using Polhem.Business.UnitTests.Fakes;
+using Polhem.Core.Exceptions;
+using Polhem.Db;
+using Polhem.Db.Manager;
+using Polhem.Definition;
+using Polhem.Definition.Database;
+using Polhem.Definition.Filters;
+using Polhem.Definition.Forms;
+using Polhem.Definition.Identity;
+using Polhem.Definition.Language;
+using Polhem.Definition.Settings;
+using Polhem.Definition.Storage;
+using Polhem.Repository.Abstractions.Factories;
+using Polhem.Repository.Abstractions.Form;
+using Polhem.Repository.Abstractions.System;
+using Polhem.Repository.Form;
+using Polhem.Tests.Shared;
+
+namespace Polhem.Business.UnitTests.Permission
+{
+    /// <summary>
+    /// The company role form (<c>Role</c>): what a save checks, what it writes beyond the payload, and that it clears
+    /// the company's permission snapshot.
+    /// </summary>
+    public class RoleFormTests : IClassFixture<PermittedSharedDbFixture>
+    {
+        private const string CompanyId = "ROLEFORM";
+        private const string GrantTable = "RoleGrant";
+        private const string UserTable = "RoleUser";
+        private const string GrantableModel = "PermGateModel";
+        private const string KnownUser = "role_user";
+
+        private readonly PermittedSharedDbFixture _fx;
+        private readonly DataFormRepository _repository;
+
+        public RoleFormTests(PermittedSharedDbFixture fx)
+        {
+            _fx = fx;
+            string databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLite, "company");
+            var defineAccess = fx.GetRequiredService<IDefineAccess>();
+            _repository = new DataFormRepository(
+                TestRepositoryContext.Create(
+                    fx.GetRequiredService<IDbConnectionManager>(),
+                    defineAccess: defineAccess,
+                    dbAccessFactory: fx.GetRequiredService<IDbAccessFactory>()),
+                SysProgIds.Role,
+                defineAccess.GetFormSchema(SysProgIds.Role),
+                databaseId,
+                CompanyId);
+        }
+
+        private sealed class RecordingRolePermissionService : IRolePermissionService
+        {
+            public List<string> Removed { get; } = [];
+            public CompanyRolePermissions? Get(string companyId) => null;
+            public void Remove(string companyId) => Removed.Add(companyId);
+        }
+
+        private sealed class RecordingRolePermissionRepository : IRolePermissionRepository
+        {
+            public List<string> Notified { get; } = [];
+            public IReadOnlyList<RoleGrantRow> GetRoleGrants(string databaseId, string companyId) => [];
+            public IReadOnlyList<UserRoleRow> GetUserRoles(string databaseId, string companyId) => [];
+            public void NotifyPermissionsChanged(string companyId) => Notified.Add(companyId);
+        }
+
+        /// <summary>Answers with the models of the test definition files.</summary>
+        private sealed class DefinitionPermissionModelService : IPermissionModelService
+        {
+            private readonly ComposedPermissionModels _models;
+            public DefinitionPermissionModelService(IDefineAccess defineAccess)
+                => _models = ComposedPermissionModels.Compose(
+                    defineAccess.GetProgramSettings(), defineAccess.GetPermissionModels(), null);
+            public ComposedPermissionModels? Get(string companyId) => _models;
+        }
+
+        /// <summary>Lets only <see cref="KnownUser"/> enter the test company.</summary>
+        private sealed class OneUserCompanyRepository : IUserCompanyRepository
+        {
+            public bool HasAccess(string userId, string companyId)
+                => string.Equals(userId, KnownUser, StringComparison.OrdinalIgnoreCase) && companyId == CompanyId;
+        }
+
+        private sealed class AllowAllAuthorization : ICompanyAuthorizationService
+        {
+            public bool Can(SessionCompanyScope companyScope, string modelId, PermissionActions action) => true;
+            public bool Can(Guid accessToken, string modelId, PermissionActions action) => true;
+        }
+
+        private sealed class UnrestrictedScopeResolver : IScopeResolver
+        {
+            public FilterNode? ResolveFilter(SessionCompanyScope companyScope, string modelId, PermissionActions action, FormSchema formSchema) => null;
+            public FilterNode? ResolveFilter(Guid accessToken, string modelId, PermissionActions action, FormSchema formSchema) => null;
+        }
+
+        private sealed class StubFactory : IRepositoryFactory
+        {
+            private readonly IDataFormRepository _repository;
+            private readonly object[] _repositories;
+            public StubFactory(IDataFormRepository repository, params object[] repositories)
+            {
+                _repository = repository;
+                _repositories = repositories;
+            }
+            public T CreateFormRepository<T>(Guid accessToken, string progId, SessionCompanyScope companyScope) where T : class, IDataFormRepository
+                => (T)_repository;
+            public T CreateFormRepository<T>(Guid accessToken, string progId) where T : class, IDataFormRepository
+                => (T)_repository;
+            public T Create<T>(Guid accessToken = default) where T : class
+                => _repositories.OfType<T>().FirstOrDefault() ?? throw new NotSupportedException();
+        }
+
+        private RoleBusinessObject CreateBo(
+            RecordingRolePermissionService? service = null, RecordingRolePermissionRepository? notifier = null)
+        {
+            var accessToken = Guid.NewGuid();
+            _fx.GetRequiredService<ISessionInfoService>().Set(new SessionInfo
+            {
+                AccessToken = accessToken,
+                UserId = "role_form_test",
+                UserName = "role_form_test",
+                CompanyId = CompanyId,
+                ExpiredAt = DateTime.UtcNow.AddHours(1),
+                ApiEncryptionKey = [],
+            });
+            var factory = new StubFactory(_repository,
+                notifier ?? new RecordingRolePermissionRepository(), new OneUserCompanyRepository());
+            var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx,
+                (typeof(IRepositoryFactory), factory),
+                (typeof(IRolePermissionService), service ?? new RecordingRolePermissionService()),
+                (typeof(IPermissionModelService), new DefinitionPermissionModelService(_fx.GetRequiredService<IDefineAccess>())),
+                (typeof(ICompanyAuthorizationService), new AllowAllAuthorization()),
+                (typeof(IScopeResolver), new UnrestrictedScopeResolver()),
+                (typeof(ICompanyInfoService), new StubCompanyInfoService(new CompanyInfo { CompanyId = CompanyId })));
+            return new RoleBusinessObject(ctx, accessToken, SysProgIds.Role);
+        }
+
+        private DataSet NewRole(Guid rowId, string roleId, (string Model, PermissionActions Action)[] grants, params string[] users)
+        {
+            var dataSet = _repository.GetNewData();
+            var master = dataSet.Tables[SysProgIds.Role]!.Rows[0];
+            master[SysFields.RowId] = rowId;
+            master[SysFields.Id] = roleId;
+            master[SysFields.Name] = roleId;
+            foreach (var (model, action) in grants) AddGrant(dataSet, rowId, model, action);
+            foreach (var userId in users) AddUser(dataSet, rowId, userId);
+            return dataSet;
+        }
+
+        private static void AddGrant(DataSet dataSet, Guid masterRowId, string modelId, PermissionActions action,
+            ScopeStrategy scope = ScopeStrategy.All)
+        {
+            var table = dataSet.Tables[GrantTable]!;
+            var row = table.NewRow();
+            row[SysFields.RowId] = Guid.NewGuid();
+            row[SysFields.MasterRowId] = masterRowId;
+            row["model_id"] = modelId;
+            row["action"] = (int)action;
+            row["scope"] = (int)scope;
+            table.Rows.Add(row);
+        }
+
+        private static void AddUser(DataSet dataSet, Guid masterRowId, string userId)
+        {
+            var table = dataSet.Tables[UserTable]!;
+            var row = table.NewRow();
+            row[SysFields.RowId] = Guid.NewGuid();
+            row[SysFields.MasterRowId] = masterRowId;
+            row["user_id"] = userId;
+            table.Rows.Add(row);
+        }
+
+        private static readonly (string, PermissionActions)[] s_readGrant = [(GrantableModel, PermissionActions.Read)];
+
+        private static string RunId() => Guid.NewGuid().ToString("N")[..8];
+
+        private UserMessageException SaveFails(DataSet dataSet)
+            => Assert.Throws<UserMessageException>(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving a role stamps its id on every grant and user, writes each model id as declared, and clears the company's permission snapshot")]
+        public void Save_NewRole_StampsRoleIdAndInvalidatesSnapshot()
+        {
+            var service = new RecordingRolePermissionService();
+            var notifier = new RecordingRolePermissionRepository();
+            var rowId = Guid.NewGuid();
+            string roleId = $"R{RunId()}";
+            try
+            {
+                CreateBo(service, notifier).Save(new SaveArgs
+                {
+                    DataSet = NewRole(rowId, roleId, [("permgatemodel", PermissionActions.Read), (GrantableModel, PermissionActions.Update)], $" {KnownUser} "),
+                });
+
+                var stored = _repository.GetData(rowId)!;
+                Assert.All(stored.Tables[GrantTable]!.Rows.Cast<DataRow>(), row =>
+                {
+                    Assert.Equal(roleId, row["role_id"]);
+                    Assert.Equal(GrantableModel, row["model_id"]);
+                });
+                var user = Assert.Single(stored.Tables[UserTable]!.Rows.Cast<DataRow>());
+                Assert.Equal(roleId, user["role_id"]);
+                Assert.Equal(KnownUser, user["user_id"]);
+                Assert.Equal([CompanyId], service.Removed);
+                Assert.Equal([CompanyId], notifier.Notified);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a grant of a permission model the company does not have")]
+        public void Save_UnknownModel_IsRefused()
+        {
+            var ex = SaveFails(NewRole(Guid.NewGuid(), $"R{RunId()}", [("NoSuchModel", PermissionActions.Read)]));
+
+            Assert.Equal(PolhemMessages.RoleGrantModelUnknown, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a grant of an action its permission model cannot grant")]
+        public void Save_ActionTheModelCannotGrant_IsRefused()
+        {
+            var ex = SaveFails(NewRole(Guid.NewGuid(), $"R{RunId()}", [(GrantableModel, PermissionActions.Print)]));
+
+            Assert.Equal(PolhemMessages.RoleGrantActionNotGranted, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a grant that combines several actions")]
+        public void Save_CombinedAction_IsRefused()
+        {
+            var ex = SaveFails(NewRole(Guid.NewGuid(), $"R{RunId()}",
+                [(GrantableModel, PermissionActions.Create | PermissionActions.Read)]));
+
+            Assert.Equal(PolhemMessages.RoleGrantInvalidAction, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a grant whose record scope is not defined")]
+        public void Save_UndefinedScope_IsRefused()
+        {
+            var rowId = Guid.NewGuid();
+            var dataSet = NewRole(rowId, $"R{RunId()}", []);
+            AddGrant(dataSet, rowId, GrantableModel, PermissionActions.Read, (ScopeStrategy)99);
+
+            var ex = SaveFails(dataSet);
+
+            Assert.Equal(PolhemMessages.RoleGrantInvalidAction, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses the same action of a model granted twice, whatever the model id's casing")]
+        public void Save_DuplicatedGrant_IsRefused()
+        {
+            var ex = SaveFails(NewRole(Guid.NewGuid(), $"R{RunId()}",
+                [(GrantableModel, PermissionActions.Read), ("PERMGATEMODEL", PermissionActions.Read)]));
+
+            Assert.Equal(PolhemMessages.RoleGrantDuplicated, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a user who cannot enter the company")]
+        public void Save_UnknownUser_IsRefused()
+        {
+            var ex = SaveFails(NewRole(Guid.NewGuid(), $"R{RunId()}", s_readGrant, "nobody"));
+
+            Assert.Equal(PolhemMessages.RoleUserUnknown, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a user listed twice, whatever the casing")]
+        public void Save_DuplicatedUser_IsRefused()
+        {
+            var ex = SaveFails(NewRole(Guid.NewGuid(), $"R{RunId()}", s_readGrant, KnownUser, KnownUser.ToUpperInvariant()));
+
+            Assert.Equal(PolhemMessages.RoleUserDuplicated, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a change to the id of a saved role")]
+        public void Save_ChangedRoleId_IsRefused()
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewRole(rowId, $"R{RunId()}", s_readGrant) });
+                var dataSet = _repository.GetData(rowId)!;
+                dataSet.Tables[SysProgIds.Role]!.Rows[0][SysFields.Id] = $"X{RunId()}";
+
+                var ex = SaveFails(dataSet);
+
+                Assert.Equal(PolhemMessages.RoleIdChanged, ex.MessageKey);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("A payload that carries only the rows it changes is checked against the stored grants as well")]
+        public void Save_PartialPayload_IsCheckedAgainstTheStoredRecord()
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewRole(rowId, $"R{RunId()}", s_readGrant) });
+
+                // Adding a second Read grant alone: only the stored row shows it duplicates one.
+                var stored = _repository.GetData(rowId)!;
+                stored.AcceptChanges();
+                AddGrant(stored, rowId, GrantableModel, PermissionActions.Read);
+                var partial = stored.GetChanges()!;
+                partial.Tables[SysProgIds.Role]!.ImportRow(stored.Tables[SysProgIds.Role]!.Rows[0]);
+                Assert.Single(partial.Tables[GrantTable]!.Rows.Cast<DataRow>());
+
+                var ex = SaveFails(partial);
+
+                Assert.Equal(PolhemMessages.RoleGrantDuplicated, ex.MessageKey);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving two roles at once is refused")]
+        public void Save_TwoMasters_AreRefused()
+        {
+            var dataSet = NewRole(Guid.NewGuid(), $"R{RunId()}", s_readGrant);
+            var masterTable = dataSet.Tables[SysProgIds.Role]!;
+            var second = masterTable.NewRow();
+            second[SysFields.RowId] = Guid.NewGuid();
+            second[SysFields.Id] = $"R{RunId()}";
+            masterTable.Rows.Add(second);
+
+            var ex = SaveFails(dataSet);
+
+            Assert.Equal(PolhemMessages.SaveOneRecordRequired, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Entering an unknown permission model or user reports an error on the field, and known ones do not")]
+        public void FieldValueChange_ReportsUnknownModelAndUser()
+        {
+            var bo = CreateBo();
+
+            var unknownModel = bo.FieldValueChange(new FieldValueChangeArgs { TableName = GrantTable, FieldName = "model_id", Value = "NoSuchModel" });
+            var knownModel = bo.FieldValueChange(new FieldValueChangeArgs { TableName = GrantTable, FieldName = "model_id", Value = GrantableModel });
+            var unknownUser = bo.FieldValueChange(new FieldValueChangeArgs { TableName = UserTable, FieldName = "user_id", Value = "nobody" });
+            var knownUser = bo.FieldValueChange(new FieldValueChangeArgs { TableName = UserTable, FieldName = "user_id", Value = KnownUser });
+            var empty = bo.FieldValueChange(new FieldValueChangeArgs { TableName = UserTable, FieldName = "user_id", Value = "" });
+
+            Assert.True(unknownModel.Errors.ContainsKey("model_id"));
+            Assert.Empty(knownModel.Errors);
+            Assert.True(unknownUser.Errors.ContainsKey("user_id"));
+            Assert.Empty(knownUser.Errors);
+            Assert.Empty(empty.Errors);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Deleting a role clears the company's permission snapshot and announces the change")]
+        public void Delete_Role_InvalidatesSnapshot()
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewRole(rowId, $"R{RunId()}", s_readGrant, KnownUser) });
+                var service = new RecordingRolePermissionService();
+                var notifier = new RecordingRolePermissionRepository();
+
+                CreateBo(service, notifier).Delete(new DeleteArgs { RowId = rowId });
+
+                Assert.Null(_repository.GetData(rowId));
+                Assert.Equal([CompanyId], service.Removed);
+                Assert.Equal([CompanyId], notifier.Notified);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        private void TryDelete(Guid rowId)
+        {
+            try { _repository.Delete(rowId); } catch (InvalidOperationException) { /* best effort */ }
+        }
+    }
+}

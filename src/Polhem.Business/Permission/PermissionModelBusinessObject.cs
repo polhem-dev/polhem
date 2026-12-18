@@ -1,6 +1,4 @@
 using System.Data;
-using System.Data.Common;
-using System.Globalization;
 using Polhem.Business.Form;
 using Polhem.Core;
 using Polhem.Core.Exceptions;
@@ -8,8 +6,6 @@ using Polhem.Definition;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
 using Polhem.Definition.Settings;
-using Polhem.Repository.Abstractions.Factories;
-using Polhem.Repository.Abstractions.System;
 using Microsoft.Extensions.Logging;
 
 namespace Polhem.Business.Permission
@@ -83,7 +79,7 @@ namespace Polhem.Business.Permission
             base.DoBeforeSave(context);
 
             var dataSet = context.DataSet;
-            var master = LiveRows(dataSet, MasterTableName).ToList();
+            var master = PermissionFormSupport.LiveRows(dataSet, MasterTableName).ToList();
             // A save that carries rules or members without their model never gets here: the framework's write
             // scope refuses detail rows whose master the payload does not carry.
             if (master.Count == 0) { return; }
@@ -104,9 +100,9 @@ namespace Polhem.Business.Permission
                     "The id of a saved permission model cannot be changed, because role grants name the model by it.");
             }
 
-            CompleteStoredRows(context, masterRow);
-            StampModelId(dataSet, RuleTableName, modelId);
-            StampModelId(dataSet, MemberTableName, modelId);
+            PermissionFormSupport.CompleteStoredRows(context, masterRow, [RuleTableName, MemberTableName]);
+            PermissionFormSupport.Stamp(dataSet, RuleTableName, ModelIdField, modelId);
+            PermissionFormSupport.Stamp(dataSet, MemberTableName, ModelIdField, modelId);
 
             var granted = CheckRules(dataSet);
             CheckMembers(dataSet, modelId, granted);
@@ -127,40 +123,15 @@ namespace Polhem.Business.Permission
         }
 
         /// <summary>
-        /// Adds the stored rules and members the payload does not carry, so the checks read the whole record.
-        /// </summary>
-        private static void CompleteStoredRows(SaveContext context, DataRow masterRow)
-        {
-            if (masterRow.RowState == DataRowState.Added) { return; }
-            var rowId = ValueUtilities.CGuid(masterRow[SysFields.RowId]);
-            if (rowId == Guid.Empty) { return; }
-
-            // Read without a scope filter: the save's own scope checks have already run, and the rows read here are
-            // not returned to the caller.
-            var stored = context.Repository.GetData(rowId);
-            if (stored is null) { return; }
-            AggregatedDetailCompletion.ImportMissingRows(context.DataSet, stored, [RuleTableName, MemberTableName]);
-        }
-
-        private static void StampModelId(DataSet dataSet, string tableName, string modelId)
-        {
-            foreach (var row in LiveRows(dataSet, tableName)
-                .Where(row => !string.Equals(ValueUtilities.CStr(row[ModelIdField]), modelId, StringComparison.Ordinal)))
-            {
-                row[ModelIdField] = modelId;
-            }
-        }
-
-        /// <summary>
         /// Checks that every rule names one action, once, and returns the actions the rules grant.
         /// </summary>
         private static PermissionActions CheckRules(DataSet dataSet)
         {
             var granted = PermissionActions.None;
-            foreach (var row in LiveRows(dataSet, RuleTableName))
+            foreach (var row in PermissionFormSupport.LiveRows(dataSet, RuleTableName))
             {
                 var action = (PermissionActions)ValueUtilities.CInt(row[ActionField]);
-                if (!IsSingleAction(action))
+                if (!PermissionFormSupport.IsSingleAction(action))
                 {
                     throw new UserMessageException(PolhemMessages.PermissionModelRuleInvalidAction,
                         "Each rule of a permission model names one action.");
@@ -175,12 +146,6 @@ namespace Polhem.Business.Permission
             return granted;
         }
 
-        private static bool IsSingleAction(PermissionActions action)
-        {
-            int value = (int)action;
-            return value > 0 && (value & (value - 1)) == 0 && Enum.IsDefined(action);
-        }
-
         /// <summary>
         /// Checks each member, and writes its ProgId in the casing the registry declares.
         /// </summary>
@@ -188,7 +153,7 @@ namespace Polhem.Business.Permission
         {
             var otherModels = OtherCompanyModelsByProgId(modelId);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var row in LiveRows(dataSet, MemberTableName))
+            foreach (var row in PermissionFormSupport.LiveRows(dataSet, MemberTableName))
             {
                 string entered = ValueUtilities.CStr(row[ProgIdField]).Trim();
                 if (StringUtilities.IsEmpty(entered)) { continue; }
@@ -250,60 +215,10 @@ namespace Polhem.Business.Permission
         }
 
         private string Format(string fullKey, string englishText, params object[] arguments)
-        {
-            int dot = fullKey.IndexOf('.', StringComparison.Ordinal);
-            string text = LanguageService.TryResolveLangText(GetCurrentCustomizeId(), GetCurrentLang(),
-                fullKey[..dot], fullKey[(dot + 1)..], out var resolved)
-                ? resolved
-                : englishText;
-            return string.Format(CultureInfo.CurrentCulture, text, arguments);
-        }
+            => PermissionFormSupport.Format(LanguageService, GetCurrentCustomizeId(), GetCurrentLang(), fullKey, englishText, arguments);
 
-        private static IEnumerable<DataRow> LiveRows(DataSet dataSet, string tableName)
-        {
-            if (!dataSet.Tables.Contains(tableName)) { return []; }
-            return dataSet.Tables[tableName]!.Rows.Cast<DataRow>()
-                .Where(row => row.RowState is not (DataRowState.Deleted or DataRowState.Detached));
-        }
-
-        /// <summary>
-        /// Evicts the session company's permission snapshot and announces the change to other processes.
-        /// </summary>
-        /// <remarks>
-        /// Local eviction comes first and does not depend on a cache-notify database; the announcement is
-        /// best-effort on top of it, as in <see cref="Polhem.Business.AuditLog.AuditRuleBusinessObject"/>.
-        /// </remarks>
         private void InvalidatePermissions()
-        {
-            string? companyId = CompanyScope.CompanyId;
-            if (string.IsNullOrEmpty(companyId)) { return; }
-
-            Services.GetService<IRolePermissionService>()?.Remove(companyId);
-
-            try
-            {
-                Services.GetService<IRepositoryFactory>()?
-                    .Create<IRolePermissionRepository>(AccessToken)
-                    .NotifyPermissionsChanged(companyId);
-            }
-            catch (DbException ex)
-            {
-                // The change has already committed, so failing here would report a successful save as an error.
-                // Other processes keep their snapshot until it is read again; this one has already dropped it.
-                LogNotifyFailure(ex, companyId);
-            }
-            catch (InvalidOperationException ex)
-            {
-                // A missing or misconfigured cache-notify database is a deployment problem for the log, not a
-                // reason to fail the operator's save.
-                LogNotifyFailure(ex, companyId);
-            }
-        }
-
-        private void LogNotifyFailure(Exception ex, string companyId)
-        {
-            Services.GetService<ILogger<PermissionModelBusinessObject>>()?.LogError(
-                ex, "Permission cache-notify announcement failed for company '{CompanyId}'.", companyId);
-        }
+            => PermissionFormSupport.InvalidatePermissions(Services, AccessToken, CompanyScope.CompanyId,
+                Services.GetService<ILogger<PermissionModelBusinessObject>>());
     }
 }

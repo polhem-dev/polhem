@@ -1,4 +1,4 @@
-<!-- source: en/guides/development-cookbook.md blob: 98eb90b3e1405efc6286cc1869c5236415e2cf7c -->
+<!-- source: en/guides/development-cookbook.md blob: 4498c8fb32eb34be5094d147590101031eaa63bf -->
 # 端到端開發指引
 
 [English](../../en/guides/development-cookbook.md) · [← 文件索引](../README.md)
@@ -49,7 +49,7 @@ ctor 注入解析，無靜態入口點（service locator）。
 
 啟動流程的第一步要求 `DefinePath` 已存在框架自己的定義檔：`SystemSettings.xml`、
 `DatabaseSettings.xml`、`DbCategorySettings.xml`、`st_*` TableSchema，以及框架的表單
-（Department、Employee、AuditRule、PermissionModel）連同其版面與語系檔；完整清單可用
+（Department、Employee、AuditRule、PermissionModel、Role）連同其版面與語系檔；完整清單可用
 `dotnet polhem defines list` 列出。這些檔以 embedded resource 形式 ship 在
 `Polhem.Definition.dll` 內；消費者首次啟動前 materialize 一次到目標目錄即可。
 
@@ -377,7 +377,7 @@ public class CustomerBo : FormBusinessObject
 
 漸進採用仍然安全，因為**「沒宣告」不是失敗**：註冊表沒這筆 progId、或 `BusinessObject` 留空，仍如舊解析為 `FormBusinessObject`。只需要為真的要客製的 progId 填 `BusinessObject`。
 
-**保留字 progId**（`ReservedProgIds.All`：`System`、`AuditLog`、`AuditRule`、`PermissionModel`）適用同一策略，只是基底約束更緊：`System` 與 `AuditLog` 必須解析為該軸的框架物件或其子類，`AuditRule` 與 `PermissionModel` 則須為 `FormBusinessObject`。它們沒有項目時，resolver 會使用框架自己的型別，而 Generic Host 啟動時會把缺少的項目寫進註冊表（`SaveProgramSettings`），既有的 `ProgramSettings.xml` 不需手動修改。
+**保留字 progId**（`ReservedProgIds.All`：`System`、`AuditLog`、`AuditRule`、`PermissionModel`、`Role`）適用同一策略，只是基底約束更緊：`System` 與 `AuditLog` 必須解析為該軸的框架物件或其子類，`AuditRule`、`PermissionModel` 與 `Role` 則須為 `FormBusinessObject`。它們沒有項目時，resolver 會使用框架自己的型別，而 Generic Host 啟動時會把缺少的項目寫進註冊表（`SaveProgramSettings`），既有的 `ProgramSettings.xml` 不需手動修改。
 
 解析出的型別只有在「它所依據的 `ProgramSettings` 實例仍是快取中的那一個」時才會重用；檔案變更、定義快取載入新實例之後，下一次呼叫會重新解析。
 

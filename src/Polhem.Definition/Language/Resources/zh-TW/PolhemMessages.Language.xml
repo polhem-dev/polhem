@@ -47,6 +47,13 @@
     <LanguageItem Key="PermissionModel.MemberDuplicated" Value="功能「{0}」重複列出。" />
     <LanguageItem Key="PermissionModel.MemberInOtherModel" Value="功能「{0}」已屬於權限模型「{1}」。" />
     <LanguageItem Key="PermissionModel.ActionsUncovered" Value="功能「{0}」提供的動作中，有此權限模型未授與的：{1}。" />
+    <LanguageItem Key="Role.IdChanged" Value="已儲存的角色不能變更代碼，因為授權與使用者角色以代碼指向它。" />
+    <LanguageItem Key="Role.GrantModelUnknown" Value="「{0}」不是這家公司的權限模型。" />
+    <LanguageItem Key="Role.GrantInvalidAction" Value="每一列授權只能指定一個動作。" />
+    <LanguageItem Key="Role.GrantActionNotGranted" Value="權限模型「{0}」不能授與動作「{1}」。" />
+    <LanguageItem Key="Role.GrantDuplicated" Value="權限模型「{0}」的動作「{1}」重複授與。" />
+    <LanguageItem Key="Role.UserUnknown" Value="「{0}」不是能進入這家公司的使用者。" />
+    <LanguageItem Key="Role.UserDuplicated" Value="使用者「{0}」重複列出。" />
     <LanguageItem Key="ApiKey.InvalidId" Value="API 金鑰識別碼格式錯誤：請使用 {0} 到 {1} 個小寫英文字母、數字或連字號，且開頭與結尾不可為連字號。" />
     <LanguageItem Key="ApiKey.NameRequired" Value="API 金鑰必須填寫應用程式名稱。" />
     <LanguageItem Key="ApiKey.ExpiryInPast" Value="到期時間必須晚於現在。" />
