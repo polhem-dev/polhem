@@ -1,0 +1,28 @@
+{
+  "name": "polhem-website",
+  "private": true,
+  "description": "The Polhem documentation website. The documents come from docs/ at the repository root; scripts/sync-docs.mjs copies them in before every start and build.",
+  "scripts": {
+    "sync": "node scripts/sync-docs.mjs",
+    "start": "npm run sync && docusaurus start",
+    "start:zh-TW": "npm run sync && docusaurus start --locale zh-TW",
+    "build": "npm run sync && docusaurus build",
+    "serve": "docusaurus serve",
+    "clear": "docusaurus clear"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@docusaurus/theme-mermaid": "3.10.2",
+    "@mdx-js/react": "^3.1.0",
+    "@mermaid-js/layout-elk": "^0.1.9",
+    "clsx": "^2.1.1",
+    "mermaid": "^11.17.2",
+    "prism-react-renderer": "^2.4.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "engines": {
+    "node": ">=20.0"
+  }
+}

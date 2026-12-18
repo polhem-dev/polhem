@@ -1,0 +1,116 @@
+// @ts-check
+import { themes as prismThemes } from 'prism-react-renderer';
+
+const repoUrl = 'https://github.com/polhem-dev/polhem';
+
+/** @type {import('@docusaurus/types').Config} */
+const config = {
+  title: 'Polhem',
+  tagline: 'A definition-driven .NET framework for enterprise applications',
+  url: 'https://polhem-dev.github.io',
+  // NOTE: the site is served from the repository's GitHub Pages path. When it moves to its own domain, this becomes
+  // '/' and `url` the new origin; nothing else depends on the path.
+  baseUrl: '/polhem/',
+  organizationName: 'polhem-dev',
+  projectName: 'polhem',
+  trailingSlash: false,
+
+  onBrokenLinks: 'throw',
+  onBrokenAnchors: 'throw',
+
+  markdown: {
+    // The documents are CommonMark written for GitHub, not MDX, so `.md` files are parsed as CommonMark.
+    format: 'detect',
+    mermaid: true,
+    hooks: {
+      onBrokenMarkdownLinks: 'throw',
+      onBrokenMarkdownImages: 'throw',
+    },
+  },
+
+  i18n: {
+    defaultLocale: 'en',
+    locales: ['en', 'zh-TW'],
+    localeConfigs: {
+      en: { label: 'English', htmlLang: 'en' },
+      'zh-TW': { label: '繁體中文', htmlLang: 'zh-Hant-TW' },
+    },
+  },
+
+  themes: ['@docusaurus/theme-mermaid'],
+
+  presets: [
+    [
+      'classic',
+      /** @type {import('@docusaurus/preset-classic').Options} */
+      ({
+        docs: {
+          // Filled by scripts/sync-docs.mjs from docs/en; the zh-TW copy goes to i18n/zh-TW.
+          path: 'generated/docs',
+          routeBasePath: 'docs',
+          sidebarPath: './sidebars.js',
+          // "Edit this page" opens the source under docs/, not the generated copy.
+          editUrl: ({ locale, docPath }) => `${repoUrl}/edit/main/docs/${locale}/${docPath}`,
+          editLocalizedFiles: true,
+          showLastUpdateTime: true,
+        },
+        blog: false,
+        theme: {
+          customCss: './src/css/custom.css',
+        },
+      }),
+    ],
+  ],
+
+  themeConfig:
+    /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
+    ({
+      navbar: {
+        title: 'Polhem',
+        items: [
+          { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs' },
+          { href: `${repoUrl}/tree/main/apps/Polhem.Northwind`, position: 'left', label: 'Samples' },
+          { type: 'docSidebar', sidebarId: 'changelog', position: 'left', label: 'Changelog' },
+          { type: 'localeDropdown', position: 'right' },
+          { href: repoUrl, position: 'right', label: 'GitHub' },
+        ],
+      },
+      footer: {
+        style: 'light',
+        links: [
+          {
+            title: 'Learn',
+            items: [
+              { label: 'Getting Started', to: '/docs/getting-started' },
+              { label: 'Docs', to: '/docs' },
+            ],
+          },
+          {
+            title: 'Try',
+            items: [
+              { label: 'Live demo', href: 'https://polhem-northwind.onrender.com/' },
+              { label: 'Northwind sample', href: `${repoUrl}/tree/main/apps/Polhem.Northwind` },
+            ],
+          },
+          {
+            title: 'Project',
+            items: [
+              { label: 'GitHub', href: repoUrl },
+              { label: 'NuGet', href: 'https://www.nuget.org/packages?q=Polhem' },
+            ],
+          },
+        ],
+        copyright: 'MIT License.',
+      },
+      docs: {
+        sidebar: { hideable: true },
+      },
+      prism: {
+        theme: prismThemes.github,
+        darkTheme: prismThemes.dracula,
+        additionalLanguages: ['csharp', 'bash', 'json', 'powershell'],
+      },
+    }),
+};
+
+export default config;

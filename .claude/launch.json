@@ -121,6 +121,22 @@
       ],
       "port": 5700,
       "autoPort": false
+    },
+    {
+      "name": "docs-website",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "website",
+        "run",
+        "serve",
+        "--",
+        "--port",
+        "3210",
+        "--no-open"
+      ],
+      "port": 3210,
+      "autoPort": false
     }
   ]
 }

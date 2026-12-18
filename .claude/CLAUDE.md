@@ -43,6 +43,7 @@ dotnet build <project>.csproj --configuration Release --no-restore
 ./check-dependency-map.sh                    # the dependency map must match the project references in src/
 ./check-docs-i18n.sh                         # translation headers, staleness, missing translations, switch lines (--stamp / --fix-switch)
 dotnet pack src/<Project>/<Project>.csproj --configuration Release --output ./nupkgs
+(cd website && npm ci && npm run build)      # the documentation website, built from docs/ (npm start serves it locally)
 ```
 
 Container detection, automatic skipping and environment variable overrides for `./test.sh` are described in
