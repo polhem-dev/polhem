@@ -1,0 +1,10 @@
+# Nothing a development run creates goes into the image: build output, the SQLite database, the development master
+# key, and the production settings and secrets, which the container receives when it starts.
+**/bin
+**/obj
+**/node_modules
+**/.git
+**/northwind.db*
+**/Define/Master.key
+**/.env
+**/deploy

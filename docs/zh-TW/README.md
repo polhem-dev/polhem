@@ -1,4 +1,4 @@
-<!-- source: en/README.md blob: b26fa3db7d37fa6382398d2cd1605875e1269df9 -->
+<!-- source: en/README.md blob: ec0c28885d416f52d66702aed0002a934364e8f7 -->
 # Polhem 文件
 
 [English](../en/README.md)
@@ -47,6 +47,7 @@
 | [5. 權限](tutorials/05-permissions.md) | 教學 | 權限模型、助理角色與唯讀角色，以及隱藏角色不能做之事的畫面 |
 | [6. 多語系與客製化](tutorials/06-languages-and-customization.md) | 教學 | 繁體中文的語系資源，再以客製化為一家公司改掉兩個標題 |
 | [7. 兩個前端](tutorials/07-front-ends.md) | 教學 | 同一個後端上的 Blazor 網站與 Avalonia 桌面應用程式 |
+| [8. 部署](tutorials/08-deployment.md) | 教學 | 容器映像、來自 `POLHEM_MASTER_KEY` 的主金鑰，以及以 Docker Compose 執行的 PostgreSQL |
 
 ## 3. 核心概念
 

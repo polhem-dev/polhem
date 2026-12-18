@@ -29,6 +29,7 @@ const LANGUAGES = {
   '.razor': 'cshtml',
   '.sh': 'bash',
   '.xml': 'xml',
+  '.yml': 'yaml',
 };
 
 function extractRegion(lines, region, where) {

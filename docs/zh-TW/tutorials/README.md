@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/README.md blob: d11b508a5b086cdb12e3de515520efd430abd89a -->
+<!-- source: en/tutorials/README.md blob: 4ae3fd53c662f4a00cc7103447f5c9750778f0e8 -->
 # 從零打造 Northwind
 
 [English](../../en/tutorials/README.md) · [← 文件索引](../README.md)
@@ -20,6 +20,7 @@ Polhem 依據定義產生表單的資料表、API 與畫面：定義是 XML 檔�
 | [5. 權限](05-permissions.md) | 一位助理與一個唯讀帳號 | 權限模型、角色與授權，以及只提供角色允許內容的畫面 |
 | [6. 多語系與公司客製化](06-languages-and-customization.md) | 繁體中文版的應用程式，以及一家公司自己的用語 | 選單與表單的語系資源、選項集、客製化層 |
 | [7. 一個後端，兩個前端](07-front-ends.md) | 網站旁的桌面應用程式 | 網站的兩個前端、作為同一個後端之 JSON-RPC 用戶端的 Avalonia shell |
+| [8. 部署](08-deployment.md) | 跑在容器裡、使用 PostgreSQL 的網站 | 容器映像、來自環境的主金鑰、放在映像之外的正式環境資料庫設定 |
 
 ## 開始之前
 
@@ -27,6 +28,7 @@ Polhem 依據定義產生表單的資料表、API 與畫面：定義是 XML 檔�
 - **程式碼編輯器。** 任何一種都行；各章只會編輯檔案與執行 `dotnet` 指令。
 - **curl 與 jq**，用在第 1 章與第 5 章從終端機呼叫 API 的步驟。這些步驟可以略過。
 - **`sqlite3` 指令**，第 5 章用它把角色寫入資料庫。
+- **附有 Compose 的 Docker**，用於第 8 章。
 
 不需要資料庫伺服器：SQLite 是網站自己建立的檔案。
 

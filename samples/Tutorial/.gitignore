@@ -26,3 +26,6 @@
 /*/Define/FormLayout/Employee.FormLayout.xml
 /*/Define/FormLayout/AuditRule.FormLayout.xml
 /*/northwind.db*
+# The production settings and secrets of chapter 8; the .example files beside them are committed.
+/*/.env
+/*/deploy/DatabaseSettings.xml

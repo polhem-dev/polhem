@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy to DatabaseSettings.xml and put the password of .env in Password. DatabaseSettings.xml is not committed. -->
+<DatabaseSettings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Servers>
+    <DatabaseServer Id="postgres" DatabaseType="PostgreSQL"
+                    ConnectionString="Host=db;Database={@DbName};Username={@UserId};Password={@Password}"
+                    UserId="northwind" Password="" />
+  </Servers>
+  <Items>
+    <DatabaseItem Id="common" CategoryId="common" ServerId="postgres" DbName="northwind" />
+    <DatabaseItem Id="company" CategoryId="company" ServerId="postgres" DbName="northwind" />
+    <DatabaseItem Id="log" CategoryId="log" ServerId="postgres" DbName="northwind" />
+  </Items>
+</DatabaseSettings>
