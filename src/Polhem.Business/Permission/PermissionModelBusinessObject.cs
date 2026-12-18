@@ -84,15 +84,9 @@ namespace Polhem.Business.Permission
 
             var dataSet = context.DataSet;
             var master = LiveRows(dataSet, MasterTableName).ToList();
-            if (master.Count == 0)
-            {
-                if (HasChanges(dataSet, RuleTableName) || HasChanges(dataSet, MemberTableName))
-                {
-                    throw new UserMessageException(PolhemMessages.PermissionModelMasterRequired,
-                        "A save that changes a permission model's rules or members must carry the model.");
-                }
-                return;
-            }
+            // A save that carries rules or members without their model never gets here: the framework's write
+            // scope refuses detail rows whose master the payload does not carry.
+            if (master.Count == 0) { return; }
             if (master.Count > 1)
             {
                 throw new UserMessageException(PolhemMessages.SaveOneRecordRequired,
@@ -150,12 +144,10 @@ namespace Polhem.Business.Permission
 
         private static void StampModelId(DataSet dataSet, string tableName, string modelId)
         {
-            foreach (var row in LiveRows(dataSet, tableName))
+            foreach (var row in LiveRows(dataSet, tableName)
+                .Where(row => !string.Equals(ValueUtilities.CStr(row[ModelIdField]), modelId, StringComparison.Ordinal)))
             {
-                if (!string.Equals(ValueUtilities.CStr(row[ModelIdField]), modelId, StringComparison.Ordinal))
-                {
-                    row[ModelIdField] = modelId;
-                }
+                row[ModelIdField] = modelId;
             }
         }
 
@@ -244,9 +236,9 @@ namespace Polhem.Business.Permission
             if (string.IsNullOrEmpty(companyId)) { return map; }
 
             var snapshot = Services.GetService<IRolePermissionService>()?.Get(companyId);
-            foreach (var member in snapshot?.ModelMembers ?? [])
+            foreach (var member in (snapshot?.ModelMembers ?? []).Where(member => !StringUtilities.IsEquals(member.ModelId, modelId)))
             {
-                if (!StringUtilities.IsEquals(member.ModelId, modelId)) { map.TryAdd(member.ProgId, member.ModelId); }
+                map.TryAdd(member.ProgId, member.ModelId);
             }
             return map;
         }
@@ -273,11 +265,6 @@ namespace Polhem.Business.Permission
             return dataSet.Tables[tableName]!.Rows.Cast<DataRow>()
                 .Where(row => row.RowState is not (DataRowState.Deleted or DataRowState.Detached));
         }
-
-        private static bool HasChanges(DataSet dataSet, string tableName)
-            => dataSet.Tables.Contains(tableName)
-               && dataSet.Tables[tableName]!.Rows.Cast<DataRow>()
-                   .Any(row => row.RowState is DataRowState.Added or DataRowState.Modified or DataRowState.Deleted);
 
         /// <summary>
         /// Evicts the session company's permission snapshot and announces the change to other processes.

@@ -1,8 +1,11 @@
 using System.ComponentModel;
+using System.Data.Common;
 using Polhem.Db;
+using Polhem.Db.CacheNotify;
 using Polhem.Db.Manager;
 using Polhem.Definition;
 using Polhem.Definition.Database;
+using Polhem.Definition.Identity;
 using Polhem.Definition.Settings;
 using Polhem.Repository.System;
 using Polhem.Tests.Shared;
@@ -145,5 +148,55 @@ namespace Polhem.Repository.UnitTests
         [DbFact(DatabaseType.Oracle)]
         [DisplayName("A database without the permission model tables reads as no rows on Oracle")]
         public void MissingTables_Oracle() => RunMissingTables(DatabaseType.Oracle);
+
+        private sealed class RecordingCacheNotify : ICacheNotifyService
+        {
+            public List<(string Key, DatabaseType DatabaseType)> Touched { get; } = [];
+            public void Touch(string cacheKey, DbTransaction transaction, DatabaseType databaseType)
+                => Touched.Add((cacheKey, databaseType));
+            public Task TouchAsync(string cacheKey, DbTransaction transaction, DatabaseType databaseType,
+                CancellationToken cancellationToken = default)
+            {
+                Touch(cacheKey, transaction, databaseType);
+                return Task.CompletedTask;
+            }
+        }
+
+        // The announcement goes to the common database, which the shared fixture binds to SQL Server.
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("NotifyPermissionsChanged bumps the company's permission snapshot key on the common database")]
+        public void NotifyPermissionsChanged_TouchesTheCompanySnapshotKey()
+        {
+            var notify = new RecordingCacheNotify();
+            var repo = new RolePermissionRepository(
+                TestRepositoryContext.Create(_fx.GetRequiredService<IDbConnectionManager>(), cacheNotify: notify),
+                Guid.Empty, string.Empty);
+
+            repo.NotifyPermissionsChanged("co1");
+
+            var touched = Assert.Single(notify.Touched);
+            Assert.Equal($"{nameof(CompanyRolePermissions)}:co1", touched.Key);
+            Assert.Equal(DatabaseType.SQLServer, touched.DatabaseType);
+        }
+
+        [Fact]
+        [DisplayName("NotifyPermissionsChanged does nothing when no cache-notify service is configured")]
+        public void NotifyPermissionsChanged_NoCacheNotify_DoesNothing()
+        {
+            var repo = new RolePermissionRepository(TestRepositoryContext.Create(), Guid.Empty, string.Empty);
+
+            var ex = Record.Exception(() => repo.NotifyPermissionsChanged("co1"));
+
+            Assert.Null(ex);
+        }
+
+        [Fact]
+        [DisplayName("NotifyPermissionsChanged refuses an empty company id")]
+        public void NotifyPermissionsChanged_EmptyCompanyId_Throws()
+        {
+            var repo = new RolePermissionRepository(TestRepositoryContext.Create(), Guid.Empty, string.Empty);
+
+            Assert.Throws<ArgumentException>(() => repo.NotifyPermissionsChanged(" "));
+        }
     }
 }

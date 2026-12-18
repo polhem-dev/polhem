@@ -94,8 +94,6 @@ namespace Polhem.Definition.Language
         /// <summary>The requested change record does not exist.</summary>
         public const string AuditLogChangeNotFound = Namespace + ".AuditLog.ChangeNotFound";
 
-        /// <summary>A save changes a permission model's rules or members without carrying the model.</summary>
-        public const string PermissionModelMasterRequired = Namespace + ".PermissionModel.MasterRequired";
         /// <summary>A save changes the id of a saved permission model.</summary>
         public const string PermissionModelIdChanged = Namespace + ".PermissionModel.IdChanged";
         /// <summary>A rule of a permission model names no action, several, or one that does not exist.</summary>

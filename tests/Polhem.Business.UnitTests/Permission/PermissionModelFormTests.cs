@@ -63,12 +63,19 @@ namespace Polhem.Business.UnitTests.Permission
             public void Remove(string companyId) => Removed.Add(companyId);
         }
 
-        private sealed class RecordingRolePermissionRepository : IRolePermissionRepository
+        private class RecordingRolePermissionRepository : IRolePermissionRepository
         {
             public List<string> Notified { get; } = [];
             public IReadOnlyList<RoleGrantRow> GetRoleGrants(string databaseId, string companyId) => [];
             public IReadOnlyList<UserRoleRow> GetUserRoles(string databaseId, string companyId) => [];
-            public void NotifyPermissionsChanged(string companyId) => Notified.Add(companyId);
+            public virtual void NotifyPermissionsChanged(string companyId) => Notified.Add(companyId);
+        }
+
+        /// <summary>Stands for a deployment whose cache-notify database cannot be reached.</summary>
+        private sealed class FailingRolePermissionRepository : RecordingRolePermissionRepository
+        {
+            public override void NotifyPermissionsChanged(string companyId)
+                => throw new InvalidOperationException("No cache-notify database.");
         }
 
         /// <summary>The form belongs to the fail-closed PermissionModel model, and the test session holds no role.</summary>
@@ -292,6 +299,98 @@ namespace Polhem.Business.UnitTests.Permission
 
             Assert.True(unknown.Errors.ContainsKey("prog_id"));
             Assert.Empty(known.Errors);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving rules or members without their model is refused by the write scope, before the form checks run")]
+        public void Save_DetailsWithoutMaster_AreRefused()
+        {
+            var dataSet = NewModel(Guid.NewGuid(), $"M{RunId()}", s_crud, "Customer");
+            var masterTable = dataSet.Tables[SysProgIds.PermissionModel]!;
+            masterTable.Rows.Remove(masterTable.Rows[0]);
+
+            var ex = Assert.Throws<ForbiddenException>(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
+
+            Assert.Equal(PolhemMessages.PermissionDetailOutOfScope, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving two models at once is refused")]
+        public void Save_TwoMasters_AreRefused()
+        {
+            var dataSet = NewModel(Guid.NewGuid(), $"M{RunId()}", s_crud, "Customer");
+            var masterTable = dataSet.Tables[SysProgIds.PermissionModel]!;
+            var second = masterTable.NewRow();
+            second[SysFields.RowId] = Guid.NewGuid();
+            second["model_id"] = $"M{RunId()}";
+            masterTable.Rows.Add(second);
+
+            var ex = SaveFails(dataSet);
+
+            Assert.Equal(PolhemMessages.SaveOneRecordRequired, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a rule that combines several actions")]
+        public void Save_CombinedAction_IsRefused()
+        {
+            var ex = SaveFails(NewModel(Guid.NewGuid(), $"M{RunId()}",
+                [PermissionActions.Create | PermissionActions.Read], "Customer"));
+
+            Assert.Equal(PolhemMessages.PermissionModelRuleInvalidAction, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a member listed twice, whatever its casing")]
+        public void Save_DuplicatedMember_IsRefused()
+        {
+            var ex = SaveFails(NewModel(Guid.NewGuid(), $"M{RunId()}", s_crud, "Customer", "CUSTOMER"));
+
+            Assert.Equal(PolhemMessages.PermissionModelMemberDuplicated, ex.MessageKey);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Deleting a model clears the company's permission snapshot and announces the change")]
+        public void Delete_Model_InvalidatesSnapshot()
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewModel(rowId, $"M{RunId()}", s_crud, "Employee") });
+                var service = new RecordingRolePermissionService();
+                var notifier = new RecordingRolePermissionRepository();
+
+                CreateBo(service, notifier).Delete(new DeleteArgs { RowId = rowId });
+
+                Assert.Null(_repository.GetData(rowId));
+                Assert.Equal([CompanyId], service.Removed);
+                Assert.Equal([CompanyId], notifier.Notified);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("A save still succeeds and clears the local snapshot when the change cannot be announced")]
+        public void Save_AnnouncementFails_SaveSucceeds()
+        {
+            var service = new RecordingRolePermissionService();
+            var rowId = Guid.NewGuid();
+            try
+            {
+                var ex = Record.Exception(() => CreateBo(service, new FailingRolePermissionRepository())
+                    .Save(new SaveArgs { DataSet = NewModel(rowId, $"M{RunId()}", s_crud, "Department") }));
+
+                Assert.Null(ex);
+                Assert.NotNull(_repository.GetData(rowId));
+                Assert.Equal([CompanyId], service.Removed);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
         }
 
         private void TryDelete(Guid rowId)

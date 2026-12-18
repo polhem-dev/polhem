@@ -130,7 +130,6 @@ Polhem.Definition.Settings.ComposedPermissionModels.GetAllowedByProgId(System.Co
 *REMOVED*Polhem.Definition.Forms.FormSchema.PermissionModelId.set -> void
 static Polhem.Definition.Settings.ComposedPermissionModels.Compose(Polhem.Definition.Settings.ProgramSettings! programs, Polhem.Definition.Settings.PermissionModels! definition, Polhem.Definition.Settings.PermissionModels? company) -> Polhem.Definition.Settings.ComposedPermissionModels!
 const Polhem.Definition.SysProgIds.PermissionModel = "PermissionModel" -> string!
-const Polhem.Definition.Language.PolhemMessages.PermissionModelMasterRequired = "PolhemMessages.PermissionModel.MasterRequired" -> string!
 const Polhem.Definition.Language.PolhemMessages.PermissionModelIdChanged = "PolhemMessages.PermissionModel.IdChanged" -> string!
 const Polhem.Definition.Language.PolhemMessages.PermissionModelRuleInvalidAction = "PolhemMessages.PermissionModel.RuleInvalidAction" -> string!
 const Polhem.Definition.Language.PolhemMessages.PermissionModelRuleDuplicated = "PolhemMessages.PermissionModel.RuleDuplicated" -> string!
