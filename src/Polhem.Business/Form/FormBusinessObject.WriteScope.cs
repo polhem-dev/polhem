@@ -311,7 +311,7 @@ namespace Polhem.Business.Form
                 // it has no stored rows to verify.
                 var formTable = schema.Tables?.GetOrDefault(table.TableName);
                 if (formTable != null)
-                    EnforceStoredOwnership(table, formTable, existingMasterRowIds, repository, schema.PermissionModelId);
+                    EnforceStoredOwnership(table, formTable, existingMasterRowIds, repository, PermissionModelId);
             }
         }
 

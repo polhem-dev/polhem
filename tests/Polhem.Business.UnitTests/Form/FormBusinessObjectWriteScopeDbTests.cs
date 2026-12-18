@@ -119,7 +119,7 @@ namespace Polhem.Business.UnitTests.Form
 
         private static FormSchema BuildSchema(string master, string detail)
         {
-            var schema = new FormSchema(master, "Write scope") { CategoryId = TransientForm.CategoryId, PermissionModelId = "WsDbModel" };
+            var schema = new FormSchema(master, "Write scope") { CategoryId = TransientForm.CategoryId };
             var masterTable = schema.Tables!.Add(master, "Write scope");
             masterTable.Fields!.Add(SysFields.RowId, "Row ID", FieldDbType.Guid);
             masterTable.Fields!.Add(new FormField("sys_id", "ID", FieldDbType.String) { MaxLength = 20 });

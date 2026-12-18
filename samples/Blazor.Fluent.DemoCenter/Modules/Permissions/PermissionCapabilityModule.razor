@@ -15,7 +15,7 @@
         }
     </DemoSection>
     <div class="demo-stack">
-        <DemoSection Title="Master PO001 (PermissionModelId = PurchaseOrder)">
+        <DemoSection Title="Master PO001 (a member of the PurchaseOrder model)">
             <div class="demo-toolbar">
                 @foreach (var (text, action) in s_commands)
                 {
@@ -115,7 +115,7 @@
 
     private static FormSchema BuildSchema()
     {
-        var schema = new FormSchema(MasterTable, "Purchase Order") { PermissionModelId = FormModel };
+        var schema = new FormSchema(MasterTable, "Purchase Order");
         var master = schema.Tables!.Add(MasterTable, "Purchase Order").Fields!;
         master.Add("sys_id", "Order No.", FieldDbType.String);
         master.Add("vendor", "Vendor", FieldDbType.String);

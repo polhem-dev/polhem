@@ -7,9 +7,7 @@ namespace Polhem.Definition.Settings
     /// <remarks>
     /// <para>
     /// A ProgId's model is the first of: its membership in a company model; its membership in a definition model; a
-    /// model whose id is the ProgId itself; the model its FormSchema names through
-    /// <see cref="Polhem.Definition.Forms.FormSchema.PermissionModelId"/>; and finally an implicit model whose id is
-    /// the ProgId. An implicit model can be granted the actions its function offers (<see cref="ProgramItem.Actions"/>),
+    /// model whose id is the ProgId itself; and finally an implicit model whose id is the ProgId. An implicit model can be granted the actions its function offers (<see cref="ProgramItem.Actions"/>),
     /// with the <see cref="ScopeStrategy.Inherit"/> scope. A company model replaces a definition model with the same id.
     /// </para>
     /// <para>
@@ -118,13 +116,10 @@ namespace Polhem.Definition.Settings
         /// <param name="definition">The <see cref="PermissionModels"/> definition: the developer's models and their
         /// default members.</param>
         /// <param name="company">The company's own models and members; <c>null</c> when it has none.</param>
-        /// <param name="legacyModelId">Returns the model id a ProgId's FormSchema names, for a ProgId that no member
-        /// list claims; <c>null</c> when the caller does not read FormSchemas.</param>
         public static ComposedPermissionModels Compose(
             ProgramSettings programs,
             PermissionModels definition,
-            PermissionModels? company,
-            Func<string, string?>? legacyModelId)
+            PermissionModels? company)
         {
             ArgumentNullException.ThrowIfNull(programs);
             ArgumentNullException.ThrowIfNull(definition);
@@ -173,36 +168,31 @@ namespace Polhem.Definition.Settings
                 {
                     offeredByProgId[program.ProgId] = program.Actions;
                     if (modelIdByProgId.ContainsKey(program.ProgId)) { continue; }
-                    ClaimUnlisted(models, modelIdByProgId, createdIds, program, legacyModelId);
+                    ClaimUnlisted(models, modelIdByProgId, createdIds, program);
                 }
             }
 
             return new ComposedPermissionModels(result, modelIdByProgId, offeredByProgId);
         }
 
-        // A ProgId that no member list claims: a model with its own id, then the model its FormSchema names, then
-        // a new implicit model.
+        // A ProgId that no member list claims: a model with its own id, or else a new implicit model.
         private static void ClaimUnlisted(
             PermissionModelCollection models,
             Dictionary<string, string> modelIdByProgId,
             HashSet<string> createdIds,
-            ProgramItem program,
-            Func<string, string?>? legacyModelId)
+            ProgramItem program)
         {
             string progId = program.ProgId;
-            string? legacyId = models.Contains(progId) ? progId : legacyModelId?.Invoke(progId);
-            string modelId = string.IsNullOrEmpty(legacyId) ? progId : legacyId;
 
-            // A model the composition creates (an implicit model, or one a FormSchema names but the registry never
-            // declared, whose grants applied by id) can be granted what its members offer. A declared model keeps
-            // the actions it declares.
-            if (!models.Contains(modelId))
+            // An implicit model can be granted what its function offers. A declared model keeps the actions it
+            // declares.
+            if (!models.Contains(progId))
             {
-                models.Add(modelId, modelId == progId ? program.DisplayName : modelId);
-                createdIds.Add(modelId);
+                models.Add(progId, program.DisplayName);
+                createdIds.Add(progId);
             }
-            var model = models[modelId];
-            if (createdIds.Contains(modelId)) { AddMissingRules(model, program.Actions); }
+            var model = models[progId];
+            if (createdIds.Contains(progId)) { AddMissingRules(model, program.Actions); }
             Claim(modelIdByProgId, model, progId);
         }
 

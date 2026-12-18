@@ -200,7 +200,7 @@ namespace Polhem.Business.UnitTests.Form
         }
 
         [Fact]
-        [DisplayName("A form without a PermissionModelId still checks an Added row against the scope of its implicit model")]
+        [DisplayName("A form no model lists still checks an Added row against the scope of its implicit model")]
         public void Save_FormWithoutPermissionModel_EnforcesNewValueScope()
         {
             var repo = new RecordingRepo();
@@ -280,7 +280,7 @@ namespace Polhem.Business.UnitTests.Form
         private FormBusinessObject Bo(RecordingRepo repo, string permissionModelId = "WsModel", IScopeResolver? resolver = null)
         {
             var defineAccess = new FormSchemaOverlayDefineAccess(
-                _fx.GetRequiredService<IDefineAccess>(), BuildSchema(permissionModelId));
+                _fx.GetRequiredService<IDefineAccess>(), BuildSchema());
             var ctx = new BusinessObjectContext
             {
                 DefineAccess = defineAccess,
@@ -289,7 +289,7 @@ namespace Polhem.Business.UnitTests.Form
                 BoFactory = _fx.GetRequiredService<IBusinessObjectFactory>(),
                 Services = new TestOverrideServiceProvider(_fx.Provider,
                 [
-                    (typeof(IPermissionModelService), PermitAllPermissions.ModelsRegistering(defineAccess, ProgId)),
+                    (typeof(IPermissionModelService), PermitAllPermissions.ModelsBinding(defineAccess, ProgId, permissionModelId)),
                     (typeof(ICompanyAuthorizationService), new AllowAll()),
                     (typeof(IScopeResolver), resolver ?? new OwnScopeResolver()),
                     (typeof(IRepositoryFactory), new RepoFactory(repo)),
@@ -298,9 +298,9 @@ namespace Polhem.Business.UnitTests.Form
             return new FormBusinessObject(ctx, TestSessionFactory.CreateAccessToken(_fx), ProgId);
         }
 
-        private static FormSchema BuildSchema(string permissionModelId)
+        private static FormSchema BuildSchema()
         {
-            var schema = new FormSchema(ProgId, "Write scope") { CategoryId = "company", PermissionModelId = permissionModelId };
+            var schema = new FormSchema(ProgId, "Write scope") { CategoryId = "company" };
             var master = schema.Tables!.Add(ProgId, "Write scope");
             master.Fields!.Add(SysFields.RowId, "Row ID", FieldDbType.Guid);
             master.Fields.Add("sys_id", "ID", FieldDbType.String);
