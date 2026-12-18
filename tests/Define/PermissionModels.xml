@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The test permission models. Each model lists the forms it covers as members, the same forms whose
-  FormSchema names it in PermissionModelId.
+  The test permission models. Each model lists the forms it covers as members.
 -->
 <PermissionModels xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Models>

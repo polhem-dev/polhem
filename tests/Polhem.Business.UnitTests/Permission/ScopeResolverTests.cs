@@ -38,7 +38,7 @@ namespace Polhem.Business.UnitTests.Permission
 
         private static FormSchema Schema(bool owner = true, bool dept = true)
         {
-            var schema = new FormSchema { ProgId = "PO001", PermissionModelId = Model };
+            var schema = new FormSchema { ProgId = "PO001" };
             var table = new FormTable("PO001", "採購單");
             table.Fields!.Add(new FormField { FieldName = "sys_rowid" });
             if (owner) { table.Fields.Add(new FormField { FieldName = "buyer_rowid", ScopeRole = ScopeRole.Owner }); }
@@ -150,7 +150,7 @@ namespace Polhem.Business.UnitTests.Permission
         // A transfer form: master marks two Dept columns (from / to) plus one Owner.
         private static FormSchema TransferSchema()
         {
-            var schema = new FormSchema { ProgId = "PO001", PermissionModelId = Model };
+            var schema = new FormSchema { ProgId = "PO001" };
             var table = new FormTable("PO001", "調職單");
             table.Fields!.Add(new FormField { FieldName = "sys_rowid" });
             table.Fields.Add(new FormField { FieldName = "buyer_rowid", ScopeRole = ScopeRole.Owner });

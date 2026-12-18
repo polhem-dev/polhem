@@ -3,21 +3,19 @@ using Polhem.Definition.Forms;
 namespace Polhem.Definition.Settings
 {
     /// <summary>
-    /// Validates the line-A binding between forms and the permission registry.
+    /// Validates the permission markings on form fields against the permission registry.
     /// </summary>
     /// <remarks>
     /// The framework never invokes this itself — there is no automatic load-time scan. Call it from
     /// the host where a failure is cheap to act on: at startup, in a deployment smoke test, or in a
-    /// CI step over the definitions in the configured define path. An invalid binding does not fail
-    /// loudly on its own: an empty or unresolvable <see cref="FormSchema.PermissionModelId"/> means
-    /// the form is unscoped, so a typo degrades to "no enforcement" rather than to an error.
+    /// CI step over the definitions in the configured define path. Neither mistake it finds fails on its own:
+    /// a scope role on a detail table, for one, is ignored, so that table carries no record scope of its own.
     /// </remarks>
     public static class PermissionBindingValidator
     {
         /// <summary>
         /// Validates a set of form schemas against the permission registry. Returns one
-        /// message per violation (empty when valid). Checks that each form's
-        /// <see cref="FormSchema.PermissionModelId"/> references an existing model, that record-scope
+        /// message per violation (empty when valid). Checks that record-scope
         /// roles are marked on the master table only, and that sensitive-category fields reference an
         /// existing well-known model. A master table may mark any number of
         /// <see cref="ScopeRole.Owner"/> / <see cref="ScopeRole.Dept"/> columns — the scope predicate
@@ -34,7 +32,6 @@ namespace Polhem.Definition.Settings
             var errors = new List<string>();
             foreach (var schema in schemas)
             {
-                errors.AddRange(ValidateModelIdReference(schema, models));
                 errors.AddRange(ValidateDetailScopeRoles(schema));
                 errors.AddRange(ValidateSensitiveCategories(schema, models));
             }
@@ -61,21 +58,6 @@ namespace Polhem.Definition.Settings
                     else if (!string.Equals(registered, modelId, StringComparison.Ordinal))
                         yield return $"Form '{schema.ProgId}': field '{table.TableName}.{field.FieldName}' has SensitiveCategory '{field.SensitiveCategory}', whose model '{modelId}' is registered as '{registered}'. Model ids are compared exactly at run time, so the case must match.";
                 }
-            }
-        }
-
-        // PermissionModelId must reference an existing model (when declared), spelled exactly as the registry spells it.
-        private static IEnumerable<string> ValidateModelIdReference(FormSchema schema, PermissionModels models)
-        {
-            if (string.IsNullOrEmpty(schema.PermissionModelId)) { yield break; }
-            string? registered = FindModelId(models, schema.PermissionModelId);
-            if (registered == null)
-            {
-                yield return $"Form '{schema.ProgId}': PermissionModelId '{schema.PermissionModelId}' does not exist in the permission registry.";
-            }
-            else if (!string.Equals(registered, schema.PermissionModelId, StringComparison.Ordinal))
-            {
-                yield return $"Form '{schema.ProgId}': PermissionModelId '{schema.PermissionModelId}' is registered as '{registered}'. Model ids are compared exactly at run time (the role grants and the capabilities), so the case must match.";
             }
         }
 

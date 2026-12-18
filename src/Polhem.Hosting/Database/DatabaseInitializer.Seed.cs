@@ -92,7 +92,7 @@ namespace Polhem.Hosting.Database
         {
             var programs = ReadOrEmpty(_defineAccess.GetProgramSettings, () => new ProgramSettings());
             var definition = ReadOrEmpty(_defineAccess.GetPermissionModels, () => new PermissionModels());
-            var composed = ComposedPermissionModels.Compose(programs, definition, null, LegacyModelId);
+            var composed = ComposedPermissionModels.Compose(programs, definition, null);
 
             var grants = new List<RoleGrantRow>();
             foreach (var model in composed.Models.Models ?? [])
@@ -116,24 +116,6 @@ namespace Polhem.Hosting.Database
             catch (FileNotFoundException)
             {
                 return empty();
-            }
-        }
-
-        private string? LegacyModelId(string progId)
-        {
-            try
-            {
-                return _defineAccess.GetFormSchema(progId)?.PermissionModelId;
-            }
-            catch (FileNotFoundException)
-            {
-                // File-backed storage: a registry entry for a business object that has no form.
-                return null;
-            }
-            catch (InvalidOperationException)
-            {
-                // Database-backed storage reports a missing definition this way.
-                return null;
             }
         }
 
