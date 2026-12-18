@@ -7,6 +7,7 @@ The complete code of each chapter of the [Northwind from Scratch](../../docs/en/
 | Folder | Chapter |
 |--------|---------|
 | [`Step01`](Step01/) | [1. The backend and the first form](../../docs/en/tutorials/01-backend-and-first-form.md) |
+| [`Step02`](Step02/) | [2. Lookups](../../docs/en/tutorials/02-lookups.md) |
 
 ## Run a chapter
 
