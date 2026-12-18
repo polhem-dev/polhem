@@ -1,4 +1,4 @@
-<!-- source: en/reference/framework-reserved-names.md blob: 1daf00a4d405165e49f77ba75d5fa26253898810 -->
+<!-- source: en/reference/framework-reserved-names.md blob: 5fa9c14a3bec9dd289914ae08fcfbf5ebdfeb2f8 -->
 # 框架保留命名
 
 [English](../../en/reference/framework-reserved-names.md) · [← 文件索引](../README.md)
@@ -79,7 +79,7 @@
 - **`System`**（formalize 為 `Polhem.Definition.SysProgIds.System`）—— 系統層級 business object（`SystemBusinessObject`）的單例 entry point。所有與特定 form 無關的框架層級 action（登入、ping、取定義等）皆由此 dispatch。
 - **`AuditLog`**（formalize 為 `Polhem.Definition.SysProgIds.AuditLog`）—— 稽核日誌 business object（`AuditLogBusinessObject`）的單例 entry point：對 `st_log_*` 表的唯讀查詢。同時作為 gate 稽核讀取的權限模型 id。
 
-這兩者連同下方的 `AuditRule` 表單（`SysProgIds.AuditRule`），就是 `Polhem.Business.ReservedProgIds` 的保留 progId：host 啟動時若 `ProgramSettings.xml` 缺少它們會自行補上，且若某一個被綁到框架預期基底以外的型別，host 會拒絕啟動。見[定義檔全景 §4](../definitions/definition-files-overview.md#4-programsettings-是型別註冊表)。
+這兩者連同下方的 `AuditRule` 與 `PermissionModel` 表單（`SysProgIds.AuditRule`、`SysProgIds.PermissionModel`），就是 `Polhem.Business.ReservedProgIds` 的保留 progId：host 啟動時若 `ProgramSettings.xml` 缺少它們會自行補上，且若某一個被綁到框架預期基底以外的型別，host 會拒絕啟動。見[定義檔全景 §4](../definitions/definition-files-overview.md#4-programsettings-是型別註冊表)。
 
 完整 action 清單見 [API 方法參考 §軸：System](../api/api-method-reference.md)。
 
@@ -92,6 +92,7 @@
 | `Department` | `st_department` | 部門維護表單。宣告 `Department` 權限模型：部門樹決定 `DeptAndSub` 記錄範圍。 |
 | `Employee` | `st_employee` | 員工維護表單。宣告 `Employee` 權限模型：員工所屬部門決定 `Dept` 與 `DeptAndSub` 記錄範圍。 |
 | `AuditRule` | `st_audit_rule` | 稽核規則維護表單。宣告 `AuditRule` 權限模型：稽核政策是特權操作。 |
+| `PermissionModel` | `st_permission_model` | 公司權限模型維護表單，明細為 `st_permission_model_rule` 與 `st_permission_model_member`。宣告 `PermissionModel` 權限模型：授權能觸及哪些功能是特權決定。 |
 
 這三個模型都隨框架的 `PermissionModels.xml` 提供。enforcement 為 fail-closed，模型必須先授權給角色，對應的表單才能使用。
 
@@ -104,7 +105,7 @@
 擴充 polhem 或在其上建立應用時：
 
 - **自家業務表用 `ft_` 前綴**，不要用 `st_`（保留給框架）。詳見 [資料庫命名規範](../database/database-naming-conventions.md)。
-- **避開保留的 `progId`**——`System`、`AuditLog`、`AuditRule`、`Department`、`Employee` 已被框架使用。自家 progId 請取不同名稱；慣例為 `PascalCase`，常以模組縮寫前綴。
+- **避開保留的 `progId`**——`System`、`AuditLog`、`AuditRule`、`PermissionModel`、`Department`、`Employee` 已被框架使用。自家 progId 請取不同名稱；慣例為 `PascalCase`，常以模組縮寫前綴。
 - **要擴充框架表**（例如為 `st_employee` 加自訂欄位）：在應用程式的 `DefinePath` 中放一份同名 `.TableSchema.xml`。runtime 框架只讀 `DefinePath`，這份檔就是框架實際看到的唯一來源。框架內 embedded 預設 runtime 不會參與——只供下方 API 一次性匯出使用。
 - **取得 base XML 起手**——三種途徑，按一般偏好排序：
     - **程式碼層 API**（canonical）：`Polhem.Definition.Defaults.MaterializeTo("./Define")` 把所有 embedded 框架預設 XML 寫入指定目錄。預設 skip-existing，重複跑安全、不會覆蓋你的客製。詳見 [`src/Polhem.Definition/Defaults.cs`](../../../src/Polhem.Definition/Defaults.cs) 中的 `Polhem.Definition.Defaults`。

@@ -53,5 +53,23 @@ namespace Polhem.Repository.Abstractions.System
         /// <param name="companyId">The company whose rows are read; a company database may hold several companies.</param>
         /// <remarks>The default body returns no rows, as <see cref="GetPermissionModels"/> explains.</remarks>
         IReadOnlyList<PermissionModelMemberRow> GetPermissionModelMembers(string databaseId, string companyId) => [];
+
+        /// <summary>
+        /// Announces that the specified company's roles, grants or permission models changed, so the permission
+        /// snapshot cached in this and other processes is read again.
+        /// </summary>
+        /// <param name="companyId">The company business id whose permission data changed.</param>
+        /// <remarks>
+        /// The announcement is a version bump on the <b>common</b> database's cache-notify table, as
+        /// <see cref="Polhem.Repository.Abstractions.AuditLog.IAuditRuleRepository.NotifyRulesChanged"/> does for
+        /// audit rules, and it runs in its own transaction after the change has committed, for the same reason.
+        /// <para>
+        /// The default body announces nothing, so an implementation written before this member existed keeps
+        /// compiling. Other processes then keep their snapshot until it is read again for another reason.
+        /// </para>
+        /// </remarks>
+        void NotifyPermissionsChanged(string companyId)
+        {
+        }
     }
 }

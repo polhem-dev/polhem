@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Namespace="PermissionModel" Lang="en-US">
+  <Items>
+    <LanguageItem Key="Schema.DisplayName" Value="Permission Model" />
+    <LanguageItem Key="Table.PermissionModel.DisplayName" Value="Permission Model" />
+    <LanguageItem Key="Table.PermissionModelRule.DisplayName" Value="Rules" />
+    <LanguageItem Key="Table.PermissionModelMember.DisplayName" Value="Members" />
+    <LanguageItem Key="Field.sys_no.Caption" Value="Sequence No." />
+    <LanguageItem Key="Field.sys_rowid.Caption" Value="Row Id" />
+    <LanguageItem Key="Field.sys_master_rowid.Caption" Value="Model Row Id" />
+    <LanguageItem Key="Field.model_id.Caption" Value="Model Id" />
+    <LanguageItem Key="Field.display_name.Caption" Value="Display Name" />
+    <LanguageItem Key="Field.action.Caption" Value="Action" />
+    <LanguageItem Key="Field.scope.Caption" Value="Record Scope" />
+    <LanguageItem Key="Field.prog_id.Caption" Value="Program Id" />
+    <LanguageItem Key="Field.sys_insert_time.Caption" Value="Created At" />
+  </Items>
+  <Enums>
+    <LanguageEnum Name="PermissionAction">
+      <Entry Code="1" Text="Create" />
+      <Entry Code="2" Text="Read" />
+      <Entry Code="4" Text="Update" />
+      <Entry Code="8" Text="Delete" />
+      <Entry Code="16" Text="Print" />
+      <Entry Code="32" Text="Export" />
+    </LanguageEnum>
+    <LanguageEnum Name="ScopeStrategy">
+      <Entry Code="0" Text="Inherit" />
+      <Entry Code="1" Text="All" />
+      <Entry Code="2" Text="Own" />
+      <Entry Code="3" Text="Department" />
+      <Entry Code="4" Text="Department and Subordinates" />
+    </LanguageEnum>
+  </Enums>
+</LanguageResource>

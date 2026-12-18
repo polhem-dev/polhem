@@ -122,12 +122,12 @@ namespace Polhem.Hosting.UnitTests
 
             Assert.True(result.AdministratorRoleCreated);
             Assert.True(result.AdministratorRoleAssigned);
-            // The default definitions declare the AuditRule, Department and Employee models, each with Create, Read,
-            // Update and Delete.
-            Assert.Equal(12, result.AdministratorRoleGrantsAdded);
+            // The default definitions declare the AuditRule, PermissionModel, Department and Employee models, each
+            // with Create, Read, Update and Delete.
+            Assert.Equal(16, result.AdministratorRoleGrantsAdded);
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_role WHERE sys_id = 'Administrator' AND sys_company_id = 'acme'"));
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_user_role WHERE user_id = 'admin' AND role_id = 'Administrator'"));
-            Assert.Equal(12, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator' AND scope = 1"));
+            Assert.Equal(16, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator' AND scope = 1"));
             Assert.Equal(4, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE model_id = 'Employee'"));
         }
 
@@ -149,7 +149,7 @@ namespace Polhem.Hosting.UnitTests
             Assert.False(again.AdministratorRoleCreated);
             Assert.False(again.AdministratorRoleAssigned);
             Assert.Equal(2, again.AdministratorRoleGrantsAdded);
-            Assert.Equal(14, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator'"));
+            Assert.Equal(18, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator'"));
             Assert.Equal(2, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE model_id = 'Order'"));
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE model_id = 'Department' AND action = 2 AND scope = 2"));
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_role"));

@@ -3,6 +3,7 @@
   <Fields>
     <DbField FieldName="sys_no" Caption="Sequence No." DbType="AutoIncrement" />
     <DbField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" />
+    <DbField FieldName="sys_master_rowid" Caption="Model Row Id" DbType="Guid" />
     <DbField FieldName="sys_company_id" Caption="Company Id" DbType="String" Length="10" />
     <DbField FieldName="model_id" Caption="Permission Model Id" DbType="String" Length="50" />
     <DbField FieldName="prog_id" Caption="Program Id" DbType="String" Length="50" />
@@ -23,6 +24,11 @@
       <IndexFields>
         <IndexField FieldName="sys_company_id" />
         <IndexField FieldName="prog_id" />
+      </IndexFields>
+    </DbTableIndex>
+    <DbTableIndex Name="fk_{0}_master">
+      <IndexFields>
+        <IndexField FieldName="sys_master_rowid" />
       </IndexFields>
     </DbTableIndex>
   </Indexes>

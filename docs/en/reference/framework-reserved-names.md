@@ -78,7 +78,7 @@ which keeps the companies of a shared database apart ([Database Settings §5.5](
 - **`System`** (formalised as `Polhem.Definition.SysProgIds.System`) — the singleton entry point for the system-level business object (`SystemBusinessObject`). All framework-level actions that are not form-scoped (login, ping, get-define, etc.) are dispatched here.
 - **`AuditLog`** (formalised as `Polhem.Definition.SysProgIds.AuditLog`) — the singleton entry point for the audit-log business object (`AuditLogBusinessObject`): read-only queries over the `st_log_*` tables. Also serves as the permission model id gating audit-trail reads.
 
-These two, together with the `AuditRule` form below (`SysProgIds.AuditRule`), are the reserved progIds of `Polhem.Business.ReservedProgIds`: the host adds them to `ProgramSettings.xml` at startup when they are absent, and refuses to start when one is bound to a type outside the base the framework expects for it. See [Definition Files Overview §4](../definitions/definition-files-overview.md#4-programsettings-is-the-type-registry).
+These two, together with the `AuditRule` and `PermissionModel` forms below (`SysProgIds.AuditRule`, `SysProgIds.PermissionModel`), are the reserved progIds of `Polhem.Business.ReservedProgIds`: the host adds them to `ProgramSettings.xml` at startup when they are absent, and refuses to start when one is bound to a type outside the base the framework expects for it. See [Definition Files Overview §4](../definitions/definition-files-overview.md#4-programsettings-is-the-type-registry).
 
 See [API Method Reference §Axis: System](../api/api-method-reference.md#axis-system-systembusinessobject) for the full action list.
 
@@ -91,6 +91,7 @@ The framework ships these forms as part of its organisation / record-scope featu
 | `Department` | `st_department` | Department maintenance form. Declares the `Department` permission model: the department tree decides the `DeptAndSub` record scope. |
 | `Employee` | `st_employee` | Employee maintenance form. Declares the `Employee` permission model: an employee's department decides the `Dept` and `DeptAndSub` record scopes. |
 | `AuditRule` | `st_audit_rule` | Audit rule maintenance form. Declares the `AuditRule` permission model: audit policy is a privileged operation. |
+| `PermissionModel` | `st_permission_model` | Company permission model maintenance form, with the `st_permission_model_rule` and `st_permission_model_member` details. Declares the `PermissionModel` permission model: which functions a grant reaches is a privileged decision. |
 
 Each of these models ships in the framework's `PermissionModels.xml`. Enforcement is fail-closed, so a model must be granted to a role before its form can be used.
 
@@ -103,7 +104,7 @@ See [API Method Reference §Axis: Form](../api/api-method-reference.md#axis-form
 When extending polhem or building applications on top of it:
 
 - **Use `ft_` for your own business tables.** Never `st_` — that prefix is reserved for the framework. (See [Database Naming Conventions](../database/database-naming-conventions.md).)
-- **Avoid reserved `progId`s** for your own forms — `System`, `AuditLog`, `AuditRule`, `Department`, `Employee` are taken. Pick distinct progIds; convention is `PascalCase`, often prefixed with your module abbreviation.
+- **Avoid reserved `progId`s** for your own forms — `System`, `AuditLog`, `AuditRule`, `PermissionModel`, `Department`, `Employee` are taken. Pick distinct progIds; convention is `PascalCase`, often prefixed with your module abbreviation.
 - **To extend a framework table** (e.g. add a custom column to `st_employee`): drop a same-named `.TableSchema.xml` in your application's `DefinePath`. The framework reads only from `DefinePath` at runtime; your file is the single source the framework sees. The framework's embedded defaults are not consulted at runtime — they exist only for one-shot extraction via the API below.
 - **To get the base XML to start customising from** — three options, in order of typical preference:
     - **Programmatic API** (canonical): `Polhem.Definition.Defaults.MaterializeTo("./Define")` writes every embedded framework default XML into the given directory. Skip-existing by default — re-runs are safe and won't clobber your customisations. See `Polhem.Definition.Defaults` in [`src/Polhem.Definition/Defaults.cs`](../../../src/Polhem.Definition/Defaults.cs).

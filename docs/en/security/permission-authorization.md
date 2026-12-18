@@ -51,6 +51,7 @@ A **permission model** is a group of functions that roles are granted together (
 - A model's `Rules` are the actions it can grant. They must cover every action its members offer (section 2).
 - The model is bound to neither a table nor a column. Scope strategies are pure semantics; the concrete columns come from the FormSchema (section 2).
 - A company can keep its own models in its database (`st_permission_model`, `st_permission_model_rule`, `st_permission_model_member`). A company model replaces the definition model with the same id, and its members are claimed before the definition's, so a company can regroup its functions without a new release.
+- A company maintains its models in the framework's `PermissionModel` form (`PermissionModelBusinessObject`): the model, the actions it grants, and the functions it covers. Saving checks that every member is a function `ProgramSettings` registers, that no other model of the company lists it, and that the actions cover what each member offers; it refuses a change to a saved model's id, since grants name the model by it. The new models take effect at once, in this process and, through the cache-notify table, in the others. The form is the only member of its own `PermissionModel` model, so a role needs a grant on that model before anyone can open it.
 
 ### Choosing the granularity
 
@@ -394,7 +395,7 @@ if (errors.Count > 0)
 
 ## Caching & invalidation
 
-- Role/grant/user-role tables load into a per-company `CompanyRolePermissions` cache; the department tree into a per-company `DepartmentTree` cache. Both are DB-sourced and evicted via the common cache-notify poller.
+- Role/grant/user-role tables and the company's permission models load into a per-company `CompanyRolePermissions` cache; the department tree into a per-company `DepartmentTree` cache. Both are DB-sourced and evicted via the common cache-notify poller.
 - `SessionInfo.CompanyScope` (a `SessionCompanyScope`) holds the request-time snapshot (`Roles`, `UserRowId`, `EmployeeRowId`, `DeptRowId`), populated at `EnterCompany`, cleared at `LeaveCompany` / `Logout`. It is replaced as a whole, so a check never sees roles from one company and row ids from another.
 - The client capability snapshots (`ClientInfo.ProgramCapabilities`, `ClientInfo.Capabilities`) are also point-in-time: populated at `EnterCompany`, cleared on `LeaveCompany` / token change. Re-enter the company to refresh it after a grant change.
 - Snapshots are point-in-time: configuration changed mid-session is reflected for cache-backed checks (`Can` reads the live cache) but role/employee/department snapshots on an already-entered session update on the next `EnterCompany`.

@@ -36,6 +36,7 @@
 
 - `AuditLogBusinessObject` -- 異動、存取、登入與異常紀錄的查詢（保留 progId `AuditLog`）
 - `AuditRuleBusinessObject` -- 稽核規則的維護（保留 progId `AuditRule`）
+- `PermissionModelBusinessObject` -- 公司權限模型的維護（保留 progId `PermissionModel`）
 
 ### 驗證與安全
 
@@ -81,7 +82,7 @@
 - `Attributes/` -- `ExecFuncAccessControlAttribute`
 - `AuditLog/` -- `AuditLogBusinessObject`、`AuditRuleBusinessObject` 及其參數與結果
 - `Form/` -- `IFormBusinessObject`、`FormBusinessObject`（依職責拆檔）、表單外掛，以及表單參數與結果
-- `Permission/` -- `ScopeResolver`（資料範圍）
+- `Permission/` -- `ScopeResolver`（資料範圍）、`PermissionModelBusinessObject`
 - `Providers/` -- 加密金鑰提供者、`CacheDataSourceProvider`
 - `Security/` -- `LoginAttemptTracker`、`DeploymentAuthorizationService`
 - `Session/` -- `SessionCompanyBinder`、`EmployeeContextResolver`

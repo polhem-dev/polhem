@@ -120,14 +120,14 @@ would behave generically for a while, and on the data-access side it would run t
 and writes through the generic SQL its author replaced on purpose, surfacing later with the data
 already wrong.
 
-`System`, `AuditLog` and `AuditRule` are reserved progIds (`ReservedProgIds`) and are entries like
-any other. The host registers them at startup if they are absent, and they carry a tighter
-base-type constraint than ordinary progIds: `System` must resolve to `SystemBusinessObject` and
-`AuditLog` to `AuditLogBusinessObject`, or a subclass; `AuditRule`, a form whose default business
-object is `AuditRuleBusinessObject`, must resolve to a `FormBusinessObject`. A binding outside that
-base stops the host from starting. The registration leaves their `Repository` empty: `System` and
-`AuditLog` reach data through the framework repositories, and `AuditRule` uses the schema-driven
-default.
+`System`, `AuditLog`, `AuditRule` and `PermissionModel` are reserved progIds (`ReservedProgIds`) and
+are entries like any other. The host registers them at startup if they are absent, and they carry a
+tighter base-type constraint than ordinary progIds: `System` must resolve to `SystemBusinessObject`
+and `AuditLog` to `AuditLogBusinessObject`, or a subclass; `AuditRule` and `PermissionModel`, forms
+whose default business objects are `AuditRuleBusinessObject` and `PermissionModelBusinessObject`,
+must resolve to a `FormBusinessObject`. A binding outside that base stops the host from starting.
+The registration leaves their `Repository` empty: `System` and `AuditLog` reach data through the
+framework repositories, and the two forms use the schema-driven default.
 
 `ProgramSettings` is **server-side only**. It carries assembly-qualified type names that no client
 has any use for, so remote `GetDefine` refuses it: a remote caller may read only the definition

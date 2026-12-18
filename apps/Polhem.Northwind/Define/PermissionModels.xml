@@ -115,5 +115,16 @@
         <PermissionModelMember ProgId="AuditRule" />
       </Members>
     </PermissionModel>
+    <PermissionModel ModelId="PermissionModel" DisplayName="Permission Model">
+      <Rules>
+        <PermissionRule Action="Create" Scope="All" />
+        <PermissionRule Action="Read" Scope="All" />
+        <PermissionRule Action="Update" Scope="All" />
+        <PermissionRule Action="Delete" Scope="All" />
+      </Rules>
+      <Members>
+        <PermissionModelMember ProgId="PermissionModel" />
+      </Members>
+    </PermissionModel>
   </Models>
 </PermissionModels>
