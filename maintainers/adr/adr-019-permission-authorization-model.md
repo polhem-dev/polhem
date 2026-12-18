@@ -2,7 +2,12 @@
 
 ## Status
 
-Accepted (2026-06-05)
+Accepted (2026-06-05), partially superseded
+
+[ADR-070](adr-070-permission-models-bound-to-progids-at-run-time.md) replaces how a form reaches its model: the binding
+through `FormSchema.PermissionModelId`, fixed at development time, gives way to membership that each company sets at run
+time, and a form with no model is no longer left unchecked. The two-layer enforcement, the record scope and
+`st_role_grant` still hold as described here.
 
 ## Context
 
