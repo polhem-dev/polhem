@@ -2,6 +2,12 @@
 import { themes as prismThemes } from 'prism-react-renderer';
 
 const repoUrl = 'https://github.com/polhem-dev/polhem';
+const baseUrl = '/polhem/';
+
+// The API reference (scripts/sync-api.mjs) is English only, so its docs instance is built in the English locale
+// alone. Docusaurus sets this variable to the locale it is building.
+const apiLocale = 'en';
+const buildsApi = (process.env.DOCUSAURUS_CURRENT_LOCALE ?? apiLocale) === apiLocale;
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -10,7 +16,7 @@ const config = {
   url: 'https://polhem-dev.github.io',
   // NOTE: the site is served from the repository's GitHub Pages path. When it moves to its own domain, this becomes
   // '/' and `url` the new origin; nothing else depends on the path.
-  baseUrl: '/polhem/',
+  baseUrl,
   organizationName: 'polhem-dev',
   projectName: 'polhem',
   trailingSlash: false,
@@ -38,6 +44,26 @@ const config = {
   },
 
   themes: ['@docusaurus/theme-mermaid'],
+
+  plugins: buildsApi
+    ? [
+        [
+          '@docusaurus/plugin-content-docs',
+          {
+            id: 'api',
+            // Filled by scripts/sync-api.mjs from the XML documentation comments of the packages under src/.
+            path: 'generated/api',
+            routeBasePath: 'api',
+            sidebarPath: './sidebars-api.js',
+            numberPrefixParser: false,
+          },
+        ],
+      ]
+    : [],
+
+  // The other locales have no API pages; their API menu item leaves for the English ones, and this sends an English
+  // API page opened under another locale (from the language menu) to its English address.
+  clientModules: ['./src/clientModules/apiLocaleRedirect.js'],
 
   presets: [
     [
@@ -73,6 +99,11 @@ const config = {
         items: [
           { type: 'docSidebar', sidebarId: 'tutorials', position: 'left', label: 'Tutorials' },
           { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs' },
+          buildsApi
+            ? { type: 'docSidebar', docsPluginId: 'api', sidebarId: 'api', position: 'left', label: 'API' }
+            : // `pathname://` makes it a plain link to a page outside this locale's build; the locale's own base URL
+              // would otherwise be put in front of it.
+              { href: `pathname://${baseUrl}api`, autoAddBaseUrl: false, position: 'left', label: 'API' },
           { href: `${repoUrl}/tree/main/apps/Polhem.Northwind`, position: 'left', label: 'Samples' },
           { type: 'docSidebar', sidebarId: 'changelog', position: 'left', label: 'Changelog' },
           { type: 'localeDropdown', position: 'right' },

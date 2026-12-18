@@ -7,6 +7,18 @@ published to GitHub Pages at <https://polhem-dev.github.io/polhem/>.
 every start and build; its header lists what it changes on the way and how the docs sidebar follows `docs/en/README.md`.
 A document is changed under `docs/`, never in the copy.
 
+## The API reference
+
+The API pages under `/api` are generated from the XML documentation comments of the packages under `src/`, also before
+every start and build. `website/scripts/sync-api.mjs` runs `docfx metadata`, pinned in `.config/dotnet-tools.json` and
+restored by the script, and turns its markdown into one page per public type, grouped by package; its header says what
+it changes on the way and which projects count as packages. A page is changed in the XML documentation comment, never in
+the generated copy.
+
+docfx reads the projects with the .NET SDK, so building the site needs the SDK of `global.json` as well as Node. It does
+not build the projects. The reference is English only: the `api` docs instance is built in the English locale alone,
+and the other locales' API menu item links to the English pages (`website/docusaurus.config.js`).
+
 ## Building it locally
 
 ```bash
@@ -23,8 +35,8 @@ npm run build          # both locales into website/build, as CI builds them
 
 | Workflow | When | What |
 |----------|------|------|
-| `docs-check.yml`, job `website` | every pull request, the merge queue and every push to `main` | builds the site; a broken link or anchor fails it |
-| `docs-website.yml` | a push to `main` that changes `docs/`, `website/` or the workflow, or by hand | builds the site with the full history (for the last-updated dates) and deploys it |
+| `docs-check.yml`, job `website` | every pull request, the merge queue and every push to `main` | builds the site, the API reference included; a broken link or anchor fails it |
+| `docs-website.yml` | a push to `main` that changes what the site is built from (the `paths` of the workflow), or by hand | builds the site with the full history (for the last-updated dates) and deploys it |
 
 ## Repository settings
 

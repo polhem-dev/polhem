@@ -3,6 +3,7 @@ build/
 .docusaurus/
 .cache-loader/
 
-# Written by scripts/sync-docs.mjs from docs/ at the repository root; docs/ is the only source.
+# Written by scripts/sync-docs.mjs from docs/ at the repository root, and by scripts/sync-api.mjs from the XML
+# documentation comments under src/; those are the only sources.
 generated/
 i18n/zh-TW/docusaurus-plugin-content-docs/
