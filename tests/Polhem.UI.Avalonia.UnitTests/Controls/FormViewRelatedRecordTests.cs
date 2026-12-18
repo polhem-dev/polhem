@@ -48,10 +48,9 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
             return schema;
         }
 
-        private static FormSchema BuildLeaveTypeSchema(bool permissionBound)
+        private static FormSchema BuildLeaveTypeSchema()
         {
             var schema = new FormSchema("LeaveType", "Leave type");
-            if (permissionBound) { schema.PermissionModelId = LeaveTypeModelId; }
             var table = schema.Tables!.Add("LeaveType", "Leave type");
             table.Fields!.Add(new FormField(SysFields.RowId, "Row Id", FieldDbType.Guid));
             table.Fields!.Add(new FormField(SysFields.Name, "Name", FieldDbType.String));
@@ -114,7 +113,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
         [DisplayName("A user without Read on the related form sees a warning naming it, and no related view is created")]
         public async Task OpenRelatedRecord_NotReadable_ShowsMessageWithoutOpening()
         {
-            var view = new RelationFormView(BuildLeaveTypeSchema(permissionBound: true), PermissionActions.Create);
+            var view = new RelationFormView(BuildLeaveTypeSchema(), PermissionActions.Create);
 
             await view.OpenRelatedRecordAsync(s_target);
 
@@ -131,7 +130,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
         [DisplayName("A user with Read on the related form's model gets a related view titled with the form's name")]
         public async Task OpenRelatedRecord_Readable_ShowsRelatedView()
         {
-            var view = new RelationFormView(BuildLeaveTypeSchema(permissionBound: true), PermissionActions.Read);
+            var view = new RelationFormView(BuildLeaveTypeSchema(), PermissionActions.Read);
 
             await view.OpenRelatedRecordAsync(s_target);
 
@@ -161,7 +160,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
         [DisplayName("The view answers a request raised on it by opening the related record")]
         public void RequestedEvent_RaisedOnView_OpensRelatedRecord()
         {
-            var view = new RelationFormView(BuildLeaveTypeSchema(permissionBound: false), PermissionActions.Read);
+            var view = new RelationFormView(BuildLeaveTypeSchema(), PermissionActions.Read);
             var args = new RelationOpenRequestedEventArgs(s_target);
 
             view.RaiseEvent(args);

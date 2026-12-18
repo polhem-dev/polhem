@@ -21,7 +21,7 @@ namespace Polhem.Business.UnitTests.Form
     /// </remarks>
     public class FormBusinessObjectCompanyScopeSnapshotTests : IClassFixture<PolhemTestFixture>
     {
-        // FormSchema 'PermGateForm' declares a PermissionModelId, so the call goes through both permission layers.
+        // 'PermGateForm' is a member of a declared permission model, so the call goes through both permission layers.
         private const string GatedProgId = "PermGateForm";
         private const string CompanyA = "c-a";
         private const string CompanyB = "c-b";

@@ -22,10 +22,6 @@ namespace Polhem.ObjectCaching.Services
     /// A missing <see cref="ProgramSettings"/> registers no function, so every call is refused; a missing
     /// <see cref="PermissionModels"/> declares no model, so every function gets its implicit model.
     /// </para>
-    /// <para>
-    /// A FormSchema's <see cref="Polhem.Definition.Forms.FormSchema.PermissionModelId"/> is read when a result is
-    /// built and is not tracked: changing it alone does not rebuild the result.
-    /// </para>
     /// </remarks>
     public sealed class PermissionModelService : IPermissionModelService
     {
@@ -61,7 +57,7 @@ namespace Polhem.ObjectCaching.Services
 
             // Two callers may compose the same inputs at once; both results are equal, and the last one is kept.
             var models = ComposedPermissionModels.Compose(
-                programs, definition, snapshot.BuildPermissionModels(), GetLegacyModelId);
+                programs, definition, snapshot.BuildPermissionModels());
             _compositions.AddOrUpdate(snapshot, new Composition(programs, definition, models));
             return models;
         }
@@ -80,24 +76,6 @@ namespace Polhem.ObjectCaching.Services
             catch (FileNotFoundException)
             {
                 return empty;
-            }
-        }
-
-        private string? GetLegacyModelId(string progId)
-        {
-            try
-            {
-                return _defineAccess.GetFormSchema(progId)?.PermissionModelId;
-            }
-            catch (FileNotFoundException)
-            {
-                // File-backed storage: a registered program that has no form.
-                return null;
-            }
-            catch (InvalidOperationException)
-            {
-                // Database-backed storage reports a missing definition this way.
-                return null;
             }
         }
 

@@ -71,7 +71,6 @@ Polhem.Definition.Settings.PermissionModelMemberCollectionExtensions
 Polhem.Definition.Settings.ProgramItem.Actions.get -> Polhem.Definition.Settings.PermissionActions
 Polhem.Definition.Settings.ProgramItem.Actions.set -> void
 override Polhem.Definition.Settings.PermissionModelMember.ToString() -> string!
-static Polhem.Definition.Settings.ComposedPermissionModels.Compose(Polhem.Definition.Settings.ProgramSettings! programs, Polhem.Definition.Settings.PermissionModels! definition, Polhem.Definition.Settings.PermissionModels? company, System.Func<string!, string?>? legacyModelId) -> Polhem.Definition.Settings.ComposedPermissionModels!
 static Polhem.Definition.Settings.PermissionModelMemberCollectionExtensions.Add(this Polhem.Definition.Settings.PermissionModelMemberCollection? collection, string! progId) -> Polhem.Definition.Settings.PermissionModelMember!
 Polhem.Definition.Identity.CompanyRolePermissions.BuildPermissionModels() -> Polhem.Definition.Settings.PermissionModels!
 Polhem.Definition.Identity.CompanyRolePermissions.CompanyRolePermissions(string! companyId, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.RoleGrantRow!>! grants, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.UserRoleRow!>! userRoles, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRow!>! models, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRuleRow!>! modelRules, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelMemberRow!>! modelMembers) -> void
@@ -127,3 +126,6 @@ static Polhem.Definition.Identity.PermissionModelRuleRow.operator ==(Polhem.Defi
 Polhem.Definition.Settings.ComposedPermissionModels.GetGrantableActions(string! progId) -> Polhem.Definition.Settings.PermissionActions
 Polhem.Definition.Settings.ComposedPermissionModels.GetUncoveredActions(string! progId) -> Polhem.Definition.Settings.PermissionActions
 Polhem.Definition.Settings.ComposedPermissionModels.GetAllowedByProgId(System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>! allowedByModel) -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+*REMOVED*Polhem.Definition.Forms.FormSchema.PermissionModelId.get -> string!
+*REMOVED*Polhem.Definition.Forms.FormSchema.PermissionModelId.set -> void
+static Polhem.Definition.Settings.ComposedPermissionModels.Compose(Polhem.Definition.Settings.ProgramSettings! programs, Polhem.Definition.Settings.PermissionModels! definition, Polhem.Definition.Settings.PermissionModels? company) -> Polhem.Definition.Settings.ComposedPermissionModels!

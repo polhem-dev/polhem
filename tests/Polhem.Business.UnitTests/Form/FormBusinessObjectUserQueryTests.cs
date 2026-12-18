@@ -222,7 +222,7 @@ namespace Polhem.Business.UnitTests.Form
 
         private FormBusinessObject Bo(MemoryRepo repo, string userId, bool canRead = true)
         {
-            var schema = new FormSchema(ProgId, "User query form") { CategoryId = "company", PermissionModelId = "UqModel" };
+            var schema = new FormSchema(ProgId, "User query form") { CategoryId = "company" };
             var defineAccess = new FormSchemaOverlayDefineAccess(_fx.GetRequiredService<IDefineAccess>(), schema);
             var ctx = new BusinessObjectContext
             {
@@ -232,7 +232,7 @@ namespace Polhem.Business.UnitTests.Form
                 BoFactory = _fx.GetRequiredService<IBusinessObjectFactory>(),
                 Services = new TestOverrideServiceProvider(_fx.Provider,
                 [
-                    (typeof(IPermissionModelService), PermitAllPermissions.ModelsRegistering(defineAccess, ProgId)),
+                    (typeof(IPermissionModelService), PermitAllPermissions.ModelsBinding(defineAccess, ProgId, "UqModel")),
                     (typeof(ICompanyAuthorizationService), new ReadOnlyGrant(canRead)),
                     (typeof(IRepositoryFactory), new RepoFactory(repo)),
                 ]),

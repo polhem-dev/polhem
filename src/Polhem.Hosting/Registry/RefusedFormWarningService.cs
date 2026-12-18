@@ -84,7 +84,7 @@ namespace Polhem.Hosting.Registry
         {
             var programs = ReadOrEmpty(_defineAccess.GetProgramSettings, () => new ProgramSettings());
             var definition = ReadOrEmpty(_defineAccess.GetPermissionModels, () => new PermissionModels());
-            var composed = ComposedPermissionModels.Compose(programs, definition, null, LegacyModelId);
+            var composed = ComposedPermissionModels.Compose(programs, definition, null);
 
             var result = new RefusedForms();
             foreach (var progId in StoredFormIds().Where(IsFormProgId))
@@ -143,24 +143,6 @@ namespace Polhem.Hosting.Registry
         {
             var reserved = ReservedProgIds.Find(progId);
             return reserved == null || typeof(FormBusinessObject).IsAssignableFrom(reserved.ExpectedBaseType);
-        }
-
-        private string? LegacyModelId(string progId)
-        {
-            try
-            {
-                return _defineAccess.GetFormSchema(progId)?.PermissionModelId;
-            }
-            catch (FileNotFoundException)
-            {
-                // File-backed storage: a registry entry for a business object that has no form.
-                return null;
-            }
-            catch (InvalidOperationException)
-            {
-                // Database-backed storage reports a missing definition this way.
-                return null;
-            }
         }
 
         /// <summary>

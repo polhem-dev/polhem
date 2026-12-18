@@ -7,20 +7,16 @@ using Polhem.Definition.Settings;
 namespace Polhem.Definition.UnitTests.Settings
 {
     /// <summary>
-    /// Tests for FormSchema.PermissionModelId, FormField.ScopeRole and PermissionBindingValidator.
+    /// Tests for FormField.ScopeRole and PermissionBindingValidator.
     /// </summary>
     public class PermissionBindingTests
     {
         /// <summary>
-        /// Builds a sample FormSchema with a permission binding (PO001 bound to PurchaseOrder, with Owner and Dept columns marked on the master table).
+        /// Builds a sample FormSchema with Owner and Dept columns marked on the master table.
         /// </summary>
-        private static FormSchema BuildForm(string modelId = "PurchaseOrder")
+        private static FormSchema BuildForm()
         {
-            var schema = new FormSchema("PO001", "採購單建立")
-            {
-                CategoryId = "company",
-                PermissionModelId = modelId,
-            };
+            var schema = new FormSchema("PO001", "採購單建立") { CategoryId = "company" };
             var table = schema.Tables!.Add("PO001", "採購單");
             var buyer = table.Fields!.Add("buyer_rowid", "採購員", FieldDbType.Guid);
             buyer.ScopeRole = ScopeRole.Owner;
@@ -38,17 +34,16 @@ namespace Polhem.Definition.UnitTests.Settings
         }
 
         [Fact]
-        [DisplayName("FormSchema.PermissionModelId round-trips through XML as an XmlAttribute")]
-        public void FormSchema_PermissionModelId_RoundTrips()
+        [DisplayName("A FormSchema that still carries the removed PermissionModelId attribute loads, and writes without it")]
+        public void FormSchema_LeftoverPermissionModelId_IsIgnored()
         {
-            var schema = BuildForm();
+            const string xml = "<FormSchema ProgId=\"PO001\" DisplayName=\"PO\" PermissionModelId=\"PurchaseOrder\" />";
 
-            var xml = XmlCodec.Serialize(schema);
             var restored = XmlCodec.Deserialize<FormSchema>(xml);
 
-            Assert.Contains("PermissionModelId=\"PurchaseOrder\"", xml);
             Assert.NotNull(restored);
-            Assert.Equal("PurchaseOrder", restored!.PermissionModelId);
+            Assert.Equal("PO001", restored!.ProgId);
+            Assert.DoesNotContain("PermissionModelId", XmlCodec.Serialize(restored));
         }
 
         [Fact]
@@ -80,17 +75,6 @@ namespace Polhem.Definition.UnitTests.Settings
         }
 
         [Fact]
-        [DisplayName("FormSchema.Clone keeps PermissionModelId")]
-        public void FormSchema_Clone_PreservesPermissionModelId()
-        {
-            var schema = BuildForm();
-
-            var clone = schema.Clone();
-
-            Assert.Equal("PurchaseOrder", clone.PermissionModelId);
-        }
-
-        [Fact]
         [DisplayName("FormField.Clone keeps ScopeRole")]
         public void FormField_Clone_PreservesScopeRole()
         {
@@ -110,30 +94,6 @@ namespace Polhem.Definition.UnitTests.Settings
             var errors = PermissionBindingValidator.Validate(schemas, BuildRegistry());
 
             Assert.Empty(errors);
-        }
-
-        [Fact]
-        [DisplayName("Validator reports a PermissionModelId that matches a registered model only when case is ignored")]
-        public void Validate_ModelIdDiffersInCase_ReturnsError()
-        {
-            var schemas = new FormSchema[] { BuildForm("purchaseorder") };
-
-            var errors = PermissionBindingValidator.Validate(schemas, BuildRegistry());
-
-            var error = Assert.Single(errors);
-            Assert.Contains("'purchaseorder' is registered as 'PurchaseOrder'", error);
-        }
-
-        [Fact]
-        [DisplayName("Validator reports an error for a PermissionModelId that does not exist")]
-        public void Validate_UnknownModelId_ReturnsError()
-        {
-            var schemas = new FormSchema[] { BuildForm("NoSuchModel") };
-
-            var errors = PermissionBindingValidator.Validate(schemas, BuildRegistry());
-
-            Assert.NotEmpty(errors);
-            Assert.Contains(errors, e => e.Contains("NoSuchModel"));
         }
 
         [Fact]

@@ -40,7 +40,7 @@ namespace Polhem.ObjectCaching.UnitTests.Services
             order.Members!.Add("P02");
             XmlCodec.SerializeToFile(definition, paths.GetPermissionModelsFilePath());
 
-            XmlCodec.SerializeToFile(new FormSchema { ProgId = "P03", PermissionModelId = "Billing" },
+            XmlCodec.SerializeToFile(new FormSchema { ProgId = "P03" },
                 paths.GetFormSchemaFilePath("P03"));
 
             var storage = new FileDefineStorage(paths);
@@ -87,14 +87,14 @@ namespace Polhem.ObjectCaching.UnitTests.Services
         }
 
         [Fact]
-        [DisplayName("A function no member list claims falls back to the model its FormSchema names")]
-        public void Get_UnclaimedFunctionWithFormSchema_UsesItsPermissionModelId()
+        [DisplayName("A function no member list claims gets its own implicit model, whatever its FormSchema says")]
+        public void Get_UnclaimedFunctionWithFormSchema_GetsImplicitModel()
         {
             _roles.Snapshot = Snapshot();
 
             var composed = CreateService().Get("C001")!;
 
-            Assert.Equal("Billing", composed.GetModelId("P03"));
+            Assert.Equal("P03", composed.GetModelId("P03"));
         }
 
         [Fact]

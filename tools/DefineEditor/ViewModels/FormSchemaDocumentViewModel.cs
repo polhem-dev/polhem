@@ -294,8 +294,8 @@ public sealed partial class FormSchemaDocumentViewModel : ObjectTreeDocumentView
     }
 
     /// <summary>
-    /// The values the grid offers: the database categories for the form's CategoryId, the solution's permission models
-    /// for its PermissionModelId and the master table's fields for its CurrencyField; the solution's form ids for a
+    /// The values the grid offers: the database categories for the form's CategoryId and the master table's fields
+    /// for its CurrencyField; the solution's form ids for a
     /// field's RelationProgId, the language enums for its LangEnumName and its own table's fields for its
     /// CurrencyField and UnitField; for a mapping, the fields of its own table as the destination and the fields of
     /// the related form's master table as the source.
@@ -307,8 +307,6 @@ public sealed partial class FormSchemaDocumentViewModel : ObjectTreeDocumentView
         {
             case FormSchema when property.Name == nameof(FormSchema.CategoryId):
                 return s_categoryIds;
-            case FormSchema when property.Name == nameof(FormSchema.PermissionModelId):
-                return Solution.PermissionModelIds() is { Count: > 0 } modelIds ? modelIds : null;
             case FormSchema when property.Name == nameof(FormSchema.CurrencyField):
                 return FieldNames(Schema.MasterTable);
             case FormField own when property.Name is nameof(FormField.CurrencyField) or nameof(FormField.UnitField):

@@ -76,7 +76,7 @@ namespace Avalonia.DemoCenter.Modules.Permissions
                 Spacing = 12,
                 Children =
                 {
-                    DataEditorParts.Section("Master PO001 (PermissionModelId = PurchaseOrder)", null, masterBody),
+                    DataEditorParts.Section("Master PO001 (a member of the PurchaseOrder model)", null, masterBody),
                     DataEditorParts.Section("Detail PO001_Item (GridControl, Unit price column = Cost)", null, detailHost),
                 },
             };
@@ -164,7 +164,7 @@ namespace Avalonia.DemoCenter.Modules.Permissions
         // Master PO001 (with a PersonalData field) + detail PO001_Item (with a Cost column).
         private static FormSchema BuildSchema()
         {
-            var schema = new FormSchema(MasterTable, "Purchase Order") { PermissionModelId = FormModel };
+            var schema = new FormSchema(MasterTable, "Purchase Order");
 
             var master = schema.Tables!.Add(MasterTable, "Purchase Order");
             master.Fields!.Add("sys_id", "Order No.", FieldDbType.String);

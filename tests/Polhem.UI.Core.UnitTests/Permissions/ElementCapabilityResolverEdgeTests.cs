@@ -15,7 +15,7 @@ namespace Polhem.UI.Core.UnitTests.Permissions
 
         private static FormSchema BuildSchema()
         {
-            var schema = new FormSchema("PO001", "Purchase order") { PermissionModelId = "PurchaseOrder" };
+            var schema = new FormSchema("PO001", "Purchase order");
             var table = schema.Tables!.Add("PO001", "Purchase order");
             table.Fields!.Add("total_cost", "Cost", FieldDbType.Decimal).SensitiveCategory = SensitiveCategory.Cost;
             return schema;
