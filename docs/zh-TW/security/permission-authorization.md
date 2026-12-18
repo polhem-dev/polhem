@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: ca84d95d60d9b12fbc02b3a78d323d1390b27b52 -->
+<!-- source: en/security/permission-authorization.md blob: 0f999b596811c0f4cbaf6c010a396c8ad4adc571 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -82,7 +82,7 @@ model 不一定屬於某個表單：欄位的敏感分類（第 7 節）就是�
 2. 功能所屬的 model 能授予這個動作（它的 `Rules`），而且能授予功能提供的其他每個動作。功能提供了 model 沒有的動作時，整個功能都會被拒絕，所以要擴充 model，或把功能移到有這個動作的 model。
 3. 呼叫者的某個角色持有這個 model 上這個動作的授權（第 3 節）。
 
-功能依以下順序找到它的 model：列出它的公司 model、列出它的定義 model、id 與它的 ProgId 相同的 model、它的 FormSchema 在已過時的 `PermissionModelId` 指定的 model，都沒有時是 id 為 ProgId 的**隱含 model**。隱含 model 能授予它的功能提供的動作，授權方式和其他 model 一樣。`ProgramSettings` 沒有登記的 ProgId 什麼都不提供，所以每次呼叫都會被拒絕；已登記但沒有宣告 `Actions` 的功能也一樣。以 `AddPolhemFramework` 建立的宿主會在啟動時記錄警告，列出因上述原因被拒絕的已存表單。
+功能依以下順序找到它的 model：列出它的公司 model、列出它的定義 model、id 與它的 ProgId 相同的 model，都沒有時是 id 為 ProgId 的**隱含 model**。隱含 model 能授予它的功能提供的動作，授權方式和其他 model 一樣。`ProgramSettings` 沒有登記的 ProgId 什麼都不提供，所以每次呼叫都會被拒絕；已登記但沒有宣告 `Actions` 的功能也一樣。以 `AddPolhemFramework` 建立的宿主會在啟動時記錄警告，列出因上述原因被拒絕的已存表單。
 
 FormSchema 標記**主表**哪個欄是擁有者 / 部門：
 
@@ -353,13 +353,12 @@ API 金鑰的稽核列記錄金鑰的 id、名稱、類型、聯絡人與到期�
 
 ## 定義驗證（由宿主呼叫）
 
-`PermissionBindingValidator.Validate(schemas, models)` 驗證表單與權限 registry 之間的綁定：
-每個 `FormSchema.PermissionModelId` 都指向存在的 model、`ScopeRole` 只標在主表、每個非 `None`
-的 `SensitiveCategory` 都有對應的 well-known model。每個違規回傳一則訊息，定義正確時回傳空清單。
+`PermissionBindingValidator.Validate(schemas, models)` 依權限 registry 驗證表單欄位上的權限標記：
+`ScopeRole` 只標在主表、每個非 `None` 的 `SensitiveCategory` 都有對應的 well-known model。
+每個違規回傳一則訊息，定義正確時回傳空清單。
 
-**框架不會替你呼叫它。** 無效的綁定不會讓應用啟動失敗，而是延後成「權限判定與預期不同」。
-`PermissionModelId` 指向 registry 中不存在的 model 時，動作 gate 仍會依帶有該 id 的授權判定，
-但 `Inherit` 授權找不到 model 預設值、會解析為 `All`，record scope 因此靜默消失。請自行在
+**框架不會替你呼叫它。** 這兩種錯誤都不會讓應用啟動失敗，而是延後成「權限判定與預期不同」。
+例如明細表上的 `ScopeRole` 會被忽略，那張表就沒有自己的 record scope。請自行在
 「失敗成本低」的位置呼叫：宿主啟動時、部署冒煙測試、或在 CI 對 `DefinePath` 下的定義跑一次。
 
 框架在啟動時檢查的是每張已存表單能不能被使用：以 `AddPolhemFramework` 建立的宿主會記錄警告，列出

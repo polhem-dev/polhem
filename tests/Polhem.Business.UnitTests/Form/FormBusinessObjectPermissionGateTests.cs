@@ -17,7 +17,7 @@ namespace Polhem.Business.UnitTests.Form
     /// <summary>
     /// Tests of the layer-one permission gate in FormBusinessObject. A fake ICompanyAuthorizationService controls the result of Can,
     /// verifying that an unauthorized action is blocked (ForbiddenException), an authorized one passes, Save checks each row's RowState, and a form
-    /// without a PermissionModelId is guarded by its implicit model. The interception happens before the repository, so no real DB is needed.
+    /// that no permission model lists is guarded by its implicit model. The interception happens before the repository, so no real DB is needed.
     /// </summary>
     /// <remarks>
     /// NOTE: "no real DB is needed" used to be only an intention. The BO was constructed with a bare <c>Guid.NewGuid()</c>, and inside the methods
@@ -27,9 +27,9 @@ namespace Polhem.Business.UnitTests.Form
     /// </remarks>
     public class FormBusinessObjectPermissionGateTests : IClassFixture<PolhemTestFixture>
     {
-        // FormSchema 'PermGateForm' declares PermissionModelId='PermGateModel', so the gate is enabled.
+        // 'PermGateForm' is a member of 'PermGateModel', so the gate is enabled.
         private const string GatedProgId = "PermGateForm";
-        // 'Employee' declares no PermissionModelId and no permission model lists it, so it is its own model.
+        // No permission model lists 'Employee', so it is its own model.
         private const string ImplicitModelProgId = "Employee";
 
         private readonly PolhemTestFixture _fx;
@@ -339,10 +339,9 @@ namespace Polhem.Business.UnitTests.Form
         }
 
         [Fact]
-        [DisplayName("A form whose FormSchema names no PermissionModelId is guarded by its implicit model, named after its ProgId")]
-        public void EmptyPermissionModelId_GuardedByImplicitModel()
+        [DisplayName("A form no permission model lists is guarded by its implicit model, named after its ProgId")]
+        public void UnlistedForm_GuardedByImplicitModel()
         {
-            // Employee names no PermissionModelId and no permission model lists it, so it is its own model.
             var bo = Bo(PermissionActions.None, new StubRepo(), ImplicitModelProgId);
 
             var ex = Assert.Throws<ForbiddenException>(() => bo.GetList(new GetListArgs()));

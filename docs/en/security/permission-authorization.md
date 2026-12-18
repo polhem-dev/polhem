@@ -81,7 +81,7 @@ A call to a form business object is allowed only when all three hold:
 2. The function's model can grant the action (its `Rules`), and can grant every other action the function offers. A function that offers an action its model lacks is refused entirely, so extend the model, or move the function to a model that has the action.
 3. One of the caller's roles holds a grant of the action on the model (section 3).
 
-A function finds its model in this order: a company model that lists it, a definition model that lists it, a model whose id equals its ProgId, the model its FormSchema names in the obsolete `PermissionModelId`, and otherwise an **implicit model** whose id is the ProgId. An implicit model can grant whatever its function offers and is granted like any other model. A ProgId that `ProgramSettings` does not register offers nothing, so every call to it is refused, and so is a registered function that declares no `Actions`. At startup a host built with `AddPolhemFramework` logs a warning naming the stored forms that are refused for one of these reasons.
+A function finds its model in this order: a company model that lists it, a definition model that lists it, a model whose id equals its ProgId, and otherwise an **implicit model** whose id is the ProgId. An implicit model can grant whatever its function offers and is granted like any other model. A ProgId that `ProgramSettings` does not register offers nothing, so every call to it is refused, and so is a registered function that declares no `Actions`. At startup a host built with `AddPolhemFramework` logs a warning naming the stored forms that are refused for one of these reasons.
 
 The FormSchema marks which **master-table** columns play the owner / department role:
 
@@ -359,16 +359,14 @@ An API key audit entry records the key's id, name, type, contact and expiry. It 
 
 ## Definition validation (host-invoked)
 
-`PermissionBindingValidator.Validate(schemas, models)` checks the binding between forms and the
-permission registry: every `FormSchema.PermissionModelId` references an existing model, `ScopeRole`
-is marked on master tables only, and every non-`None` `SensitiveCategory` has a matching well-known
-model. It returns one message per violation and an empty list when the definitions are valid.
+`PermissionBindingValidator.Validate(schemas, models)` checks the permission markings on form fields
+against the permission registry: `ScopeRole` is marked on master tables only, and every non-`None`
+`SensitiveCategory` has a matching well-known model. It returns one message per violation and an
+empty list when the definitions are valid.
 
-**The framework does not call it for you.** An invalid binding does not stop the application from
-starting; it surfaces later as a permission check that behaves differently from what was intended.
-A `PermissionModelId` that names no model in the registry still runs the action gate against
-whatever grants carry that id, but an `Inherit` grant then finds no model default and resolves to
-`All`, so the record scope silently disappears. Invoke the validator yourself where a failure is
+**The framework does not call it for you.** Neither mistake stops the application from starting; each
+surfaces later as a permission check that behaves differently from what was intended. A `ScopeRole`
+on a detail table, for one, is ignored, so that table carries no record scope of its own. Invoke the validator yourself where a failure is
 cheap to act on: at host startup, in a deployment smoke test, or in a CI step over the definitions
 in your `DefinePath`.
 

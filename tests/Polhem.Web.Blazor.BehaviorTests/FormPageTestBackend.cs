@@ -55,7 +55,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             bool queryFields = false)
         {
             _emp = BuildEmpSchema(permissionBound, nameRequired, amountExpression, queryFields);
-            _dept = BuildDeptSchema(permissionBound);
+            _dept = BuildDeptSchema();
             Server = new FakeApiServer()
                 .On<GetListRequest>($"{EmpProgId}.{FormActions.GetList}", GetList)
                 .On<GetDataRequest>($"{EmpProgId}.{FormActions.GetData}", GetEmp)
@@ -175,7 +175,6 @@ namespace Polhem.Web.Blazor.BehaviorTests
         private static FormSchema BuildEmpSchema(bool permissionBound, bool nameRequired, string? amountExpression, bool queryFields)
         {
             var schema = new FormSchema(EmpProgId, "Employee") { ListFields = "emp_name" };
-            if (permissionBound) schema.PermissionModelId = EmpModelId;
             var fields = schema.Tables!.Add(EmpProgId, "Employee").Fields!;
             fields.Add(SysFields.RowId, "Row Id", FieldDbType.Guid);
             fields.Add("emp_name", "Name", FieldDbType.String).Required = nameRequired;
@@ -209,10 +208,9 @@ namespace Polhem.Web.Blazor.BehaviorTests
             return schema;
         }
 
-        private static FormSchema BuildDeptSchema(bool permissionBound)
+        private static FormSchema BuildDeptSchema()
         {
             var schema = new FormSchema(DeptProgId, "Department");
-            if (permissionBound) schema.PermissionModelId = DeptModelId;
             var fields = schema.Tables!.Add(DeptProgId, "Department").Fields!;
             fields.Add(SysFields.RowId, "Row Id", FieldDbType.Guid);
             fields.Add("sys_name", "Name", FieldDbType.String);

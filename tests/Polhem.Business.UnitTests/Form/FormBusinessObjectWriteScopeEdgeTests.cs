@@ -54,7 +54,7 @@ namespace Polhem.Business.UnitTests.Form
         public void Save_SchemaWithoutMasterTable_SkipsScopeChecks()
         {
             var repo = new StubFormRepository();
-            var schema = new FormSchema(ProgId, "No master") { CategoryId = "company", PermissionModelId = "WseModel" };
+            var schema = new FormSchema(ProgId, "No master") { CategoryId = "company" };
             var ds = new DataSet();
             var table = ds.Tables.Add(ProgId);
             table.Columns.Add(SysFields.RowId, typeof(Guid));
@@ -243,7 +243,7 @@ namespace Polhem.Business.UnitTests.Form
                 BoFactory = _fx.GetRequiredService<IBusinessObjectFactory>(),
                 Services = new TestOverrideServiceProvider(_fx.Provider,
                 [
-                    (typeof(IPermissionModelService), PermitAllPermissions.ModelsRegistering(defineAccess, ProgId)),
+                    (typeof(IPermissionModelService), PermitAllPermissions.ModelsBinding(defineAccess, ProgId, "WseModel")),
                     (typeof(ICompanyAuthorizationService), new AllowAll()),
                     (typeof(IScopeResolver), resolver ?? new CountingResolver(FilterCondition.In(OwnerField, [s_me]))),
                     (typeof(IRepositoryFactory), new StubRepositoryFactory(repo)),
@@ -254,7 +254,7 @@ namespace Polhem.Business.UnitTests.Form
 
         private static FormSchema BuildSchema()
         {
-            var schema = new FormSchema(ProgId, "Write scope edges") { CategoryId = "company", PermissionModelId = "WseModel" };
+            var schema = new FormSchema(ProgId, "Write scope edges") { CategoryId = "company" };
             var master = schema.Tables!.Add(ProgId, "Write scope edges");
             master.Fields!.Add(SysFields.RowId, "Row ID", FieldDbType.Guid);
             master.Fields.Add("sys_id", "ID", FieldDbType.String);

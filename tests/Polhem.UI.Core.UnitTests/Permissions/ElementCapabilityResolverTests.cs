@@ -17,7 +17,7 @@ namespace Polhem.UI.Core.UnitTests.Permissions
         // PO001 maps to PurchaseOrder. The master table has one ordinary field and one sensitive cost field (`SensitiveCategory=Cost`).
         private static FormSchema BuildSchema()
         {
-            var schema = new FormSchema("PO001", "採購單") { PermissionModelId = "PurchaseOrder" };
+            var schema = new FormSchema("PO001", "採購單");
             var table = schema.Tables!.Add("PO001", "採購單");
             table.Fields!.Add("sys_name", "單號", FieldDbType.String);
             table.Fields!.Add("total_cost", "成本", FieldDbType.Decimal).SensitiveCategory = SensitiveCategory.Cost;
@@ -77,10 +77,10 @@ namespace Polhem.UI.Core.UnitTests.Permissions
         }
 
         [Fact]
-        [DisplayName("CanPerform denies a form without PermissionModelId whose ProgId is absent from the snapshot")]
-        public void CanPerform_NoPermissionModelAndNoEntry_ReturnsFalse()
+        [DisplayName("CanPerform denies a form whose ProgId is absent from the snapshot")]
+        public void CanPerform_NoEntry_ReturnsFalse()
         {
-            var schema = new FormSchema("PO001", "採購單"); // No PermissionModelId.
+            var schema = new FormSchema("PO001", "採購單");
             var caps = Caps(("Other", PermissionActions.Read));
 
             Assert.False(s_resolver.CanPerform(schema, PermissionActions.Delete, caps));
