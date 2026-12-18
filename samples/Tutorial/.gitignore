@@ -7,6 +7,8 @@
 !/*/Define/DbCategorySettings.xml
 !/*/Define/MenuSettings.xml
 !/*/Define/ProgramSettings.xml
+# From chapter 5 on, the permission models are the tutorial's own; before that they are the framework's defaults.
+!/Step05/Define/PermissionModels.xml
 !/*/Define/FormSchema/*.FormSchema.xml
 !/*/Define/FormLayout/*.FormLayout.xml
 !/*/Define/TableSchema/company/ft_*.TableSchema.xml

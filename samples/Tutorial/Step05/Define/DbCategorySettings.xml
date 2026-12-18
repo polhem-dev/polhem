@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DbCategorySettings xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<Categories>
+		<DbCategory Id="common" DisplayName="Common database">
+			<Tables>
+				<TableItem TableName="st_user" DisplayName="User" />
+				<TableItem TableName="st_session" DisplayName="Session" />
+				<TableItem TableName="st_company" DisplayName="Company" />
+				<TableItem TableName="st_user_company" DisplayName="User accessible companies" />
+				<TableItem TableName="st_api_key" DisplayName="API key" />
+				<TableItem TableName="st_cache_notify" DisplayName="Cache notification" />
+				<TableItem TableName="st_define" DisplayName="Define storage" />
+			</Tables>
+		</DbCategory>
+		<DbCategory Id="company" DisplayName="Company database">
+			<Tables>
+				<!-- #region company-tables -->
+				<TableItem TableName="ft_category" DisplayName="Category" />
+				<TableItem TableName="ft_supplier" DisplayName="Supplier" />
+				<TableItem TableName="ft_product" DisplayName="Product" />
+				<TableItem TableName="ft_customer" DisplayName="Customer" />
+				<TableItem TableName="ft_order" DisplayName="Order" />
+				<TableItem TableName="ft_order_detail" DisplayName="Order Details" />
+				<!-- #endregion -->
+				<TableItem TableName="st_department" DisplayName="Department" />
+				<TableItem TableName="st_employee" DisplayName="Employee" />
+				<TableItem TableName="st_role" DisplayName="Role" />
+				<TableItem TableName="st_role_grant" DisplayName="Role grant" />
+				<TableItem TableName="st_user_role" DisplayName="User role" />
+				<TableItem TableName="st_permission_model" DisplayName="Permission model" />
+				<TableItem TableName="st_permission_model_rule" DisplayName="Permission model rule" />
+				<TableItem TableName="st_permission_model_member" DisplayName="Permission model member" />
+				<TableItem TableName="st_audit_rule" DisplayName="Audit rule" />
+				<TableItem TableName="st_user_query" DisplayName="User query" />
+				<TableItem TableName="st_user_query_default" DisplayName="Default user query" />
+			</Tables>
+		</DbCategory>
+		<DbCategory Id="log" DisplayName="Log database">
+			<Tables>
+				<TableItem TableName="st_log_login" DisplayName="Login log" />
+				<TableItem TableName="st_log_change" DisplayName="Data change log" />
+				<TableItem TableName="st_log_access" DisplayName="Data access log" />
+				<TableItem TableName="st_log_anomaly_api" DisplayName="API anomaly log" />
+				<TableItem TableName="st_log_anomaly_db" DisplayName="DB anomaly log" />
+			</Tables>
+		</DbCategory>
+	</Categories>
+</DbCategorySettings>

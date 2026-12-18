@@ -10,6 +10,7 @@ The complete code of each chapter of the [Northwind from Scratch](../../docs/en/
 | [`Step02`](Step02/) | [2. Lookups](../../docs/en/tutorials/02-lookups.md) |
 | [`Step03`](Step03/) | [3. Master-detail](../../docs/en/tutorials/03-master-detail.md) |
 | [`Step04`](Step04/) | [4. Rules and the first business object](../../docs/en/tutorials/04-rules-and-business-object.md) |
+| [`Step05`](Step05/) | [5. Permissions](../../docs/en/tutorials/05-permissions.md) |
 
 ## Run a chapter
 
@@ -22,6 +23,8 @@ dotnet run
 ```
 
 Then open <http://localhost:5180> and sign in to the company `northwind` as `admin`. `seed-admin` asks for the password, or reads it from `POLHEM_ADMIN_PASSWORD`. The first run writes the framework's default definitions into `Define/`, a master key to `Define/Master.key` and the database to `northwind.db`; none of them is committed.
+
+From `Step05` on, the chapter also adds users and roles; its chapter lists the commands.
 
 ## Build
 
