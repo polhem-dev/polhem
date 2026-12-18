@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/README.md blob: 5110b97f4369b82f6aad870ed8577bf7021e6c4a -->
+<!-- source: en/tutorials/README.md blob: 7c6edb5f88d1fa3c6f6bc11776a3675b099e894e -->
 # 從零打造 Northwind
 
 [English](../../en/tutorials/README.md) · [← 文件索引](../README.md)
@@ -14,6 +14,7 @@ Polhem 依據定義產生表單的資料表、API 與畫面：定義是 XML 檔�
 | 章節 | 你會做出 | 你會學到 |
 |------|----------|----------|
 | [1. 後端與第一個表單](01-backend-and-first-form.md) | 網站，以及 `Category` 表單 | 主機、定義資料夾、`FormSchema`、`TableSchema`、`FormLayout`、選單、資料庫指令、JSON-RPC 端點 |
+| [2. 查詢挑選](02-lookups.md) | `Supplier` 與 `Product` | 關聯欄位與欄位對應：產品挑選它的供應商與類別，不寫程式 |
 
 ## 開始之前
 

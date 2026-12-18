@@ -7,6 +7,7 @@
 | 資料夾 | 章節 |
 |--------|------|
 | [`Step01`](Step01/) | [1. 後端與第一個表單](../../docs/zh-TW/tutorials/01-backend-and-first-form.md) |
+| [`Step02`](Step02/) | [2. 查詢挑選](../../docs/zh-TW/tutorials/02-lookups.md) |
 
 ## 執行一章
 
