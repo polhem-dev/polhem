@@ -37,5 +37,16 @@
         <PermissionModelMember ProgId="PermissionModel" />
       </Members>
     </PermissionModel>
+    <PermissionModel ModelId="Role" DisplayName="Role">
+      <Rules>
+        <PermissionRule Action="Create" />
+        <PermissionRule Action="Read" />
+        <PermissionRule Action="Update" />
+        <PermissionRule Action="Delete" />
+      </Rules>
+      <Members>
+        <PermissionModelMember ProgId="Role" />
+      </Members>
+    </PermissionModel>
   </Models>
 </PermissionModels>

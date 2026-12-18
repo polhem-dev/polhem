@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Namespace="Role" Lang="zh-TW">
+  <Items>
+    <LanguageItem Key="Schema.DisplayName" Value="角色" />
+    <LanguageItem Key="Table.Role.DisplayName" Value="角色" />
+    <LanguageItem Key="Table.RoleGrant.DisplayName" Value="授權" />
+    <LanguageItem Key="Table.RoleUser.DisplayName" Value="使用者" />
+    <LanguageItem Key="Field.sys_no.Caption" Value="流水號" />
+    <LanguageItem Key="Field.sys_rowid.Caption" Value="唯一識別" />
+    <LanguageItem Key="Field.sys_master_rowid.Caption" Value="角色識別" />
+    <LanguageItem Key="Field.sys_id.Caption" Value="角色代碼" />
+    <LanguageItem Key="Field.sys_name.Caption" Value="角色名稱" />
+    <LanguageItem Key="Field.role_id.Caption" Value="角色代碼" />
+    <LanguageItem Key="Field.model_id.Caption" Value="權限模型代碼" />
+    <LanguageItem Key="Field.action.Caption" Value="動作" />
+    <LanguageItem Key="Field.scope.Caption" Value="資料範圍" />
+    <LanguageItem Key="Field.user_id.Caption" Value="使用者代碼" />
+    <LanguageItem Key="Field.sys_insert_time.Caption" Value="寫入時間" />
+  </Items>
+  <Enums>
+    <LanguageEnum Name="PermissionAction">
+      <Entry Code="1" Text="新增" />
+      <Entry Code="2" Text="查詢" />
+      <Entry Code="4" Text="修改" />
+      <Entry Code="8" Text="刪除" />
+      <Entry Code="16" Text="列印" />
+      <Entry Code="32" Text="匯出" />
+    </LanguageEnum>
+    <LanguageEnum Name="ScopeStrategy">
+      <Entry Code="0" Text="沿用查詢範圍" />
+      <Entry Code="1" Text="全部" />
+      <Entry Code="2" Text="本人" />
+      <Entry Code="3" Text="本部門" />
+      <Entry Code="4" Text="本部門及下屬部門" />
+    </LanguageEnum>
+  </Enums>
+</LanguageResource>

@@ -193,6 +193,7 @@ namespace Polhem.Hosting.Database
             }
             if (wanted is not null) problems.AddRange(UnregisteredTableProblems(wanted, found));
             var assignments = AssignCompanyRows(databaseSettings, tableNames, dryRun, problems);
+            LinkDetailRows(databaseSettings, tableNames, dryRun, problems);
             return new TableUpgradeReport { Tables = tables, Problems = problems, CompanyAssignments = assignments };
         }
 

@@ -24,6 +24,7 @@ Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1
 - `db seed-admin` gives the administrator an `Administrator` role holding every action of every permission model, and running it again grants the forms registered since.
 - Permission models list their functions as members, a company can keep its own models in its database, and `ProgramItem.Actions` declares the actions each function offers.
 - A company maintains its permission models in the framework's `PermissionModel` form, which checks each save and clears the company's permission snapshot.
+- A company maintains its roles, their grants and their users in the framework's `Role` form; `db upgrade` links the grants and user roles of an existing database to their role.
 - New analyzer rules check the permission definitions: POLHEM1009 reports a leftover `PermissionModelId`, and POLHEM2009 to POLHEM2011 a model member that is not registered, a ProgId in two models, and a function whose model does not cover its `Actions`.
 - A backend host can read `SystemSettings` and `DatabaseSettings` from `st_define` in its common database, named in its `Polhem:CommonDatabase` configuration, so several hosts share one copy; `polhem-db import` puts a definition folder there, and the other `polhem-db` commands read it.
 - Business objects do not publish streaming methods: `PolhemMethodPolicy` admits only methods that take one parameter.

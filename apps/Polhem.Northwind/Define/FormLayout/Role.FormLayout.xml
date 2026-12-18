@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FormLayout xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" LayoutId="Role" ProgId="Role" Caption="Role">
+  <Sections>
+    <LayoutSection Name="Main" Caption="Role" ShowCaption="false">
+      <Fields>
+        <LayoutField FieldName="sys_id" Caption="Role Id" Required="true" />
+        <LayoutField FieldName="sys_name" Caption="Role Name" />
+      </Fields>
+    </LayoutSection>
+  </Sections>
+  <Details>
+    <LayoutGrid TableName="RoleGrant" Caption="Grants">
+      <Columns>
+        <LayoutColumn FieldName="model_id" Caption="Permission Model Id" />
+        <LayoutColumn FieldName="action" Caption="Action" ControlType="DropDownEdit" />
+        <LayoutColumn FieldName="scope" Caption="Record Scope" ControlType="DropDownEdit" />
+        <LayoutColumn FieldName="sys_rowid" Caption="Row Id" Visible="false" />
+        <LayoutColumn FieldName="sys_master_rowid" Caption="Role Row Id" Visible="false" />
+      </Columns>
+    </LayoutGrid>
+    <LayoutGrid TableName="RoleUser" Caption="Users">
+      <Columns>
+        <LayoutColumn FieldName="user_id" Caption="User Id" />
+        <LayoutColumn FieldName="sys_rowid" Caption="Row Id" Visible="false" />
+        <LayoutColumn FieldName="sys_master_rowid" Caption="Role Row Id" Visible="false" />
+      </Columns>
+    </LayoutGrid>
+  </Details>
+</FormLayout>

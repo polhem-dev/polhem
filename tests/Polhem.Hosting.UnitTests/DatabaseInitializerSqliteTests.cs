@@ -122,12 +122,12 @@ namespace Polhem.Hosting.UnitTests
 
             Assert.True(result.AdministratorRoleCreated);
             Assert.True(result.AdministratorRoleAssigned);
-            // The default definitions declare the AuditRule, PermissionModel, Department and Employee models, each
-            // with Create, Read, Update and Delete.
-            Assert.Equal(16, result.AdministratorRoleGrantsAdded);
+            // The default definitions declare the AuditRule, PermissionModel, Role, Department and Employee models,
+            // each with Create, Read, Update and Delete.
+            Assert.Equal(20, result.AdministratorRoleGrantsAdded);
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_role WHERE sys_id = 'Administrator' AND sys_company_id = 'acme'"));
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_user_role WHERE user_id = 'admin' AND role_id = 'Administrator'"));
-            Assert.Equal(16, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator' AND scope = 1"));
+            Assert.Equal(20, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator' AND scope = 1"));
             Assert.Equal(4, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE model_id = 'Employee'"));
         }
 
@@ -149,11 +149,53 @@ namespace Polhem.Hosting.UnitTests
             Assert.False(again.AdministratorRoleCreated);
             Assert.False(again.AdministratorRoleAssigned);
             Assert.Equal(2, again.AdministratorRoleGrantsAdded);
-            Assert.Equal(18, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator'"));
+            Assert.Equal(22, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator'"));
             Assert.Equal(2, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE model_id = 'Order'"));
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE model_id = 'Department' AND action = 2 AND scope = 2"));
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_role"));
+            Assert.Equal(22, CompanyCount(LinkedToAdministrator("st_role_grant")));
         }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("SeedAdministrator links the role's grants and user role to the role, so the Role form reads them")]
+        public void SeedAdministrator_LinksDetailsToTheRole()
+        {
+            SaveSqliteItems();
+            Assert.True(_initializer.UpgradeTables(new TableUpgradeRequest()).Succeeded);
+
+            _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "acme" });
+
+            Assert.Equal(20, CompanyCount(LinkedToAdministrator("st_role_grant")));
+            Assert.Equal(1, CompanyCount(LinkedToAdministrator("st_user_role")));
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("UpgradeTables links grants and user roles stored without their role's row id, and leaves a row whose role does not exist")]
+        public void UpgradeTables_UnlinkedRoleDetails_AreLinked()
+        {
+            SaveSqliteItems();
+            Assert.True(_initializer.UpgradeTables(new TableUpgradeRequest()).Succeeded);
+            _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "acme" });
+            // What a 1.16 database holds after the upgrade adds the column: the column's empty default.
+            const string empty = "'00000000-0000-0000-0000-000000000000'";
+            Sql(DbCategoryIds.Company, $"UPDATE st_role_grant SET sys_master_rowid = {empty}");
+            Sql(DbCategoryIds.Company, $"UPDATE st_user_role SET sys_master_rowid = {empty}");
+            Sql(DbCategoryIds.Company,
+                "INSERT INTO st_user_role (sys_rowid, sys_master_rowid, sys_company_id, user_id, role_id) " +
+                $"VALUES ('{Guid.NewGuid()}', {empty}, 'acme', 'admin', 'Ghost')");
+
+            var report = _initializer.UpgradeTables(new TableUpgradeRequest());
+
+            Assert.True(report.Succeeded);
+            Assert.Equal(20, CompanyCount(LinkedToAdministrator("st_role_grant")));
+            Assert.Equal(1, CompanyCount(LinkedToAdministrator("st_user_role")));
+            Assert.Equal(1, CompanyCount($"SELECT COUNT(*) FROM st_user_role WHERE role_id = 'Ghost' AND sys_master_rowid = {empty}"));
+        }
+
+        // Counts the rows of a role detail table linked to the Administrator role's row.
+        private static string LinkedToAdministrator(string table)
+            => $"SELECT COUNT(*) FROM {table} d JOIN st_role r ON r.sys_rowid = d.sys_master_rowid " +
+               "WHERE r.sys_id = 'Administrator' AND d.role_id = 'Administrator'";
 
         [DbFact(DatabaseType.SQLite)]
         [DisplayName("SeedAdministrator with the administrator role turned off writes no role, assignment or grant")]

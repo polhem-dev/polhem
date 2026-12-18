@@ -10,6 +10,7 @@
     <ProgramItem ProgId="AuditLog" DisplayName="AuditLog" />
     <ProgramItem ProgId="AuditRule" DisplayName="Audit Rule" Actions="Create Read Update Delete" />
     <ProgramItem ProgId="PermissionModel" DisplayName="Permission Model" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Role" DisplayName="Role" Actions="Create Read Update Delete" />
     <ProgramItem ProgId="Category" DisplayName="Category" Actions="Create Read Update Delete" />
     <ProgramItem ProgId="Customer" DisplayName="Customer" Actions="Create Read Update Delete" />
     <ProgramItem ProgId="Department" DisplayName="Department" Actions="Create Read Update Delete" />

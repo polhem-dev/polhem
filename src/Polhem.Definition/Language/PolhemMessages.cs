@@ -115,6 +115,21 @@ namespace Polhem.Definition.Language
         /// </summary>
         public const string PermissionModelActionsUncovered = Namespace + ".PermissionModel.ActionsUncovered";
 
+        /// <summary>A save changes the id of a saved role.</summary>
+        public const string RoleIdChanged = Namespace + ".Role.IdChanged";
+        /// <summary>A grant names a permission model the company does not have; the argument is the model id.</summary>
+        public const string RoleGrantModelUnknown = Namespace + ".Role.GrantModelUnknown";
+        /// <summary>A grant names no action, several, or one that does not exist.</summary>
+        public const string RoleGrantInvalidAction = Namespace + ".Role.GrantInvalidAction";
+        /// <summary>A grant names an action its permission model cannot grant; arguments are the model id and the action.</summary>
+        public const string RoleGrantActionNotGranted = Namespace + ".Role.GrantActionNotGranted";
+        /// <summary>A role grants the same action of a permission model twice; arguments are the model id and the action.</summary>
+        public const string RoleGrantDuplicated = Namespace + ".Role.GrantDuplicated";
+        /// <summary>A user of a role does not exist or cannot enter the company; the argument is the user id.</summary>
+        public const string RoleUserUnknown = Namespace + ".Role.UserUnknown";
+        /// <summary>A role lists a user twice; the argument is the user id.</summary>
+        public const string RoleUserDuplicated = Namespace + ".Role.UserDuplicated";
+
         /// <summary>The API key id is malformed; arguments are the minimum and maximum length.</summary>
         public const string ApiKeyInvalidId = Namespace + ".ApiKey.InvalidId";
         /// <summary>An API key needs an application name.</summary>

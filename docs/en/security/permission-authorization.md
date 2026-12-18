@@ -145,6 +145,20 @@ the user it seeds, and grants it every action of every model with the `All` scop
 [Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)). Every other
 role is yours to create.
 
+A company maintains its roles in the framework's `Role` form (`RoleBusinessObject`) instead of writing these rows by
+hand: the role, its grants and its users. The permission model and the user are typed in and checked as they are
+entered, and again on save: the model must be one of the company's models and grant the action, a model and action
+appear once, and each user must exist and be able to enter the company. A saved role keeps its id, since grants and
+assignments name it. The change takes effect at once, in this process and, through the cache-notify table, in the
+others. The form is the only member of its own `Role` model, which `db seed-admin` grants to `Administrator`.
+
+Nothing stops an administrator from removing the grants that let them open the form. Running `db seed-admin` again for
+the same user and company gives the `Administrator` role back every grant it lacks.
+
+`st_role_grant` and `st_user_role` also carry `sys_master_rowid`, the row id of their role, which links them to the
+form. Rows written without it, by hand or before 1.17.0, are linked by `db upgrade` to the role their `role_id` names
+in the same company.
+
 ## 4. Link users to employees (for department scope)
 
 Department / owner scope needs to resolve **the current user → their department**. A user (`st_user`, common DB) is linked to an employee (`st_employee`, company DB) via `st_employee.user_rowid`:
