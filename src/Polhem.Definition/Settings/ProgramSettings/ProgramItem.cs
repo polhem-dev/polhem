@@ -103,6 +103,21 @@ namespace Polhem.Definition.Settings
         public string Repository { get; set; } = string.Empty;
 
         /// <summary>
+        /// Gets or sets the actions this function offers. An action it does not offer is refused whatever the
+        /// grants say; <see cref="PermissionActions.None"/> offers nothing.
+        /// </summary>
+        /// <remarks>
+        /// This is a fact about the code: a report offers no Delete. Which of the offered actions a user may perform
+        /// is decided by the grants on the permission model the function belongs to (see
+        /// <see cref="ComposedPermissionModels"/>).
+        /// </remarks>
+        [XmlAttribute]
+        [Description("Actions this program offers.")]
+        [DefaultValue(PermissionActions.None)]
+        [Category(PropertyCategories.Data)]
+        public PermissionActions Actions { get; set; } = PermissionActions.None;
+
+        /// <summary>
         /// Returns a string representation of this object.
         /// </summary>
         /// <returns></returns>

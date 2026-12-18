@@ -212,6 +212,7 @@
   <data name="PropDesc_MenuNodeBase_Visible" xml:space="preserve"><value>節點是否出現在選單中（設計期開關，不是權限）。</value><comment>Whether the node appears in the menu (design-time switch, NOT a permission).</comment></data>
   <data name="PropDesc_PermissionModel_ModelId" xml:space="preserve"><value>模型代碼。</value><comment>Model id.</comment></data>
   <data name="PropDesc_PermissionModel_DisplayName" xml:space="preserve"><value>顯示名稱。</value><comment>Display name.</comment></data>
+  <data name="PropDesc_PermissionModelMember_ProgId" xml:space="preserve"><value>程式代碼。</value><comment>Program ID.</comment></data>
   <data name="PropDesc_PermissionRule_Action" xml:space="preserve"><value>權限動作。</value><comment>Permission action.</comment></data>
   <data name="PropDesc_PermissionRule_Scope" xml:space="preserve"><value>資料範圍策略。Print 與 Export 沿用 Read 的範圍，請維持 Inherit。</value><comment>Record-scope strategy. Print and Export inherit the Read scope, so leave them at Inherit.</comment></data>
   <data name="PropDesc_PluginItem_Type" xml:space="preserve"><value>外掛的組件限定型別名稱。</value><comment>Assembly-qualified type name of the plugin.</comment></data>
@@ -220,6 +221,7 @@
   <data name="PropDesc_ProgramItem_DisplayName" xml:space="preserve"><value>顯示名稱。</value><comment>Display name.</comment></data>
   <data name="PropDesc_ProgramItem_BusinessObject" xml:space="preserve"><value>繫結到此程式的商業物件（組件限定型別名稱）。</value><comment>Business object bound to this program (assembly-qualified type name).</comment></data>
   <data name="PropDesc_ProgramItem_Repository" xml:space="preserve"><value>繫結到此程式的儲存庫（組件限定型別名稱）。</value><comment>Repository bound to this program (assembly-qualified type name).</comment></data>
+  <data name="PropDesc_ProgramItem_Actions" xml:space="preserve"><value>此程式提供的動作。</value><comment>Actions this program offers.</comment></data>
   <data name="PropDesc_ProgramPluginItem_ProgId" xml:space="preserve"><value>程式代碼。</value><comment>Program ID.</comment></data>
   <data name="PropDesc_SecurityKeySettings_ApiEncryptionKey" xml:space="preserve"><value>API 傳輸金鑰（以主金鑰加密的 base64 字串）。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>API transport key (encrypted with master key, base64 string). Read when the host starts; a change takes effect after a restart.</comment></data>
   <data name="PropDesc_SecurityKeySettings_CookieEncryptionKey" xml:space="preserve"><value>Cookie 金鑰（以主金鑰加密的 base64 字串）。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>Cookie key (encrypted with master key, base64 string). Read when the host starts; a change takes effect after a restart.</comment></data>

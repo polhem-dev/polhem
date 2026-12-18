@@ -8,7 +8,7 @@ namespace Polhem.Definition.Settings
     /// A collection of per-action permission rules, keyed by action.
     /// </summary>
     [Description("Permission rule collection.")]
-    [TreeNode("Rules", false)]
+    [TreeNode("Rules", true)]
     public sealed class PermissionRuleCollection : KeyCollectionBase<PermissionRule>
     {
         /// <summary>
