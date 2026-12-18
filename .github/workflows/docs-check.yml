@@ -52,9 +52,9 @@ jobs:
     - name: Check the dependency map
       run: ./check-dependency-map.sh
 
-  # Builds the documentation website from docs/ (see website/scripts/sync-docs.mjs). A broken link or anchor, or a
-  # document that does not render, fails the build. Separate from `docs` because it needs Node and takes about a
-  # minute, while the scripts above finish in seconds.
+  # Builds the documentation website from docs/ and the API reference from src/ (see website/scripts/sync-docs.mjs and
+  # sync-api.mjs). A broken link or anchor, or a document that does not render, fails the build. Separate from `docs`
+  # because it needs Node and the .NET SDK and takes a few minutes, while the scripts above finish in seconds.
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -62,6 +62,13 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+
+    # The API reference is generated from the XML documentation comments under src/ by docfx
+    # (website/scripts/sync-api.mjs), which reads the projects with the .NET SDK.
+    - name: Set up .NET
+      uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7  # v5.2.0
+      with:
+        dotnet-version: 10.0.x
 
     - name: Set up Node.js
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
