@@ -16,22 +16,12 @@ namespace Polhem.Definition.UnitTests
     /// </summary>
     public class DefaultsTests
     {
-        // Expected manifest contents:
-        // - 18 TableSchemas (7 common + 6 company + 5 log)
-        // - 3 FormSchemas (Department, Employee, AuditRule)
-        // - 3 FormLayouts (Department, Employee, AuditRule)
-        // - 6 Language resources (Department/Employee/AuditRule × en-US/zh-TW)
-        // - 1 DbCategorySettings.xml (minimal — st_* only, no ft_project)
-        // - 1 CurrencySettings.xml (curated system currency master)
-        // - 1 UnitSettings.xml (curated system unit-of-measure master)
-        // - 1 SystemSettings.xml (template with sensible defaults)
-        // - 1 DatabaseSettings.xml (empty stub — connection strings are deployment-specific)
-        // - 1 PermissionModels.xml (registry seeded with the framework's own AuditRule model)
-        // Total: 36
-        private const int ExpectedEmbeddedCount = 38;
+        // Every file under src/Polhem.Definition/Defaults is embedded. The count is pinned so that adding or
+        // removing a default file is a deliberate change: update it together with the file.
+        private const int ExpectedEmbeddedCount = 41;
 
         [Fact]
-        [DisplayName("ListEmbedded returns 36 framework default files (18 st_* + 3 FormSchema + 3 FormLayout + 6 Language + 1 DbCategorySettings + 1 CurrencySettings + 1 UnitSettings + 1 SystemSettings + 1 DatabaseSettings + 1 PermissionModels)")]
+        [DisplayName("ListEmbedded returns every framework default file under Defaults")]
         public void ListEmbedded_ReturnsExpectedCount()
         {
             var files = Defaults.ListEmbedded();
@@ -477,7 +467,9 @@ namespace Polhem.Definition.UnitTests
 
                 var result = Defaults.MaterializeTo(tempDir, options);
 
-                Assert.Equal(20, result.WrittenCount);
+                int expected = Defaults.ListEmbedded().Count(p => p.StartsWith("TableSchema/", StringComparison.Ordinal));
+                Assert.True(expected > 0);
+                Assert.Equal(expected, result.WrittenCount);
                 Assert.All(result.WrittenRelativePaths, p => Assert.StartsWith("TableSchema/", p));
             }
             finally

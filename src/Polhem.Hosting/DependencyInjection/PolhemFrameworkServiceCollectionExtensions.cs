@@ -340,6 +340,10 @@ namespace Polhem.Hosting.DependencyInjection
             // Permission services: per-company role-permission snapshot cache + layer-1 Can check.
             services.AddSingleton<IRolePermissionService>(sp =>
                 new RolePermissionService(sp.GetRequiredService<ICacheContainer>()));
+            services.AddSingleton<IPermissionModelService>(sp =>
+                new PermissionModelService(
+                    sp.GetRequiredService<IDefineAccess>(),
+                    sp.GetRequiredService<IRolePermissionService>()));
             services.AddSingleton<ICompanyAuthorizationService>(sp =>
                 new CompanyAuthorizationService(
                     sp.GetRequiredService<ISessionInfoService>(),

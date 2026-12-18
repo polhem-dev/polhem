@@ -1,1 +1,4 @@
 #nullable enable
+Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModelMembers(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelMemberRow!>!
+Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModelRules(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRuleRow!>!
+Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModels(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRow!>!

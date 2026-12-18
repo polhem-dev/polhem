@@ -36,6 +36,9 @@
         <TableItem TableName="st_role" DisplayName="Role" />
         <TableItem TableName="st_role_grant" DisplayName="Role Grant" />
         <TableItem TableName="st_user_role" DisplayName="User Role" />
+        <TableItem TableName="st_permission_model" DisplayName="Permission Model" />
+        <TableItem TableName="st_permission_model_rule" DisplayName="Permission Model Rule" />
+        <TableItem TableName="st_permission_model_member" DisplayName="Permission Model Member" />
       </Tables>
     </DbCategory>
     <!-- log: audit trail. Separate category, so a deployment can move the trail to its own

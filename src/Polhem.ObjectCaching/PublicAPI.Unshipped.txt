@@ -3,3 +3,6 @@
 Polhem.ObjectCaching.Define.PermissionModelsCache.PermissionModelsCache(Polhem.Definition.Storage.IDefineStorage! storage, string! cachePrefix = "") -> void
 Polhem.ObjectCaching.CacheContainerService.CacheContainerService(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.Storage.ISettingsStorage! settingsStorage, string! cachePrefix, System.Func<Polhem.Definition.ICacheDataSourceProvider!>? dataSource) -> void
 Polhem.ObjectCaching.CacheDefineAccess.CacheDefineAccess(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.Storage.ISettingsStorage! settingsStorage, Polhem.ObjectCaching.ICacheContainer! cache, byte[]! configEncryptionKey, Polhem.Definition.Storage.ICustomizeDefineReader? customizeReader, Microsoft.Extensions.Logging.ILogger<Polhem.ObjectCaching.CacheDefineAccess!>? logger) -> void
+Polhem.ObjectCaching.Services.PermissionModelService
+Polhem.ObjectCaching.Services.PermissionModelService.Get(string! companyId) -> Polhem.Definition.Settings.ComposedPermissionModels?
+Polhem.ObjectCaching.Services.PermissionModelService.PermissionModelService(Polhem.Definition.Storage.IDefineAccess! defineAccess, Polhem.Definition.Identity.IRolePermissionService! rolePermissions) -> void

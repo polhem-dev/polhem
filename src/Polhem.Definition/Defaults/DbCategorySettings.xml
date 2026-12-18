@@ -19,6 +19,9 @@
 				<TableItem TableName="st_role" DisplayName="Role" />
 				<TableItem TableName="st_role_grant" DisplayName="Role grant" />
 				<TableItem TableName="st_user_role" DisplayName="User role" />
+				<TableItem TableName="st_permission_model" DisplayName="Permission model" />
+				<TableItem TableName="st_permission_model_rule" DisplayName="Permission model rule" />
+				<TableItem TableName="st_permission_model_member" DisplayName="Permission model member" />
 				<TableItem TableName="st_audit_rule" DisplayName="Audit rule" />
 				<TableItem TableName="st_user_query" DisplayName="User query" />
 				<TableItem TableName="st_user_query_default" DisplayName="Default user query" />
