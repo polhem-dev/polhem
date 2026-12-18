@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/README.md blob: cd3613e2f86fb77691f273059a2d5d0dc395b684 -->
+<!-- source: en/tutorials/README.md blob: d11b508a5b086cdb12e3de515520efd430abd89a -->
 # 從零打造 Northwind
 
 [English](../../en/tutorials/README.md) · [← 文件索引](../README.md)
@@ -19,6 +19,7 @@ Polhem 依據定義產生表單的資料表、API 與畫面：定義是 XML 檔�
 | [4. 規則與第一個業務物件](04-rules-and-business-object.md) | 訂單的金額、總額與檢查，以及它的編號與狀態 | 表單結構描述中的計算欄位與規則、業務物件與它的儲存庫、會詢問伺服器的欄位變更 |
 | [5. 權限](05-permissions.md) | 一位助理與一個唯讀帳號 | 權限模型、角色與授權，以及只提供角色允許內容的畫面 |
 | [6. 多語系與公司客製化](06-languages-and-customization.md) | 繁體中文版的應用程式，以及一家公司自己的用語 | 選單與表單的語系資源、選項集、客製化層 |
+| [7. 一個後端，兩個前端](07-front-ends.md) | 網站旁的桌面應用程式 | 網站的兩個前端、作為同一個後端之 JSON-RPC 用戶端的 Avalonia shell |
 
 ## 開始之前
 

@@ -12,6 +12,7 @@
 | [`Step04`](Step04/) | [4. 規則與第一個業務物件](../../docs/zh-TW/tutorials/04-rules-and-business-object.md) |
 | [`Step05`](Step05/) | [5. 權限](../../docs/zh-TW/tutorials/05-permissions.md) |
 | [`Step06`](Step06/) | [6. 多語系與公司客製化](../../docs/zh-TW/tutorials/06-languages-and-customization.md) |
+| [`Step07`](Step07/)、[`Step07.Desktop`](Step07.Desktop/) | [7. 一個後端，兩個前端](../../docs/zh-TW/tutorials/07-front-ends.md) |
 
 ## 執行一章
 
