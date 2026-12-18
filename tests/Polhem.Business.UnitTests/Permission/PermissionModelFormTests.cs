@@ -55,9 +55,12 @@ namespace Polhem.Business.UnitTests.Permission
         /// <summary>Answers with the snapshot the test specifies and records which companies were evicted.</summary>
         private sealed class RecordingRolePermissionService : IRolePermissionService
         {
-            private readonly CompanyRolePermissions _snapshot;
+            private readonly CompanyRolePermissions? _snapshot;
             public RecordingRolePermissionService(params PermissionModelMemberRow[] members)
                 => _snapshot = new CompanyRolePermissions(CompanyId, [], [], [], [], members);
+            private RecordingRolePermissionService(CompanyRolePermissions? snapshot) => _snapshot = snapshot;
+            /// <summary>A service that has no snapshot for the company, as before its first load.</summary>
+            public static RecordingRolePermissionService WithoutSnapshot() => new((CompanyRolePermissions?)null);
             public List<string> Removed { get; } = [];
             public CompanyRolePermissions? Get(string companyId) => _snapshot;
             public void Remove(string companyId) => Removed.Add(companyId);
@@ -391,6 +394,63 @@ namespace Polhem.Business.UnitTests.Permission
             {
                 TryDelete(rowId);
             }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving a stored model again keeps its rules and members and clears the snapshot")]
+        public void Save_StoredModelAgain_KeepsItsRows()
+        {
+            var service = new RecordingRolePermissionService();
+            var rowId = Guid.NewGuid();
+            string modelId = $"M{RunId()}";
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewModel(rowId, modelId, s_crud, "Supplier") });
+                var stored = _repository.GetData(rowId)!;
+                stored.Tables[SysProgIds.PermissionModel]!.Rows[0]["display_name"] = "Renamed";
+
+                CreateBo(service).Save(new SaveArgs { DataSet = stored });
+
+                var reread = _repository.GetData(rowId)!;
+                Assert.Equal("Renamed", reread.Tables[SysProgIds.PermissionModel]!.Rows[0]["display_name"]);
+                Assert.Equal(s_crud.Length, reread.Tables[RuleTable]!.Rows.Count);
+                Assert.Equal(modelId, Assert.Single(reread.Tables[MemberTable]!.Rows.Cast<DataRow>())["model_id"]);
+                Assert.Equal([CompanyId], service.Removed);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("A model saves when the company has no permission snapshot yet")]
+        public void Save_NoSnapshot_Saves()
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                CreateBo(RecordingRolePermissionService.WithoutSnapshot())
+                    .Save(new SaveArgs { DataSet = NewModel(rowId, $"M{RunId()}", s_crud, "Category") });
+
+                Assert.NotNull(_repository.GetData(rowId));
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("A payload without any model row saves nothing and does not throw")]
+        public void Save_EmptyPayload_SavesNothing()
+        {
+            var dataSet = _repository.GetNewData();
+            dataSet.Tables[SysProgIds.PermissionModel]!.Rows.Clear();
+
+            var ex = Record.Exception(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
+
+            Assert.Null(ex);
         }
 
         private void TryDelete(Guid rowId)
