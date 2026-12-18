@@ -14,4 +14,7 @@
   <Folder Name="/Step05/">
     <Project Path="Step05/Northwind.csproj" />
   </Folder>
+  <Folder Name="/Step06/">
+    <Project Path="Step06/Northwind.csproj" />
+  </Folder>
 </Solution>

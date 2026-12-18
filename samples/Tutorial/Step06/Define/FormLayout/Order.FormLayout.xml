@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FormLayout xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            LayoutId="Order" ProgId="Order" Caption="Order">
+  <Sections>
+    <LayoutSection Name="Main" Caption="Order">
+      <Fields>
+        <LayoutField FieldName="sys_id" Caption="Order No" />
+        <LayoutField FieldName="order_date" Caption="Order Date" ControlType="DateEdit" />
+        <LayoutField FieldName="customer_rowid" Caption="Customer" ControlType="ButtonEdit"
+                     DisplayFields="ref_customer_id,ref_customer_name" />
+        <!-- #region status-total -->
+        <LayoutField FieldName="status" Caption="Status" ControlType="DropDownEdit" />
+        <LayoutField FieldName="total_amount" Caption="Total Amount" ControlType="NumericEdit" ReadOnly="true"
+                     NumberKind="Amount" />
+        <!-- #endregion -->
+      </Fields>
+    </LayoutSection>
+  </Sections>
+  <Details>
+    <LayoutGrid TableName="OrderDetail" Caption="Order Details">
+      <Columns>
+        <LayoutColumn FieldName="product_rowid" Caption="Product" ControlType="ButtonEdit"
+                      DisplayFields="ref_product_id,ref_product_name" />
+        <LayoutColumn FieldName="quantity" Caption="Quantity" ControlType="NumericEdit" />
+        <LayoutColumn FieldName="unit_price" Caption="Unit Price" ControlType="NumericEdit" />
+        <LayoutColumn FieldName="discount" Caption="Discount" ControlType="NumericEdit" />
+        <!-- #region amount -->
+        <LayoutColumn FieldName="amount" Caption="Amount" ControlType="NumericEdit" ReadOnly="true" NumberKind="Amount" />
+        <!-- #endregion -->
+      </Columns>
+    </LayoutGrid>
+  </Details>
+</FormLayout>
