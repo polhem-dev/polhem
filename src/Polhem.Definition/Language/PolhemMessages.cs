@@ -94,6 +94,29 @@ namespace Polhem.Definition.Language
         /// <summary>The requested change record does not exist.</summary>
         public const string AuditLogChangeNotFound = Namespace + ".AuditLog.ChangeNotFound";
 
+        /// <summary>A save changes a permission model's rules or members without carrying the model.</summary>
+        public const string PermissionModelMasterRequired = Namespace + ".PermissionModel.MasterRequired";
+        /// <summary>A save changes the id of a saved permission model.</summary>
+        public const string PermissionModelIdChanged = Namespace + ".PermissionModel.IdChanged";
+        /// <summary>A rule of a permission model names no action, several, or one that does not exist.</summary>
+        public const string PermissionModelRuleInvalidAction = Namespace + ".PermissionModel.RuleInvalidAction";
+        /// <summary>A permission model lists an action twice; the argument is the action.</summary>
+        public const string PermissionModelRuleDuplicated = Namespace + ".PermissionModel.RuleDuplicated";
+        /// <summary>A member of a permission model is not a registered function; the argument is the ProgId.</summary>
+        public const string PermissionModelMemberNotRegistered = Namespace + ".PermissionModel.MemberNotRegistered";
+        /// <summary>A permission model lists a function twice; the argument is the ProgId.</summary>
+        public const string PermissionModelMemberDuplicated = Namespace + ".PermissionModel.MemberDuplicated";
+        /// <summary>
+        /// A member of a permission model belongs to another of the company's models; arguments are the ProgId and
+        /// the other model's id.
+        /// </summary>
+        public const string PermissionModelMemberInOtherModel = Namespace + ".PermissionModel.MemberInOtherModel";
+        /// <summary>
+        /// A member of a permission model offers actions the model does not grant; arguments are the ProgId and the
+        /// actions.
+        /// </summary>
+        public const string PermissionModelActionsUncovered = Namespace + ".PermissionModel.ActionsUncovered";
+
         /// <summary>The API key id is malformed; arguments are the minimum and maximum length.</summary>
         public const string ApiKeyInvalidId = Namespace + ".ApiKey.InvalidId";
         /// <summary>An API key needs an application name.</summary>

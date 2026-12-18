@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FormLayout xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" LayoutId="PermissionModel" ProgId="PermissionModel" Caption="Permission Model">
+  <Sections>
+    <LayoutSection Name="Main" Caption="Permission Model" ShowCaption="false">
+      <Fields>
+        <LayoutField FieldName="model_id" Caption="Model Id" Required="true" />
+        <LayoutField FieldName="display_name" Caption="Display Name" />
+      </Fields>
+    </LayoutSection>
+  </Sections>
+  <Details>
+    <LayoutGrid TableName="PermissionModelRule" Caption="Rules">
+      <Columns>
+        <LayoutColumn FieldName="action" Caption="Action" ControlType="DropDownEdit" />
+        <LayoutColumn FieldName="scope" Caption="Record Scope" ControlType="DropDownEdit" />
+        <LayoutColumn FieldName="sys_rowid" Caption="Row Id" Visible="false" />
+        <LayoutColumn FieldName="sys_master_rowid" Caption="Model Row Id" Visible="false" />
+      </Columns>
+    </LayoutGrid>
+    <LayoutGrid TableName="PermissionModelMember" Caption="Members">
+      <Columns>
+        <LayoutColumn FieldName="prog_id" Caption="Program Id" />
+        <LayoutColumn FieldName="sys_rowid" Caption="Row Id" Visible="false" />
+        <LayoutColumn FieldName="sys_master_rowid" Caption="Model Row Id" Visible="false" />
+      </Columns>
+    </LayoutGrid>
+  </Details>
+</FormLayout>

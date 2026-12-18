@@ -18,5 +18,7 @@
     <!-- No BusinessObject attribute: AuditRule is a framework-reserved progId and resolves to
          AuditRuleBusinessObject on its own. -->
     <ProgramItem ProgId="AuditRule" DisplayName="Audit Rules" Actions="Create Read Update Delete" />
+    <!-- Framework-reserved as well: resolves to PermissionModelBusinessObject on its own. -->
+    <ProgramItem ProgId="PermissionModel" DisplayName="Permission Models" Actions="Create Read Update Delete" />
   </Items>
 </ProgramSettings>

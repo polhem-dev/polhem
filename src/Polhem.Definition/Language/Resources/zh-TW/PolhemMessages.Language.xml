@@ -40,6 +40,14 @@
     <LanguageItem Key="AuditLog.ReadDenied" Value="無權讀取稽核記錄。" />
     <LanguageItem Key="AuditLog.AnomalyReadDenied" Value="無權讀取資料庫異常記錄。" />
     <LanguageItem Key="AuditLog.ChangeNotFound" Value="找不到異動記錄。" />
+    <LanguageItem Key="PermissionModel.MasterRequired" Value="變更權限模型的動作或功能時，儲存內容必須包含該權限模型。" />
+    <LanguageItem Key="PermissionModel.IdChanged" Value="已儲存的權限模型不能變更代碼，因為角色授權以代碼指向它。" />
+    <LanguageItem Key="PermissionModel.RuleInvalidAction" Value="權限模型的每一列動作只能指定一個動作。" />
+    <LanguageItem Key="PermissionModel.RuleDuplicated" Value="動作「{0}」重複列出。" />
+    <LanguageItem Key="PermissionModel.MemberNotRegistered" Value="「{0}」不是已登記的功能。" />
+    <LanguageItem Key="PermissionModel.MemberDuplicated" Value="功能「{0}」重複列出。" />
+    <LanguageItem Key="PermissionModel.MemberInOtherModel" Value="功能「{0}」已屬於權限模型「{1}」。" />
+    <LanguageItem Key="PermissionModel.ActionsUncovered" Value="功能「{0}」提供的動作中，有此權限模型未授與的：{1}。" />
     <LanguageItem Key="ApiKey.InvalidId" Value="API 金鑰識別碼格式錯誤：請使用 {0} 到 {1} 個小寫英文字母、數字或連字號，且開頭與結尾不可為連字號。" />
     <LanguageItem Key="ApiKey.NameRequired" Value="API 金鑰必須填寫應用程式名稱。" />
     <LanguageItem Key="ApiKey.ExpiryInPast" Value="到期時間必須晚於現在。" />

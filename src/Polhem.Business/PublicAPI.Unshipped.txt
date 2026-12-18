@@ -9,3 +9,9 @@ Polhem.Business.Session.SessionCompanyBinding.ProgramCapabilities.get -> System.
 Polhem.Business.Session.SessionCompanyBinding.ProgramCapabilities.init -> void
 Polhem.Business.System.EnterCompanyResult.ProgramCapabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
 Polhem.Business.System.EnterCompanyResult.ProgramCapabilities.set -> void
+Polhem.Business.Permission.PermissionModelBusinessObject
+Polhem.Business.Permission.PermissionModelBusinessObject.PermissionModelBusinessObject(Polhem.Definition.IBusinessObjectContext! ctx, System.Guid accessToken, string! progId, bool isLocalCall = false) -> void
+override Polhem.Business.Permission.PermissionModelBusinessObject.DoAfterDelete(Polhem.Business.Form.DeleteContext! context) -> void
+override Polhem.Business.Permission.PermissionModelBusinessObject.DoAfterSave(Polhem.Business.Form.SaveContext! context) -> void
+override Polhem.Business.Permission.PermissionModelBusinessObject.DoBeforeSave(Polhem.Business.Form.SaveContext! context) -> void
+override Polhem.Business.Permission.PermissionModelBusinessObject.FieldValueChange(Polhem.Business.Form.FieldValueChangeArgs! args) -> Polhem.Business.Form.FieldValueChangeResult!

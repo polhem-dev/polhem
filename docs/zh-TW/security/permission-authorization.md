@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: a2f394f647c7c9488ab03c3ad5f206a87c3a4557 -->
+<!-- source: en/security/permission-authorization.md blob: d27d5d389d35046960fa58a6932c43409fa91fde -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -52,6 +52,7 @@ Polhem 的權限分為**三個維度**，套用於**兩個把關點**——**後
 - model 的 `Rules` 是它能授予的動作，必須涵蓋每個成員提供的動作（第 2 節）。
 - model 不綁資料表也不綁欄。scope 策略保持純語意，具體欄位由 FormSchema 提供（第 2 節）。
 - 公司可以在自己的資料庫保存自己的 model（`st_permission_model`、`st_permission_model_rule`、`st_permission_model_member`）。公司 model 會取代同 id 的定義 model，而且它的成員優先於定義的成員，所以公司不必等新版本就能重新分組自己的功能。
+- 公司在框架的 `PermissionModel` 表單（`PermissionModelBusinessObject`）維護自己的 model：model 本身、它可授與的動作，以及它涵蓋的功能。儲存時會檢查每個成員都是 `ProgramSettings` 登記的功能、公司的其他 model 沒有列出它，以及動作涵蓋每個成員提供的動作；已儲存 model 的 id 不能變更，因為授權以 id 指向它。新的 model 立即生效：本程序如此，其他程序則經由 cache-notify 資料表生效。這張表單是它自己的 `PermissionModel` model 唯一的成員，所以要先把該 model 授予某個角色，才有人能開啟它。
 
 ### 選擇粒度
 
@@ -380,7 +381,7 @@ if (errors.Count > 0)
 
 ## 快取與失效
 
-- 角色／授權／user-role 載入 per-company `CompanyRolePermissions` 快取；部門樹載入 per-company `DepartmentTree` 快取。兩者皆 DB 來源，由 common cache-notify poller 失效。
+- 角色／授權／user-role 與公司的權限 model 載入 per-company `CompanyRolePermissions` 快取；部門樹載入 per-company `DepartmentTree` 快取。兩者皆 DB 來源，由 common cache-notify poller 失效。
 - `SessionInfo.CompanyScope`（一個 `SessionCompanyScope`）持有請求時快照（`Roles`、`UserRowId`、`EmployeeRowId`、`DeptRowId`），`EnterCompany` 填入、`LeaveCompany` / `Logout` 清除。它整份替換，所以判定不會看到甲公司的角色配上乙公司的 row id。
 - 前端 capability 快照（`ClientInfo.ProgramCapabilities`、`ClientInfo.Capabilities`）同為某時間點：`EnterCompany` 填入、`LeaveCompany` / 換 token 時清除。授權變更後需重新 `EnterCompany` 才會刷新。
 - 快照為某時間點：改配置對「走快取的判定」即時反映（`Can` 現查快取）；已進公司 session 的 role/employee/部門快照於下次 `EnterCompany` 更新。

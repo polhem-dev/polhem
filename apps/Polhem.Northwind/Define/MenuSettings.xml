@@ -32,6 +32,7 @@
     <MenuFolder Id="administration" Caption="Administration" Order="40">
       <Items>
         <MenuEntry Id="audit-rule" Caption="Audit Rules" Order="10" ProgId="AuditRule" />
+        <MenuEntry Id="permission-model" Caption="Permission Models" Order="20" ProgId="PermissionModel" />
       </Items>
     </MenuFolder>
   </Items>

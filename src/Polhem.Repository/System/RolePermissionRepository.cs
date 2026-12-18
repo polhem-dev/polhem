@@ -3,6 +3,7 @@ using Polhem.Core;
 using Polhem.Db;
 using Polhem.Db.Manager;
 using Polhem.Definition;
+using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Settings;
 using Polhem.Repository.Abstractions.System;
@@ -140,6 +141,24 @@ namespace Polhem.Repository.System
                     ValueUtilities.CStr(row["prog_id"])));
             }
             return list;
+        }
+
+        /// <inheritdoc/>
+        public void NotifyPermissionsChanged(string companyId)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
+            if (Context.CacheNotify == null) { return; }
+
+            var dbType = Context.ConnectionManager.GetConnectionInfo(DbCategoryIds.Common).DatabaseType;
+            using var connection = Context.ConnectionManager.CreateConnection(DbCategoryIds.Common);
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+
+            // WARNING: the key must match the one the cached snapshot carries, which the cache derives from the
+            // cached type's name; `AdministratorSeedRepository` bumps the same key.
+            Context.CacheNotify.Touch($"{nameof(CompanyRolePermissions)}:{companyId}", transaction, dbType);
+
+            transaction.Commit();
         }
 
         // The table and column names are constants of this class, never input; only the company id is a value,

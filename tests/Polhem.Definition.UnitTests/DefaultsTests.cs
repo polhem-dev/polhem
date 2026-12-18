@@ -18,7 +18,7 @@ namespace Polhem.Definition.UnitTests
     {
         // Every file under src/Polhem.Definition/Defaults is embedded. The count is pinned so that adding or
         // removing a default file is a deliberate change: update it together with the file.
-        private const int ExpectedEmbeddedCount = 42;
+        private const int ExpectedEmbeddedCount = 46;
 
         [Fact]
         [DisplayName("ListEmbedded returns every framework default file under Defaults")]
@@ -184,6 +184,37 @@ namespace Polhem.Definition.UnitTests
             // The three codes must match the persisted values of `AuditRuleMode`; if one is wrong, the dropdown cannot select the right value.
             Assert.Equal(["0", "1", "2"], modes!.Entries.Select(e => e.Code));
             Assert.All(modes.Entries, e => Assert.False(string.IsNullOrWhiteSpace(e.Text)));
+        }
+
+        private static readonly string[] s_actionCodes =
+            [.. Enum.GetValues<PermissionActions>().Where(action => action != PermissionActions.None)
+                .Select(action => ((int)action).ToString(System.Globalization.CultureInfo.InvariantCulture))];
+
+        private static readonly string[] s_scopeCodes =
+            [.. Enum.GetValues<ScopeStrategy>().Select(scope => ((int)scope).ToString(System.Globalization.CultureInfo.InvariantCulture))];
+
+        [Fact]
+        [DisplayName("The PermissionModel action and scope dropdowns carry static options whose codes are the persisted PermissionActions and ScopeStrategy values")]
+        public void OpenEmbedded_PermissionModelFormSchema_DropdownCodesMatchTheEnums()
+        {
+            var schema = XmlCodec.Deserialize<FormSchema>(ReadEmbedded("FormSchema/PermissionModel.FormSchema.xml"))!;
+            var rules = schema.Tables!["PermissionModelRule"]!.Fields!;
+
+            Assert.Equal(s_actionCodes, rules["action"]!.ListItems!.Select(item => item.Value));
+            Assert.Equal(s_scopeCodes, rules["scope"]!.ListItems!.Select(item => item.Value));
+        }
+
+        [Theory]
+        [InlineData("zh-TW")]
+        [InlineData("en-US")]
+        [DisplayName("The PermissionModel language file declares every action and scope code the dropdowns use")]
+        public void OpenEmbedded_PermissionModelLanguage_EnumCodesMatchTheEnums(string lang)
+        {
+            var resource = XmlCodec.Deserialize<LanguageResource>(
+                ReadEmbedded($"Language/{lang}/PermissionModel.Language.xml"))!;
+
+            Assert.Equal(s_actionCodes, resource.GetEnum("PermissionAction")!.Entries.Select(e => e.Code));
+            Assert.Equal(s_scopeCodes, resource.GetEnum("ScopeStrategy")!.Entries.Select(e => e.Code));
         }
 
         [Fact]

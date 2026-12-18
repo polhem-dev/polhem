@@ -27,6 +27,12 @@ namespace Polhem.Definition
         public const string AuditRule = "AuditRule";
 
         /// <summary>
+        /// Company permission model maintenance (the <c>st_permission_model</c> form and its rule and member
+        /// tables). Doubles as the permission model id gating who may change which functions a grant reaches.
+        /// </summary>
+        public const string PermissionModel = "PermissionModel";
+
+        /// <summary>
         /// Employee maintenance (the <c>st_employee</c> form), which links a user to a position in a company. A query
         /// condition on a field related to it offers the signed-in user's own employee.
         /// </summary>

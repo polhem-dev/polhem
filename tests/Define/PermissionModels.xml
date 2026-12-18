@@ -26,5 +26,16 @@
         <PermissionModelMember ProgId="PermGateForm" />
       </Members>
     </PermissionModel>
+    <PermissionModel ModelId="PermissionModel" DisplayName="Permission Model">
+      <Rules>
+        <PermissionRule Action="Create" />
+        <PermissionRule Action="Read" />
+        <PermissionRule Action="Update" />
+        <PermissionRule Action="Delete" />
+      </Rules>
+      <Members>
+        <PermissionModelMember ProgId="PermissionModel" />
+      </Members>
+    </PermissionModel>
   </Models>
 </PermissionModels>
