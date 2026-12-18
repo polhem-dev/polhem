@@ -7,10 +7,10 @@ namespace Polhem.Definition.Settings
     /// <remarks>
     /// <para>
     /// A ProgId's model is the first of: its membership in a company model; its membership in a definition model; a
-    /// model whose id is the ProgId itself; the model its FormSchema names through the obsolete
-    /// <c>FormSchema.PermissionModelId</c>; and finally an implicit model whose id is the ProgId. An implicit model
-    /// can be granted the actions its function offers (<see cref="ProgramItem.Actions"/>), with the
-    /// <see cref="ScopeStrategy.Inherit"/> scope. A company model replaces a definition model with the same id.
+    /// model whose id is the ProgId itself; the model its FormSchema names through
+    /// <see cref="Polhem.Definition.Forms.FormSchema.PermissionModelId"/>; and finally an implicit model whose id is
+    /// the ProgId. An implicit model can be granted the actions its function offers (<see cref="ProgramItem.Actions"/>),
+    /// with the <see cref="ScopeStrategy.Inherit"/> scope. A company model replaces a definition model with the same id.
     /// </para>
     /// <para>
     /// <see cref="Compose"/> builds new model instances and does not change its inputs, which are usually cached
