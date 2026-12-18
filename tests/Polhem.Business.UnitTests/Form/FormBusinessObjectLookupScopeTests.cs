@@ -112,7 +112,6 @@ namespace Polhem.Business.UnitTests.Form
             var schema = new FormSchema(ProgId, "Lookup scope")
             {
                 CategoryId = "company",
-                PermissionModelId = permissionModelId,
                 LookupFields = lookupFields,
             };
             var table = schema.Tables!.Add(ProgId, "Lookup scope");
@@ -130,7 +129,7 @@ namespace Polhem.Business.UnitTests.Form
                 BoFactory = _fx.GetRequiredService<IBusinessObjectFactory>(),
                 Services = new TestOverrideServiceProvider(_fx.Provider,
                 [
-                    (typeof(IPermissionModelService), PermitAllPermissions.ModelsRegistering(defineAccess, ProgId)),
+                    (typeof(IPermissionModelService), PermitAllPermissions.ModelsBinding(defineAccess, ProgId, permissionModelId)),
                     (typeof(IScopeResolver), new ReadScopeResolver()),
                     (typeof(IRepositoryFactory), new RepoFactory(repo)),
                 ]),

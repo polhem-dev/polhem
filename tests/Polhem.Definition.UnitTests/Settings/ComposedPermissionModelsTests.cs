@@ -50,7 +50,7 @@ namespace Polhem.Definition.UnitTests.Settings
         {
             var programs = Programs(("PO001", PermissionActions.Read | PermissionActions.Print));
 
-            var composed = ComposedPermissionModels.Compose(programs, new PermissionModels(), null, null);
+            var composed = ComposedPermissionModels.Compose(programs, new PermissionModels(), null);
 
             Assert.Equal("PO001", composed.GetModelId("PO001"));
             var model = composed.Models.Models!["PO001"];
@@ -71,7 +71,7 @@ namespace Polhem.Definition.UnitTests.Settings
             var definition = new PermissionModels();
             AddModel(definition, "Order", Crud, "P01", "P02", "P03");
 
-            var composed = ComposedPermissionModels.Compose(programs, definition, null, null);
+            var composed = ComposedPermissionModels.Compose(programs, definition, null);
 
             Assert.Equal("Order", composed.GetModelId("P01"));
             Assert.Equal("Order", composed.GetModelId("P02"));
@@ -91,7 +91,7 @@ namespace Polhem.Definition.UnitTests.Settings
             var company = new PermissionModels();
             AddModel(company, "Order", PermissionActions.Read, "P01");
 
-            var composed = ComposedPermissionModels.Compose(programs, definition, company, null);
+            var composed = ComposedPermissionModels.Compose(programs, definition, company);
 
             Assert.Equal(PermissionActions.Read, composed.Models.Models!["Order"].Actions);
             Assert.Equal(s_p01, MembersOf(composed, "Order"));
@@ -108,7 +108,7 @@ namespace Polhem.Definition.UnitTests.Settings
             var company = new PermissionModels();
             AddModel(company, "Sales", PermissionActions.Read, "P02");
 
-            var composed = ComposedPermissionModels.Compose(programs, definition, company, null);
+            var composed = ComposedPermissionModels.Compose(programs, definition, company);
 
             Assert.Equal("Sales", composed.GetModelId("P02"));
             Assert.Equal(s_p01, MembersOf(composed, "Order"));
@@ -123,7 +123,7 @@ namespace Polhem.Definition.UnitTests.Settings
             var company = new PermissionModels();
             AddModel(company, "P01", PermissionActions.Read, "P02");
 
-            var composed = ComposedPermissionModels.Compose(programs, new PermissionModels(), company, null);
+            var composed = ComposedPermissionModels.Compose(programs, new PermissionModels(), company);
 
             Assert.Equal("P01", composed.GetModelId("P01"));
             Assert.Equal("P01", composed.GetModelId("P02"));
@@ -131,52 +131,24 @@ namespace Polhem.Definition.UnitTests.Settings
         }
 
         [Fact]
-        [DisplayName("A FormSchema's model id applies only to a function that no member list claims")]
-        public void Compose_LegacyModelId_AppliesOnlyToUnclaimedFunctions()
-        {
-            var programs = Programs(("P01", PermissionActions.Read), ("P02", PermissionActions.Read));
-            var definition = new PermissionModels();
-            AddModel(definition, "Order", PermissionActions.Read, "P01");
-            AddModel(definition, "Legacy", PermissionActions.Read);
-
-            var composed = ComposedPermissionModels.Compose(programs, definition, null, _ => "Legacy");
-
-            Assert.Equal("Order", composed.GetModelId("P01"));
-            Assert.Equal("Legacy", composed.GetModelId("P02"));
-        }
-
-        [Fact]
-        [DisplayName("A declared model a FormSchema names keeps the actions it declares")]
-        public void Compose_LegacyModelDeclared_KeepsDeclaredActions()
+        [DisplayName("A declared model whose id is a ProgId keeps the actions it declares, not what the function offers")]
+        public void Compose_DeclaredModelNamedAfterProgId_KeepsDeclaredActions()
         {
             var programs = Programs(("P01", PermissionActions.Read | PermissionActions.Delete));
             var definition = new PermissionModels();
-            AddModel(definition, "Order", PermissionActions.Read);
+            AddModel(definition, "P01", PermissionActions.Read);
 
-            var composed = ComposedPermissionModels.Compose(programs, definition, null, _ => "Order");
+            var composed = ComposedPermissionModels.Compose(programs, definition, null);
 
-            Assert.Equal("Order", composed.GetModelId("P01"));
-            Assert.Equal(PermissionActions.Read, composed.Models.Models!["Order"].Actions);
-        }
-
-        [Fact]
-        [DisplayName("An undeclared model a FormSchema names is created with what its functions offer")]
-        public void Compose_LegacyModelUndeclared_CreatedWithOfferedActions()
-        {
-            var programs = Programs(("P01", PermissionActions.Read), ("P02", PermissionActions.Update));
-
-            var composed = ComposedPermissionModels.Compose(programs, new PermissionModels(), null, _ => "Order");
-
-            Assert.Equal("Order", composed.GetModelId("P01"));
-            Assert.Equal("Order", composed.GetModelId("P02"));
-            Assert.Equal(PermissionActions.Read | PermissionActions.Update, composed.Models.Models!["Order"].Actions);
+            Assert.Equal("P01", composed.GetModelId("P01"));
+            Assert.Equal(PermissionActions.Read, composed.Models.Models!["P01"].Actions);
         }
 
         [Fact]
         [DisplayName("A ProgId that ProgramSettings does not register is its own model and offers nothing")]
         public void GetModelId_UnregisteredProgId_IsItsOwnModel()
         {
-            var composed = ComposedPermissionModels.Compose(new ProgramSettings(), new PermissionModels(), null, null);
+            var composed = ComposedPermissionModels.Compose(new ProgramSettings(), new PermissionModels(), null);
 
             Assert.Equal("X999", composed.GetModelId("X999"));
             Assert.Equal(PermissionActions.None, composed.GetOfferedActions("X999"));
@@ -191,7 +163,7 @@ namespace Polhem.Definition.UnitTests.Settings
             AddModel(definition, "First", PermissionActions.Read, "P01");
             AddModel(definition, "Second", PermissionActions.Read, "P01");
 
-            var composed = ComposedPermissionModels.Compose(programs, definition, null, null);
+            var composed = ComposedPermissionModels.Compose(programs, definition, null);
 
             Assert.Equal("First", composed.GetModelId("P01"));
             Assert.Empty(MembersOf(composed, "Second"));
@@ -209,7 +181,7 @@ namespace Polhem.Definition.UnitTests.Settings
             string definitionXml = XmlCodec.Serialize(definition);
             string companyXml = XmlCodec.Serialize(company);
 
-            ComposedPermissionModels.Compose(programs, definition, company, _ => "Legacy");
+            ComposedPermissionModels.Compose(programs, definition, company);
 
             Assert.Equal(definitionXml, XmlCodec.Serialize(definition));
             Assert.Equal(companyXml, XmlCodec.Serialize(company));
@@ -253,7 +225,7 @@ namespace Polhem.Definition.UnitTests.Settings
                 ("P04", PermissionActions.Update | PermissionActions.Print));
             var definition = new PermissionModels();
             AddModel(definition, "Order", Crud, "P01", "P02", "P03", "P04");
-            var composed = ComposedPermissionModels.Compose(programs, definition, null, null);
+            var composed = ComposedPermissionModels.Compose(programs, definition, null);
             var held = new Dictionary<string, PermissionActions>(StringComparer.Ordinal)
             {
                 ["Order"] = PermissionActions.Read | PermissionActions.Update | PermissionActions.Print,
@@ -272,7 +244,7 @@ namespace Polhem.Definition.UnitTests.Settings
         public void GetAllowedByProgId_NothingHeld_LeavesProgIdOut()
         {
             var programs = Programs(("P01", PermissionActions.Read), ("P02", PermissionActions.Create));
-            var composed = ComposedPermissionModels.Compose(programs, new PermissionModels(), null, null);
+            var composed = ComposedPermissionModels.Compose(programs, new PermissionModels(), null);
             var held = new Dictionary<string, PermissionActions>(StringComparer.Ordinal)
             {
                 ["P01"] = PermissionActions.Read,

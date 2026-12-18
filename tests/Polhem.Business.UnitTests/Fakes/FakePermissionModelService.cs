@@ -12,6 +12,6 @@ namespace Polhem.Business.UnitTests.Fakes
         public PermissionModels? Definition { get; init; }
 
         public ComposedPermissionModels? Get(string companyId)
-            => ComposedPermissionModels.Compose(new ProgramSettings(), Definition ?? new PermissionModels(), null, null);
+            => ComposedPermissionModels.Compose(new ProgramSettings(), Definition ?? new PermissionModels(), null);
     }
 }

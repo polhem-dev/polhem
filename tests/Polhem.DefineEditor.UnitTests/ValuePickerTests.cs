@@ -34,11 +34,6 @@ namespace Polhem.DefineEditor.UnitTests
             detail.Fields!.Add("quantity", "Quantity", FieldDbType.Decimal);
             _schemaPath = Save(schema, "Order.FormSchema.xml");
 
-            var models = new PermissionModels();
-            models.Models!.Add(new PermissionModel("Order", "Orders"));
-            models.Models!.Add(new PermissionModel("Simple", "Simple"));
-            Save(models, "PermissionModels.xml");
-
             var programs = new ProgramSettings();
             programs.Items!.Add(new ProgramItem("Order", "Orders"));
             programs.Items!.Add(new ProgramItem("Report", "Reports"));
@@ -76,24 +71,6 @@ namespace Polhem.DefineEditor.UnitTests
             var document = FormSchemaDocumentViewModel.Load(_schemaPath, _solution);
 
             Assert.Equal(["company", "common", "log"], Suggest(document, document.Schema, nameof(FormSchema.CategoryId)));
-        }
-
-        [Fact]
-        [DisplayName("A FormSchema offers the solution's permission models for its PermissionModelId")]
-        public void FormSchema_PermissionModelId_OffersModels()
-        {
-            var document = FormSchemaDocumentViewModel.Load(_schemaPath, _solution);
-
-            Assert.Equal(["Order", "Simple"], Suggest(document, document.Schema, nameof(FormSchema.PermissionModelId)));
-        }
-
-        [Fact]
-        [DisplayName("Without PermissionModels.xml a PermissionModelId stays a plain text value")]
-        public void FormSchema_PermissionModelId_NoFile_OffersNothing()
-        {
-            var document = FormSchemaDocumentViewModel.Load(_schemaPath, _solution with { DefinePath = string.Empty });
-
-            Assert.Null(Suggest(document, document.Schema, nameof(FormSchema.PermissionModelId)));
         }
 
         [Fact]

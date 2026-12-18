@@ -222,9 +222,9 @@ namespace Polhem.Business.UnitTests.Form
         /// The referencing form: <c>emp_rowid</c> relates to Employee and asks for a callback, <c>plain_rowid</c> does
         /// not ask for one.
         /// </summary>
-        private static FormSchema BuildSchema(string permissionModelId, bool missingSource)
+        private static FormSchema BuildSchema(bool missingSource)
         {
-            var schema = new FormSchema(ProgId, "Value change test") { CategoryId = CategoryId, PermissionModelId = permissionModelId };
+            var schema = new FormSchema(ProgId, "Value change test") { CategoryId = CategoryId };
             var table = schema.Tables!.Add(ProgId, "Value change test");
             table.Fields!.Add(SysFields.RowId, "Row ID", FieldDbType.Guid);
             var employee = table.Fields!.Add("emp_rowid", "Employee", FieldDbType.Guid);
@@ -293,7 +293,7 @@ namespace Polhem.Business.UnitTests.Form
             {
                 DbType = dbType;
                 var inner = fx.GetRequiredService<IDefineAccess>();
-                var defineAccess = new FormSchemaOverlayDefineAccess(inner, BuildSchema(permissionModelId, missingSource));
+                var defineAccess = new FormSchemaOverlayDefineAccess(inner, BuildSchema(missingSource));
                 EmployeeSchema = inner.GetFormSchema("Employee");
                 DepartmentSchema = inner.GetFormSchema("Department");
 
@@ -306,6 +306,10 @@ namespace Polhem.Business.UnitTests.Form
 
                 var overrides = new List<(Type, object?)> { (typeof(IRepositoryFactory), new SingleRepositoryFactory(employees)) };
                 if (authorization is not null) { overrides.Add((typeof(ICompanyAuthorizationService), authorization)); }
+                if (!string.IsNullOrEmpty(permissionModelId))
+                {
+                    overrides.Add((typeof(IPermissionModelService), PermitAllPermissions.ModelsBinding(defineAccess, ProgId, permissionModelId)));
+                }
                 var services = new TestOverrideServiceProvider(fx.Provider, [.. overrides]);
 
                 var sessions = fx.GetRequiredService<ISessionInfoService>();

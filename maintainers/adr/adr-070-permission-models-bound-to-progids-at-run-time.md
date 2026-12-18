@@ -61,13 +61,17 @@ model into a group by adding members to it therefore keeps the grants already gi
 ### 4. The developer's defaults are members in `PermissionModels`
 
 `PermissionModel` gains a member list. The `PermissionModels` definition keeps the models the developer ships, and now
-also their default members. `FormSchema.PermissionModelId` becomes obsolete; it is still read as a fallback while
-existing definitions move their bindings to the member lists. A ProgId's model is the first of:
+also their default members. `FormSchema.PermissionModelId` is removed: a definition that still carries the attribute
+loads without it, and its form falls to the model the member lists give it. A ProgId's model is the first of:
 
 1. its membership in the company database;
 2. its membership in the `PermissionModels` definition;
-3. its FormSchema's `PermissionModelId`;
-4. its implicit model.
+3. its implicit model.
+
+> Revised 2026-12-18, before 1.17.0 shipped: the first version of this decision kept `PermissionModelId` as an obsolete
+> third step, read as a fallback while definitions moved to member lists. Every definition in the repository had moved
+> by then, and the fallback made a form's model depend on a file the composition otherwise never reads, so it was
+> removed in the same release rather than one later.
 
 Keeping the defaults in `PermissionModels` lets the run-time models be composed from `ProgramSettings` and
 `PermissionModels` alone, without loading every FormSchema.
@@ -124,7 +128,7 @@ that this decision removes, and the default would be the unsafe one.
 This breaks the behavior of applications that rely on unguarded forms. [ADR-052](adr-052-breaking-changes-in-1-x-minors.md)
 allows that in a 1.x minor version; the release notes give the migration step (grant the implicit models, or move the
 forms into models, before upgrading), and Northwind and the samples ship the grants they need in the same change.
-POLHEM1008 changes from "no `PermissionModelId`" to reporting the obsolete property, and the startup warning about
+POLHEM1008 no longer reports a form without `PermissionModelId`, and the startup warning about
 unguarded forms is removed with the path it reported.
 
 ## Consequences

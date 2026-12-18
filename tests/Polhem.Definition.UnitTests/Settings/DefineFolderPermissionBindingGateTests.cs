@@ -8,9 +8,8 @@ namespace Polhem.Definition.UnitTests.Settings
 {
     /// <summary>
     /// Checks the definition folders the repository ships against the function-side permission model: every form is
-    /// registered with the actions it offers, the composed permission models bind each form to the model its FormSchema
-    /// names without reading <see cref="FormSchema.PermissionModelId"/> (through a member, or a model named after the
-    /// ProgId), and each model can grant every action its members offer.
+    /// registered with the actions it offers, and the composed permission models can grant every action each form
+    /// offers.
     /// </summary>
     public class DefineFolderPermissionBindingGateTests
     {
@@ -62,38 +61,34 @@ namespace Polhem.Definition.UnitTests.Settings
         [InlineData("tests/Define")]
         [InlineData("apps/Polhem.Northwind/Define")]
         [InlineData("src/Polhem.Definition/Defaults")]
-        [DisplayName("The composed models bind each form to the model its FormSchema names without PermissionModelId, and the model grants every action the form offers")]
-        public void ComposedModels_MatchFormSchemaBindings(string folder)
+        [DisplayName("The composed models of a definition folder can grant every action each of its forms offers")]
+        public void ComposedModels_CoverEveryForm(string folder)
         {
             var programs = Read<ProgramSettings>(folder, "ProgramSettings.xml");
             var definition = Read<PermissionModels>(folder, "PermissionModels.xml");
 
-            var composed = ComposedPermissionModels.Compose(programs, definition, company: null, legacyModelId: null);
+            var composed = ComposedPermissionModels.Compose(programs, definition, company: null);
 
-            foreach (var schema in ReadFormSchemas(folder).Where(s => !string.IsNullOrEmpty(s.PermissionModelId)))
+            foreach (var schema in ReadFormSchemas(folder))
             {
-                var modelId = composed.GetModelId(schema.ProgId);
-                Assert.Equal(schema.PermissionModelId, modelId);
-                var offered = composed.GetOfferedActions(schema.ProgId);
-                Assert.Equal(offered, composed.Models.Models![modelId].Actions & offered);
+                Assert.True(composed.GetUncoveredActions(schema.ProgId) == PermissionActions.None,
+                    $"{folder}: model '{composed.GetModelId(schema.ProgId)}' does not cover every action '{schema.ProgId}' offers.");
             }
         }
 
-        [Fact]
-        [DisplayName("The framework default permission models list the default forms that name them as members")]
-        public void DefaultPermissionModels_ListTheirForms()
+        [Theory]
+        [InlineData(SysProgIds.AuditRule)]
+        [InlineData("Department")]
+        [InlineData(SysProgIds.Employee)]
+        [DisplayName("The framework default permission models list the default forms that need a declared model as members")]
+        public void DefaultPermissionModels_ListTheirForms(string progId)
         {
-            const string folder = "src/Polhem.Definition/Defaults";
-            var definition = Read<PermissionModels>(folder, "PermissionModels.xml");
+            var definition = Read<PermissionModels>("src/Polhem.Definition/Defaults", "PermissionModels.xml");
 
-            var bound = ReadFormSchemas(folder).Where(s => !string.IsNullOrEmpty(s.PermissionModelId)).ToList();
-            Assert.NotEmpty(bound);
-            foreach (var schema in bound)
-            {
-                var model = definition.Models![schema.PermissionModelId];
-                Assert.True(model.Members?.Contains(schema.ProgId) == true,
-                    $"Model '{model.ModelId}' does not list '{schema.ProgId}' as a member.");
-            }
+            var claimed = definition.Models!.Where(model => model.Members?.Contains(progId) == true).ToList();
+
+            Assert.Single(claimed);
+            Assert.Equal(progId, claimed[0].ModelId);
         }
     }
 }
