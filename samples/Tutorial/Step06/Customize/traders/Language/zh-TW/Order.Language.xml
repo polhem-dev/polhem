@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Namespace="Order" Lang="zh-TW">
+  <Items>
+    <LanguageItem Key="Field.customer_rowid.Caption" Value="經銷商" />
+    <LanguageItem Key="Field.ref_customer_name.Caption" Value="經銷商名稱" />
+  </Items>
+</LanguageResource>

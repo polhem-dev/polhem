@@ -21,6 +21,7 @@ SQLite file, and serves the same backend to other clients over JSON-RPC.
 | [3. Master-detail](03-master-detail.md) | `Customer` and `Order` with its lines | A form with a detail table, and the grid that edits it |
 | [4. Rules and the first business object](04-rules-and-business-object.md) | Amounts, totals and checks on the order, its number and its status | Computed fields and rules in the form schema, a business object and its repository, a field change that asks the server |
 | [5. Permissions](05-permissions.md) | A clerk and a read-only account | Permission models, roles and grants, and screens that offer only what a role allows |
+| [6. Languages and company customization](06-languages-and-customization.md) | The application in Traditional Chinese, and one company's own words | Language resources for the menu and the forms, option sets, the customization layer |
 
 ## Before you start
 
