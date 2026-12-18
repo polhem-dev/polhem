@@ -22,5 +22,13 @@ namespace Polhem.Business.Session
         /// Gets the row id of the employee linked to the user in the company; <see cref="Guid.Empty"/> when there is none.
         /// </summary>
         public Guid EmployeeRowId { get; init; }
+
+        /// <summary>
+        /// Gets the actions each function (ProgId) can be used for by the session's roles in the company, as
+        /// <see cref="Polhem.Definition.Settings.ComposedPermissionModels.GetAllowedByProgId"/> computes them. A ProgId
+        /// absent from the map has no action.
+        /// </summary>
+        public IReadOnlyDictionary<string, PermissionActions> ProgramCapabilities { get; init; }
+            = new Dictionary<string, PermissionActions>(StringComparer.Ordinal);
     }
 }

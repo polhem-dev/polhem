@@ -5,7 +5,7 @@ namespace Polhem.UI.Core.Permissions
 {
     /// <summary>
     /// Default <see cref="IElementCapabilityResolver"/>: a stateless, pure implementation that reads
-    /// the per-model capability snapshot. Use <see cref="Default"/> for direct consumption or register
+    /// the capability snapshots. Use <see cref="Default"/> for direct consumption or register
     /// it via DI to substitute a custom degradation policy.
     /// </summary>
     public sealed class ElementCapabilityResolver : IElementCapabilityResolver
@@ -14,15 +14,14 @@ namespace Polhem.UI.Core.Permissions
         public static readonly ElementCapabilityResolver Default = new();
 
         /// <inheritdoc />
-        public bool Can(FormSchema schema, PermissionActions action, IReadOnlyDictionary<string, PermissionActions>? capabilities)
+        public bool CanPerform(FormSchema schema, PermissionActions action, IReadOnlyDictionary<string, PermissionActions>? programCapabilities)
         {
-            // An untagged command, an inactive snapshot, or a non-permission-bound form is unrestricted.
+            ArgumentNullException.ThrowIfNull(schema);
+            // An untagged command or an inactive snapshot is unrestricted.
             if (action == PermissionActions.None) { return true; }
-            if (capabilities == null) { return true; }
-            string modelId = schema?.PermissionModelId ?? string.Empty;
-            if (string.IsNullOrEmpty(modelId)) { return true; }
+            if (programCapabilities == null) { return true; }
 
-            var mask = capabilities.TryGetValue(modelId, out var allowed) ? allowed : PermissionActions.None;
+            var mask = programCapabilities.TryGetValue(schema.ProgId, out var allowed) ? allowed : PermissionActions.None;
             // Any-of semantics: a command tagged with combined flags (e.g. Save = Create|Update)
             // shows when the user holds any of them; the backend enforces the specific operation.
             return (mask & action) != PermissionActions.None;

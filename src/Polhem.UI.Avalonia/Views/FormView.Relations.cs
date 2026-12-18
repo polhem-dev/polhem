@@ -53,7 +53,7 @@ namespace Polhem.UI.Avalonia.Views
                 return;
             }
 
-            if (!RelationOpenRules.CanOpen(schema, ResolveUserContext()?.Capabilities))
+            if (!RelationOpenRules.CanOpen(schema, ResolveUserContext()?.ProgramCapabilities))
             {
                 ShowMessage(string.Format(CultureInfo.CurrentCulture,
                     UIText.Get(PolhemUIText.RelatedRecordDenied), schema.DisplayName));

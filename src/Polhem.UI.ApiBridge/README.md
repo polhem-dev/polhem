@@ -40,7 +40,7 @@ UIServices.Provider = new ServiceCollection().AddPolhemUIApiBridge().BuildServic
 |---|---|---|
 | `IFormApiConnectorFactory` (`Polhem.Api.Contracts.Form`) | `Connectors/FormApiConnectorFactory` | `ClientInfo.ApiClient` |
 | `IFormDefinitionSource` (`Polhem.UI.Core.Definitions`) | `Definitions/ApiFormDefinitionSource` | `ClientInfo.DefineAccess`, `ClientInfo.DefinitionLoader` |
-| `IUserContext` (`Polhem.UI.Core`) | `ClientUserContext` | `ClientInfo.UserInfo`, `Capabilities`, `Company` |
+| `IUserContext` (`Polhem.UI.Core`) | `ClientUserContext` | `ClientInfo.UserInfo`, `ProgramCapabilities`, `Capabilities`, `Company` |
 
 Each implementation reads `ClientInfo` on every call, so the registration holds across the connection, sign-in and
 company steps; nothing has to be re-registered when the endpoint or the user changes.

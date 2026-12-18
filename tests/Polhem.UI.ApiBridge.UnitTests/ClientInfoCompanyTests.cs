@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Polhem.Api.Core.Messages.System;
 using Polhem.Definition.Identity;
+using Polhem.Definition.Settings;
 
 namespace Polhem.UI.ApiBridge.UnitTests
 {
@@ -49,6 +50,28 @@ namespace Polhem.UI.ApiBridge.UnitTests
 
                 ClientInfo.ClearCompanyContext();
                 Assert.Null(new ClientUserContext().Identity);
+            }
+            finally
+            {
+                ClientInfo.ClearCompanyContext();
+            }
+        }
+
+        [Fact]
+        [DisplayName("ApplyEnterCompanyResult keeps the per-ProgId capabilities for the user context, and ClearCompanyContext clears them")]
+        public void ApplyEnterCompanyResult_KeepsProgramCapabilities_ClearResets()
+        {
+            try
+            {
+                ClientInfo.ApplyEnterCompanyResult(new EnterCompanyResponse
+                {
+                    ProgramCapabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal) { ["Order"] = PermissionActions.Read },
+                });
+
+                Assert.Equal(PermissionActions.Read, new ClientUserContext().ProgramCapabilities!["Order"]);
+
+                ClientInfo.ClearCompanyContext();
+                Assert.Null(new ClientUserContext().ProgramCapabilities);
             }
             finally
             {

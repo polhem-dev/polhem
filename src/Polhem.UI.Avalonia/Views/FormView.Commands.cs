@@ -170,7 +170,7 @@ namespace Polhem.UI.Avalonia.Views
         // resolve to permitted, so this only ever hides a genuinely un-permitted command.
         private bool CanCommand(Control button)
             => Schema is null
-               || ElementCapabilityResolver.Default.Can(Schema, PermissionScope.GetAction(button), ResolveUserContext()?.Capabilities);
+               || ElementCapabilityResolver.Default.CanPerform(Schema, PermissionScope.GetAction(button), ResolveUserContext()?.ProgramCapabilities);
 
         // ---- Live recomputation of computed fields ----
 

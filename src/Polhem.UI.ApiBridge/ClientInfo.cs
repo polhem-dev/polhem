@@ -58,6 +58,7 @@ namespace Polhem.UI.ApiBridge
         private static ClientDefineAccess? s_defineAccess;
         private static FormDefinitionLoader? s_definitionLoader;
         private static IReadOnlyDictionary<string, PermissionActions>? s_capabilities;
+        private static IReadOnlyDictionary<string, PermissionActions>? s_programCapabilities;
         private static CompanyInfo? s_company;
         private static UserIdentity? s_identity;
 

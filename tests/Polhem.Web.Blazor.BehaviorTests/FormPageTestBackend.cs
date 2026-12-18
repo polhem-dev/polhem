@@ -89,6 +89,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
                 {
                     Company = new CompanyInfo { CompanyId = request.CompanyId },
                     Capabilities = new Dictionary<string, PermissionActions>(Capabilities, StringComparer.Ordinal),
+                    ProgramCapabilities = ProgramCapabilities(),
                     UserRowId = SignedInUserRowId,
                     EmployeeRowId = SignedInEmployeeRowId,
                 });
@@ -146,6 +147,20 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public bool MissingSchema { get; set; }
 
         public Dictionary<string, PermissionActions> Capabilities { get; } = new(StringComparer.Ordinal);
+
+        // What the server derives per function: each form's ProgId holds what its model holds in `Capabilities`.
+        private Dictionary<string, PermissionActions> ProgramCapabilities()
+        {
+            var result = new Dictionary<string, PermissionActions>(StringComparer.Ordinal);
+            foreach (var (progId, modelId) in new[] { (EmpProgId, EmpModelId), (DeptProgId, DeptModelId) })
+            {
+                if (Capabilities.TryGetValue(modelId, out var actions) && actions != PermissionActions.None)
+                {
+                    result[progId] = actions;
+                }
+            }
+            return result;
+        }
 
         /// <summary>Registers what a form page needs, with its client calling this backend.</summary>
         /// <param name="services">The service collection.</param>

@@ -127,6 +127,7 @@ namespace Polhem.Business.System
             {
                 Company = binding.Company,
                 Capabilities = new Dictionary<string, PermissionActions>(binding.Capabilities, StringComparer.Ordinal),
+                ProgramCapabilities = new Dictionary<string, PermissionActions>(binding.ProgramCapabilities, StringComparer.Ordinal),
                 UserRowId = binding.UserRowId,
                 EmployeeRowId = binding.EmployeeRowId,
             };

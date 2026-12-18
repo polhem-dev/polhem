@@ -20,6 +20,9 @@ namespace Polhem.UI.ApiBridge
         public IReadOnlyDictionary<string, PermissionActions>? Capabilities => ClientInfo.Capabilities;
 
         /// <inheritdoc/>
+        public IReadOnlyDictionary<string, PermissionActions>? ProgramCapabilities => ClientInfo.ProgramCapabilities;
+
+        /// <inheritdoc/>
         public CompanyInfo? Company => ClientInfo.Company;
 
         /// <inheritdoc/>

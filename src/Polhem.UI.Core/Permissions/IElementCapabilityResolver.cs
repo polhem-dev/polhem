@@ -4,9 +4,10 @@ using Polhem.Definition.Settings;
 namespace Polhem.UI.Core.Permissions
 {
     /// <summary>
-    /// Resolves the client-side capability of UI elements (commands and sensitive fields) from a
-    /// per-model permission snapshot. UI-agnostic and pure: every method takes the capability
-    /// snapshot as a parameter (typically <see cref="Polhem.UI.Core.IUserContext.Capabilities"/>) so the same logic
+    /// Resolves the client-side capability of UI elements (commands and sensitive fields) from the
+    /// permission snapshots. UI-agnostic and pure: every method takes its snapshot as a parameter
+    /// (<see cref="Polhem.UI.Core.IUserContext.ProgramCapabilities"/> for commands,
+    /// <see cref="Polhem.UI.Core.IUserContext.Capabilities"/> for fields) so the same logic
     /// serves every front end while each UI applies the result its own way.
     /// </summary>
     /// <remarks>
@@ -17,15 +18,15 @@ namespace Polhem.UI.Core.Permissions
     public interface IElementCapabilityResolver
     {
         /// <summary>
-        /// Returns whether a command requiring the given action is permitted. Returns <c>true</c>
-        /// (permitted) when the action is <see cref="PermissionActions.None"/> (untagged command),
-        /// the snapshot is <c>null</c>, or the form declares no <see cref="FormSchema.PermissionModelId"/>.
-        /// Otherwise permitted when the model's mask grants any of the requested action flags.
+        /// Returns whether a command of the form requiring the given action is permitted. Returns <c>true</c>
+        /// (permitted) when the action is <see cref="PermissionActions.None"/> (untagged command) or the snapshot is
+        /// <c>null</c>. Otherwise permitted when the snapshot's entry for the form's <see cref="FormSchema.ProgId"/>
+        /// holds any of the requested action flags; a ProgId absent from the snapshot holds none.
         /// </summary>
-        /// <param name="schema">The form schema whose permission model gates the command.</param>
+        /// <param name="schema">The form schema whose function gates the command.</param>
         /// <param name="action">The action(s) the command requires (may combine flags, e.g. Create|Update).</param>
-        /// <param name="capabilities">The per-model capability snapshot, or <c>null</c> when inactive.</param>
-        bool Can(FormSchema schema, PermissionActions action, IReadOnlyDictionary<string, PermissionActions>? capabilities);
+        /// <param name="programCapabilities">The per-function capability snapshot, or <c>null</c> when inactive.</param>
+        bool CanPerform(FormSchema schema, PermissionActions action, IReadOnlyDictionary<string, PermissionActions>? programCapabilities);
 
         /// <summary>
         /// Resolves a field's capability from its <see cref="FormField.SensitiveCategory"/>. A field

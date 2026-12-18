@@ -19,8 +19,7 @@ namespace Polhem.UI.Core.UnitTests.Fields
 
         private static FormField PlainField() => new("remark", "Remark", FieldDbType.String);
 
-        private static FormSchema RelationSchema(string permissionModelId = "")
-            => new("LeaveType", "Leave type") { PermissionModelId = permissionModelId };
+        private static FormSchema RelationSchema() => new("LeaveType", "Leave type");
 
         [Theory]
         [InlineData(SingleFormMode.View, true)]
@@ -86,30 +85,30 @@ namespace Polhem.UI.Core.UnitTests.Fields
         [DisplayName("Without a capability snapshot the user may open the related record")]
         public void CanOpen_NoSnapshot_ReturnsTrue()
         {
-            Assert.True(RelationOpenRules.CanOpen(RelationSchema("LeaveType"), null));
+            Assert.True(RelationOpenRules.CanOpen(RelationSchema(), null));
         }
 
         [Fact]
-        [DisplayName("A related form without a permission model may be opened by anyone")]
-        public void CanOpen_NoPermissionModel_ReturnsTrue()
+        [DisplayName("A related form absent from the capability snapshot may not be opened")]
+        public void CanOpen_ProgIdAbsent_ReturnsFalse()
         {
             var capabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal);
-            Assert.True(RelationOpenRules.CanOpen(RelationSchema(), capabilities));
+            Assert.False(RelationOpenRules.CanOpen(RelationSchema(), capabilities));
         }
 
         [Fact]
-        [DisplayName("A user with Read on the related form's model may open its record")]
+        [DisplayName("A user with Read on the related form may open its record")]
         public void CanOpen_ReadGranted_ReturnsTrue()
         {
             var capabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal)
             {
                 ["LeaveType"] = PermissionActions.Read,
             };
-            Assert.True(RelationOpenRules.CanOpen(RelationSchema("LeaveType"), capabilities));
+            Assert.True(RelationOpenRules.CanOpen(RelationSchema(), capabilities));
         }
 
         [Fact]
-        [DisplayName("A user without Read on the related form's model may not open its record, whatever else they hold")]
+        [DisplayName("A user without Read on the related form may not open its record, whatever else they hold")]
         public void CanOpen_ReadMissing_ReturnsFalse()
         {
             var capabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal)
@@ -117,7 +116,7 @@ namespace Polhem.UI.Core.UnitTests.Fields
                 ["LeaveType"] = PermissionActions.Create | PermissionActions.Update,
                 ["Other"] = PermissionActions.Read,
             };
-            Assert.False(RelationOpenRules.CanOpen(RelationSchema("LeaveType"), capabilities));
+            Assert.False(RelationOpenRules.CanOpen(RelationSchema(), capabilities));
         }
     }
 }

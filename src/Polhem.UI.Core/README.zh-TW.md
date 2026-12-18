@@ -32,7 +32,7 @@
 
 ### 前端服務合約
 
-- `IUserContext` -- 前端眼中的登入使用者：`User`、`Capabilities`（依權限模型）、`Company`，以及部署的
+- `IUserContext` -- 前端眼中的登入使用者：`User`、`ProgramCapabilities`（依功能）、`Capabilities`（依權限模型）、`Company`，以及部署的
   `DefaultLanguage`。
 - `Definitions/IFormDefinitionSource` -- 提供建立表單畫面所需的表單結構、版面，以及幣別與單位主檔。由實作決定語系，
   且回傳的每個實例都屬於呼叫端。
@@ -84,8 +84,8 @@
 
 ### 權限能力
 
-- `Permissions/IElementCapabilityResolver`、`ElementCapabilityResolver`、`FieldCapability` -- 把使用者依模型的能力
-  轉成元素層級的決策（欄位可見或唯讀）。
+- `Permissions/IElementCapabilityResolver`、`ElementCapabilityResolver`、`FieldCapability` -- 把使用者的能力
+  轉成元素層級的決策（是否提供命令、欄位可見或唯讀）。
 - `Permissions/LayoutCapabilityApplier` -- 把這些決策直接套到表單版面或 grid 上，隱藏敏感欄位或設為唯讀；Avalonia 的
   view 與 Blazor 的 `FormPage` 都使用它。
 

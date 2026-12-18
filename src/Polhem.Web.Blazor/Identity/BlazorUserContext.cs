@@ -62,6 +62,9 @@ namespace Polhem.Web.Blazor.Identity
         public IReadOnlyDictionary<string, PermissionActions>? Capabilities { get; private set; }
 
         /// <inheritdoc/>
+        public IReadOnlyDictionary<string, PermissionActions>? ProgramCapabilities { get; private set; }
+
+        /// <inheritdoc/>
         public CompanyInfo? Company { get; private set; }
 
         /// <inheritdoc/>
@@ -87,6 +90,7 @@ namespace Polhem.Web.Blazor.Identity
             };
             Company = null;
             Capabilities = null;
+            ProgramCapabilities = null;
             Identity = null;
         }
 
@@ -103,6 +107,9 @@ namespace Polhem.Web.Blazor.Identity
             var response = await _client.System.EnterCompanyAsync(companyId, cancellationToken).ConfigureAwait(true);
             Company = response.Company;
             Capabilities = new Dictionary<string, PermissionActions>(response.Capabilities, StringComparer.Ordinal);
+            ProgramCapabilities = response.ProgramCapabilities is null
+                ? null
+                : new Dictionary<string, PermissionActions>(response.ProgramCapabilities, StringComparer.Ordinal);
             Identity = new UserIdentity(response.UserRowId, response.EmployeeRowId);
             return response;
         }
@@ -116,6 +123,7 @@ namespace Polhem.Web.Blazor.Identity
             User = null;
             Company = null;
             Capabilities = null;
+            ProgramCapabilities = null;
             Identity = null;
         }
     }

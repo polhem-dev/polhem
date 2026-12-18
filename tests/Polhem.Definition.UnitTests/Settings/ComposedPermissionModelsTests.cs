@@ -241,5 +241,47 @@ namespace Polhem.Definition.UnitTests.Settings
             Assert.DoesNotContain("Members", XmlCodec.Serialize(definition), StringComparison.Ordinal);
             Assert.DoesNotContain("Actions", XmlCodec.Serialize(programs), StringComparison.Ordinal);
         }
+
+        [Fact]
+        [DisplayName("GetAllowedByProgId gives each function what it can be granted that the roles hold, and nothing to a refused member")]
+        public void GetAllowedByProgId_IntersectsOfferedGrantableAndHeld()
+        {
+            var programs = Programs(
+                ("P01", PermissionActions.Create | PermissionActions.Read),
+                ("P02", PermissionActions.Update),
+                ("P03", PermissionActions.Update | PermissionActions.Delete),
+                ("P04", PermissionActions.Update | PermissionActions.Print));
+            var definition = new PermissionModels();
+            AddModel(definition, "Order", Crud, "P01", "P02", "P03", "P04");
+            var composed = ComposedPermissionModels.Compose(programs, definition, null, null);
+            var held = new Dictionary<string, PermissionActions>(StringComparer.Ordinal)
+            {
+                ["Order"] = PermissionActions.Read | PermissionActions.Update | PermissionActions.Print,
+            };
+
+            var allowed = composed.GetAllowedByProgId(held);
+
+            Assert.Equal(PermissionActions.Read, allowed["P01"]);
+            Assert.Equal(PermissionActions.Update, allowed["P02"]);
+            Assert.Equal(PermissionActions.Update, allowed["P03"]);
+            Assert.False(allowed.ContainsKey("P04"));
+        }
+
+        [Fact]
+        [DisplayName("GetAllowedByProgId leaves out a function the roles hold nothing on")]
+        public void GetAllowedByProgId_NothingHeld_LeavesProgIdOut()
+        {
+            var programs = Programs(("P01", PermissionActions.Read), ("P02", PermissionActions.Create));
+            var composed = ComposedPermissionModels.Compose(programs, new PermissionModels(), null, null);
+            var held = new Dictionary<string, PermissionActions>(StringComparer.Ordinal)
+            {
+                ["P01"] = PermissionActions.Read,
+                ["P02"] = PermissionActions.Read,
+            };
+
+            var allowed = composed.GetAllowedByProgId(held);
+
+            Assert.Equal(s_p01, allowed.Keys.ToArray());
+        }
     }
 }

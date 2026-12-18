@@ -211,7 +211,7 @@ A refusal throws `ForbiddenException`.
 
 # Part 2 — Front-end capability (Action commands + Field)
 
-The front end degrades UI elements from a per-model **capability snapshot**, so users are not offered commands or shown sensitive data they lack permission for. It surfaces **two** of the three dimensions: the **Action** dimension as toolbar command / button state, and the **Field** dimension as sensitive-field hiding / locking. This is **UX only** — the back end (Part 1) remains the authoritative boundary.
+The front end degrades UI elements from two **capability snapshots**, one per function and one per model, so users are not offered commands or shown sensitive data they lack permission for. It surfaces **two** of the three dimensions: the **Action** dimension as toolbar command / button state, and the **Field** dimension as sensitive-field hiding / locking. This is **UX only** — the back end (Part 1) remains the authoritative boundary.
 
 ## 6. Mark sensitive fields
 
@@ -240,18 +240,21 @@ The category gate is **company-wide and orthogonal to the form's own model**: se
 
 ## 8. How the capability snapshot reaches the client
 
-On `EnterCompany`, the back end computes the per-model action mask for the session's roles (`CompanyRolePermissions.GetAllowedByModel`) and returns it on `EnterCompanyResponse.Capabilities` — a `Dictionary<modelId, PermissionActions>` — riding the existing `EnterCompany` round-trip, so there is **no extra request**. Only models the user holds a grant on appear in the map.
+On `EnterCompany`, the back end computes two maps for the session's roles and returns them on the existing `EnterCompany` round-trip, so there is **no extra request**:
+
+- **`EnterCompanyResponse.ProgramCapabilities`** — a `Dictionary<progId, PermissionActions>` with the actions each function can actually be used for: what the function offers, that its model can grant, and that the roles hold on the model (`ComposedPermissionModels.GetAllowedByProgId`). This is the decision the back end makes on each call (section 2), so the front end never has to know which model a function belongs to. Only functions with at least one action appear.
+- **`EnterCompanyResponse.Capabilities`** — a `Dictionary<modelId, PermissionActions>` with the action mask per model (`CompanyRolePermissions.GetAllowedByModel`). The front end reads it for the category models of sensitive fields. Only models the user holds a grant on appear.
 
 ## 9. How the client degrades
 
-`ClientInfo.Capabilities` (`Polhem.UI.ApiBridge`) caches the snapshot (nullable), and the views read it through `IUserContext.Capabilities`, which `AddPolhemUIApiBridge` registers over `ClientInfo`. `Polhem.UI.Core.Permissions.ElementCapabilityResolver` (a pure, UI-agnostic resolver) evaluates it. The Avalonia views (`FormView`, `ListView`) and the Blazor `FormPage` apply it, the layout half through `LayoutCapabilityApplier`; a view with no `IUserContext` registered sees no snapshot and degrades nothing. A Blazor head keeps the snapshot on `BlazorUserContext` (`Polhem.Web.Blazor`), one per scope, instead of `ClientInfo`: a Blazor Server site serves several users from one process, so the scope is the circuit; a Blazor WebAssembly app has one scope per browser tab.
+`ClientInfo.ProgramCapabilities` and `ClientInfo.Capabilities` (`Polhem.UI.ApiBridge`) cache the two snapshots (nullable), and the views read them through `IUserContext.ProgramCapabilities` and `IUserContext.Capabilities`, which `AddPolhemUIApiBridge` registers over `ClientInfo`. `Polhem.UI.Core.Permissions.ElementCapabilityResolver` (a pure, UI-agnostic resolver) evaluates it. The Avalonia views (`FormView`, `ListView`) and the Blazor `FormPage` apply it, the layout half through `LayoutCapabilityApplier`; a view with no `IUserContext` registered sees no snapshot and degrades nothing. A Blazor head keeps the snapshots on `BlazorUserContext` (`Polhem.Web.Blazor`), one per scope, instead of `ClientInfo`: a Blazor Server site serves several users from one process, so the scope is the circuit; a Blazor WebAssembly app has one scope per browser tab.
 
 - **`null` → capability inactive → nothing is degraded.** An app that never enters a company, or does not use permissions, renders exactly as before.
-- **Non-null → active.** A model absent from the map means *no permission* on it.
+- **Non-null → active.** A function or model absent from its map means *no permission* on it.
 
 Two element kinds consume the resolver:
 
-- **Commands** (toolbar buttons). Each button is tagged at creation with the `PermissionActions` it needs (`New`→`Create`, `Edit`→`Update`, `Save`→`Create|Update`, `Delete`→`Delete`, `View`→`Read`); the resolver's `Can(...)` checks the form's `PermissionModelId` with **any-of** semantics (`Save` shows if the user holds either `Create` or `Update`). An un-permitted button is hidden. This is the front-end **projection of the Action dimension** as UX.
+- **Commands** (toolbar buttons). Each button is tagged at creation with the `PermissionActions` it needs (`New`→`Create`, `Edit`→`Update`, `Save`→`Create|Update`, `Delete`→`Delete`, `View`→`Read`); the resolver's `CanPerform(...)` looks the form's `ProgId` up in the per-function snapshot with **any-of** semantics (`Save` shows if the user holds either `Create` or `Update`). An un-permitted button is hidden. This is the front-end **projection of the Action dimension** as UX.
 - **Sensitive fields.** `ResolveField(...)` reads the field's `SensitiveCategory`, looks up the category model, and degrades on **two independent sub-gates** — `Read` controls *visibility*, `Update` controls *editability* — so a field can be viewable but not editable. Applied to master fields and detail grid columns alike.
 
   | `<category>.Read` | `<category>.Update` | Result |
@@ -385,7 +388,7 @@ if (errors.Count > 0)
 
 - Role/grant/user-role tables load into a per-company `CompanyRolePermissions` cache; the department tree into a per-company `DepartmentTree` cache. Both are DB-sourced and evicted via the common cache-notify poller.
 - `SessionInfo.CompanyScope` (a `SessionCompanyScope`) holds the request-time snapshot (`Roles`, `UserRowId`, `EmployeeRowId`, `DeptRowId`), populated at `EnterCompany`, cleared at `LeaveCompany` / `Logout`. It is replaced as a whole, so a check never sees roles from one company and row ids from another.
-- The client capability snapshot (`ClientInfo.Capabilities`) is also point-in-time: populated at `EnterCompany`, cleared on `LeaveCompany` / token change. Re-enter the company to refresh it after a grant change.
+- The client capability snapshots (`ClientInfo.ProgramCapabilities`, `ClientInfo.Capabilities`) are also point-in-time: populated at `EnterCompany`, cleared on `LeaveCompany` / token change. Re-enter the company to refresh it after a grant change.
 - Snapshots are point-in-time: configuration changed mid-session is reflected for cache-backed checks (`Can` reads the live cache) but role/employee/department snapshots on an already-entered session update on the next `EnterCompany`.
 
 ## Transport & credential hardening (production)
