@@ -8,6 +8,7 @@
 |--------|------|
 | [`Step01`](Step01/) | [1. 後端與第一個表單](../../docs/zh-TW/tutorials/01-backend-and-first-form.md) |
 | [`Step02`](Step02/) | [2. 查詢挑選](../../docs/zh-TW/tutorials/02-lookups.md) |
+| [`Step03`](Step03/) | [3. 主檔明細](../../docs/zh-TW/tutorials/03-master-detail.md) |
 
 ## 執行一章
 
