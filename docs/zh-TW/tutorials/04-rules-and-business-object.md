@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/04-rules-and-business-object.md blob: 5358694e59cf7b89ce3c6979189193cb2849fd4d -->
+<!-- source: en/tutorials/04-rules-and-business-object.md blob: e6e27f1eef741248871ca4b2441a2ff76ae97f8d -->
 # 規則與第一個業務物件
 
 [English](../../en/tutorials/04-rules-and-business-object.md)
@@ -118,11 +118,11 @@
 
 框架從登記各個表單的 `Define/ProgramSettings.xml` 找到表單的業務物件與儲存庫。為 `Order` 這一筆指定它的兩個類別：
 
-[Define/ProgramSettings.xml](../../../samples/Tutorial/Step04/Define/ProgramSettings.xml "snippet")
+[Define/ProgramSettings.xml](../../../samples/Tutorial/Step04/Define/ProgramSettings.xml#programs "snippet")
 
 - `BusinessObject` 與 `Repository` 是完整型別名稱，後面接組件名稱。專案是 `Northwind.csproj`，所以組件是 `Northwind`。
 - 沒有指定它們的表單（例如 `Category`）沿用框架自己的類別。
-- 最後三筆是框架自己的功能。網站啟動時若缺少它們會自動補上，並重新寫入這個檔案。
+- 表單與它的動作都沒有變，所以 `Administrator` 角色不需要新的授權。
 
 ## 5. 欄位變更時詢問伺服器
 
@@ -165,4 +165,4 @@ dotnet run
 
 應用程式的前兩個 C# 類別，旁邊的定義檔依然做了大部分的事。表單結構描述放只讀取訂單本身的規則；業務物件放需要讀取資料庫的規則；儲存庫放 SQL。
 
-到目前為止，每個登入的使用者都能做所有事。下一章為使用者加上角色：一個輸入訂單的助理，以及一個只能讀取訂單的帳號。
+`admin` 仍是唯一的使用者，它的 `Administrator` 角色持有所有動作。下一章加入擁有自己角色的使用者：一個輸入訂單的助理，以及一個只能讀取訂單的帳號。

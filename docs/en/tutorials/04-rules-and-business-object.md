@@ -143,13 +143,12 @@ says what is wrong in their terms. Any other exception shows as an internal erro
 The framework finds the business object and the repository of a form in `Define/ProgramSettings.xml`, where each
 form is registered. Give the `Order` entry its two classes:
 
-[Define/ProgramSettings.xml](../../../samples/Tutorial/Step04/Define/ProgramSettings.xml "snippet")
+[Define/ProgramSettings.xml](../../../samples/Tutorial/Step04/Define/ProgramSettings.xml#programs "snippet")
 
 - `BusinessObject` and `Repository` are the full type names, then the assembly. The project is `Northwind.csproj`,
   so the assembly is `Northwind`.
 - A form without them, such as `Category`, keeps the framework's own classes.
-- The last three entries are the framework's own functions. The site adds them when it starts, if they are missing,
-  and writes the file again.
+- The form and its actions are the same, so the `Administrator` role needs no new grant.
 
 ## 5. Ask the server when a field changes
 
@@ -203,5 +202,5 @@ The first two C# classes of the application, beside definitions that still do mo
 holds the rules that read only the order; the business object holds the ones that read the database; the repository
 holds the SQL.
 
-Every user who signs in can still do everything. The next chapter gives users roles: a clerk who enters orders, and
-an account that may only read them.
+`admin` is still the only user, and its `Administrator` role holds every action. The next chapter adds users with
+roles of their own: a clerk who enters orders, and an account that may only read them.

@@ -3,11 +3,13 @@
   <Items>
     <ProgramItem ProgId="Department" DisplayName="Department" Actions="Create Read Update Delete" />
     <ProgramItem ProgId="Employee" DisplayName="Employee" Actions="Create Read Update Delete" />
-    <ProgramItem ProgId="Category" DisplayName="Categories" Actions="Create Read Update Delete" />
-    <ProgramItem ProgId="Supplier" DisplayName="Suppliers" Actions="Create Read Update Delete" />
-    <ProgramItem ProgId="Product" DisplayName="Products" Actions="Create Read Update Delete" />
-    <ProgramItem ProgId="Customer" DisplayName="Customers" Actions="Create Read Update Delete" />
-    <ProgramItem ProgId="Order" DisplayName="Orders" BusinessObject="Northwind.BusinessObjects.OrderBO, Northwind" Repository="Northwind.Repositories.OrderRepository, Northwind" Actions="Create Read Update Delete" />
+    <!-- #region programs -->
+    <ProgramItem ProgId="Category" DisplayName="Category" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Supplier" DisplayName="Supplier" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Product" DisplayName="Product" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Customer" DisplayName="Customer" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Order" DisplayName="Order" BusinessObject="Northwind.BusinessObjects.OrderBO, Northwind" Repository="Northwind.Repositories.OrderRepository, Northwind" Actions="Create Read Update Delete" />
+    <!-- #endregion -->
     <ProgramItem ProgId="System" DisplayName="System" BusinessObject="Polhem.Business.System.SystemBusinessObject, Polhem.Business" />
     <ProgramItem ProgId="AuditLog" DisplayName="AuditLog" BusinessObject="Polhem.Business.AuditLog.AuditLogBusinessObject, Polhem.Business" />
     <ProgramItem ProgId="AuditRule" DisplayName="AuditRule" BusinessObject="Polhem.Business.AuditLog.AuditRuleBusinessObject, Polhem.Business" Actions="Create Read Update Delete" />
