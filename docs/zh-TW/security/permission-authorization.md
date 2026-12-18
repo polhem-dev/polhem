@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: f542abc51f4d6ca1f7a0037db706713b187fda40 -->
+<!-- source: en/security/permission-authorization.md blob: a2f394f647c7c9488ab03c3ad5f206a87c3a4557 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -367,6 +367,10 @@ API 金鑰的稽核列記錄金鑰的 id、名稱、類型、聯絡人與到期�
 框架在啟動時檢查的是每張已存表單能不能被使用：以 `AddPolhemFramework` 建立的宿主會記錄警告，列出
 `ProgramSettings` 沒有登記、沒有宣告 `Actions`、或提供了所屬 model 無法授予之動作的表單，因為對這些表單的每次呼叫都會被拒絕。
 model 只由定義合成，不考慮公司自己的 model。這則警告不會讓宿主停止。
+
+建置時，分析器規則 [POLHEM1009 與 POLHEM2009 至 POLHEM2011](../reference/analyzer-rules.md) 會更早在定義檔中回報同類錯誤：
+仍帶有 `PermissionModelId` 的 FormSchema、`ProgramSettings.xml` 沒有登記的模型成員、被兩個模型列出的 ProgId，以及所屬模型沒有涵蓋其
+`Actions` 的功能。
 
 ```csharp
 var errors = PermissionBindingValidator.Validate(allFormSchemas, permissionModels);

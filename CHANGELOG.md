@@ -23,6 +23,7 @@ Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1
 - **Breaking:** Front ends offer a form's commands from `ProgramCapabilities`, the actions per function that `EnterCompany` now returns: `IElementCapabilityResolver.Can` becomes `CanPerform`, and `SessionCompanyBinder` takes an `IPermissionModelService`.
 - `db seed-admin` gives the administrator an `Administrator` role holding every action of every permission model, and running it again grants the forms registered since.
 - Permission models list their functions as members, a company can keep its own models in its database, and `ProgramItem.Actions` declares the actions each function offers.
+- New analyzer rules check the permission definitions: POLHEM1009 reports a leftover `PermissionModelId`, and POLHEM2009 to POLHEM2011 a model member that is not registered, a ProgId in two models, and a function whose model does not cover its `Actions`.
 - A backend host can read `SystemSettings` and `DatabaseSettings` from `st_define` in its common database, named in its `Polhem:CommonDatabase` configuration, so several hosts share one copy; `polhem-db import` puts a definition folder there, and the other `polhem-db` commands read it.
 - Business objects do not publish streaming methods: `PolhemMethodPolicy` admits only methods that take one parameter.
 - The Blazor packages require ASP.NET Core Components 10.0.16, which fixes CVE-2026-136568 in `Microsoft.Extensions.Validation`.
