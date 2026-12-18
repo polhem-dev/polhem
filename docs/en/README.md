@@ -42,6 +42,7 @@ complete code is in [`samples/Tutorial`](../../samples/Tutorial/README.md).
 | [Northwind from Scratch](tutorials/README.md) | Tutorial | What the series builds, what you need, and where the code of each chapter is |
 | [1. Backend and first form](tutorials/01-backend-and-first-form.md) | Tutorial | The Blazor Server site, the SQLite database, and the `Category` form from three definition files |
 | [2. Lookups](tutorials/02-lookups.md) | Tutorial | `Supplier` and `Product`: relation fields and field mappings, with no code |
+| [3. Master-detail](tutorials/03-master-detail.md) | Tutorial | `Customer` and `Order` with its lines: a form with a detail table and its grid |
 
 ## 3. Concepts
 

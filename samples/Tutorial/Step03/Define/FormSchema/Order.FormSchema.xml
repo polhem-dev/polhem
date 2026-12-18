@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FormSchema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            ProgId="Order" DisplayName="Order" CategoryId="company"
+            ListFields="sys_id,order_date,ref_customer_name">
+  <Tables>
+    <!-- #region master -->
+    <FormTable TableName="Order" DbTableName="ft_order" DisplayName="Order">
+      <Fields>
+        <FormField FieldName="sys_no" Caption="Sequence" DbType="AutoIncrement" Visible="false" />
+        <FormField FieldName="sys_rowid" Caption="Row ID" DbType="Guid" Visible="false" />
+        <FormField FieldName="sys_id" Caption="Order No" DbType="String" MaxLength="20" />
+        <FormField FieldName="order_date" Caption="Order Date" DbType="Date" />
+        <FormField FieldName="customer_rowid" Caption="Customer" DbType="Guid" RelationProgId="Customer">
+          <RelationFieldMappings>
+            <FieldMapping SourceField="sys_id" DestinationField="ref_customer_id" />
+            <FieldMapping SourceField="sys_name" DestinationField="ref_customer_name" />
+          </RelationFieldMappings>
+        </FormField>
+        <FormField FieldName="ref_customer_id" Caption="Customer Code" DbType="String" Type="RelationField" />
+        <FormField FieldName="ref_customer_name" Caption="Customer Name" DbType="String" Type="RelationField" />
+      </Fields>
+    </FormTable>
+    <!-- #endregion -->
+    <!-- #region detail -->
+    <FormTable TableName="OrderDetail" DbTableName="ft_order_detail" DisplayName="Order Details">
+      <Fields>
+        <FormField FieldName="sys_no" Caption="Sequence" DbType="AutoIncrement" Visible="false" />
+        <FormField FieldName="sys_rowid" Caption="Row ID" DbType="Guid" Visible="false" />
+        <FormField FieldName="sys_master_rowid" Caption="Master Row ID" DbType="Guid" Visible="false" />
+        <FormField FieldName="product_rowid" Caption="Product" DbType="Guid" RelationProgId="Product">
+          <RelationFieldMappings>
+            <FieldMapping SourceField="sys_id" DestinationField="ref_product_id" />
+            <FieldMapping SourceField="sys_name" DestinationField="ref_product_name" />
+          </RelationFieldMappings>
+        </FormField>
+        <FormField FieldName="ref_product_id" Caption="Product Code" DbType="String" Type="RelationField" />
+        <FormField FieldName="ref_product_name" Caption="Product Name" DbType="String" Type="RelationField" />
+        <FormField FieldName="quantity" Caption="Quantity" DbType="Integer" />
+        <FormField FieldName="unit_price" Caption="Unit Price" DbType="Currency" />
+        <FormField FieldName="discount" Caption="Discount" DbType="Decimal" />
+      </Fields>
+    </FormTable>
+    <!-- #endregion -->
+  </Tables>
+</FormSchema>

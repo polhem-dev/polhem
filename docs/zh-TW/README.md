@@ -1,4 +1,4 @@
-<!-- source: en/README.md blob: 2c7ffb732e08be4b29b3661585d218b645919114 -->
+<!-- source: en/README.md blob: 259294307154b10ad30a730940e7586d11636722 -->
 # Polhem 文件
 
 [English](../en/README.md)
@@ -42,6 +42,7 @@
 | [從零打造 Northwind](tutorials/README.md) | 教學 | 本系列做出什麼、需要什麼，以及各章程式碼的位置 |
 | [1. 後端與第一個表單](tutorials/01-backend-and-first-form.md) | 教學 | Blazor Server 網站、SQLite 資料庫，以及由三個定義檔組成的 `Category` 表單 |
 | [2. 查詢挑選](tutorials/02-lookups.md) | 教學 | `Supplier` 與 `Product`：關聯欄位與欄位對應，不寫程式 |
+| [3. 主檔明細](tutorials/03-master-detail.md) | 教學 | `Customer`，以及含明細的 `Order`：有明細資料表的表單與它的表格 |
 
 ## 3. 核心概念
 
