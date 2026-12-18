@@ -1,4 +1,4 @@
-<!-- source: en/README.md blob: 259294307154b10ad30a730940e7586d11636722 -->
+<!-- source: en/README.md blob: 15db6a2d75d37274f0516f7b975fe3b10735c646 -->
 # Polhem 文件
 
 [English](../en/README.md)
@@ -43,6 +43,7 @@
 | [1. 後端與第一個表單](tutorials/01-backend-and-first-form.md) | 教學 | Blazor Server 網站、SQLite 資料庫，以及由三個定義檔組成的 `Category` 表單 |
 | [2. 查詢挑選](tutorials/02-lookups.md) | 教學 | `Supplier` 與 `Product`：關聯欄位與欄位對應，不寫程式 |
 | [3. 主檔明細](tutorials/03-master-detail.md) | 教學 | `Customer`，以及含明細的 `Order`：有明細資料表的表單與它的表格 |
+| [4. 規則與業務物件](tutorials/04-rules-and-business-object.md) | 教學 | 表單結構描述中的計算欄位與規則，再以 `OrderBO` 處理訂單編號、狀態與庫存警告 |
 
 ## 3. 核心概念
 

@@ -43,6 +43,7 @@ complete code is in [`samples/Tutorial`](../../samples/Tutorial/README.md).
 | [1. Backend and first form](tutorials/01-backend-and-first-form.md) | Tutorial | The Blazor Server site, the SQLite database, and the `Category` form from three definition files |
 | [2. Lookups](tutorials/02-lookups.md) | Tutorial | `Supplier` and `Product`: relation fields and field mappings, with no code |
 | [3. Master-detail](tutorials/03-master-detail.md) | Tutorial | `Customer` and `Order` with its lines: a form with a detail table and its grid |
+| [4. Rules and business object](tutorials/04-rules-and-business-object.md) | Tutorial | Computed fields and rules in the form schema, then `OrderBO` for the order number, the status and a stock warning |
 
 ## 3. Concepts
 

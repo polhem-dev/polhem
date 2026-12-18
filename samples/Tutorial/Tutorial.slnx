@@ -8,4 +8,7 @@
   <Folder Name="/Step03/">
     <Project Path="Step03/Northwind.csproj" />
   </Folder>
+  <Folder Name="/Step04/">
+    <Project Path="Step04/Northwind.csproj" />
+  </Folder>
 </Solution>

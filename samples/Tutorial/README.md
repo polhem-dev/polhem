@@ -9,6 +9,7 @@ The complete code of each chapter of the [Northwind from Scratch](../../docs/en/
 | [`Step01`](Step01/) | [1. The backend and the first form](../../docs/en/tutorials/01-backend-and-first-form.md) |
 | [`Step02`](Step02/) | [2. Lookups](../../docs/en/tutorials/02-lookups.md) |
 | [`Step03`](Step03/) | [3. Master-detail](../../docs/en/tutorials/03-master-detail.md) |
+| [`Step04`](Step04/) | [4. Rules and the first business object](../../docs/en/tutorials/04-rules-and-business-object.md) |
 
 ## Run a chapter
 
