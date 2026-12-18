@@ -18,14 +18,14 @@ namespace Polhem.Business.UnitTests.Form
     /// <see cref="FormBusinessObject.Save"/> computes a master total from its detail rows (<c>Sum(Table.field)</c>)
     /// over every row of the record, whichever rows the payload carries.
     /// </summary>
-    public class FormBusinessObjectAggregateTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectAggregateTests : IClassFixture<PermittedSharedDbFixture>
     {
         private const string Total = "total";
         private const string Amount = "amount";
 
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectAggregateTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectAggregateTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [DbFact(DatabaseType.SQLite)]
         [DisplayName("A new record stores the sum of its detail rows")]
@@ -107,9 +107,9 @@ namespace Polhem.Business.UnitTests.Form
                 loaded.Tables[DetailName(form)]!.Rows[0][Amount] = 99m;
                 loaded.Tables.Remove(form.Schema.ProgId);
 
-                var ex = Assert.Throws<UserMessageException>(() => NewBo(form).Save(new SaveArgs { DataSet = loaded }));
+                var ex = Assert.Throws<ForbiddenException>(() => NewBo(form).Save(new SaveArgs { DataSet = loaded }));
 
-                Assert.Equal(PolhemMessages.SaveMasterRowMissing, ex.MessageKey);
+                Assert.Equal(PolhemMessages.PermissionMasterRowMissing, ex.MessageKey);
                 Assert.Equal(30m, ReadTotal(form, rowId));
             }
             finally
@@ -237,9 +237,9 @@ namespace Polhem.Business.UnitTests.Form
                     imported[Amount] = 1m;
                 }
 
-                var ex = Assert.Throws<UserMessageException>(() => NewBo(form).Save(new SaveArgs { DataSet = loaded }));
+                var ex = Assert.Throws<ForbiddenException>(() => NewBo(form).Save(new SaveArgs { DataSet = loaded }));
 
-                Assert.Equal(PolhemMessages.SaveDetailRecordMismatch, ex.MessageKey);
+                Assert.Equal(PolhemMessages.PermissionDetailOutOfScope, ex.MessageKey);
             }
             finally
             {
@@ -272,9 +272,9 @@ namespace Polhem.Business.UnitTests.Form
                 row[SysFields.RowId] = ownRowId;
                 if (detail) { row[Amount] = 70m; }
 
-                var ex = Assert.Throws<UserMessageException>(() => NewBo(form).Save(new SaveArgs { DataSet = loaded }));
+                var ex = Assert.Throws<ForbiddenException>(() => NewBo(form).Save(new SaveArgs { DataSet = loaded }));
 
-                Assert.Equal(PolhemMessages.SaveRowKeyChanged, ex.MessageKey);
+                Assert.Equal(PolhemMessages.PermissionRowKeyChanged, ex.MessageKey);
             }
             finally
             {
@@ -300,9 +300,9 @@ namespace Polhem.Business.UnitTests.Form
                 lines.ImportRow(LineWith(targetLines, 10m));
                 lines.Rows[lines.Rows.Count - 1][Amount] = 70m;
 
-                var ex = Assert.Throws<UserMessageException>(() => NewBo(form).Save(new SaveArgs { DataSet = loaded }));
+                var ex = Assert.Throws<ForbiddenException>(() => NewBo(form).Save(new SaveArgs { DataSet = loaded }));
 
-                Assert.Equal(PolhemMessages.SaveDetailRecordMismatch, ex.MessageKey);
+                Assert.Equal(PolhemMessages.PermissionDetailOutOfScope, ex.MessageKey);
             }
             finally
             {

@@ -19,13 +19,13 @@ namespace Polhem.Api.Server.UnitTests.Form
     /// response. The rules are covered by <c>FormBusinessObjectUserQueryTests</c>, the SQL by
     /// <c>UserQueryRepositoryTests</c>.
     /// </summary>
-    public class UserQueryJsonRpcRoundTripTests : IClassFixture<PolhemTestFixture>
+    public class UserQueryJsonRpcRoundTripTests : IClassFixture<PermittedTestFixture>
     {
         private const string UserId = "uq-dispatch";
 
         private readonly PolhemTestFixture _fx;
 
-        public UserQueryJsonRpcRoundTripTests(PolhemTestFixture fx) { _fx = fx; }
+        public UserQueryJsonRpcRoundTripTests(PermittedTestFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Employee.SaveUserQuery, SetDefaultUserQuery, GetUserQueries and DeleteUserQuery dispatch and return their responses")]

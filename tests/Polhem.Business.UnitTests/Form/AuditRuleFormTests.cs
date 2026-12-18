@@ -22,14 +22,14 @@ namespace Polhem.Business.UnitTests.Form
     /// The audit rule maintenance form itself (<c>AuditRule</c> / <c>st_audit_rule</c>): policy changes always leave a trail marked sensitive,
     /// and saving clears that company's rule cache.
     /// </summary>
-    public class AuditRuleFormTests : IClassFixture<SharedDbFixture>
+    public class AuditRuleFormTests : IClassFixture<PermittedSharedDbFixture>
     {
         private const string CompanyId = "AUDITFORM";
 
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
         private readonly DataFormRepository _repository;
 
-        public AuditRuleFormTests(SharedDbFixture fx)
+        public AuditRuleFormTests(PermittedSharedDbFixture fx)
         {
             _fx = fx;
             string databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLite, "company");

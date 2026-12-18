@@ -69,7 +69,7 @@ namespace Polhem.Business.UnitTests.Permission
                 new CovSessionService(session),
                 new CovRoleService(perms),
                 new CovDeptService(tree),
-                new FakeDefineAccess { PermissionModels = models });
+                new FakePermissionModelService { Definition = models });
         }
 
         // ---- constructor null guards ----
@@ -81,7 +81,7 @@ namespace Polhem.Business.UnitTests.Permission
             var session = new CovSessionService(null);
             var role = new CovRoleService(null);
             var dept = new CovDeptService(null);
-            var define = new FakeDefineAccess();
+            var define = new FakePermissionModelService();
 
             Assert.Throws<ArgumentNullException>(() => new ScopeResolver(null!, role, dept, define));
             Assert.Throws<ArgumentNullException>(() => new ScopeResolver(session, null!, dept, define));

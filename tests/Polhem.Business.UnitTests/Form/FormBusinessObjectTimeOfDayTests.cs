@@ -14,15 +14,15 @@ namespace Polhem.Business.UnitTests.Form
     /// <see cref="FormBusinessObject.Save"/> stores a time of day in its fixed-width <c>HH:mm</c> form whoever sent it,
     /// so a time-of-day column keeps sorting and range-scanning in time order (ADR-033).
     /// </summary>
-    public class FormBusinessObjectTimeOfDayTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectTimeOfDayTests : IClassFixture<PermittedSharedDbFixture>
     {
         private const string Starts = "starts";
         private const string LineStarts = "line_starts";
         private const string Note = "note";
 
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectTimeOfDayTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectTimeOfDayTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [DbFact(DatabaseType.SQLite)]
         [DisplayName("A time of day sent without its leading zero is stored in the fixed-width form, in the master and the detail")]
@@ -243,7 +243,7 @@ namespace Polhem.Business.UnitTests.Form
                 $"SELECT {form.Quote(column)} FROM {form.Quote(table)} WHERE {form.Quote(SysFields.RowId)}={{0}}", rowId)?.ToString();
 
         /// <summary>A custom business object that writes a time of day of its own before the save.</summary>
-        private sealed class StampingBo(TransientForm form, SharedDbFixture fx, string value)
+        private sealed class StampingBo(TransientForm form, PermittedSharedDbFixture fx, string value)
             : FormBusinessObject(form.CreateContext(), TestSessionFactory.CreateAccessToken(fx), form.Schema.ProgId)
         {
             protected override void DoBeforeSave(SaveContext context)

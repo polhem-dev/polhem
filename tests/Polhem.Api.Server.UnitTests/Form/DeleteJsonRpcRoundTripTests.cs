@@ -16,11 +16,11 @@ namespace Polhem.Api.Server.UnitTests.Form
     /// <c>Employee.Delete</c> is copied to <c>DeleteArgs.RowId</c> by ApiInputConverter, and that the
     /// <c>RowsAffected</c> returned by the stub is copied back to the wire response by ApiOutputConverter.
     /// </summary>
-    public class DeleteJsonRpcRoundTripTests : IClassFixture<PolhemTestFixture>
+    public class DeleteJsonRpcRoundTripTests : IClassFixture<PermittedTestFixture>
     {
         private readonly PolhemTestFixture _fx;
 
-        public DeleteJsonRpcRoundTripTests(PolhemTestFixture fx) { _fx = fx; }
+        public DeleteJsonRpcRoundTripTests(PermittedTestFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Employee.Delete through the JSON-RPC dispatcher passes RowId through and returns RowsAffected")]

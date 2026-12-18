@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 3432de71d14950b5d146e36bd801f30a6ce80474 -->
+<!-- source: en/security/permission-authorization.md blob: 4ed3f251e04e9039a0f05ccb70a44c4e80800a51 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -25,7 +25,7 @@ Polhem 的權限分為**三個維度**，套用於**兩個把關點**——**後
 
 ## 1. 定義權限模型
 
-**權限模型**是業務實體（如 `PurchaseOrder`），刻意與表單 `progId` 區別。所有 model 集中於單一 registry（`PermissionModels`，`DefineType.PermissionModels`）。每個 model 逐 action 宣告預設的 record-scope 策略：
+**權限模型**是角色一起被授權的一組功能（如 `PurchaseOrder`），刻意與表單 `progId` 區別。所有 model 集中於單一 registry（`PermissionModels`，`DefineType.PermissionModels`）。每個 model 宣告它能授予的動作與各動作預設的 record-scope 策略，並列出屬於它的功能：
 
 ```xml
 <PermissionModels>
@@ -38,31 +38,56 @@ Polhem 的權限分為**三個維度**，套用於**兩個把關點**——**後
         <PermissionRule Action="Create" Scope="All" />
         <!-- Print / Export 省略 Scope → 繼承 model 的 Read scope -->
       </Rules>
+      <Members>
+        <PermissionModelMember ProgId="PO001" />
+        <PermissionModelMember ProgId="PO002" />
+        <PermissionModelMember ProgId="PO009" />
+      </Members>
     </PermissionModel>
   </Models>
 </PermissionModels>
 ```
 
-- `ModelId` 為業務實體 PascalCase。**一個 model 可被多個表單消費**（`PO001` 建立、`PO002` 查詢、`PO009` 報表都引用 `PurchaseOrder`）——授一次三功能一起生效。
-- model 不綁資料表也不綁欄。scope 策略保持純語意，具體欄位由 FormSchema 提供（見下節）。
+- `ModelId` 為業務實體 PascalCase。**一個 model 可包含多個功能**（`PO001` 建立、`PO002` 查詢、`PO009` 報表都是 `PurchaseOrder` 的成員）——授一次三功能一起生效。一個功能只屬於一個 model。
+- model 的 `Rules` 是它能授予的動作，必須涵蓋每個成員提供的動作（第 2 節）。
+- model 不綁資料表也不綁欄。scope 策略保持純語意，具體欄位由 FormSchema 提供（第 2 節）。
+- 公司可以在自己的資料庫保存自己的 model（`st_permission_model`、`st_permission_model_rule`、`st_permission_model_member`）。公司 model 會取代同 id 的定義 model，而且它的成員優先於定義的成員，所以公司不必等新版本就能重新分組自己的功能。
 
 ### 選擇粒度
 
 model 是授權給角色的單位，所以它的大小決定權限能分得多細。粒度由開發者決定：
 
 - **一個表單一個 model**（`ModelId` 與表單的 `ProgId` 相同）：每個表單各自授權。
-- **多個表單共用一個 model**：授權一次全部涵蓋，之後再綁到這個 model 的表單，也會被既有的授權涵蓋。同一個 model 底下的表單無法分別授權。
+- **多個表單共用一個 model**：授權一次全部涵蓋，之後再加進這個 model 的表單，也會被既有的授權涵蓋。同一個 model 底下的表單無法分別授權。
 
-拿不準時，選一個表單一個 model。綁定寫在各個 FormSchema 裡，而授權以 model id 存在每家公司的 `st_role_grant`（第 3 節）：之後要拆開一個 model 或合併兩個，就得把各公司資料庫裡既有的授權搬到新的 model id。只有呈現同一個業務實體、而且每個角色都該一起取得的表單，才共用一個 model。
+拿不準時，選一個表單一個 model；沒有任何 model 列出的表單本來就會有自己的 model（第 2 節）。授權以 model id 存在每家公司的 `st_role_grant`（第 3 節）：把表單移到另一個 model，適用於它的授權會立即改變；拆開一個 model 或合併兩個，則得把各公司資料庫裡既有的授權搬到新的 model id。只有呈現同一個業務實體、而且每個角色都該一起取得的表單，才共用一個 model。
 
 model 不一定屬於某個表單：欄位的敏感分類（第 7 節）就是沒有任何表單宣告的 model。
 
-## 2. 表單綁定 model
+## 2. 登記功能並標記範圍欄位
 
-`FormSchema` 宣告它消費哪個 model，並標記**主表**哪個欄是擁有者 / 部門：
+部署提供的每個功能都要登記在 `ProgramSettings`，並宣告它提供的動作：
 
 ```xml
-<FormSchema ProgId="PO001" PermissionModelId="PurchaseOrder" ...>
+<ProgramSettings>
+  <Items>
+    <ProgramItem ProgId="PO001" DisplayName="採購單" Actions="Create Read Update Delete" />
+  </Items>
+</ProgramSettings>
+```
+
+呼叫表單 business object 時，以下三項都成立才放行：
+
+1. 功能提供這個動作（它的 `ProgramItem.Actions`）。
+2. 功能所屬的 model 能授予這個動作（它的 `Rules`），而且能授予功能提供的其他每個動作。功能提供了 model 沒有的動作時，整個功能都會被拒絕，所以要擴充 model，或把功能移到有這個動作的 model。
+3. 呼叫者的某個角色持有這個 model 上這個動作的授權（第 3 節）。
+
+功能依以下順序找到它的 model：列出它的公司 model、列出它的定義 model、id 與它的 ProgId 相同的 model、它的 FormSchema 在已過時的 `PermissionModelId` 指定的 model，都沒有時是 id 為 ProgId 的**隱含 model**。隱含 model 能授予它的功能提供的動作，授權方式和其他 model 一樣。`ProgramSettings` 沒有登記的 ProgId 什麼都不提供，所以每次呼叫都會被拒絕；已登記但沒有宣告 `Actions` 的功能也一樣。以 `AddPolhemFramework` 建立的宿主會在啟動時記錄警告，列出因上述原因被拒絕的已存表單。
+
+FormSchema 標記**主表**哪個欄是擁有者 / 部門：
+
+```xml
+<FormSchema ProgId="PO001" ...>
   <Tables>
     <FormTable TableName="PO001" ...>
       <Fields>
@@ -79,7 +104,7 @@ model 不一定屬於某個表單：欄位的敏感分類（第 7 節）就是�
 
 - `ScopeRole` **僅限主表**。明細表標 `ScopeRole` 會被 `PermissionBindingValidator` 檢出（見[定義驗證](#定義驗證由宿主呼叫)）——record scope 由主檔決定、明細隨之。
 - **可標記多個 `Owner` / `Dept` 欄**——每個標記欄各貢獻一個 OR 分支。例如調職單同時標**調出部門**（`from_dept`）與**調入部門**（`to_dept`），讓*兩邊*部門主管都看得到這筆。
-- 空的 `PermissionModelId` → 表單**不套權限**，後端兩層皆跳過（漸進導入／向後相容）。
+- 每張表單都受保護：沒有不屬於任何 model 的表單，也沒有跳過檢查的設定。
 
 ## 3. 授權角色
 
@@ -123,15 +148,14 @@ st_user.sys_rowid  ──(st_employee.user_rowid)──▶  st_employee  ──(
 
 `EnterCompany` 時框架一次性解析 `user → employee → 部門`，把 `UserRowId`、`EmployeeRowId`、`DeptRowId` 快照進 session，之後 scope 過濾零 DB。未綁員工的使用者其 employee/部門為空——`Own` 仍會比對 `UserRowId`，`Dept`/`DeptAndSub` 則不匹配任何列（fail-closed）。
 
-由於這些資料列決定記錄範圍，框架的 `Department` 與 `Employee` 表單宣告了 `Department` 與 `Employee` 權限模型，兩者隨框架的
-`PermissionModels.xml` 提供。能編輯它們的使用者，可以把自己的員工資料移到最上層部門，擴大他持有的每個 `Dept`／`DeptAndSub`
+由於這些資料列決定記錄範圍，框架的 `Department` 與 `Employee` 表單屬於 `Department` 與 `Employee` 權限模型，兩者隨框架的
+`PermissionModels.xml` 提供；框架的 `ProgramSettings.xml` 登記了這兩張表單。能編輯它們的使用者，可以把自己的員工資料移到最上層部門，擴大他持有的每個 `Dept`／`DeptAndSub`
 範圍。這兩個模型的 `Create`、`Update`、`Delete` 只授權給負責維護組織的角色。需要在其他表單挑選部門或員工的角色，請授予 `Read`：
 `GetLookup` 不經過動作閘門，但會套用 `Read` 的記錄範圍（第 5 節），沒有 `Read` 的角色找不到任何候選資料。範圍請用 `All`：這兩張表單都沒有標記部門或擁有者欄位，所以在它們上面的 `Dept`、`DeptAndSub` 或 `Own` 授權不會放行任何資料。
 
-`DefinePath` 在這兩張表單宣告模型之前就已有它們的部署，會保留自己的副本：寫入框架預設定義時預設不會覆寫既有檔案（`MaterializeOptions.Overwrite`），
-而且讀取的是部署手上那份 `PermissionModels.xml`（不論是寫入的預設檔還是自己的檔）。這類部署要在兩個 FormSchema 檔加上 `PermissionModelId="Department"` 與
-`PermissionModelId="Employee"`，在自己的 `PermissionModels.xml` 登記這兩個模型，再授權給角色。在此之前，host 啟動時會記錄一則警告，
-列出每個未受保護、寫入 `st_employee` 或 `st_department` 的表單。
+`DefinePath` 已有自己 `ProgramSettings.xml` 的部署會保留它：寫入框架預設定義時預設不會覆寫既有檔案（`MaterializeOptions.Overwrite`）。
+這類部署要在其中登記 `Department` 與 `Employee` 及它們提供的動作，再把這兩個模型授權給角色；在此之前，對這兩張表單的每次呼叫都會被拒絕，
+host 啟動時也會記錄一則列出它們的警告。
 
 ## 5. enforcement 行為
 
@@ -335,9 +359,9 @@ API 金鑰的稽核列記錄金鑰的 id、名稱、類型、聯絡人與到期�
 但 `Inherit` 授權找不到 model 預設值、會解析為 `All`，record scope 因此靜默消失。請自行在
 「失敗成本低」的位置呼叫：宿主啟動時、部署冒煙測試、或在 CI 對 `DefinePath` 下的定義跑一次。
 
-框架在啟動時檢查的是相反的情況：以 `AddPolhemFramework` 建立的宿主會記錄一則警告，列出
-`ProgramSettings` 中登記、但 `FormSchema` 未宣告 `PermissionModelId` 的表單，因為公司內每位
-已登入使用者都能讀寫這種表單。這則警告不會讓宿主停止。
+框架在啟動時檢查的是每張已存表單能不能被使用：以 `AddPolhemFramework` 建立的宿主會記錄警告，列出
+`ProgramSettings` 沒有登記、沒有宣告 `Actions`、或提供了所屬 model 無法授予之動作的表單，因為對這些表單的每次呼叫都會被拒絕。
+model 只由定義合成，不考慮公司自己的 model。這則警告不會讓宿主停止。
 
 ```csharp
 var errors = PermissionBindingValidator.Validate(allFormSchemas, permissionModels);

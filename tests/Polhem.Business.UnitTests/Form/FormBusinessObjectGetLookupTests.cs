@@ -23,13 +23,13 @@ namespace Polhem.Business.UnitTests.Form
     /// <c>sys_rowid,sys_id,sys_name</c>), SearchText filtering, default paging, and the
     /// <c>GetLookupFilter</c> business filter override point.
     /// </summary>
-    public class FormBusinessObjectGetLookupTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectGetLookupTests : IClassFixture<PermittedSharedDbFixture>
     {
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
         private const string CategoryId = "company";
         private const string ProgId = "Employee";
 
-        public FormBusinessObjectGetLookupTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectGetLookupTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("GetLookup throws ArgumentNullException for null")]
@@ -180,10 +180,10 @@ namespace Polhem.Business.UnitTests.Form
         /// </summary>
         private sealed class TestContext
         {
-            private readonly SharedDbFixture _fx;
+            private readonly PermittedSharedDbFixture _fx;
             private readonly IDataFormRepository _repository;
 
-            public TestContext(SharedDbFixture fx, DatabaseType dbType)
+            public TestContext(PermittedSharedDbFixture fx, DatabaseType dbType)
             {
                 _fx = fx;
                 DbType = dbType;

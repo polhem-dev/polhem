@@ -25,7 +25,7 @@ namespace Polhem.Api.Core.UnitTests
     /// different shape than in process, and both must be right. SQLite stores dates as text and is the only database
     /// where the repository has to convert the column type.
     /// </remarks>
-    public class DateTimeZoneFormReadTests : IClassFixture<SharedDbFixture>
+    public class DateTimeZoneFormReadTests : IClassFixture<PermittedSharedDbFixture>
     {
         private const string Taipei = "Asia/Taipei";
         private const string InstantColumn = "occurred_at";
@@ -35,9 +35,9 @@ namespace Polhem.Api.Core.UnitTests
         private static readonly DateTime s_expectedTaipei = new(2026, 3, 1, 9, 30, 0, DateTimeKind.Unspecified);
         private static readonly DateTime s_storedDay = new(2026, 3, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
-        private readonly SharedDbFixture _fx;
+        private readonly PolhemTestFixture _fx;
 
-        public DateTimeZoneFormReadTests(SharedDbFixture fx) { _fx = fx; }
+        public DateTimeZoneFormReadTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [DbFact(DatabaseType.SQLite)]
         [DisplayName("SQLite: an instant column read back by a form shifts to the user time zone in an in-process conversion")]

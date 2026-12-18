@@ -95,8 +95,8 @@ namespace Polhem.Business.Form
             var rowId = master.Table.Columns.Contains(SysFields.RowId) ? ValueUtilities.CGuid(master[SysFields.RowId]) : Guid.Empty;
             bool isNew = master.RowState == DataRowState.Added;
 
-            // Without a permission model nothing else ties a detail row to the record being saved, so a row that
-            // belongs to another record would be written there while this record's totals and rules never saw it.
+            // A detail row that belongs to another record would be written there while this record's totals and rules
+            // never saw it. This check does not depend on the caller's record scope.
             using var stored = isNew || rowId == Guid.Empty ? null : context.Repository.GetData(rowId);
             // A master row that claims to be stored but is not: its update would change nothing, while its detail
             // rows would be written for a record that does not exist, checked against values nobody stored.

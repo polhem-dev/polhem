@@ -3,6 +3,7 @@ using System.Data;
 using Polhem.Business.Form;
 using Polhem.Business.UnitTests.Fakes;
 using Polhem.Core.Data;
+using Polhem.Core.Exceptions;
 using Polhem.Definition;
 using Polhem.Definition.Forms;
 using Polhem.Definition.Identity;
@@ -23,7 +24,7 @@ namespace Polhem.Business.UnitTests.Form
     /// <remarks>
     /// The repository is a stub, so each shape is built exactly as the audit code sees it.
     /// </remarks>
-    public class FormBusinessObjectAuditEdgeTests : IClassFixture<PolhemTestFixture>
+    public class FormBusinessObjectAuditEdgeTests : IClassFixture<PermittedTestFixture>
     {
         private const string ProgId = "AudEdgeForm";
         private const string DetailTable = "AudEdgeForm_Item";
@@ -31,7 +32,11 @@ namespace Polhem.Business.UnitTests.Form
 
         private readonly PolhemTestFixture _fx;
 
-        public FormBusinessObjectAuditEdgeTests(PolhemTestFixture fx) { _fx = fx; }
+        public FormBusinessObjectAuditEdgeTests(PermittedTestFixture fx)
+        {
+            _fx = fx;
+            PermitAllPermissions.Admit(fx, ProgId);
+        }
 
         private sealed class CapturingWriter : IAuditLogWriter
         {
@@ -66,34 +71,30 @@ namespace Polhem.Business.UnitTests.Form
         }
 
         [Fact]
-        [DisplayName("Save of a payload without the master table writes an Update change entry with no row key")]
-        public void Save_NoMasterTable_WritesUpdateWithoutRowKey()
+        [DisplayName("Save of a payload without the master table is refused before anything is audited")]
+        public void Save_NoMasterTable_RefusedWithoutAudit()
         {
             var writer = new CapturingWriter();
             var ds = new DataSet();
             var detail = AddDetailTable(ds);
             detail.Rows.Add(Guid.NewGuid(), Guid.NewGuid());
 
-            Bo(new StubFormRepository(), writer).Save(new SaveArgs { DataSet = ds });
+            Assert.Throws<ForbiddenException>(() => Bo(new StubFormRepository(), writer).Save(new SaveArgs { DataSet = ds }));
 
-            var entry = Assert.IsType<ChangeAuditEntry>(Assert.Single(writer.Entries));
-            Assert.Equal(ChangeKind.Update, entry.ChangeKind);
-            Assert.Null(entry.RowKey);
+            Assert.Empty(writer.Entries);
         }
 
         [Fact]
-        [DisplayName("Save of a master table with no rows writes an Update change entry with no row key")]
-        public void Save_EmptyMasterTable_WritesUpdateWithoutRowKey()
+        [DisplayName("Save of a master table with no rows under detail rows is refused before anything is audited")]
+        public void Save_EmptyMasterTable_RefusedWithoutAudit()
         {
             var writer = new CapturingWriter();
             var ds = NewDataSet();
             ds.Tables[DetailTable]!.Rows.Add(Guid.NewGuid(), Guid.NewGuid());
 
-            Bo(new StubFormRepository(), writer).Save(new SaveArgs { DataSet = ds });
+            Assert.Throws<ForbiddenException>(() => Bo(new StubFormRepository(), writer).Save(new SaveArgs { DataSet = ds }));
 
-            var entry = Assert.IsType<ChangeAuditEntry>(Assert.Single(writer.Entries));
-            Assert.Equal(ChangeKind.Update, entry.ChangeKind);
-            Assert.Null(entry.RowKey);
+            Assert.Empty(writer.Entries);
         }
 
         [Fact]

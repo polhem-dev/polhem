@@ -24,11 +24,11 @@ namespace Polhem.Business.UnitTests.Form
     /// and <c>Save</c> resets the RowState. Reading the value at the right moment is exactly what this code must guarantee,
     /// and bypassing CRUD would not test it.
     /// </remarks>
-    public class FormBusinessObjectAuditTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectAuditTests : IClassFixture<PermittedSharedDbFixture>
     {
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectAuditTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectAuditTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         private sealed class CapturingAuditLogWriter : IAuditLogWriter
         {

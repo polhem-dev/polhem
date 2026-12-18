@@ -26,13 +26,13 @@ namespace Polhem.Business.UnitTests.AuditLog
     /// evicted for the session's company, the change is announced to other processes, and a failed announcement is
     /// logged instead of failing the committed write.
     /// </summary>
-    public class AuditRuleBusinessObjectInvalidationTests : IClassFixture<PolhemTestFixture>
+    public class AuditRuleBusinessObjectInvalidationTests : IClassFixture<PermittedTestFixture>
     {
         private const string CompanyId = "aud1";
 
         private readonly PolhemTestFixture _fx;
 
-        public AuditRuleBusinessObjectInvalidationTests(PolhemTestFixture fx) { _fx = fx; }
+        public AuditRuleBusinessObjectInvalidationTests(PermittedTestFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Save in a company evicts that company's cached rules and announces the change")]

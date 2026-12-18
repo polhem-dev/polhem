@@ -214,9 +214,9 @@ namespace Polhem.Hosting.DependencyInjection
             //       check worth failing before anything else comes up.
             services.AddHostedService<Registry.ReservedProgIdRegistrationService>();
 
-            // 6b-3. Startup warning naming the forms that declare no permission model, which every
-            //       authenticated user of the company can read and write. Logs only; never fails.
-            services.AddHostedService<Registry.UnguardedFormWarningService>();
+            // 6b-3. Startup warning naming the stored forms that every call refuses because of how they are
+            //       registered. Logs only; never fails.
+            services.AddHostedService<Registry.RefusedFormWarningService>();
 
             // 6b-4. Startup warning naming the methods that declare replay protection while the wire
             //       frame it depends on is off. Logs only; never fails.
@@ -386,7 +386,7 @@ namespace Polhem.Hosting.DependencyInjection
                     sp.GetRequiredService<ISessionInfoService>(),
                     sp.GetRequiredService<IRolePermissionService>(),
                     sp.GetRequiredService<IDepartmentTreeService>(),
-                    sp.GetRequiredService<IDefineAccess>()));
+                    sp.GetRequiredService<IPermissionModelService>()));
 
             // 10. The JSON-RPC dispatcher (Polhem.JsonRpc.Server), set up the way the framework serves its API.
             //     The options are registered as an instance, so an HTTP host's AddJsonRpcServer adds its own

@@ -259,7 +259,7 @@ manifest 已開 dev 明文 HTTP。在 **iOS 模擬器**則用 `http://localhost:
 
 **要稽核哪些表單是逐張決定的，不是一個開關管全部。** `SystemSettings.xml` 訂部署層預設——本示範記異動、不記檢視——而 `st_audit_rule` 逐張覆寫它。seeder 植入三筆規則讓機制看得見：`Order` 與 `Customer` 把檢視記錄**打開**（壓過部署預設）並標為敏感；`Category` 把異動記錄**關掉**，因為參考資料的異動在稽核軌跡裡只是雜訊。其餘表單沒有規則列，直接沿用預設。規則存在公司資料庫，由 Administration 下的 **Audit Rules** 表單維護。
 
-> 這張表單保留框架的 `PermissionModelId`，本示範把該模型授權給 `OrderClerk`，所以 `demo` 與 `demo-tw` 可以編輯規則，`demo-ro` 打不開。enforcement 是 fail-closed：沒有授權就誰都打不開這張表單。**真實部署應授權給管理者角色**：能編輯這些規則的人，等於能決定什麼被記錄、什麼不被記錄。
+> 這張表單屬於框架的 `AuditRule` 權限模型，本示範把該模型授權給 `OrderClerk`，所以 `demo` 與 `demo-tw` 可以編輯規則，`demo-ro` 打不開。enforcement 是 fail-closed：沒有授權就誰都打不開這張表單。**真實部署應授權給管理者角色**：能編輯這些規則的人，等於能決定什麼被記錄、什麼不被記錄。
 
 ## Northwind → polhem 模型對應
 
@@ -287,7 +287,7 @@ Northwind 是正規化的關聯式 schema；polhem 是 `sys_rowid`（Guid）關�
 | Master-detail 整筆一次儲存 | **框架** | repository，由多表 `FormSchema` 驅動 |
 | 訂單的必填欄位與每列金額 | **定義** | `Order.FormSchema.xml`：`Rules`（`FormRule`）與一個 `ValueExpression` 欄位 |
 | 明細挑選商品後帶回的單價 | **定義 + 框架** | `ValueChangeCallback` + 一個 `LookupOnly` 對應；框架 `FieldValueChange` |
-| 誰可以新增、讀取、修改、刪除各表單的資料 | **定義 + 框架** | `PermissionModels.xml`、`FormSchema.PermissionModelId`、角色資料表；框架負責強制與前端降級 |
+| 誰可以新增、讀取、修改、刪除各表單的資料 | **定義 + 框架** | `ProgramSettings.xml`（各表單提供的動作）、`PermissionModels.xml`（各表單屬於哪個模型）、角色資料表；框架負責強制與前端降級 |
 | progId 對業務物件與 Repository 的綁定 | **定義** | `ProgramSettings.xml`（型別註冊表） |
 | 導航選單（分組表單清單） | **定義** | `MenuSettings.xml` |
 | 在地化標題與顯示名稱 | **定義** | `Define/Language/{lang}/{progId}.Language.xml` |

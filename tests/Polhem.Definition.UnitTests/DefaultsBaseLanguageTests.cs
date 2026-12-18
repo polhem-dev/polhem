@@ -26,7 +26,7 @@ namespace Polhem.Definition.UnitTests
 
         /// <summary>
         /// Copies that differ from the shipped file on purpose: deployment settings and registries (the demo's
-        /// permission models), and forms or tables a test or demo extends. Every other copy must match byte for byte.
+        /// permission models and program registry), and forms or tables a test or demo extends. Every other copy must match byte for byte.
         /// </summary>
         private static readonly HashSet<string> s_intentionalDivergences = new(StringComparer.Ordinal)
         {
@@ -34,6 +34,7 @@ namespace Polhem.Definition.UnitTests
             "tests/Define/DbCategorySettings.xml",
             "tests/Define/SystemSettings.xml",
             "tests/Define/PermissionModels.xml",
+            "tests/Define/ProgramSettings.xml",
             "tests/Define/FormSchema/Department.FormSchema.xml",
             "tests/Define/FormSchema/Employee.FormSchema.xml",
             "tests/Define/FormLayout/Department.FormLayout.xml",
@@ -44,6 +45,7 @@ namespace Polhem.Definition.UnitTests
             "apps/Polhem.Northwind/Define/DbCategorySettings.xml",
             "apps/Polhem.Northwind/Define/SystemSettings.xml",
             "apps/Polhem.Northwind/Define/PermissionModels.xml",
+            "apps/Polhem.Northwind/Define/ProgramSettings.xml",
             "apps/Polhem.Northwind/Define/FormSchema/AuditRule.FormSchema.xml",
             "apps/Polhem.Northwind/Define/FormSchema/Department.FormSchema.xml",
             "apps/Polhem.Northwind/Define/FormSchema/Employee.FormSchema.xml",

@@ -124,3 +124,5 @@ static Polhem.Definition.Identity.PermissionModelRow.operator !=(Polhem.Definiti
 static Polhem.Definition.Identity.PermissionModelRow.operator ==(Polhem.Definition.Identity.PermissionModelRow? left, Polhem.Definition.Identity.PermissionModelRow? right) -> bool
 static Polhem.Definition.Identity.PermissionModelRuleRow.operator !=(Polhem.Definition.Identity.PermissionModelRuleRow? left, Polhem.Definition.Identity.PermissionModelRuleRow? right) -> bool
 static Polhem.Definition.Identity.PermissionModelRuleRow.operator ==(Polhem.Definition.Identity.PermissionModelRuleRow? left, Polhem.Definition.Identity.PermissionModelRuleRow? right) -> bool
+Polhem.Definition.Settings.ComposedPermissionModels.GetGrantableActions(string! progId) -> Polhem.Definition.Settings.PermissionActions
+Polhem.Definition.Settings.ComposedPermissionModels.GetUncoveredActions(string! progId) -> Polhem.Definition.Settings.PermissionActions

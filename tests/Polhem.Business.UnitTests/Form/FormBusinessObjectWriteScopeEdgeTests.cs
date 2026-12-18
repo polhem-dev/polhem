@@ -243,6 +243,7 @@ namespace Polhem.Business.UnitTests.Form
                 BoFactory = _fx.GetRequiredService<IBusinessObjectFactory>(),
                 Services = new TestOverrideServiceProvider(_fx.Provider,
                 [
+                    (typeof(IPermissionModelService), PermitAllPermissions.ModelsRegistering(defineAccess, ProgId)),
                     (typeof(ICompanyAuthorizationService), new AllowAll()),
                     (typeof(IScopeResolver), resolver ?? new CountingResolver(FilterCondition.In(OwnerField, [s_me]))),
                     (typeof(IRepositoryFactory), new StubRepositoryFactory(repo)),

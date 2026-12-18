@@ -64,6 +64,29 @@ namespace Polhem.Definition.Settings
         }
 
         /// <summary>
+        /// Gets the actions <paramref name="progId"/> offers that its model cannot grant. A ProgId with any such
+        /// action is refused membership: <see cref="GetGrantableActions"/> gives it none.
+        /// </summary>
+        /// <param name="progId">The ProgId of the function.</param>
+        public PermissionActions GetUncoveredActions(string progId)
+        {
+            var offered = GetOfferedActions(progId);
+            var models = Models.Models;
+            var modelId = GetModelId(progId);
+            var modelActions = models != null && models.Contains(modelId) ? models[modelId].Actions : PermissionActions.None;
+            return offered & ~modelActions;
+        }
+
+        /// <summary>
+        /// Gets the actions a call on <paramref name="progId"/> can be granted: the actions it offers, or
+        /// <see cref="PermissionActions.None"/> when its model cannot grant every one of them
+        /// (<see cref="GetUncoveredActions"/>). A call also needs a role holding the action on the model.
+        /// </summary>
+        /// <param name="progId">The ProgId of the function.</param>
+        public PermissionActions GetGrantableActions(string progId)
+            => GetUncoveredActions(progId) == PermissionActions.None ? GetOfferedActions(progId) : PermissionActions.None;
+
+        /// <summary>
         /// Composes the models a company runs on.
         /// </summary>
         /// <param name="programs">The registered functions.</param>

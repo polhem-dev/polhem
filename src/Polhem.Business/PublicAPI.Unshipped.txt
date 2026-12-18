@@ -1,3 +1,5 @@
 #nullable enable
 Polhem.Business.ReservedProgIdBinding.Actions.get -> Polhem.Definition.Settings.PermissionActions
 Polhem.Business.ReservedProgIdBinding.Actions.init -> void
+*REMOVED*Polhem.Business.Permission.ScopeResolver.ScopeResolver(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService, Polhem.Definition.Identity.IRolePermissionService! rolePermissionService, Polhem.Definition.Organization.IDepartmentTreeService! departmentTreeService, Polhem.Definition.Storage.IDefineAccess! defineAccess) -> void
+Polhem.Business.Permission.ScopeResolver.ScopeResolver(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService, Polhem.Definition.Identity.IRolePermissionService! rolePermissionService, Polhem.Definition.Organization.IDepartmentTreeService! departmentTreeService, Polhem.Definition.Settings.IPermissionModelService! permissionModels) -> void

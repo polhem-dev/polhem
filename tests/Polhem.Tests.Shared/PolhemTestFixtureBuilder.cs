@@ -17,6 +17,7 @@ namespace Polhem.Tests.Shared
         private bool _useTempDefinePath;
         private bool _useSharedDatabases;
         private Action<BackendConfiguration>? _configureBackend;
+        private bool _permitAllPermissions;
 
         /// <summary>
         /// Redirects the fixture's <see cref="PathOptions.DefinePath"/> to a per-fixture
@@ -41,6 +42,16 @@ namespace Polhem.Tests.Shared
         public PolhemTestFixtureBuilder UseSharedDatabases()
         {
             _useSharedDatabases = true;
+            return this;
+        }
+
+        /// <summary>
+        /// Replaces the permission services with <see cref="Polhem.Tests.Shared.PermitAllPermissions"/>, for a test class that is not about
+        /// permissions.
+        /// </summary>
+        public PolhemTestFixtureBuilder PermitAllPermissions()
+        {
+            _permitAllPermissions = true;
             return this;
         }
 
@@ -96,6 +107,8 @@ namespace Polhem.Tests.Shared
             // different `ICacheContainer` instances but share the underlying `CacheInfo.Provider`, and a prefix
             // would hide the `DatabaseSettings` the bootstrap published (with the test databases) from the fixture's cache.
             // Sessions stay isolated because access tokens are random `Guid` values.
+
+            if (_permitAllPermissions) { global::Polhem.Tests.Shared.PermitAllPermissions.Register(services); }
 
             var provider = services.BuildServiceProvider();
 

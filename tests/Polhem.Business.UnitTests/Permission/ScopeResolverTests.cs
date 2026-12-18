@@ -69,7 +69,7 @@ namespace Polhem.Business.UnitTests.Permission
                 new FakeSessionInfoService(session),
                 new FakeRolePermissionService(perms),
                 new FakeDepartmentTreeService(tree),
-                new FakeDefineAccess { PermissionModels = models });
+                new FakePermissionModelService { Definition = models });
         }
 
         // ---- read-side: per-strategy predicates ----

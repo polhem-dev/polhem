@@ -17,13 +17,17 @@ namespace Polhem.Business.UnitTests.Form
     /// no database: values that cannot name a row, destinations the form does not declare or that hold dates, and
     /// marked fields that have nothing to resolve.
     /// </summary>
-    public class FormBusinessObjectFieldValueChangeEdgeTests : IClassFixture<PolhemTestFixture>
+    public class FormBusinessObjectFieldValueChangeEdgeTests : IClassFixture<PermittedTestFixture>
     {
         private const string ProgId = "FvcEdge";
 
         private readonly PolhemTestFixture _fx;
 
-        public FormBusinessObjectFieldValueChangeEdgeTests(PolhemTestFixture fx) { _fx = fx; }
+        public FormBusinessObjectFieldValueChangeEdgeTests(PermittedTestFixture fx)
+        {
+            _fx = fx;
+            PermitAllPermissions.Admit(fx, ProgId);
+        }
 
         [Fact]
         [DisplayName("A value that is not a rowid reports an error on the field and clears every destination")]

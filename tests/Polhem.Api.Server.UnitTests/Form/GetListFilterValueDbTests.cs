@@ -39,7 +39,7 @@ namespace Polhem.Api.Server.UnitTests.Form
     /// <c>Plain</c> path has to match.
     /// </para>
     /// </remarks>
-    public class GetListFilterValueDbTests : IClassFixture<SharedDbFixture>
+    public class GetListFilterValueDbTests : IClassFixture<PermittedSharedDbFixture>
     {
         private const string Qty = "qty";
         private const string Amount = "amount";
@@ -50,9 +50,9 @@ namespace Polhem.Api.Server.UnitTests.Form
 
         private static readonly Guid s_refB = new("6c1f4c0e-8a0b-4d8e-9a3c-2f5b7d9e1a04");
 
-        private readonly SharedDbFixture _fx;
+        private readonly PolhemTestFixture _fx;
 
-        public GetListFilterValueDbTests(SharedDbFixture fx) { _fx = fx; }
+        public GetListFilterValueDbTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [DbFact(DatabaseType.SQLite)]
         [DisplayName("SQLite: a Plain GetList filtering with In, Between, a range and NotEqual binds its values and returns the matching rows")]

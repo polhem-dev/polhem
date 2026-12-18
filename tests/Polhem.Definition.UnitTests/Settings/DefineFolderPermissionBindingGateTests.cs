@@ -42,9 +42,26 @@ namespace Polhem.Definition.UnitTests.Settings
             }
         }
 
+        [Fact]
+        [DisplayName("Every framework default form is registered in the default ProgramSettings with the actions it offers, except the reserved AuditRule that startup registers")]
+        public void DefaultFormSchemas_AreRegisteredWithActions()
+        {
+            const string folder = "src/Polhem.Definition/Defaults";
+            var programs = Read<ProgramSettings>(folder, "ProgramSettings.xml");
+
+            var forms = ReadFormSchemas(folder).Where(s => s.ProgId != SysProgIds.AuditRule).ToList();
+            Assert.NotEmpty(forms);
+            foreach (var schema in forms)
+            {
+                Assert.True(programs.Items!.Contains(schema.ProgId), $"Default form '{schema.ProgId}' is not registered.");
+                Assert.NotEqual(PermissionActions.None, programs.Items[schema.ProgId].Actions);
+            }
+        }
+
         [Theory]
         [InlineData("tests/Define")]
         [InlineData("apps/Polhem.Northwind/Define")]
+        [InlineData("src/Polhem.Definition/Defaults")]
         [DisplayName("The composed models bind each form to the model its FormSchema names without PermissionModelId, and the model grants every action the form offers")]
         public void ComposedModels_MatchFormSchemaBindings(string folder)
         {
