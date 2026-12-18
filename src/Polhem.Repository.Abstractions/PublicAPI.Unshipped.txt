@@ -2,3 +2,34 @@
 Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModelMembers(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelMemberRow!>!
 Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModelRules(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRuleRow!>!
 Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModels(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRow!>!
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.AdministratorRoleOutcome() -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.AdministratorRoleOutcome(bool RoleCreated, bool RoleAssigned, int GrantsAdded) -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.Deconstruct(out bool RoleCreated, out bool RoleAssigned, out int GrantsAdded) -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.Equals(Polhem.Repository.Abstractions.System.AdministratorRoleOutcome other) -> bool
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.GrantsAdded.get -> int
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.GrantsAdded.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.RoleAssigned.get -> bool
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.RoleAssigned.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.RoleCreated.get -> bool
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.RoleCreated.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.AdministratorRoleRecord() -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.CompanyDatabaseId.get -> string!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.CompanyDatabaseId.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.CompanyId.get -> string!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.CompanyId.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.Grants.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.RoleGrantRow!>!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.Grants.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.RoleId.get -> string!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.RoleId.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.RoleName.get -> string!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.RoleName.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.UserId.get -> string!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.UserId.init -> void
+Polhem.Repository.Abstractions.System.IAdministratorSeedRepository.SeedAdministratorRole(Polhem.Repository.Abstractions.System.AdministratorRoleRecord! record) -> Polhem.Repository.Abstractions.System.AdministratorRoleOutcome
+override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.GetHashCode() -> int
+static Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.operator !=(Polhem.Repository.Abstractions.System.AdministratorRoleOutcome left, Polhem.Repository.Abstractions.System.AdministratorRoleOutcome right) -> bool
+static Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.operator ==(Polhem.Repository.Abstractions.System.AdministratorRoleOutcome left, Polhem.Repository.Abstractions.System.AdministratorRoleOutcome right) -> bool
+~override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.Equals(object obj) -> bool
+~override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.ToString() -> string

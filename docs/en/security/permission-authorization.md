@@ -139,6 +139,11 @@ INSERT INTO st_user_role (sys_company_id, user_id, role_id) VALUES ('acme', 'ali
 
 `scope = Inherit (0)` defers to the model's per-action default (section 1).
 
+A new deployment starts with one role: `db seed-admin` creates `Administrator` in the company it seeds, assigns it to
+the user it seeds, and grants it every action of every model with the `All` scope (see
+[Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)). Every other
+role is yours to create.
+
 ## 4. Link users to employees (for department scope)
 
 Department / owner scope needs to resolve **the current user → their department**. A user (`st_user`, common DB) is linked to an employee (`st_employee`, company DB) via `st_employee.user_rowid`:
@@ -336,7 +341,7 @@ The framework keeps the FormSchema-driven data path away from the column at runt
 
 > **Upgrading:** a deployment that set passwords through its own maintenance form over `st_user` will find that column silently dropped from the save after this change. Move it to a dedicated operation that hashes what it stores; a form has no way to produce a value `VerifyPassword` will accept.
 
-The framework ships no `st_user` rows. A brand-new deployment gets its first user from the host's `db seed-admin` command (see [Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)), which creates that user as a deployment administrator unless `--no-deployment-admin` is given. It never changes an existing user, and it writes no audit entry, because it runs without a session. Any other user's column defaults to "not an administrator".
+The framework ships no `st_user` rows. A brand-new deployment gets its first user from the host's `db seed-admin` command (see [Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)), which creates that user as a deployment administrator unless `--no-deployment-admin` is given, and gives it the `Administrator` role of section 3 unless `--no-admin-role` is given. It never changes an existing user, and it writes no audit entry, because it runs without a session. Any other user's column defaults to "not an administrator".
 
 ## 13. Audit trail
 
