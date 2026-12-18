@@ -30,6 +30,16 @@ namespace Polhem.UI.ApiBridge
         public static IReadOnlyDictionary<string, PermissionActions>? Capabilities => s_capabilities;
 
         /// <summary>
+        /// The actions each function (ProgId) can be used for in the entered company, or <c>null</c> when no company
+        /// context is active, as for <see cref="Capabilities"/>.
+        /// </summary>
+        /// <remarks>
+        /// When non-null, a ProgId absent from the map has no action. The element capability resolver degrades a form's
+        /// commands from it; <see cref="Capabilities"/> still decides sensitive fields.
+        /// </remarks>
+        public static IReadOnlyDictionary<string, PermissionActions>? ProgramCapabilities => s_programCapabilities;
+
+        /// <summary>
         /// Gets the current company entered through <c>EnterCompany</c>, or <c>null</c> when no company
         /// context is active. Carries the company-level decimal-place overrides and default (home)
         /// currency used to round computed numeric fields client-side. Read-only UX aid; the server rounds authoritatively on save.
@@ -58,6 +68,7 @@ namespace Polhem.UI.ApiBridge
         {
             ArgumentNullException.ThrowIfNull(response);
             s_capabilities = response.Capabilities;
+            s_programCapabilities = response.ProgramCapabilities;
             s_company = response.Company;
             s_identity = new UserIdentity(response.UserRowId, response.EmployeeRowId);
             ResetDefineCache();
@@ -74,6 +85,7 @@ namespace Polhem.UI.ApiBridge
         public static void ClearCompanyContext()
         {
             s_capabilities = null;
+            s_programCapabilities = null;
             s_company = null;
             s_identity = null;
             ResetDefineCache();
@@ -87,6 +99,7 @@ namespace Polhem.UI.ApiBridge
             // A new identity, or none: the cached capability snapshot no longer applies. Null disables degradation
             // until the next EnterCompany populates it.
             s_capabilities = null;
+            s_programCapabilities = null;
             s_identity = null;
         }
 

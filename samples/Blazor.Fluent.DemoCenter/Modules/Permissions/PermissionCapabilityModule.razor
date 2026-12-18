@@ -19,7 +19,7 @@
             <div class="demo-toolbar">
                 @foreach (var (text, action) in s_commands)
                 {
-                    @if (ElementCapabilityResolver.Default.Can(_schema, action, _snapshot))
+                    @if (ElementCapabilityResolver.Default.CanPerform(_schema, action, _programSnapshot))
                     {
                         <FluentButton Size="ButtonSize.Small">@text</FluentButton>
                     }
@@ -78,6 +78,7 @@
     ];
     private bool _active = true;
     private IReadOnlyDictionary<string, PermissionActions>? _snapshot;
+    private IReadOnlyDictionary<string, PermissionActions>? _programSnapshot;
     private LayoutGrid _detail = default!;
 
     public PermissionCapabilityModule()
@@ -98,6 +99,10 @@
     private void Refresh()
     {
         _snapshot = _active ? _grants.ToDictionary(model => model.ModelId, model => model.Mask, StringComparer.Ordinal) : null;
+        // The server sends the commands per function: the form PO001 is a member of the PurchaseOrder model.
+        _programSnapshot = _snapshot is null
+            ? null
+            : new Dictionary<string, PermissionActions>(StringComparer.Ordinal) { [MasterTable] = _snapshot[FormModel] };
 
         // A fresh layout each time, because the applier only narrows: re-granting must show the column again.
         var layout = new LayoutGrid(DetailTable, "Items");

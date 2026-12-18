@@ -1,4 +1,5 @@
 using Polhem.Definition.Identity;
+using Polhem.Definition.Settings;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Repository.Abstractions.System;
 
@@ -21,6 +22,7 @@ namespace Polhem.Business.Session
         private readonly IRepositoryFactory _repositoryFactory;
         private readonly IRolePermissionService _rolePermissionService;
         private readonly IEmployeeContextResolver _employeeContextResolver;
+        private readonly IPermissionModelService _permissionModelService;
 
         /// <summary>
         /// Initializes a new <see cref="SessionCompanyBinder"/>.
@@ -29,16 +31,20 @@ namespace Polhem.Business.Session
         /// <param name="repositoryFactory">Factory for the user-company grant repository.</param>
         /// <param name="rolePermissionService">Per-company role permission snapshot.</param>
         /// <param name="employeeContextResolver">Record-scope identity resolver.</param>
+        /// <param name="permissionModelService">The permission models each company runs on, which map a function to
+        /// its model.</param>
         public SessionCompanyBinder(
             ICompanyInfoService companyInfoService,
             IRepositoryFactory repositoryFactory,
             IRolePermissionService rolePermissionService,
-            IEmployeeContextResolver employeeContextResolver)
+            IEmployeeContextResolver employeeContextResolver,
+            IPermissionModelService permissionModelService)
         {
             _companyInfoService = companyInfoService ?? throw new ArgumentNullException(nameof(companyInfoService));
             _repositoryFactory = repositoryFactory ?? throw new ArgumentNullException(nameof(repositoryFactory));
             _rolePermissionService = rolePermissionService ?? throw new ArgumentNullException(nameof(rolePermissionService));
             _employeeContextResolver = employeeContextResolver ?? throw new ArgumentNullException(nameof(employeeContextResolver));
+            _permissionModelService = permissionModelService ?? throw new ArgumentNullException(nameof(permissionModelService));
         }
 
         /// <summary>
@@ -78,6 +84,10 @@ namespace Polhem.Business.Session
             // permission snapshot are both in hand — the client caches it to degrade UI elements
             // without any extra round-trip.
             var capabilities = snapshot?.GetAllowedByModel(roles) ?? [];
+            // The same per function, from the decision the backend makes on each call: what the function offers, what
+            // its model can grant, and what the roles hold on that model.
+            var programCapabilities = _permissionModelService.Get(companyId)?.GetAllowedByProgId(capabilities)
+                ?? new Dictionary<string, PermissionActions>(StringComparer.Ordinal);
             // Snapshot the user's record-scope identity (user/employee/department row ids) so
             // layer-2 scope filtering runs from the session without re-hitting the database.
             var employeeContext = _employeeContextResolver.Resolve(sessionInfo.UserId, companyInfo.CompanyDatabaseId, companyId);
@@ -96,6 +106,7 @@ namespace Polhem.Business.Session
             {
                 UserRowId = employeeContext.UserRowId,
                 EmployeeRowId = employeeContext.EmployeeRowId,
+                ProgramCapabilities = programCapabilities,
             };
         }
     }

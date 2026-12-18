@@ -1,2 +1,4 @@
 #nullable enable
 const Polhem.Api.Core.Messages.ApiHeaders.AcceptLanguage = "Accept-Language" -> string!
+Polhem.Api.Core.Messages.System.EnterCompanyResponse.ProgramCapabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>?
+Polhem.Api.Core.Messages.System.EnterCompanyResponse.ProgramCapabilities.set -> void

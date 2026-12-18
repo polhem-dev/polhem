@@ -34,7 +34,8 @@ application's own data through its own implementation of `IFormApiConnector`.
 
 ### Front-End Service Contracts
 
-- `IUserContext` -- the signed-in user as a front end sees it: `User`, `Capabilities` (per permission model),
+- `IUserContext` -- the signed-in user as a front end sees it: `User`, `ProgramCapabilities` (per function),
+  `Capabilities` (per permission model),
   `Company` and the deployment's `DefaultLanguage`.
 - `Definitions/IFormDefinitionSource` -- supplies the form schema, the layout and the currency and unit masters a form
   view is built from. The implementation decides the language, and every instance it returns belongs to the caller.
@@ -99,7 +100,7 @@ application reaches them through the heads' editors, grids and form views.
 ### Permission Capabilities
 
 - `Permissions/IElementCapabilityResolver`, `ElementCapabilityResolver`, `FieldCapability` -- turn the user's
-  per-model capabilities into element-level decisions (whether a field is visible or read-only).
+  capabilities into element-level decisions (whether a command is offered, whether a field is visible or read-only).
 - `Permissions/LayoutCapabilityApplier` -- applies those decisions to a form layout or a grid in place, hiding or
   marking read-only the sensitive fields; both the Avalonia views and the Blazor `FormPage` use it.
 

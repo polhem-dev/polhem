@@ -7,7 +7,7 @@ using Polhem.UI.Core.Permissions;
 namespace Polhem.UI.Core.UnitTests.Permissions
 {
     /// <summary>
-    /// Pure-function decision tests for <see cref="ElementCapabilityResolver"/>: command Can (any-of, no bound model,
+    /// Pure-function decision tests for <see cref="ElementCapabilityResolver"/>: command CanPerform (any-of, keyed by ProgId,
     /// null snapshot), the two-step Read/Update downgrade of sensitive fields, and the intersection of grid actions.
     /// </summary>
     public class ElementCapabilityResolverTests
@@ -32,56 +32,65 @@ namespace Polhem.UI.Core.UnitTests.Permissions
         }
 
         [Fact]
-        [DisplayName("Can allows an action that is granted")]
-        public void Can_GrantedAction_ReturnsTrue()
+        [DisplayName("CanPerform allows an action the form's function holds")]
+        public void CanPerform_GrantedAction_ReturnsTrue()
         {
-            var caps = Caps(("PurchaseOrder", PermissionActions.Create | PermissionActions.Read));
+            var caps = Caps(("PO001", PermissionActions.Create | PermissionActions.Read));
 
-            Assert.True(s_resolver.Can(BuildSchema(), PermissionActions.Create, caps));
+            Assert.True(s_resolver.CanPerform(BuildSchema(), PermissionActions.Create, caps));
         }
 
         [Fact]
-        [DisplayName("Can denies an action that is not granted")]
-        public void Can_UngrantedAction_ReturnsFalse()
+        [DisplayName("CanPerform denies an action the form's function does not hold")]
+        public void CanPerform_UngrantedAction_ReturnsFalse()
         {
-            var caps = Caps(("PurchaseOrder", PermissionActions.Create | PermissionActions.Read));
+            var caps = Caps(("PO001", PermissionActions.Create | PermissionActions.Read));
 
-            Assert.False(s_resolver.Can(BuildSchema(), PermissionActions.Delete, caps));
+            Assert.False(s_resolver.CanPerform(BuildSchema(), PermissionActions.Delete, caps));
         }
 
         [Fact]
-        [DisplayName("Can treats combined flags as any-of: Save=Create|Update is allowed when either is granted")]
-        public void Can_CombinedFlags_AnyOf()
+        [DisplayName("CanPerform treats combined flags as any-of: Save=Create|Update is allowed when either is held")]
+        public void CanPerform_CombinedFlags_AnyOf()
         {
-            var caps = Caps(("PurchaseOrder", PermissionActions.Update)); // Only Update.
+            var caps = Caps(("PO001", PermissionActions.Update)); // Only Update.
 
-            Assert.True(s_resolver.Can(BuildSchema(), PermissionActions.Create | PermissionActions.Update, caps));
+            Assert.True(s_resolver.CanPerform(BuildSchema(), PermissionActions.Create | PermissionActions.Update, caps));
         }
 
         [Fact]
-        [DisplayName("Can always allows an action of None (no bound command)")]
-        public void Can_NoneAction_ReturnsTrue()
+        [DisplayName("CanPerform always allows an action of None (no bound command)")]
+        public void CanPerform_NoneAction_ReturnsTrue()
         {
-            var caps = Caps(("PurchaseOrder", PermissionActions.None));
+            var caps = Caps(("PO001", PermissionActions.None));
 
-            Assert.True(s_resolver.Can(BuildSchema(), PermissionActions.None, caps));
+            Assert.True(s_resolver.CanPerform(BuildSchema(), PermissionActions.None, caps));
         }
 
         [Fact]
-        [DisplayName("Can always allows a form that declares no PermissionModelId")]
-        public void Can_NoPermissionModel_ReturnsTrue()
+        [DisplayName("CanPerform reads the form's ProgId, not the model its FormSchema names")]
+        public void CanPerform_KeysOnProgIdNotModel()
+        {
+            var caps = Caps(("PurchaseOrder", PermissionActions.Read));
+
+            Assert.False(s_resolver.CanPerform(BuildSchema(), PermissionActions.Read, caps));
+        }
+
+        [Fact]
+        [DisplayName("CanPerform denies a form without PermissionModelId whose ProgId is absent from the snapshot")]
+        public void CanPerform_NoPermissionModelAndNoEntry_ReturnsFalse()
         {
             var schema = new FormSchema("PO001", "採購單"); // No PermissionModelId.
-            var caps = Caps(("PurchaseOrder", PermissionActions.None));
+            var caps = Caps(("Other", PermissionActions.Read));
 
-            Assert.True(s_resolver.Can(schema, PermissionActions.Delete, caps));
+            Assert.False(s_resolver.CanPerform(schema, PermissionActions.Delete, caps));
         }
 
         [Fact]
-        [DisplayName("Can always allows when the snapshot is null (enforcement is off)")]
-        public void Can_NullSnapshot_ReturnsTrue()
+        [DisplayName("CanPerform always allows when the snapshot is null (enforcement is off)")]
+        public void CanPerform_NullSnapshot_ReturnsTrue()
         {
-            Assert.True(s_resolver.Can(BuildSchema(), PermissionActions.Delete, capabilities: null));
+            Assert.True(s_resolver.CanPerform(BuildSchema(), PermissionActions.Delete, programCapabilities: null));
         }
 
         [Fact]

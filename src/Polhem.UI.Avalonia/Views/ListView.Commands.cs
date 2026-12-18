@@ -149,7 +149,7 @@ namespace Polhem.UI.Avalonia.Views
         // and cached capability snapshot. Untagged buttons and a missing schema resolve to permitted.
         private bool CanCommand(Control button)
             => Schema is null
-               || ElementCapabilityResolver.Default.Can(Schema, PermissionScope.GetAction(button), ResolveUserContext()?.Capabilities);
+               || ElementCapabilityResolver.Default.CanPerform(Schema, PermissionScope.GetAction(button), ResolveUserContext()?.ProgramCapabilities);
 
         private void ReportError(Exception ex)
         {

@@ -202,6 +202,7 @@ export interface EnterCompanyResponse {
   company?: CompanyInfo;
   employeeRowId?: string;
   parameters?: Parameter[];
+  programCapabilities?: Record<string, PermissionActions>;
   userRowId?: string;
 }
 

@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 4ed3f251e04e9039a0f05ccb70a44c4e80800a51 -->
+<!-- source: en/security/permission-authorization.md blob: ca84d95d60d9b12fbc02b3a78d323d1390b27b52 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -205,7 +205,7 @@ host 啟動時也會記錄一則列出它們的警告。
 
 # 第二部分 — 前端 capability（動作命令 + 欄權限）
 
-前端以 per-model 的 **capability 快照**降級 UI 元素，讓使用者不會被提供無權的命令、或看到無權的敏感資料。它呈現三維度中的**兩個**：**動作維度**化為工具列命令／按鈕狀態、**欄權限維度**化為敏感欄的隱藏／鎖定。這是**純 UX**——後端（第一部分）仍是權威邊界。
+前端以兩份 **capability 快照**（一份以功能為單位、一份以 model 為單位）降級 UI 元素，讓使用者不會被提供無權的命令、或看到無權的敏感資料。它呈現三維度中的**兩個**：**動作維度**化為工具列命令／按鈕狀態、**欄權限維度**化為敏感欄的隱藏／鎖定。這是**純 UX**——後端（第一部分）仍是權威邊界。
 
 ## 6. 標記敏感欄位
 
@@ -234,18 +234,21 @@ INSERT INTO st_role_grant (sys_company_id, role_id, model_id, action, scope) VAL
 
 ## 8. capability 快照怎麼到前端
 
-`EnterCompany` 時，後端對 session 的角色算出 per-model action mask（`CompanyRolePermissions.GetAllowedByModel`），附在 `EnterCompanyResponse.Capabilities`——一個 `Dictionary<modelId, PermissionActions>`——搭 `EnterCompany` 這班既有往返，**零額外請求**。只有使用者持有 grant 的 model 會出現在 map 中。
+`EnterCompany` 時，後端對 session 的角色算出兩張表，搭 `EnterCompany` 這班既有往返回傳，**零額外請求**：
+
+- **`EnterCompanyResponse.ProgramCapabilities`**——一個 `Dictionary<progId, PermissionActions>`，列出每個功能實際能用的動作：功能提供、其 model 能授予、且角色在該 model 上持有的動作（`ComposedPermissionModels.GetAllowedByProgId`）。這就是後端每次呼叫時做的判定（第 2 節），所以前端不必知道功能屬於哪個 model。只有至少有一個動作的功能會出現。
+- **`EnterCompanyResponse.Capabilities`**——一個 `Dictionary<modelId, PermissionActions>`，列出每個 model 的 action mask（`CompanyRolePermissions.GetAllowedByModel`）。前端用它判定敏感欄的類別 model。只有使用者持有 grant 的 model 會出現。
 
 ## 9. 前端如何降級
 
-`ClientInfo.Capabilities`（`Polhem.UI.ApiBridge`）快取此快照（nullable），視圖透過 `AddPolhemUIApiBridge` 以 `ClientInfo` 為底註冊的 `IUserContext.Capabilities` 讀它，由 `Polhem.UI.Core.Permissions.ElementCapabilityResolver`（純函式、UI-agnostic）判定。Avalonia 的視圖（`FormView`、`ListView`）與 Blazor 的 `FormPage` 都會套用，版面那一半經由 `LayoutCapabilityApplier`；未註冊 `IUserContext` 的視圖看不到快照，什麼都不降級。Blazor head 把快照存放在每個 scope 一份的 `BlazorUserContext`（`Polhem.Web.Blazor`），而不是 `ClientInfo`：Blazor Server 網站以一個行程服務多位使用者，所以 scope 是 circuit；Blazor WebAssembly app 則是每個瀏覽器分頁一個 scope。
+`ClientInfo.ProgramCapabilities` 與 `ClientInfo.Capabilities`（`Polhem.UI.ApiBridge`）快取這兩份快照（nullable），視圖透過 `AddPolhemUIApiBridge` 以 `ClientInfo` 為底註冊的 `IUserContext.ProgramCapabilities` 與 `IUserContext.Capabilities` 讀它們，由 `Polhem.UI.Core.Permissions.ElementCapabilityResolver`（純函式、UI-agnostic）判定。Avalonia 的視圖（`FormView`、`ListView`）與 Blazor 的 `FormPage` 都會套用，版面那一半經由 `LayoutCapabilityApplier`；未註冊 `IUserContext` 的視圖看不到快照，什麼都不降級。Blazor head 把快照存放在每個 scope 一份的 `BlazorUserContext`（`Polhem.Web.Blazor`），而不是 `ClientInfo`：Blazor Server 網站以一個行程服務多位使用者，所以 scope 是 circuit；Blazor WebAssembly app 則是每個瀏覽器分頁一個 scope。
 
 - **`null` → capability 未啟用 → 什麼都不降級。** 從未進公司、或不用權限的 app，呈現與過去完全相同。
-- **非 null → 已啟用。** map 中缺某 model 即代表對它*無權*。
+- **非 null → 已啟用。** 表中缺某功能或 model 即代表對它*無權*。
 
 兩種元素消費 resolver：
 
-- **命令按鈕**（工具列）。每顆按鈕建立時自帶所需 `PermissionActions`（`New`→`Create`、`Edit`→`Update`、`Save`→`Create|Update`、`Delete`→`Delete`、`View`→`Read`）；resolver 的 `Can(...)` 以表單 `PermissionModelId` 判定，採 **any-of** 語意（`Save` 只要使用者有 `Create` 或 `Update` 其一即顯示）。無權按鈕被隱藏。這是**動作維度在前端的 UX 投影**。
+- **命令按鈕**（工具列）。每顆按鈕建立時自帶所需 `PermissionActions`（`New`→`Create`、`Edit`→`Update`、`Save`→`Create|Update`、`Delete`→`Delete`、`View`→`Read`）；resolver 的 `CanPerform(...)` 以表單的 `ProgId` 查以功能為單位的快照，採 **any-of** 語意（`Save` 只要使用者有 `Create` 或 `Update` 其一即顯示）。無權按鈕被隱藏。這是**動作維度在前端的 UX 投影**。
 - **敏感欄位**。`ResolveField(...)` 讀欄位的 `SensitiveCategory`、查分類 model，依**兩個各自獨立的子 gate** 降級——`Read` 管*可見性*、`Update` 管*可編輯性*——所以一個欄位可以「看得到但不能改」。主表欄與明細 Grid 欄一體適用。
 
   | `<分類>.Read` | `<分類>.Update` | 結果 |
@@ -373,7 +376,7 @@ if (errors.Count > 0)
 
 - 角色／授權／user-role 載入 per-company `CompanyRolePermissions` 快取；部門樹載入 per-company `DepartmentTree` 快取。兩者皆 DB 來源，由 common cache-notify poller 失效。
 - `SessionInfo.CompanyScope`（一個 `SessionCompanyScope`）持有請求時快照（`Roles`、`UserRowId`、`EmployeeRowId`、`DeptRowId`），`EnterCompany` 填入、`LeaveCompany` / `Logout` 清除。它整份替換，所以判定不會看到甲公司的角色配上乙公司的 row id。
-- 前端 capability 快照（`ClientInfo.Capabilities`）同為某時間點：`EnterCompany` 填入、`LeaveCompany` / 換 token 時清除。授權變更後需重新 `EnterCompany` 才會刷新。
+- 前端 capability 快照（`ClientInfo.ProgramCapabilities`、`ClientInfo.Capabilities`）同為某時間點：`EnterCompany` 填入、`LeaveCompany` / 換 token 時清除。授權變更後需重新 `EnterCompany` 才會刷新。
 - 快照為某時間點：改配置對「走快取的判定」即時反映（`Can` 現查快取）；已進公司 session 的 role/employee/部門快照於下次 `EnterCompany` 更新。
 
 ## 傳輸與憑證強化（正式環境）

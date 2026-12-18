@@ -120,8 +120,12 @@ namespace Avalonia.DemoCenter.Modules.Permissions
                     : null; // null snapshot = capability inactive = allow all (the resolver's safe default).
 
                 // Commands: each button carries the action it needs (PermissionScope); hide it when not permitted.
+                // The server sends the commands per function: the form PO001 is a member of the PurchaseOrder model.
+                IReadOnlyDictionary<string, PermissionActions>? programSnapshot = snapshot is null
+                    ? null
+                    : new Dictionary<string, PermissionActions>(StringComparer.Ordinal) { [MasterTable] = snapshot[FormModel] };
                 foreach (var btn in commands)
-                    btn.IsVisible = ElementCapabilityResolver.Default.Can(schema, PermissionScope.GetAction(btn), snapshot);
+                    btn.IsVisible = ElementCapabilityResolver.Default.CanPerform(schema, PermissionScope.GetAction(btn), programSnapshot);
 
                 // Master fields: sensitive ones degrade by SensitiveCategory (table = master).
                 foreach (var f in masterFields)

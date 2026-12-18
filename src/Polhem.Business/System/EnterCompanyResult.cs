@@ -21,6 +21,12 @@ namespace Polhem.Business.System
         public Dictionary<string, PermissionActions> Capabilities { get; set; } = [];
 
         /// <summary>
+        /// Gets or sets the actions each function (ProgId) can be used for by the session's roles in the entered
+        /// company. A front end degrades a form's commands from it; a ProgId absent from the map has no action.
+        /// </summary>
+        public Dictionary<string, PermissionActions> ProgramCapabilities { get; set; } = [];
+
+        /// <summary>
         /// Gets or sets the signed-in user's row id (<c>st_user.sys_rowid</c>).
         /// </summary>
         public Guid UserRowId { get; set; }
@@ -33,5 +39,8 @@ namespace Polhem.Business.System
 
         /// <inheritdoc />
         IReadOnlyDictionary<string, PermissionActions> IEnterCompanyResponse.Capabilities => Capabilities;
+
+        /// <inheritdoc />
+        IReadOnlyDictionary<string, PermissionActions>? IEnterCompanyResponse.ProgramCapabilities => ProgramCapabilities;
     }
 }

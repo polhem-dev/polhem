@@ -25,17 +25,18 @@ namespace Polhem.UI.Core.UnitTests.Permissions
             => new(StringComparer.Ordinal) { [model] = actions };
 
         [Fact]
-        [DisplayName("Can allows an action when there is no schema, since no model binds the form")]
-        public void Can_NullSchema_ReturnsTrue()
+        [DisplayName("CanPerform throws when there is no schema")]
+        public void CanPerform_NullSchema_Throws()
         {
-            Assert.True(s_resolver.Can(null!, PermissionActions.Delete, Caps("PurchaseOrder", PermissionActions.None)));
+            Assert.Throws<ArgumentNullException>(
+                () => s_resolver.CanPerform(null!, PermissionActions.Delete, Caps("PO001", PermissionActions.None)));
         }
 
         [Fact]
-        [DisplayName("Can denies an action when the snapshot has no entry for the form's model")]
-        public void Can_ModelMissingFromSnapshot_ReturnsFalse()
+        [DisplayName("CanPerform denies an action when the snapshot has no entry for the form's ProgId")]
+        public void CanPerform_ProgIdMissingFromSnapshot_ReturnsFalse()
         {
-            Assert.False(s_resolver.Can(BuildSchema(), PermissionActions.Read, Caps("Other", PermissionActions.Read)));
+            Assert.False(s_resolver.CanPerform(BuildSchema(), PermissionActions.Read, Caps("Other", PermissionActions.Read)));
         }
 
         [Fact]

@@ -1,1 +1,2 @@
 #nullable enable
+Polhem.Api.Contracts.System.IEnterCompanyResponse.ProgramCapabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>?

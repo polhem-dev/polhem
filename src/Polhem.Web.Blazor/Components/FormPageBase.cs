@@ -401,7 +401,7 @@ namespace Polhem.Web.Blazor.Components
         /// <param name="action">The command's action.</param>
         /// <returns>Whether to offer the command.</returns>
         internal bool Can(PermissionActions action)
-            => _schema is null || ElementCapabilityResolver.Default.Can(_schema, action, UserContext?.Capabilities);
+            => _schema is null || ElementCapabilityResolver.Default.CanPerform(_schema, action, UserContext?.ProgramCapabilities);
 
         /// <summary>Gets the mode the form renders in.</summary>
         internal SingleFormMode FormMode

@@ -148,7 +148,7 @@ namespace Polhem.Web.Blazor.Components
                 if (version != _loadVersion) return;
 
                 var capabilities = UserContext?.Capabilities;
-                if (!RelationOpenRules.CanOpen(schema, capabilities))
+                if (!RelationOpenRules.CanOpen(schema, UserContext?.ProgramCapabilities))
                 {
                     await OnRefused.InvokeAsync(string.Format(CultureInfo.CurrentCulture,
                         Text(PolhemUIText.RelatedRecordDenied), schema.DisplayName)).ConfigureAwait(true);

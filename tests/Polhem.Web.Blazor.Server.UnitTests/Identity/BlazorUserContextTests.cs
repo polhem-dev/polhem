@@ -34,6 +34,7 @@ namespace Polhem.Web.Blazor.Server.UnitTests.Identity
             {
                 Company = new CompanyInfo { CompanyId = request.CompanyId },
                 Capabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal) { ["Orders"] = PermissionActions.Read },
+                ProgramCapabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal) { ["Order"] = PermissionActions.Read },
                 UserRowId = s_userRowId,
                 EmployeeRowId = s_employeeRowId,
             });
@@ -58,6 +59,7 @@ namespace Polhem.Web.Blazor.Server.UnitTests.Identity
             Assert.Equal("zh-TW", context.User?.Culture);
             Assert.Null(context.Company);
             Assert.Null(context.Capabilities);
+            Assert.Null(context.ProgramCapabilities);
             Assert.Null(context.Identity);
         }
 
@@ -83,6 +85,7 @@ namespace Polhem.Web.Blazor.Server.UnitTests.Identity
             Assert.Equal("ACME", response.Company.CompanyId);
             Assert.Equal("ACME", context.Company?.CompanyId);
             Assert.Equal(PermissionActions.Read, context.Capabilities!["Orders"]);
+            Assert.Equal(PermissionActions.Read, context.ProgramCapabilities!["Order"]);
         }
 
         [Fact]
@@ -98,6 +101,7 @@ namespace Polhem.Web.Blazor.Server.UnitTests.Identity
             Assert.Null(context.User);
             Assert.Null(context.Company);
             Assert.Null(context.Capabilities);
+            Assert.Null(context.ProgramCapabilities);
             Assert.Null(context.Identity);
             Assert.Equal(Guid.Empty, client.Session.Credentials.AccessToken);
         }

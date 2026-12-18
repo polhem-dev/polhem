@@ -144,17 +144,6 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
         }
 
         [Fact]
-        [DisplayName("A related form without a permission model opens even when the snapshot grants nothing")]
-        public async Task OpenRelatedRecord_NoPermissionModel_ShowsRelatedView()
-        {
-            var view = new RelationFormView(BuildLeaveTypeSchema(permissionBound: false), PermissionActions.None);
-
-            await view.OpenRelatedRecordAsync(s_target);
-
-            Assert.Single(view.Shown);
-        }
-
-        [Fact]
         [DisplayName("A related form whose schema cannot be found is reported in the message bar")]
         public async Task OpenRelatedRecord_MissingSchema_ReportsError()
         {
@@ -172,7 +161,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
         [DisplayName("The view answers a request raised on it by opening the related record")]
         public void RequestedEvent_RaisedOnView_OpensRelatedRecord()
         {
-            var view = new RelationFormView(BuildLeaveTypeSchema(permissionBound: false), PermissionActions.None);
+            var view = new RelationFormView(BuildLeaveTypeSchema(permissionBound: false), PermissionActions.Read);
             var args = new RelationOpenRequestedEventArgs(s_target);
 
             view.RaiseEvent(args);
@@ -186,6 +175,8 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
             public UserInfo? User => null;
             public IReadOnlyDictionary<string, PermissionActions>? Capabilities { get; } =
                 new Dictionary<string, PermissionActions>(StringComparer.Ordinal) { [LeaveTypeModelId] = granted };
+            public IReadOnlyDictionary<string, PermissionActions>? ProgramCapabilities { get; } =
+                new Dictionary<string, PermissionActions>(StringComparer.Ordinal) { ["LeaveType"] = granted };
             public CompanyInfo? Company => null;
             public string DefaultLanguage => "en-US";
         }

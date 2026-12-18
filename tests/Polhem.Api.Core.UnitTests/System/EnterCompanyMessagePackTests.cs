@@ -96,5 +96,37 @@ namespace Polhem.Api.Core.UnitTests.System
             Assert.NotNull(restored);
             Assert.Empty(restored!.Capabilities);
         }
+
+        [Fact]
+        [DisplayName("EnterCompanyResponse.ProgramCapabilities round-trips the actions of every ProgId")]
+        public void EnterCompanyResponse_RoundTrip_PreservesProgramCapabilities()
+        {
+            var response = new EnterCompanyResponse
+            {
+                ProgramCapabilities = new Dictionary<string, PermissionActions>
+                {
+                    ["PO001"] = PermissionActions.Read | PermissionActions.Create,
+                },
+            };
+
+            var bytes = MessagePackCodec.Serialize(response);
+            var restored = MessagePackCodec.Deserialize<EnterCompanyResponse>(bytes);
+
+            Assert.NotNull(restored);
+            Assert.Equal(PermissionActions.Read | PermissionActions.Create, restored!.ProgramCapabilities!["PO001"]);
+        }
+
+        [Fact]
+        [DisplayName("EnterCompanyResponse without ProgramCapabilities, as an older server sends it, round-trips as null")]
+        public void EnterCompanyResponse_NoProgramCapabilities_RoundTripsNull()
+        {
+            var response = new EnterCompanyResponse { Company = new CompanyInfo { CompanyId = "C001" } };
+
+            var bytes = MessagePackCodec.Serialize(response);
+            var restored = MessagePackCodec.Deserialize<EnterCompanyResponse>(bytes);
+
+            Assert.NotNull(restored);
+            Assert.Null(restored!.ProgramCapabilities);
+        }
     }
 }

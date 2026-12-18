@@ -87,6 +87,31 @@ namespace Polhem.Definition.Settings
             => GetUncoveredActions(progId) == PermissionActions.None ? GetOfferedActions(progId) : PermissionActions.None;
 
         /// <summary>
+        /// Gets the actions each registered ProgId can be used for by a session whose roles hold
+        /// <paramref name="allowedByModel"/>: the actions it can be granted (<see cref="GetGrantableActions"/>) that the
+        /// roles hold on its model. A ProgId with no such action is left out.
+        /// </summary>
+        /// <param name="allowedByModel">The actions the session's roles hold, by model id, as
+        /// <see cref="Polhem.Definition.Identity.CompanyRolePermissions.GetAllowedByModel"/> returns them.</param>
+        /// <returns>A new map from ProgId to actions, with ordinal keys.</returns>
+        /// <remarks>
+        /// This is the same decision the backend makes on each call, so a front end that degrades its commands from
+        /// this map offers what the backend allows.
+        /// </remarks>
+        public Dictionary<string, PermissionActions> GetAllowedByProgId(IReadOnlyDictionary<string, PermissionActions> allowedByModel)
+        {
+            ArgumentNullException.ThrowIfNull(allowedByModel);
+            var result = new Dictionary<string, PermissionActions>(StringComparer.Ordinal);
+            foreach (var progId in _offeredByProgId.Keys)
+            {
+                var held = allowedByModel.TryGetValue(GetModelId(progId), out var actions) ? actions : PermissionActions.None;
+                var allowed = GetGrantableActions(progId) & held;
+                if (allowed != PermissionActions.None) { result[progId] = allowed; }
+            }
+            return result;
+        }
+
+        /// <summary>
         /// Composes the models a company runs on.
         /// </summary>
         /// <param name="programs">The registered functions.</param>

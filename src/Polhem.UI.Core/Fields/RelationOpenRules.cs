@@ -60,19 +60,18 @@ namespace Polhem.UI.Core.Fields
 
         /// <summary>
         /// Determines whether the user may open a record of the related form: whether
-        /// <paramref name="capabilities"/> grant <see cref="PermissionActions.Read"/> on its permission model.
+        /// <paramref name="programCapabilities"/> hold <see cref="PermissionActions.Read"/> for its function.
         /// </summary>
         /// <param name="relationSchema">The related form's schema.</param>
-        /// <param name="capabilities">
-        /// The user's capability snapshot, or <c>null</c> when no company is entered, which leaves the user unrestricted.
+        /// <param name="programCapabilities">
+        /// The user's per-function capability snapshot (<see cref="Polhem.UI.Core.IUserContext.ProgramCapabilities"/>),
+        /// or <c>null</c> when no company is entered, which leaves the user unrestricted.
         /// </param>
-        /// <returns>
-        /// <c>true</c> when the user may read the related form, or when the form declares no permission model.
-        /// </returns>
-        public static bool CanOpen(FormSchema relationSchema, IReadOnlyDictionary<string, PermissionActions>? capabilities)
+        /// <returns><c>true</c> when the user may read the related form.</returns>
+        public static bool CanOpen(FormSchema relationSchema, IReadOnlyDictionary<string, PermissionActions>? programCapabilities)
         {
             ArgumentNullException.ThrowIfNull(relationSchema);
-            return ElementCapabilityResolver.Default.Can(relationSchema, PermissionActions.Read, capabilities);
+            return ElementCapabilityResolver.Default.CanPerform(relationSchema, PermissionActions.Read, programCapabilities);
         }
     }
 }
