@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ProgramSettings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Items>
+    <ProgramItem ProgId="Department" DisplayName="Department" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Employee" DisplayName="Employee" Actions="Create Read Update Delete" />
+    <!-- #region programs -->
+    <ProgramItem ProgId="Category" DisplayName="Category" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Supplier" DisplayName="Supplier" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Product" DisplayName="Product" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Customer" DisplayName="Customer" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Order" DisplayName="Order" Actions="Create Read Update Delete" />
+    <!-- #endregion -->
+    <ProgramItem ProgId="System" DisplayName="System" BusinessObject="Polhem.Business.System.SystemBusinessObject, Polhem.Business" />
+    <ProgramItem ProgId="AuditLog" DisplayName="AuditLog" BusinessObject="Polhem.Business.AuditLog.AuditLogBusinessObject, Polhem.Business" />
+    <ProgramItem ProgId="AuditRule" DisplayName="AuditRule" BusinessObject="Polhem.Business.AuditLog.AuditRuleBusinessObject, Polhem.Business" Actions="Create Read Update Delete" />
+  </Items>
+</ProgramSettings>

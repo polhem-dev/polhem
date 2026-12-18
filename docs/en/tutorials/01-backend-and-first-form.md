@@ -114,7 +114,9 @@ dotnet run -- db seed-admin --company northwind --company-name "Northwind Trader
 ```
 
 The command asks for the password of the user `admin`, or reads it from the `POLHEM_ADMIN_PASSWORD` environment
-variable. Remember it: you sign in with it in section 6.
+variable. Remember it: you sign in with it in section 6. It also gives `admin` the `Administrator` role, which holds
+every action on every form the backend knows about. A user can use a form only through a role, so you run this command
+again whenever you add a form, as section 5 does.
 
 Keep `northwind.db` out of source control, like the master key.
 
@@ -169,6 +171,17 @@ Create `Define/FormLayout/Category.FormLayout.xml`:
 A layout has sections, and a section lists its fields in the order the editor shows them. A field the layout leaves
 out, such as `sys_rowid`, is still part of the form; it is only not shown.
 
+### Register the form
+
+The backend serves only the forms that `Define/ProgramSettings.xml` registers, which the first run wrote. Add this
+line to its `Items`:
+
+[Define/ProgramSettings.xml](../../../samples/Tutorial/Step01/Define/ProgramSettings.xml#programs "snippet")
+
+`Actions` lists what the form offers: here creating, reading, updating and deleting records. A call for any other
+action is refused, and so is every call to a form the file does not list. The first time the site starts, it also adds
+the framework's own entries (`System`, `AuditLog`, `AuditRule`) to the file and rewrites it without its comment.
+
 ### The menu
 
 Create `Define/MenuSettings.xml`, so the form appears in the menu:
@@ -181,7 +194,15 @@ Build the new table:
 dotnet run -- db upgrade
 ```
 
-Only `company.ft_category` is created; the other tables are already there.
+Only `company.ft_category` is created; the other tables are already there. Then let the `Administrator` role use
+the new form:
+
+```bash
+dotnet run -- db seed-admin --company northwind
+```
+
+The user, the company and the role exist already, so the command changes none of them and adds the role's grants for
+`Category`. It still asks for a password, but does not apply it to the existing user.
 
 ## 6. Run the site
 
@@ -216,6 +237,6 @@ encrypted variants.
 ## What you have
 
 A site that signs users in and serves one form, in the browser and over JSON-RPC, from one database. The form is
-three XML files and two lines of settings.
+three XML files and three lines of settings.
 
 The next chapter adds forms that refer to each other: a product picks its supplier and its category.
