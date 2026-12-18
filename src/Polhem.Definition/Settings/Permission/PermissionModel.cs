@@ -16,6 +16,7 @@ namespace Polhem.Definition.Settings
     public sealed class PermissionModel : KeyCollectionItem
     {
         private PermissionRuleCollection? _rules = null;
+        private PermissionModelMemberCollection? _members = null;
 
         #region Constructors
 
@@ -81,6 +82,52 @@ namespace Polhem.Definition.Settings
         [Browsable(false)]
         [EditorBrowsable(EditorBrowsableState.Never)]
         public bool RulesSpecified => _rules is { Count: > 0 };
+
+        /// <summary>
+        /// Gets the functions that belong to this model, by ProgId.
+        /// </summary>
+        /// <remarks>
+        /// In the <see cref="PermissionModels"/> definition these are the developer's default members; a company can
+        /// regroup functions at run time, and <see cref="ComposedPermissionModels"/> decides the membership that
+        /// applies. Every action a member offers (<see cref="ProgramItem.Actions"/>) is expected among the actions
+        /// of <see cref="Rules"/>, so that it can be granted.
+        /// </remarks>
+        [Description("Member functions.")]
+        [Browsable(false)]
+        [DefaultValue(null)]
+        public PermissionModelMemberCollection? Members
+        {
+            get
+            {
+                if (_members == null) { _members = new PermissionModelMemberCollection(this); }
+                return _members;
+            }
+        }
+
+        /// <summary>
+        /// Gets whether <see cref="Members"/> is written; <c>false</c> while it is empty. <c>XmlSerializer</c>
+        /// and <see cref="Polhem.Core.Serialization.JsonCodec"/> read this <c>{Property}Specified</c> member.
+        /// </summary>
+        [XmlIgnore, JsonIgnore]
+        [Browsable(false)]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public bool MembersSpecified => _members is { Count: > 0 };
+
+        /// <summary>
+        /// Gets the actions this model can be granted: the actions its <see cref="Rules"/> list.
+        /// </summary>
+        [XmlIgnore, JsonIgnore]
+        [Browsable(false)]
+        public PermissionActions Actions
+        {
+            get
+            {
+                var actions = PermissionActions.None;
+                if (_rules == null) { return actions; }
+                foreach (var rule in _rules) { actions |= rule.Action; }
+                return actions;
+            }
+        }
 
         /// <summary>
         /// Returns a string representation of this object.

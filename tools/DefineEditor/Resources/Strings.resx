@@ -275,6 +275,7 @@ Save anyway?</value></data>
   <data name="TreeNode_Indexes" xml:space="preserve"><value>Indexes</value></data>
   <data name="TreeNode_Items" xml:space="preserve"><value>Items</value></data>
   <data name="TreeNode_Logging" xml:space="preserve"><value>Logging</value></data>
+  <data name="TreeNode_Members" xml:space="preserve"><value>Members</value></data>
   <data name="TreeNode_MenuSettings" xml:space="preserve"><value>Menu Settings</value></data>
   <data name="TreeNode_Models" xml:space="preserve"><value>Models</value></data>
   <data name="TreeNode_PermissionModels" xml:space="preserve"><value>Permission Models</value></data>

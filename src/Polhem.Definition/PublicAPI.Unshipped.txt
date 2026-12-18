@@ -52,3 +52,24 @@ Polhem.Definition.Storage.ISettingsStorage.GetSystemSettings() -> Polhem.Definit
 Polhem.Definition.Storage.ISettingsStorage.SaveDatabaseSettings(Polhem.Definition.Settings.DatabaseSettings! settings) -> void
 Polhem.Definition.Storage.ISettingsStorage.SaveSystemSettings(Polhem.Definition.Settings.SystemSettings! settings) -> void
 static Polhem.Definition.SystemSettingsLoader.LoadXml(string! xml, string! sourceName) -> Polhem.Definition.Settings.SystemSettings!
+Polhem.Definition.Settings.ComposedPermissionModels
+Polhem.Definition.Settings.ComposedPermissionModels.GetModelId(string! progId) -> string!
+Polhem.Definition.Settings.ComposedPermissionModels.GetOfferedActions(string! progId) -> Polhem.Definition.Settings.PermissionActions
+Polhem.Definition.Settings.ComposedPermissionModels.Models.get -> Polhem.Definition.Settings.PermissionModels!
+Polhem.Definition.Settings.PermissionModel.Actions.get -> Polhem.Definition.Settings.PermissionActions
+Polhem.Definition.Settings.PermissionModel.Members.get -> Polhem.Definition.Settings.PermissionModelMemberCollection?
+Polhem.Definition.Settings.PermissionModel.MembersSpecified.get -> bool
+Polhem.Definition.Settings.PermissionModelMember
+Polhem.Definition.Settings.PermissionModelMember.PermissionModelMember() -> void
+Polhem.Definition.Settings.PermissionModelMember.PermissionModelMember(string! progId) -> void
+Polhem.Definition.Settings.PermissionModelMember.ProgId.get -> string!
+Polhem.Definition.Settings.PermissionModelMember.ProgId.set -> void
+Polhem.Definition.Settings.PermissionModelMemberCollection
+Polhem.Definition.Settings.PermissionModelMemberCollection.PermissionModelMemberCollection() -> void
+Polhem.Definition.Settings.PermissionModelMemberCollection.PermissionModelMemberCollection(Polhem.Definition.Settings.PermissionModel! model) -> void
+Polhem.Definition.Settings.PermissionModelMemberCollectionExtensions
+Polhem.Definition.Settings.ProgramItem.Actions.get -> Polhem.Definition.Settings.PermissionActions
+Polhem.Definition.Settings.ProgramItem.Actions.set -> void
+override Polhem.Definition.Settings.PermissionModelMember.ToString() -> string!
+static Polhem.Definition.Settings.ComposedPermissionModels.Compose(Polhem.Definition.Settings.ProgramSettings! programs, Polhem.Definition.Settings.PermissionModels! definition, Polhem.Definition.Settings.PermissionModels? company, System.Func<string!, string?>? legacyModelId) -> Polhem.Definition.Settings.ComposedPermissionModels!
+static Polhem.Definition.Settings.PermissionModelMemberCollectionExtensions.Add(this Polhem.Definition.Settings.PermissionModelMemberCollection? collection, string! progId) -> Polhem.Definition.Settings.PermissionModelMember!
