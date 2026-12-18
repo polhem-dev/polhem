@@ -23,7 +23,7 @@ namespace Polhem.Business.UnitTests.Form
     /// so it also verifies that calls between server-side BOs do not accept the value either.
     /// The value passed in is always <see cref="s_clientValue"/>; any column stored with it means normalization missed something.
     /// </remarks>
-    public class FormBusinessObjectDateTimeNormalizationTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectDateTimeNormalizationTests : IClassFixture<PermittedSharedDbFixture>
     {
         private const string Note = "note";
         private const string EventTime = "event_time";
@@ -40,9 +40,9 @@ namespace Polhem.Business.UnitTests.Form
 
         private static readonly string[] s_masterServerTimes = [SysFields.InsertTime, SysFields.UpdateTime, EventTime, DefaultedTime, ComputedTime];
 
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectDateTimeNormalizationTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectDateTimeNormalizationTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         #region Added rows
 

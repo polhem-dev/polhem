@@ -18,11 +18,11 @@ namespace Polhem.Api.Server.UnitTests.Form
     /// stub is copied back into the wire response by ApiOutputConverter, and that the framework invariant
     /// <c>DataSetName == ProgId</c> holds.
     /// </summary>
-    public class GetDataJsonRpcRoundTripTests : IClassFixture<PolhemTestFixture>
+    public class GetDataJsonRpcRoundTripTests : IClassFixture<PermittedTestFixture>
     {
         private readonly PolhemTestFixture _fx;
 
-        public GetDataJsonRpcRoundTripTests(PolhemTestFixture fx) { _fx = fx; }
+        public GetDataJsonRpcRoundTripTests(PermittedTestFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Employee.GetData through the JSON-RPC dispatcher passes RowId through and returns the full DataSet")]

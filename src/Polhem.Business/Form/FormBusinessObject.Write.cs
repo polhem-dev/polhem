@@ -53,7 +53,7 @@ namespace Polhem.Business.Form
         /// them over as well.
         /// </para>
         /// <para>
-        /// On a form with a permission model, record scope is checked twice. Before anything runs, every
+        /// Record scope is checked twice. Before anything runs, every
         /// stored row the save updates or deletes must be inside the caller's scope. After
         /// <c>DoBeforeSave</c> and the <c>BeforeSave</c> plugins, the values a new or changed master
         /// row is about to store must be inside the caller's Create or Update scope, so a save does not

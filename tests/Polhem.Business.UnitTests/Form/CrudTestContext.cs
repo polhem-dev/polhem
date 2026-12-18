@@ -30,11 +30,11 @@ namespace Polhem.Business.UnitTests.Form
         public const string CompanyName = "CRUD test company";
         public const string UserId = "crud_test";
 
-        private readonly SharedDbFixture _fx;
+        private readonly PolhemTestFixture _fx;
         private readonly string _databaseId;
         private readonly IDataFormRepository _repository;
 
-        public CrudTestContext(SharedDbFixture fx, DatabaseType dbType)
+        public CrudTestContext(PolhemTestFixture fx, DatabaseType dbType)
         {
             _fx = fx;
             DbType = dbType;

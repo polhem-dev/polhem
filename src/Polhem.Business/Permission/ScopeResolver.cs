@@ -3,14 +3,14 @@ using Polhem.Definition.Forms;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Organization;
 using Polhem.Definition.Settings;
-using Polhem.Definition.Storage;
 
 namespace Polhem.Business.Permission
 {
     /// <summary>
     /// Default <see cref="IScopeResolver"/>. Reads the session's record-scope identity snapshot, the
     /// roles' granted scope strategies (via the per-company permission snapshot), the permission
-    /// model's default scope (for <c>Inherit</c> grants), and the department tree, then produces a
+    /// model's default scope (for <c>Inherit</c> grants, from the company's composed models of
+    /// <see cref="IPermissionModelService"/>), and the department tree, then produces a
     /// read filter or a per-row verdict. Pure in-memory once the snapshots are cached.
     /// </summary>
     public sealed class ScopeResolver : IScopeResolver
@@ -18,7 +18,7 @@ namespace Polhem.Business.Permission
         private readonly ISessionInfoService _sessionInfoService;
         private readonly IRolePermissionService _rolePermissionService;
         private readonly IDepartmentTreeService _departmentTreeService;
-        private readonly IDefineAccess _defineAccess;
+        private readonly IPermissionModelService _permissionModels;
 
         /// <summary>
         /// Initializes a new <see cref="ScopeResolver"/>.
@@ -27,12 +27,12 @@ namespace Polhem.Business.Permission
             ISessionInfoService sessionInfoService,
             IRolePermissionService rolePermissionService,
             IDepartmentTreeService departmentTreeService,
-            IDefineAccess defineAccess)
+            IPermissionModelService permissionModels)
         {
             _sessionInfoService = sessionInfoService ?? throw new ArgumentNullException(nameof(sessionInfoService));
             _rolePermissionService = rolePermissionService ?? throw new ArgumentNullException(nameof(rolePermissionService));
             _departmentTreeService = departmentTreeService ?? throw new ArgumentNullException(nameof(departmentTreeService));
-            _defineAccess = defineAccess ?? throw new ArgumentNullException(nameof(defineAccess));
+            _permissionModels = permissionModels ?? throw new ArgumentNullException(nameof(permissionModels));
         }
 
         /// <inheritdoc/>
@@ -84,7 +84,7 @@ namespace Polhem.Business.Permission
                 var scope = rawScope;
                 if (scope == ScopeStrategy.Inherit)
                 {
-                    models ??= _defineAccess.GetPermissionModels();
+                    models ??= _permissionModels.Get(session.CompanyId)?.Models;
                     scope = ResolveInherit(models, modelId, action);
                 }
                 if (scope == ScopeStrategy.All) { return null; }                  // unrestricted short-circuit
@@ -95,14 +95,14 @@ namespace Polhem.Business.Permission
 
         // Resolves an Inherit grant scope to a concrete strategy: the model's per-action default, else
         // the model's Read default (egress inherits Read), else All (no scope configured → unrestricted).
-        private static ScopeStrategy ResolveInherit(PermissionModels models, string modelId, PermissionActions action)
+        private static ScopeStrategy ResolveInherit(PermissionModels? models, string modelId, PermissionActions action)
         {
             var scope = ModelDefault(models, modelId, action);
             if (scope == ScopeStrategy.Inherit) { scope = ModelDefault(models, modelId, PermissionActions.Read); }
             return scope == ScopeStrategy.Inherit ? ScopeStrategy.All : scope;
         }
 
-        private static ScopeStrategy ModelDefault(PermissionModels models, string modelId, PermissionActions action)
+        private static ScopeStrategy ModelDefault(PermissionModels? models, string modelId, PermissionActions action)
         {
             if (models?.Models == null || !models.Models.Contains(modelId)) { return ScopeStrategy.Inherit; }
             var rules = models.Models[modelId].Rules;

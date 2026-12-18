@@ -20,51 +20,76 @@ namespace Polhem.Business.Form
         private static readonly PermissionActions[] s_writeActions =
             { PermissionActions.Create, PermissionActions.Update, PermissionActions.Delete };
 
-        /// <summary>
-        /// Enforces the layer-1 permission check for <paramref name="action"/> on this form's
-        /// permission model. A no-op when the FormSchema declares no <c>PermissionModelId</c>
-        /// (gradual adoption — unmarked forms stay open). Throws when the caller lacks the grant.
-        /// </summary>
-        /// <param name="action">The single <see cref="PermissionActions"/> flag to require.</param>
-        /// <exception cref="ForbiddenException">The caller is not granted the action.</exception>
-        private void Authorize(PermissionActions action)
-        {
-            var modelId = DefineAccess.GetFormSchema(ProgId).PermissionModelId;
-            if (string.IsNullOrEmpty(modelId)) { return; }
+        // The composed model this form resolves to in the current company, looked up once per business object.
+        private (string ModelId, PermissionActions Grantable)? _permissionBinding;
 
-            var authorization = Services.GetRequiredService<ICompanyAuthorizationService>();
-            if (!authorization.Can(CompanyScope, modelId, action))
-                throw new ForbiddenException(PolhemMessages.PermissionDenied, "Permission denied: '{0}' on model '{1}'.", action, modelId);
+        /// <summary>
+        /// Resolves this form's permission model and the actions a call on it can be granted, from the permission
+        /// models the company runs on (<see cref="IPermissionModelService"/>). When the service has no models for the
+        /// session's company (no company entered, or one it does not know), the form is its own model and offers
+        /// nothing, so every check refuses.
+        /// </summary>
+        private (string ModelId, PermissionActions Grantable) PermissionBinding
+        {
+            get
+            {
+                if (_permissionBinding is { } binding) { return binding; }
+                var models = Services.GetRequiredService<IPermissionModelService>().Get(CompanyScope.CompanyId ?? string.Empty);
+                binding = models == null
+                    ? (ProgId, PermissionActions.None)
+                    : (models.GetModelId(ProgId), models.GetGrantableActions(ProgId));
+                _permissionBinding = binding;
+                return binding;
+            }
         }
 
         /// <summary>
-        /// Refuses the call unless the caller holds at least one of <paramref name="actions"/> on the form's permission
-        /// model; a form without a permission model admits every caller.
+        /// Gets the id of the permission model that controls this form in the current company.
+        /// </summary>
+        private string PermissionModelId => PermissionBinding.ModelId;
+
+        // Layer one: the form offers the action (and its model can grant everything the form offers), and one of the
+        // caller's roles holds the action on the model.
+        private bool IsPermitted(PermissionActions action, ICompanyAuthorizationService authorization)
+        {
+            var (modelId, grantable) = PermissionBinding;
+            return grantable.HasFlag(action) && authorization.Can(CompanyScope, modelId, action);
+        }
+
+        /// <summary>
+        /// Enforces the layer-1 permission check for <paramref name="action"/>: the form must offer the action and the
+        /// caller must hold it on the form's permission model.
+        /// </summary>
+        /// <param name="action">The single <see cref="PermissionActions"/> flag to require.</param>
+        /// <exception cref="ForbiddenException">The form does not offer the action or the caller is not granted it.</exception>
+        private void Authorize(PermissionActions action)
+        {
+            var authorization = Services.GetRequiredService<ICompanyAuthorizationService>();
+            if (!IsPermitted(action, authorization))
+                throw new ForbiddenException(PolhemMessages.PermissionDenied, "Permission denied: '{0}' on model '{1}'.", action, PermissionModelId);
+        }
+
+        /// <summary>
+        /// Refuses the call unless the caller is permitted at least one of <paramref name="actions"/>.
         /// </summary>
         private void AuthorizeAny(params PermissionActions[] actions)
         {
-            var modelId = DefineAccess.GetFormSchema(ProgId).PermissionModelId;
-            if (string.IsNullOrEmpty(modelId)) { return; }
-
             var authorization = Services.GetRequiredService<ICompanyAuthorizationService>();
-            if (actions.Any(action => authorization.Can(CompanyScope, modelId, action))) { return; }
+            if (actions.Any(action => IsPermitted(action, authorization))) { return; }
             var required = actions.Aggregate(PermissionActions.None, (all, action) => all | action);
-            throw new ForbiddenException(PolhemMessages.PermissionDenied, "Permission denied: '{0}' on model '{1}'.", required, modelId);
+            throw new ForbiddenException(PolhemMessages.PermissionDenied, "Permission denied: '{0}' on model '{1}'.", required, PermissionModelId);
         }
 
         /// <summary>
         /// Resolves the layer-2 record-scope read filter for <paramref name="action"/> on this form's
-        /// permission model. Returns <c>null</c> when the FormSchema declares no <c>PermissionModelId</c>
-        /// (unscoped form) or the effective scope is unrestricted — in both cases no filter is applied.
+        /// permission model. Returns <c>null</c> when the effective scope is unrestricted.
         /// </summary>
         /// <param name="action">The action whose read scope is resolved (typically <c>Read</c>).</param>
         private FilterNode? ResolveScopeFilter(PermissionActions action)
         {
             var schema = DefineAccess.GetFormSchema(ProgId);
-            if (string.IsNullOrEmpty(schema.PermissionModelId)) { return null; }
-
             var resolver = Services.GetRequiredService<IScopeResolver>();
-            return resolver.ResolveFilter(CompanyScope, schema.PermissionModelId, action, schema);
+            return resolver.ResolveFilter(CompanyScope, PermissionModelId, action, schema);
         }
 
         /// <summary>
@@ -86,9 +111,6 @@ namespace Polhem.Business.Form
         /// <exception cref="ForbiddenException">The caller lacks one of the required actions.</exception>
         private void AuthorizeSave(DataSet dataSet)
         {
-            var modelId = DefineAccess.GetFormSchema(ProgId).PermissionModelId;
-            if (string.IsNullOrEmpty(modelId)) { return; }
-
             var required = CollectRowStateActions(dataSet);
             if (required == PermissionActions.None) { return; }
 
@@ -96,9 +118,9 @@ namespace Polhem.Business.Form
 
             // s_writeActions holds only non-zero flags, so None is a safe "no denial" sentinel.
             var denied = s_writeActions.FirstOrDefault(
-                action => required.HasFlag(action) && !authorization.Can(CompanyScope, modelId, action));
+                action => required.HasFlag(action) && !IsPermitted(action, authorization));
             if (denied != PermissionActions.None)
-                throw new ForbiddenException(PolhemMessages.PermissionDenied, "Permission denied: '{0}' on model '{1}'.", denied, modelId);
+                throw new ForbiddenException(PolhemMessages.PermissionDenied, "Permission denied: '{0}' on model '{1}'.", denied, PermissionModelId);
         }
 
         /// <summary>

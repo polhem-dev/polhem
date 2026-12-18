@@ -60,14 +60,14 @@ namespace Polhem.Business.UnitTests.Form
         }
 
         [Fact]
-        [DisplayName("GetLookup on a form without a permission model applies no record scope")]
-        public void GetLookup_FormWithoutPermissionModel_AppliesNoScope()
+        [DisplayName("GetLookup on a form without a permission model still applies the Read scope of its implicit model")]
+        public void GetLookup_FormWithoutPermissionModel_AppliesImplicitModelScope()
         {
             var repo = new CapturingRepo();
 
             new FormBusinessObject(Context(repo, string.Empty), Token(), ProgId).GetLookup(new GetLookupArgs());
 
-            Assert.Null(repo.LastFilter);
+            Assert.NotNull(repo.LastFilter);
         }
 
         [Fact]
@@ -121,14 +121,16 @@ namespace Polhem.Business.UnitTests.Form
             table.Fields!.Add(new FormField("sys_name", "Name", FieldDbType.String) { MaxLength = 50 });
             table.Fields!.Add(new FormField("memo", "Memo", FieldDbType.Text));
 
+            var defineAccess = new FormSchemaOverlayDefineAccess(_fx.GetRequiredService<IDefineAccess>(), schema);
             return new BusinessObjectContext
             {
-                DefineAccess = new FormSchemaOverlayDefineAccess(_fx.GetRequiredService<IDefineAccess>(), schema),
+                DefineAccess = defineAccess,
                 SessionInfoService = _fx.GetRequiredService<ISessionInfoService>(),
                 LanguageService = _fx.GetRequiredService<ILanguageService>(),
                 BoFactory = _fx.GetRequiredService<IBusinessObjectFactory>(),
                 Services = new TestOverrideServiceProvider(_fx.Provider,
                 [
+                    (typeof(IPermissionModelService), PermitAllPermissions.ModelsRegistering(defineAccess, ProgId)),
                     (typeof(IScopeResolver), new ReadScopeResolver()),
                     (typeof(IRepositoryFactory), new RepoFactory(repo)),
                 ]),

@@ -17,6 +17,8 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 各套件改用 Polhem.JsonRpc 1.4.0：自己直接參考其套件的應用要一起升版，ProgId `rpc` 不再能被呼叫，`HttpTransport` 不再採用其 `HttpClient` 上設定的 `Accept` 標頭。
 - **破壞性：** `SystemSettings.xml` 不再記錄主金鑰來源，改由宿主提供 `IMasterKeyProvider`（預設讀環境變數 `POLHEM_MASTER_KEY`）；仍含 `MasterKeySource` 的檔案會載入失敗。
 - **破壞性：** 權限模型改經 `IDefineStorage` 儲存：使用 `DbDefineStorage` 時從 `st_define` 讀取，不再讀 `PermissionModels.xml`；`PermissionModelsCache` 改接收 `IDefineStorage`。
+- **破壞性：** 每張表單都經由所屬的權限模型把關：沒有模型的表單在其隱含模型被授權前一律拒絕；`ProgramSettings` 沒有連同 `Actions` 登記的 ProgId 一律拒絕；`ScopeResolver` 改接收 `IPermissionModelService`；移除 POLHEM1008。
+- 權限模型以成員列出它的功能，公司可以在自己的資料庫保存自己的模型，`ProgramItem.Actions` 宣告每個功能提供的動作。
 - 後端主機可改從 common 資料庫的 `st_define` 讀取 `SystemSettings` 與 `DatabaseSettings`（在 `Polhem:CommonDatabase` 設定中指定），讓多台主機共用同一份；`polhem-db import` 把定義資料夾寫入該處，其他 `polhem-db` 指令也改讀它。
 - business object 不公開串流方法：`PolhemMethodPolicy` 只放行一個參數的方法。
 - Blazor 套件改需 ASP.NET Core Components 10.0.16，修正 `Microsoft.Extensions.Validation` 的 CVE-2026-136568。

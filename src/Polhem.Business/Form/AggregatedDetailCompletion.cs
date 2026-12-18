@@ -248,8 +248,8 @@ namespace Polhem.Business.Form
         /// <remarks>
         /// IMPORTANT: the repository updates the row the original row id names, while totals, rules and
         /// <see cref="FindForeignTable"/> read the current values. A changed row id would let a caller show them one
-        /// row and write another, possibly of another record. A form with a permission model already refuses this in
-        /// its record scope check; this covers the forms without one.
+        /// row and write another, possibly of another record. The record scope check of a form business object
+        /// refuses this as well; this check does not depend on it.
         /// </remarks>
         public static string? FindRekeyedTable(DataSet payload, IEnumerable<string> tableNames)
         {

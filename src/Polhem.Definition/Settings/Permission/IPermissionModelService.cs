@@ -8,7 +8,8 @@ namespace Polhem.Definition.Settings
     public interface IPermissionModelService
     {
         /// <summary>
-        /// Gets the composed permission models of the company; <c>null</c> when the company does not exist.
+        /// Gets the composed permission models of the company; <c>null</c> when the company id is empty or the
+        /// company does not exist.
         /// </summary>
         /// <param name="companyId">The company id.</param>
         ComposedPermissionModels? Get(string companyId);

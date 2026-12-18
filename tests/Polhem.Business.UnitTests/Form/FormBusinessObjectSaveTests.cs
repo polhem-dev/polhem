@@ -15,11 +15,11 @@ namespace Polhem.Business.UnitTests.Form
     /// dispatch by row state (Added → INSERT, Modified → UPDATE, Deleted → DELETE),
     /// and a save with no changes being a no-op.
     /// </summary>
-    public class FormBusinessObjectSaveTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectSaveTests : IClassFixture<PermittedSharedDbFixture>
     {
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectSaveTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectSaveTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Save throws ArgumentNullException for null args")]

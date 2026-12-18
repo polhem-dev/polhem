@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Playwright;
 using Polhem.Core.Data;
 using Polhem.Core.Serialization;
+using Polhem.Db;
 using Polhem.Db.Manager;
 using Polhem.Db.Providers.Sqlite;
 using Polhem.Definition;
@@ -37,6 +38,9 @@ namespace Polhem.Web.Blazor.Wasm.BrowserTests
     /// </remarks>
     public sealed class WireSiteFixture : IAsyncLifetime
     {
+        private const PermissionActions SampleActions =
+            PermissionActions.Create | PermissionActions.Read | PermissionActions.Update | PermissionActions.Delete;
+
         private static readonly string[] s_categories = [DbCategoryIds.Common, DbCategoryIds.Company, DbCategoryIds.Log];
 
         private readonly string _root = Path.Combine(Path.GetTempPath(), $"polhem-wasm-wire-{Guid.NewGuid():N}");
@@ -78,6 +82,7 @@ namespace Polhem.Web.Blazor.Wasm.BrowserTests
             _app = builder.Build();
 
             Seed(_app.Services.GetRequiredService<IDatabaseInitializer>());
+            GrantSampleForm(_app.Services.GetRequiredService<IDbConnectionManager>());
 
             _app.UseStaticFiles(new StaticFileOptions { ServeUnknownFileTypes = true });
             _app.MapJsonRpc("/api");
@@ -173,6 +178,12 @@ namespace Polhem.Web.Blazor.Wasm.BrowserTests
             File.WriteAllText(Path.Combine(define, "DatabaseSettings.xml"),
                 $"""<?xml version="1.0" encoding="utf-8"?><DatabaseSettings><Items>{items}</Items></DatabaseSettings>""");
 
+            // Every form the backend serves is registered with the actions it offers; an unregistered one is refused.
+            var programsPath = Path.Combine(define, "ProgramSettings.xml");
+            var programs = XmlCodec.DeserializeFromFile<ProgramSettings>(programsPath)!;
+            programs.Items.Add(WireSample.ProgId, "Wire sample").Actions = SampleActions;
+            XmlCodec.SerializeToFile(programs, programsPath);
+
             var schema = CreateFormSchema();
             Directory.CreateDirectory(Path.Combine(define, "FormSchema"));
             XmlCodec.SerializeToFile(schema, Path.Combine(define, "FormSchema", $"{WireSample.ProgId}.FormSchema.xml"));
@@ -213,6 +224,27 @@ namespace Polhem.Web.Blazor.Wasm.BrowserTests
                 if (dbType == FieldDbType.String) field.MaxLength = 20;
             }
             return schema;
+        }
+
+        // The sample form is its own implicit permission model, named after its progId. The account the page signs in
+        // with gets one role that holds every action the form offers, over every row.
+        private static void GrantSampleForm(IDbConnectionManager connectionManager)
+        {
+            const string role = "wire";
+            var db = new DbAccess(DbCategoryIds.Company, connectionManager);
+            var now = DateTime.UtcNow;
+            db.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                "INSERT INTO st_role (sys_rowid, sys_company_id, sys_id, sys_name, sys_insert_time) VALUES ({0}, {1}, {2}, {3}, {4})",
+                Guid.NewGuid(), WireSample.CompanyId, role, role, now));
+            db.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                "INSERT INTO st_user_role (sys_rowid, sys_company_id, user_id, role_id, sys_insert_time) VALUES ({0}, {1}, {2}, {3}, {4})",
+                Guid.NewGuid(), WireSample.CompanyId, WireSample.UserId, role, now));
+            foreach (var action in Enum.GetValues<PermissionActions>().Where(a => a != PermissionActions.None && SampleActions.HasFlag(a)))
+            {
+                db.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                    "INSERT INTO st_role_grant (sys_rowid, sys_company_id, role_id, model_id, action, scope, sys_insert_time) VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6})",
+                    Guid.NewGuid(), WireSample.CompanyId, role, WireSample.ProgId, (int)action, (int)ScopeStrategy.All, now));
+            }
         }
 
         private static void Seed(IDatabaseInitializer initializer)

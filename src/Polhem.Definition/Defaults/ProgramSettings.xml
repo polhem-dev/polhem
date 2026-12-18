@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Program registry: every function (ProgId) the deployment serves, with the actions it offers. A ProgId the
+  registry does not list offers no action, so every call to it is refused.
+
+  Shipped with the framework's own forms whose definitions come with these defaults: `Department` and
+  `Employee`. The framework's reserved ProgIds (System, AuditLog, AuditRule) are added at startup and need no
+  entry here. Register each form you add, and declare the actions it offers: the permission model it belongs to
+  must cover them (PermissionModels.xml).
+-->
+<ProgramSettings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Items>
+    <ProgramItem ProgId="Department" DisplayName="Department" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Employee" DisplayName="Employee" Actions="Create Read Update Delete" />
+  </Items>
+</ProgramSettings>

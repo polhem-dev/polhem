@@ -15,11 +15,11 @@ namespace Polhem.Business.UnitTests.Form
     /// seed one row → Delete(rowId) → check the returned RowsAffected and confirm with a SELECT that it
     /// is gone; a call with a RowId that does not exist returns 0.
     /// </summary>
-    public class FormBusinessObjectDeleteTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectDeleteTests : IClassFixture<PermittedSharedDbFixture>
     {
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectDeleteTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectDeleteTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Delete throws ArgumentNullException for null")]

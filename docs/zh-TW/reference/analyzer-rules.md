@@ -1,4 +1,4 @@
-<!-- source: en/reference/analyzer-rules.md blob: 5542a88613dac18e129823762e347d4d6a1ae6ca -->
+<!-- source: en/reference/analyzer-rules.md blob: 2586c6eef9a539e7db28bfe978dac3a8248056fe -->
 # Analyzer 規則
 
 [English](../../en/reference/analyzer-rules.md) · [← 文件索引](../README.md)
@@ -23,20 +23,6 @@ Polhem 隨套件提供 Roslyn analyzer，把框架慣例變成建置期診斷。
 | POLHEM1005 | Error | 關聯對應的 `DestinationField` 必須是已宣告欄位 |
 | POLHEM1006 | Warning | 標記 `Type="RelationField"` 的欄位應有查詢 JOIN 會讀的對應寫入（不含 `LookupOnly="true"` 的對應） |
 | POLHEM1007 | Error | 同一張表不得重複宣告同名欄位 |
-| POLHEM1008 | Info | 未宣告 `PermissionModelId` 的 FormSchema 對所有已認證呼叫者全開 —— 層一授權對它是 no-op |
-
-
-> **POLHEM1008 預設看不到，這是刻意的取捨。** 未標記的表單保持開放是框架的漸進採用策略
-> （見[表單綁定 model](../security/permission-authorization.md#2-表單綁定-model)），把它設成 warning 會讓每個
-> 把警告視為錯誤、且權限模型採用到一半的部署當場 build 失敗。代價是 `Info` 對應 MSBuild message、
-> 預設 verbosity 下不顯示，而 definition analyzer 都是 CompilationEnd、IDE 也不會即時顯示 ——
-> **等於機制存在但你不會看到**。完成權限模型導入之後，在 `.globalconfig` 提升它才有實際把關效果
-> （定義檔規則不讀 `.editorconfig`，見[調整嚴重度](#調整嚴重度)）：
->
-> ```ini
-> is_global = true
-> dotnet_diagnostic.POLHEM1008.severity = warning
-> ```
 
 ### 定義檔——跨檔一致性（POLHEM2xxx）
 

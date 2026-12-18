@@ -7,6 +7,7 @@ using Polhem.Definition.Database;
 using Polhem.Definition.Forms;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
+using Polhem.Definition.Settings;
 using Polhem.Definition.Storage;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Repository.Abstractions.Form;
@@ -31,18 +32,20 @@ namespace Polhem.Tests.Shared
         /// </summary>
         public const string CategoryId = "company";
 
-        private readonly SharedDbFixture _fx;
+        private readonly PolhemTestFixture _fx;
 
         /// <summary>
         /// Initializes a new instance of <see cref="TransientForm"/>.
         /// </summary>
-        /// <param name="fx">The shared database fixture.</param>
+        /// <param name="fx">A fixture with the shared databases: <see cref="SharedDbFixture"/> or
+        /// <see cref="PermittedSharedDbFixture"/>, which admits the form (<see cref="PermitAllPermissions.Admit"/>).</param>
         /// <param name="databaseType">The provider to create the tables on.</param>
         /// <param name="schema">The form schema; its table names must be unique to the test.</param>
-        public TransientForm(SharedDbFixture fx, DatabaseType databaseType, FormSchema schema)
+        public TransientForm(PolhemTestFixture fx, DatabaseType databaseType, FormSchema schema)
         {
             _fx = fx ?? throw new ArgumentNullException(nameof(fx));
             Schema = schema ?? throw new ArgumentNullException(nameof(schema));
+            PermitAllPermissions.Admit(fx, schema.ProgId);
             DatabaseType = databaseType;
             DatabaseId = TestDbConventions.GetDatabaseId(databaseType, CategoryId);
             DefineAccess = new FormSchemaOverlayDefineAccess(fx.GetRequiredService<IDefineAccess>(), schema);
@@ -144,12 +147,17 @@ namespace Polhem.Tests.Shared
         }
 
         /// <summary>
-        /// Builds a context whose define access and repository factory point at this form.
+        /// Builds a context whose define access and repository factory point at this form, and whose permission
+        /// models register it (<see cref="PermitAllPermissions.ModelsRegistering"/>) unless the overrides replace them.
         /// </summary>
         /// <param name="overrides">Further service overrides layered on the fixture's provider.</param>
         public IBusinessObjectContext CreateContext(params (Type ServiceType, object? Instance)[] overrides)
         {
-            var all = new List<(Type, object?)> { (typeof(IRepositoryFactory), new RepositoryFactoryStub(Repository)) };
+            var all = new List<(Type, object?)>
+            {
+                (typeof(IRepositoryFactory), new RepositoryFactoryStub(Repository)),
+                (typeof(IPermissionModelService), PermitAllPermissions.ModelsRegistering(DefineAccess, Schema.ProgId)),
+            };
             all.AddRange(overrides);
             return new BusinessObjectContext
             {

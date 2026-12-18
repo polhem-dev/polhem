@@ -19,6 +19,10 @@ namespace Polhem.ObjectCaching.Services
     /// needs no eviction.
     /// </para>
     /// <para>
+    /// A missing <see cref="ProgramSettings"/> registers no function, so every call is refused; a missing
+    /// <see cref="PermissionModels"/> declares no model, so every function gets its implicit model.
+    /// </para>
+    /// <para>
     /// A FormSchema's <see cref="Polhem.Definition.Forms.FormSchema.PermissionModelId"/> is read when a result is
     /// built and is not tracked: changing it alone does not rebuild the result.
     /// </para>
@@ -43,11 +47,12 @@ namespace Polhem.ObjectCaching.Services
         /// <inheritdoc/>
         public ComposedPermissionModels? Get(string companyId)
         {
+            if (string.IsNullOrEmpty(companyId)) { return null; }
             var snapshot = _rolePermissions.Get(companyId);
             if (snapshot == null) { return null; }
 
-            var programs = _defineAccess.GetProgramSettings();
-            var definition = _defineAccess.GetPermissionModels();
+            var programs = ReadOrEmpty(_defineAccess.GetProgramSettings, s_noPrograms);
+            var definition = ReadOrEmpty(_defineAccess.GetPermissionModels, s_noModels);
             if (_compositions.TryGetValue(snapshot, out var kept) &&
                 ReferenceEquals(kept.Programs, programs) && ReferenceEquals(kept.Definition, definition))
             {
@@ -59,6 +64,23 @@ namespace Polhem.ObjectCaching.Services
                 programs, definition, snapshot.BuildPermissionModels(), GetLegacyModelId);
             _compositions.AddOrUpdate(snapshot, new Composition(programs, definition, models));
             return models;
+        }
+
+        // A host without the file registers no function, or declares no model: every call is refused, or every
+        // function gets its implicit model. The shared empty instances keep a result reusable while the file is absent.
+        private static readonly ProgramSettings s_noPrograms = new();
+        private static readonly PermissionModels s_noModels = new();
+
+        private static T ReadOrEmpty<T>(Func<T?> read, T empty) where T : class
+        {
+            try
+            {
+                return read() ?? empty;
+            }
+            catch (FileNotFoundException)
+            {
+                return empty;
+            }
         }
 
         private string? GetLegacyModelId(string progId)

@@ -28,13 +28,17 @@ namespace Polhem.Business.UnitTests.Form
     /// fixture's Employee form fills its mapping destinations from the Employee row, including a value Employee itself
     /// reads through its own relation to Department.
     /// </summary>
-    public class FormBusinessObjectFieldValueChangeTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectFieldValueChangeTests : IClassFixture<PermittedSharedDbFixture>
     {
         private const string ProgId = "FvcCustomer";
         private const string CategoryId = "company";
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectFieldValueChangeTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectFieldValueChangeTests(PermittedSharedDbFixture fx)
+        {
+            _fx = fx;
+            PermitAllPermissions.Admit(fx, ProgId);
+        }
 
         [DbFact(DatabaseType.SQLite)]
         [DisplayName("SQLite: a picked employee fills every mapping destination, including the department code read through Employee's own relation")]
@@ -284,7 +288,7 @@ namespace Polhem.Business.UnitTests.Form
         /// </summary>
         private sealed class Wiring
         {
-            public Wiring(SharedDbFixture fx, DatabaseType dbType, string permissionModelId = "",
+            public Wiring(PermittedSharedDbFixture fx, DatabaseType dbType, string permissionModelId = "",
                 ICompanyAuthorizationService? authorization = null, bool missingSource = false)
             {
                 DbType = dbType;

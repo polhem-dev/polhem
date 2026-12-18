@@ -34,7 +34,7 @@ namespace Polhem.Api.Core.UnitTests
     /// database after saving.
     /// </para>
     /// </remarks>
-    public class DateTimeZoneDstSaveRoundTripTests : IClassFixture<SharedDbFixture>
+    public class DateTimeZoneDstSaveRoundTripTests : IClassFixture<PermittedSharedDbFixture>
     {
         private const string NewYork = "America/New_York";
         private const string NameColumn = "name";
@@ -43,9 +43,9 @@ namespace Polhem.Api.Core.UnitTests
         // The earlier UTC value is 01:30 EDT. 06:30Z is the same wall-clock time as 01:30 EST.
         private static readonly DateTime s_firstOccurrenceUtc = new(2026, 11, 1, 5, 30, 0, DateTimeKind.Unspecified);
 
-        private readonly SharedDbFixture _fx;
+        private readonly PolhemTestFixture _fx;
 
-        public DateTimeZoneDstSaveRoundTripTests(SharedDbFixture fx) { _fx = fx; }
+        public DateTimeZoneDstSaveRoundTripTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Precondition: 05:30Z and 06:30Z are the same wall-clock time in America/New_York")]

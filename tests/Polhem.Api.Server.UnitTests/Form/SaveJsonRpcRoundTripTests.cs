@@ -18,11 +18,11 @@ namespace Polhem.Api.Server.UnitTests.Form
     /// <c>SaveArgs.DataSet</c>, and that the refreshed DataSet and AffectedRows returned by the stub are copied back
     /// to the wire response by ApiOutputConverter.
     /// </summary>
-    public class SaveJsonRpcRoundTripTests : IClassFixture<PolhemTestFixture>
+    public class SaveJsonRpcRoundTripTests : IClassFixture<PermittedTestFixture>
     {
         private readonly PolhemTestFixture _fx;
 
-        public SaveJsonRpcRoundTripTests(PolhemTestFixture fx) { _fx = fx; }
+        public SaveJsonRpcRoundTripTests(PermittedTestFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Employee.Save through the JSON-RPC dispatcher keeps the RowState and returns the refreshed DataSet and AffectedRows")]

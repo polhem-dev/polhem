@@ -134,10 +134,6 @@ namespace Polhem.Business.Form
         /// returns every row that <see cref="GetLookupFilter"/> and the search text admit, to any
         /// authenticated caller, including rows outside the caller's own, department or subtree scope.
         /// </para>
-        /// <para>
-        /// A form without a permission model has no record scope, so this setting makes no difference
-        /// to it.
-        /// </para>
         /// </remarks>
         protected virtual bool LookupAppliesRecordScope => true;
 

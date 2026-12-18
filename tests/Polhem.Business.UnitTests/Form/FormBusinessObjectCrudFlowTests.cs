@@ -15,11 +15,11 @@ namespace Polhem.Business.UnitTests.Form
     /// flows, to show that <c>GetNewData → Save → GetData</c> and
     /// <c>GetData → edit → Save → GetData</c> work end to end on a real DB.
     /// </summary>
-    public class FormBusinessObjectCrudFlowTests : IClassFixture<SharedDbFixture>
+    public class FormBusinessObjectCrudFlowTests : IClassFixture<PermittedSharedDbFixture>
     {
-        private readonly SharedDbFixture _fx;
+        private readonly PermittedSharedDbFixture _fx;
 
-        public FormBusinessObjectCrudFlowTests(SharedDbFixture fx) { _fx = fx; }
+        public FormBusinessObjectCrudFlowTests(PermittedSharedDbFixture fx) { _fx = fx; }
 
         [DbFact(DatabaseType.SQLite)]
         [DisplayName("SQLite: the new-and-save flow GetNewData → fill fields → Save → GetData round-trips")]

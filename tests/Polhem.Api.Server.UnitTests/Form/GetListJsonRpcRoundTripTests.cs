@@ -28,11 +28,11 @@ namespace Polhem.Api.Server.UnitTests.Form
     /// No real database is involved; the SQL behavior on the database side is covered by
     /// <c>FormBusinessObjectGetListTests</c>.
     /// </summary>
-    public class GetListJsonRpcRoundTripTests : IClassFixture<PolhemTestFixture>
+    public class GetListJsonRpcRoundTripTests : IClassFixture<PermittedTestFixture>
     {
         private readonly PolhemTestFixture _fx;
 
-        public GetListJsonRpcRoundTripTests(PolhemTestFixture fx) { _fx = fx; }
+        public GetListJsonRpcRoundTripTests(PermittedTestFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Employee.GetList through the JSON-RPC dispatcher dispatches to FormBusinessObject.GetList and returns the stub DataTable")]

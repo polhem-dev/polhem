@@ -48,6 +48,8 @@ namespace Polhem.Business.UnitTests.Form
             var recorder = new Recorder(_fx.GetRequiredService<ISessionInfoService>(), token);
             var bo = new FormBusinessObject(
                 TestBusinessObjectContext.CreateWithOverrides(_fx,
+                    (typeof(IPermissionModelService),
+                        PermitAllPermissions.ModelsRegistering(_fx.GetRequiredService<Polhem.Definition.Storage.IDefineAccess>())),
                     (typeof(ICompanyAuthorizationService), recorder),
                     (typeof(IScopeResolver), recorder),
                     (typeof(IRepositoryFactory), recorder)),
@@ -70,6 +72,8 @@ namespace Polhem.Business.UnitTests.Form
             var recorder = new Recorder(_fx.GetRequiredService<ISessionInfoService>(), token);
             var factory = new BusinessObjectFactory(
                 new TestOverrideServiceProvider(_fx.Provider,
+                    (typeof(IPermissionModelService),
+                        PermitAllPermissions.ModelsRegistering(_fx.GetRequiredService<Polhem.Definition.Storage.IDefineAccess>())),
                     (typeof(ICompanyAuthorizationService), recorder),
                     (typeof(IScopeResolver), recorder),
                     (typeof(IRepositoryFactory), recorder)),

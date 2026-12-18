@@ -18,11 +18,11 @@ namespace Polhem.Api.Server.UnitTests.Form
     /// dispatcher to the BO, and a stub repository returns a known skeleton DataSet. It verifies the name-convention
     /// copy and the DataSet restore.
     /// </summary>
-    public class GetNewDataJsonRpcRoundTripTests : IClassFixture<PolhemTestFixture>
+    public class GetNewDataJsonRpcRoundTripTests : IClassFixture<PermittedTestFixture>
     {
         private readonly PolhemTestFixture _fx;
 
-        public GetNewDataJsonRpcRoundTripTests(PolhemTestFixture fx) { _fx = fx; }
+        public GetNewDataJsonRpcRoundTripTests(PermittedTestFixture fx) { _fx = fx; }
 
         [Fact]
         [DisplayName("Employee.GetNewData through the JSON-RPC dispatcher dispatches to the BO and returns the stub skeleton DataSet")]
@@ -98,6 +98,7 @@ namespace Polhem.Api.Server.UnitTests.Form
             };
 
             string progId = "NoSuchForm" + Guid.NewGuid().ToString("N");
+            PermitAllPermissions.Admit(_fx, progId);
             var request = new TestRpcRequest
             {
                 Method = $"{progId}.{FormActions.GetNewData}",
@@ -110,6 +111,31 @@ namespace Polhem.Api.Server.UnitTests.Form
             Assert.NotNull(response.Error);
             Assert.Equal((int)JsonRpcErrorCode.UserMessage, response.Error!.Code);
             Assert.Equal($"FormSchema '{progId}' not found.", response.Error.Message);
+        }
+
+        [Fact]
+        [DisplayName("A form method on a progId the registry does not list is refused before its schema is looked up")]
+        public async Task GetNewData_UnregisteredProgId_ReturnsPermissionDenied()
+        {
+            var executor = new TestDispatcher(_fx.Provider)
+            {
+                AccessToken = TestSessionFactory.CreateAccessToken(_fx),
+                IsLocalCall = true,
+            };
+
+            string progId = "NoSuchForm" + Guid.NewGuid().ToString("N");
+            var request = new TestRpcRequest
+            {
+                Method = $"{progId}.{FormActions.GetNewData}",
+                Params = new TestPayload { Value = new GetNewDataRequest() },
+                Id = Guid.NewGuid().ToString(),
+            };
+
+            var response = await executor.ExecuteAsync(request);
+
+            Assert.NotNull(response.Error);
+            Assert.Equal((int)JsonRpcErrorCode.PermissionDenied, response.Error!.Code);
+            Assert.DoesNotContain("FormSchema", response.Error.Message, StringComparison.Ordinal);
         }
     }
 }
