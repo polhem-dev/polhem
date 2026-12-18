@@ -16,6 +16,13 @@ namespace Polhem.Business
     public sealed record ReservedProgIdBinding(string ProgId, Type DefaultType, Type ExpectedBaseType)
     {
         /// <summary>
+        /// Gets the actions the progId offers, written to <see cref="Polhem.Definition.Settings.ProgramItem.Actions"/>
+        /// when the progId is registered; <see cref="Polhem.Definition.Settings.PermissionActions.None"/> for a progId
+        /// that is not a form.
+        /// </summary>
+        public Polhem.Definition.Settings.PermissionActions Actions { get; init; }
+
+        /// <summary>
         /// Gets the assembly-qualified name of <see cref="DefaultType"/>, in the form
         /// <see cref="Polhem.Definition.Settings.ProgramItem.BusinessObject"/> stores.
         /// </summary>

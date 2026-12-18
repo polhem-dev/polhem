@@ -3,6 +3,7 @@ using Polhem.Business.AuditLog;
 using Polhem.Business.Form;
 using Polhem.Business.System;
 using Polhem.Definition;
+using Polhem.Definition.Settings;
 
 namespace Polhem.Business
 {
@@ -20,7 +21,10 @@ namespace Polhem.Business
         [
             new(SysProgIds.System, typeof(SystemBusinessObject), typeof(SystemBusinessObject)),
             new(SysProgIds.AuditLog, typeof(AuditLogBusinessObject), typeof(AuditLogBusinessObject)),
-            new(SysProgIds.AuditRule, typeof(AuditRuleBusinessObject), typeof(FormBusinessObject)),
+            new(SysProgIds.AuditRule, typeof(AuditRuleBusinessObject), typeof(FormBusinessObject))
+            {
+                Actions = PermissionActions.Create | PermissionActions.Read | PermissionActions.Update | PermissionActions.Delete,
+            },
         ];
 
         /// <summary>

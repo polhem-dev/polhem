@@ -33,6 +33,7 @@ namespace Polhem.Definition.UnitTests
             "tests/Define/DatabaseSettings.xml",
             "tests/Define/DbCategorySettings.xml",
             "tests/Define/SystemSettings.xml",
+            "tests/Define/PermissionModels.xml",
             "tests/Define/FormSchema/Department.FormSchema.xml",
             "tests/Define/FormSchema/Employee.FormSchema.xml",
             "tests/Define/FormLayout/Department.FormLayout.xml",

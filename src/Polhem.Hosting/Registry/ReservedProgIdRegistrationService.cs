@@ -93,30 +93,45 @@ namespace Polhem.Hosting.Registry
             var missing = ReservedProgIds.All
                 .Where(binding => registry.Items?.Contains(binding.ProgId) != true)
                 .ToList();
+            // An entry registered before programs declared their actions offers none, and the permission checks
+            // refuse a program that offers nothing. A reserved progId gets the framework's actions in that case;
+            // actions a host declared are kept.
+            var withoutActions = ReservedProgIds.All
+                .Where(binding => binding.Actions != PermissionActions.None &&
+                                  registry.Items?.Contains(binding.ProgId) == true &&
+                                  registry.Items[binding.ProgId].Actions == PermissionActions.None)
+                .ToDictionary(binding => binding.ProgId, binding => binding.Actions, StringComparer.OrdinalIgnoreCase);
 
-            if (missing.Count == 0) { return; }
+            if (missing.Count == 0 && withoutActions.Count == 0) { return; }
 
             // Never mutate the instance handed back by the cache: it is shared process-wide, and
             // definitions are immutable after init (docs/en/architecture/development-constraints.md). Build a fresh
             // one, which SaveProgramSettings then persists and whose cache slot it invalidates.
             var updated = new ProgramSettings();
+            var changed = missing.Select(b => b.ProgId).Concat(withoutActions.Keys).ToList();
             foreach (var item in registry.Items ?? [])
             {
                 // WARNING: every ProgramItem property must be copied here. This rewrites the whole
                 // registry file, so anything omitted is silently erased from the host's definition
                 // — and only for hosts that happen to be missing a reserved progId, which makes the
-                // loss both rare and hard to attribute.
+                // loss both rare and hard to attribute. `StartAsync_ExistingEntry_KeepsEveryProperty` fails when a
+                // property is left out.
                 updated.Items!.Add(new ProgramItem(item.ProgId, item.DisplayName)
                 {
                     BusinessObject = item.BusinessObject,
                     Repository = item.Repository,
+                    Actions = withoutActions.TryGetValue(item.ProgId, out var actions) ? actions : item.Actions,
                 });
             }
             foreach (var binding in missing)
             {
                 // Repository is left empty on purpose: a reserved progId's business object is not
                 // schema-driven CRUD and reaches data through the framework repositories instead.
-                updated.Items!.Add(new ProgramItem(binding.ProgId, binding.ProgId) { BusinessObject = binding.DefaultTypeName });
+                updated.Items!.Add(new ProgramItem(binding.ProgId, binding.ProgId)
+                {
+                    BusinessObject = binding.DefaultTypeName,
+                    Actions = binding.Actions,
+                });
             }
 
             try
@@ -126,7 +141,7 @@ namespace Polhem.Hosting.Registry
                 {
                     _logger.LogInformation(
                         "Registered reserved progId(s) {ProgIds} in ProgramSettings.",
-                        string.Join(", ", missing.Select(b => b.ProgId)));
+                        string.Join(", ", changed));
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
@@ -137,7 +152,7 @@ namespace Polhem.Hosting.Registry
                 // the next start has to do this again.
                 _logger.LogWarning(ex,
                     "Could not persist reserved progId(s) {ProgIds} to ProgramSettings; resolution uses the framework defaults for this run.",
-                    string.Join(", ", missing.Select(b => b.ProgId)));
+                    string.Join(", ", changed));
             }
         }
 
