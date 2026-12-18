@@ -13,6 +13,7 @@
 | [`Step05`](Step05/) | [5. 權限](../../docs/zh-TW/tutorials/05-permissions.md) |
 | [`Step06`](Step06/) | [6. 多語系與公司客製化](../../docs/zh-TW/tutorials/06-languages-and-customization.md) |
 | [`Step07`](Step07/)、[`Step07.Desktop`](Step07.Desktop/) | [7. 一個後端，兩個前端](../../docs/zh-TW/tutorials/07-front-ends.md) |
+| [`Step08`](Step08/) | [8. 部署](../../docs/zh-TW/tutorials/08-deployment.md) |
 
 ## 執行一章
 

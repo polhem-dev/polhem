@@ -13,6 +13,7 @@ The complete code of each chapter of the [Northwind from Scratch](../../docs/en/
 | [`Step05`](Step05/) | [5. Permissions](../../docs/en/tutorials/05-permissions.md) |
 | [`Step06`](Step06/) | [6. Languages and company customization](../../docs/en/tutorials/06-languages-and-customization.md) |
 | [`Step07`](Step07/), [`Step07.Desktop`](Step07.Desktop/) | [7. One backend, two front ends](../../docs/en/tutorials/07-front-ends.md) |
+| [`Step08`](Step08/) | [8. Deployment](../../docs/en/tutorials/08-deployment.md) |
 
 ## Run a chapter
 

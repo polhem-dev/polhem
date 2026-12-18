@@ -23,6 +23,7 @@ SQLite file, and serves the same backend to other clients over JSON-RPC.
 | [5. Permissions](05-permissions.md) | A clerk and a read-only account | Permission models, roles and grants, and screens that offer only what a role allows |
 | [6. Languages and company customization](06-languages-and-customization.md) | The application in Traditional Chinese, and one company's own words | Language resources for the menu and the forms, option sets, the customization layer |
 | [7. One backend, two front ends](07-front-ends.md) | A desktop application beside the site | The site's two front ends, the Avalonia shell as a JSON-RPC client of the same backend |
+| [8. Deployment](08-deployment.md) | The site in a container, on PostgreSQL | A container image, the master key from the environment, production database settings outside the image |
 
 ## Before you start
 
@@ -30,6 +31,7 @@ SQLite file, and serves the same backend to other clients over JSON-RPC.
 - **A code editor.** Any will do; the chapters only edit files and run `dotnet` commands.
 - **curl and jq**, for the steps of chapters 1 and 5 that call the API from a terminal. You can skip those steps.
 - **The `sqlite3` command**, which chapter 5 uses to write roles into the database.
+- **Docker with Compose**, for chapter 8.
 
 No database server is needed: SQLite is a file the site creates.
 

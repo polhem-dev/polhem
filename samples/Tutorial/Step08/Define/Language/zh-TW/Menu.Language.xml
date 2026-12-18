@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Namespace="Menu" Lang="zh-TW">
+  <Items>
+    <LanguageItem Key="Folder.master-data.Caption" Value="基本資料" />
+    <LanguageItem Key="Entry.category.Caption" Value="類別" />
+    <LanguageItem Key="Entry.supplier.Caption" Value="供應商" />
+    <LanguageItem Key="Entry.product.Caption" Value="產品" />
+    <LanguageItem Key="Entry.customer.Caption" Value="客戶" />
+    <LanguageItem Key="Folder.transactions.Caption" Value="交易" />
+    <LanguageItem Key="Entry.order.Caption" Value="訂單" />
+  </Items>
+</LanguageResource>

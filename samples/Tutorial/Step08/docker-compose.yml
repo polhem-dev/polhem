@@ -1,0 +1,30 @@
+# The site and its PostgreSQL database. Fill in .env and deploy/DatabaseSettings.xml first (see the .example files).
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: northwind
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: northwind
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  site:
+    # The sample builds from the repository root, since it references the framework's source. An application that
+    # references the packages builds from its own folder: `build: .`
+    build:
+      context: ../../..
+      dockerfile: samples/Tutorial/Step08/Dockerfile
+      args:
+        PROJECT: samples/Tutorial/Step08
+    environment:
+      POLHEM_MASTER_KEY: ${POLHEM_MASTER_KEY:?Set POLHEM_MASTER_KEY in .env}
+    volumes:
+      - ./deploy/DatabaseSettings.xml:/app/Define/DatabaseSettings.xml:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+
+volumes:
+  db-data:
