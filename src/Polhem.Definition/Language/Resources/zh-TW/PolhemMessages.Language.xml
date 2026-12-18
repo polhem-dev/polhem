@@ -40,7 +40,6 @@
     <LanguageItem Key="AuditLog.ReadDenied" Value="無權讀取稽核記錄。" />
     <LanguageItem Key="AuditLog.AnomalyReadDenied" Value="無權讀取資料庫異常記錄。" />
     <LanguageItem Key="AuditLog.ChangeNotFound" Value="找不到異動記錄。" />
-    <LanguageItem Key="PermissionModel.MasterRequired" Value="變更權限模型的動作或功能時，儲存內容必須包含該權限模型。" />
     <LanguageItem Key="PermissionModel.IdChanged" Value="已儲存的權限模型不能變更代碼，因為角色授權以代碼指向它。" />
     <LanguageItem Key="PermissionModel.RuleInvalidAction" Value="權限模型的每一列動作只能指定一個動作。" />
     <LanguageItem Key="PermissionModel.RuleDuplicated" Value="動作「{0}」重複列出。" />
