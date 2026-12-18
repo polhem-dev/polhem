@@ -73,3 +73,54 @@ Polhem.Definition.Settings.ProgramItem.Actions.set -> void
 override Polhem.Definition.Settings.PermissionModelMember.ToString() -> string!
 static Polhem.Definition.Settings.ComposedPermissionModels.Compose(Polhem.Definition.Settings.ProgramSettings! programs, Polhem.Definition.Settings.PermissionModels! definition, Polhem.Definition.Settings.PermissionModels? company, System.Func<string!, string?>? legacyModelId) -> Polhem.Definition.Settings.ComposedPermissionModels!
 static Polhem.Definition.Settings.PermissionModelMemberCollectionExtensions.Add(this Polhem.Definition.Settings.PermissionModelMemberCollection? collection, string! progId) -> Polhem.Definition.Settings.PermissionModelMember!
+Polhem.Definition.Identity.CompanyRolePermissions.BuildPermissionModels() -> Polhem.Definition.Settings.PermissionModels!
+Polhem.Definition.Identity.CompanyRolePermissions.CompanyRolePermissions(string! companyId, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.RoleGrantRow!>! grants, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.UserRoleRow!>! userRoles, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRow!>! models, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRuleRow!>! modelRules, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelMemberRow!>! modelMembers) -> void
+Polhem.Definition.Identity.CompanyRolePermissions.ModelMembers.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelMemberRow!>!
+Polhem.Definition.Identity.CompanyRolePermissions.ModelRules.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRuleRow!>!
+Polhem.Definition.Identity.CompanyRolePermissions.Models.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRow!>!
+Polhem.Definition.Identity.PermissionModelMemberRow
+Polhem.Definition.Identity.PermissionModelMemberRow.<Clone>$() -> Polhem.Definition.Identity.PermissionModelMemberRow!
+Polhem.Definition.Identity.PermissionModelMemberRow.Deconstruct(out string! ModelId, out string! ProgId) -> void
+Polhem.Definition.Identity.PermissionModelMemberRow.Equals(Polhem.Definition.Identity.PermissionModelMemberRow? other) -> bool
+Polhem.Definition.Identity.PermissionModelMemberRow.ModelId.get -> string!
+Polhem.Definition.Identity.PermissionModelMemberRow.ModelId.init -> void
+Polhem.Definition.Identity.PermissionModelMemberRow.PermissionModelMemberRow(string! ModelId, string! ProgId) -> void
+Polhem.Definition.Identity.PermissionModelMemberRow.ProgId.get -> string!
+Polhem.Definition.Identity.PermissionModelMemberRow.ProgId.init -> void
+Polhem.Definition.Identity.PermissionModelRow
+Polhem.Definition.Identity.PermissionModelRow.<Clone>$() -> Polhem.Definition.Identity.PermissionModelRow!
+Polhem.Definition.Identity.PermissionModelRow.Deconstruct(out string! ModelId, out string! DisplayName) -> void
+Polhem.Definition.Identity.PermissionModelRow.DisplayName.get -> string!
+Polhem.Definition.Identity.PermissionModelRow.DisplayName.init -> void
+Polhem.Definition.Identity.PermissionModelRow.Equals(Polhem.Definition.Identity.PermissionModelRow? other) -> bool
+Polhem.Definition.Identity.PermissionModelRow.ModelId.get -> string!
+Polhem.Definition.Identity.PermissionModelRow.ModelId.init -> void
+Polhem.Definition.Identity.PermissionModelRow.PermissionModelRow(string! ModelId, string! DisplayName) -> void
+Polhem.Definition.Identity.PermissionModelRuleRow
+Polhem.Definition.Identity.PermissionModelRuleRow.<Clone>$() -> Polhem.Definition.Identity.PermissionModelRuleRow!
+Polhem.Definition.Identity.PermissionModelRuleRow.Action.get -> Polhem.Definition.Settings.PermissionActions
+Polhem.Definition.Identity.PermissionModelRuleRow.Action.init -> void
+Polhem.Definition.Identity.PermissionModelRuleRow.Deconstruct(out string! ModelId, out Polhem.Definition.Settings.PermissionActions Action, out Polhem.Definition.Settings.ScopeStrategy Scope) -> void
+Polhem.Definition.Identity.PermissionModelRuleRow.Equals(Polhem.Definition.Identity.PermissionModelRuleRow? other) -> bool
+Polhem.Definition.Identity.PermissionModelRuleRow.ModelId.get -> string!
+Polhem.Definition.Identity.PermissionModelRuleRow.ModelId.init -> void
+Polhem.Definition.Identity.PermissionModelRuleRow.PermissionModelRuleRow(string! ModelId, Polhem.Definition.Settings.PermissionActions Action, Polhem.Definition.Settings.ScopeStrategy Scope) -> void
+Polhem.Definition.Identity.PermissionModelRuleRow.Scope.get -> Polhem.Definition.Settings.ScopeStrategy
+Polhem.Definition.Identity.PermissionModelRuleRow.Scope.init -> void
+Polhem.Definition.Settings.IPermissionModelService
+Polhem.Definition.Settings.IPermissionModelService.Get(string! companyId) -> Polhem.Definition.Settings.ComposedPermissionModels?
+override Polhem.Definition.Identity.PermissionModelMemberRow.Equals(object? obj) -> bool
+override Polhem.Definition.Identity.PermissionModelMemberRow.GetHashCode() -> int
+override Polhem.Definition.Identity.PermissionModelMemberRow.ToString() -> string!
+override Polhem.Definition.Identity.PermissionModelRow.Equals(object? obj) -> bool
+override Polhem.Definition.Identity.PermissionModelRow.GetHashCode() -> int
+override Polhem.Definition.Identity.PermissionModelRow.ToString() -> string!
+override Polhem.Definition.Identity.PermissionModelRuleRow.Equals(object? obj) -> bool
+override Polhem.Definition.Identity.PermissionModelRuleRow.GetHashCode() -> int
+override Polhem.Definition.Identity.PermissionModelRuleRow.ToString() -> string!
+static Polhem.Definition.Identity.PermissionModelMemberRow.operator !=(Polhem.Definition.Identity.PermissionModelMemberRow? left, Polhem.Definition.Identity.PermissionModelMemberRow? right) -> bool
+static Polhem.Definition.Identity.PermissionModelMemberRow.operator ==(Polhem.Definition.Identity.PermissionModelMemberRow? left, Polhem.Definition.Identity.PermissionModelMemberRow? right) -> bool
+static Polhem.Definition.Identity.PermissionModelRow.operator !=(Polhem.Definition.Identity.PermissionModelRow? left, Polhem.Definition.Identity.PermissionModelRow? right) -> bool
+static Polhem.Definition.Identity.PermissionModelRow.operator ==(Polhem.Definition.Identity.PermissionModelRow? left, Polhem.Definition.Identity.PermissionModelRow? right) -> bool
+static Polhem.Definition.Identity.PermissionModelRuleRow.operator !=(Polhem.Definition.Identity.PermissionModelRuleRow? left, Polhem.Definition.Identity.PermissionModelRuleRow? right) -> bool
+static Polhem.Definition.Identity.PermissionModelRuleRow.operator ==(Polhem.Definition.Identity.PermissionModelRuleRow? left, Polhem.Definition.Identity.PermissionModelRuleRow? right) -> bool

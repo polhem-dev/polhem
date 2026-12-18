@@ -20,6 +20,9 @@
 				<TableItem TableName="st_role" DisplayName="角色" />
 				<TableItem TableName="st_role_grant" DisplayName="角色授權" />
 				<TableItem TableName="st_user_role" DisplayName="使用者角色" />
+				<TableItem TableName="st_permission_model" DisplayName="權限模型" />
+				<TableItem TableName="st_permission_model_rule" DisplayName="權限模型規則" />
+				<TableItem TableName="st_permission_model_member" DisplayName="權限模型成員" />
 				<TableItem TableName="st_audit_rule" DisplayName="稽核規則" />
 				<TableItem TableName="st_user_query" DisplayName="使用者查詢" />
 				<TableItem TableName="st_user_query_default" DisplayName="預設使用者查詢" />

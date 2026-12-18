@@ -5,8 +5,9 @@ namespace Polhem.Definition.Identity
 {
     /// <summary>
     /// A per-company permission snapshot loaded from the company database's permission tables:
-    /// <see cref="Grants"/> (role→model→action, for the <c>Can</c> check) and <see cref="UserRoles"/>
-    /// (user→role, for <c>EnterCompany</c> to fill <see cref="SessionInfo.Roles"/>). Cached per company so
+    /// <see cref="Grants"/> (role→model→action, for the <c>Can</c> check), <see cref="UserRoles"/>
+    /// (user→role, for <c>EnterCompany</c> to fill <see cref="SessionInfo.Roles"/>), and the company's own
+    /// permission models (<see cref="Models"/>, <see cref="ModelRules"/>, <see cref="ModelMembers"/>). Cached per company so
     /// permission checks run entirely from memory — DB is touched only when (re)loading the snapshot.
     /// </summary>
     /// <remarks>
@@ -19,16 +20,39 @@ namespace Polhem.Definition.Identity
     public sealed class CompanyRolePermissions : IKeyObject
     {
         /// <summary>
-        /// Initializes a new <see cref="CompanyRolePermissions"/>.
+        /// Initializes a new <see cref="CompanyRolePermissions"/> for a company without permission models of its own.
         /// </summary>
         /// <param name="companyId">The company id (cache key).</param>
         /// <param name="grants">The role grants (role→model→action).</param>
         /// <param name="userRoles">The user-role assignments (user→role).</param>
         public CompanyRolePermissions(string companyId, IReadOnlyList<RoleGrantRow> grants, IReadOnlyList<UserRoleRow> userRoles)
+            : this(companyId, grants, userRoles, [], [], [])
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new <see cref="CompanyRolePermissions"/>.
+        /// </summary>
+        /// <param name="companyId">The company id (cache key).</param>
+        /// <param name="grants">The role grants (role→model→action).</param>
+        /// <param name="userRoles">The user-role assignments (user→role).</param>
+        /// <param name="models">The permission models the company defines.</param>
+        /// <param name="modelRules">The actions of the company's models, with their default scopes.</param>
+        /// <param name="modelMembers">The functions the company puts in permission models.</param>
+        public CompanyRolePermissions(
+            string companyId,
+            IReadOnlyList<RoleGrantRow> grants,
+            IReadOnlyList<UserRoleRow> userRoles,
+            IReadOnlyList<PermissionModelRow> models,
+            IReadOnlyList<PermissionModelRuleRow> modelRules,
+            IReadOnlyList<PermissionModelMemberRow> modelMembers)
         {
             CompanyId = companyId ?? throw new ArgumentNullException(nameof(companyId));
             Grants = grants ?? throw new ArgumentNullException(nameof(grants));
             UserRoles = userRoles ?? throw new ArgumentNullException(nameof(userRoles));
+            Models = models ?? throw new ArgumentNullException(nameof(models));
+            ModelRules = modelRules ?? throw new ArgumentNullException(nameof(modelRules));
+            ModelMembers = modelMembers ?? throw new ArgumentNullException(nameof(modelMembers));
 
             // WARNING: The indexes are built here, once, and never mutated afterwards. This type is an
             // immutable snapshot held in a process-wide cache, so paying O(|Grants|) at construction
@@ -111,6 +135,49 @@ namespace Polhem.Definition.Identity
 
         /// <summary>Gets the user-role assignments (user business id → role business id).</summary>
         public IReadOnlyList<UserRoleRow> UserRoles { get; }
+
+        /// <summary>Gets the permission models the company defines.</summary>
+        public IReadOnlyList<PermissionModelRow> Models { get; }
+
+        /// <summary>Gets the actions of the company's permission models, with their default scopes.</summary>
+        public IReadOnlyList<PermissionModelRuleRow> ModelRules { get; }
+
+        /// <summary>Gets the functions the company puts in permission models.</summary>
+        public IReadOnlyList<PermissionModelMemberRow> ModelMembers { get; }
+
+        /// <summary>
+        /// Builds the company's own permission models from <see cref="Models"/>, <see cref="ModelRules"/> and
+        /// <see cref="ModelMembers"/>, as input to <see cref="ComposedPermissionModels.Compose"/>. Each call
+        /// returns a new instance, which the caller owns.
+        /// </summary>
+        /// <remarks>
+        /// A rule or member whose model id has no row in <see cref="Models"/> creates that model with the id as its
+        /// display name, so a row is never lost to a missing parent. A ProgId listed twice stays with the first
+        /// model, the way <see cref="ComposedPermissionModels"/> reads it.
+        /// </remarks>
+        public PermissionModels BuildPermissionModels()
+        {
+            var result = new PermissionModels();
+            var models = result.Models!;
+            foreach (var row in Models)
+            {
+                if (!models.Contains(row.ModelId)) { models.Add(row.ModelId, row.DisplayName); }
+            }
+            foreach (var row in ModelRules)
+            {
+                var rules = GetOrAdd(models, row.ModelId).Rules!;
+                if (!rules.Contains(row.Action.ToString())) { rules.Add(row.Action, row.Scope); }
+            }
+            foreach (var row in ModelMembers)
+            {
+                var members = GetOrAdd(models, row.ModelId).Members!;
+                if (!members.Contains(row.ProgId)) { members.Add(row.ProgId); }
+            }
+            return result;
+        }
+
+        private static PermissionModel GetOrAdd(PermissionModelCollection models, string modelId)
+            => models.Contains(modelId) ? models[modelId] : models.Add(modelId, modelId);
 
         /// <summary>
         /// Returns the OR-merged allowed action mask for the given roles on the model — the layer-1

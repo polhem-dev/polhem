@@ -38,6 +38,9 @@ which keeps the companies of a shared database apart ([Database Settings §5.5](
 | `st_role` | Role definitions ([ADR-019](../../../maintainers/adr/adr-019-permission-authorization-model.md)). |
 | `st_role_grant` | Role-to-resource grants (per model / action). |
 | `st_user_role` | User-to-role bindings. |
+| `st_permission_model` | A company's own permission models; one replaces the `PermissionModels` definition model with the same id. |
+| `st_permission_model_rule` | The actions of a company's permission model and their default record scopes. |
+| `st_permission_model_member` | Which permission model a function (ProgId) belongs to in a company. |
 | `st_department` | Organisational departments. |
 | `st_employee` | Employees (links a common-DB `st_user` to a per-company organisational position). |
 | `st_audit_rule` | Per-form audit rules (which forms record changes / views, see [ADR-027](../../../maintainers/adr/adr-027-audit-trail.md)). |

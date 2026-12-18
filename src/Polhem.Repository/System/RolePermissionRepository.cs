@@ -1,6 +1,7 @@
 using System.Data;
 using Polhem.Core;
 using Polhem.Db;
+using Polhem.Db.Manager;
 using Polhem.Definition;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Settings;
@@ -10,7 +11,8 @@ namespace Polhem.Repository.System
 {
     /// <summary>
     /// Data access for the per-company permission tables (<c>st_role</c> / <c>st_role_grant</c>
-    /// / <c>st_user_role</c>). These tables live in a company database, so every method takes the
+    /// / <c>st_user_role</c>, and the permission model tables <c>st_permission_model</c> /
+    /// <c>st_permission_model_rule</c> / <c>st_permission_model_member</c>). These tables live in a company database, so every method takes the
     /// company database id explicitly (resolved by the caller via the company-DB router). All
     /// relations use <c>sys_id</c> business keys (role / user), matching the sys_id-only permission
     /// cache; row ids are reserved for single-record access.
@@ -18,6 +20,9 @@ namespace Polhem.Repository.System
     internal sealed class RolePermissionRepository : RepositoryBase, IRolePermissionRepository
     {
         private const string ColRoleId = "role_id";
+        private const string ColModelId = "model_id";
+        private const string ColAction = "action";
+        private const string ColScope = "scope";
 
         /// <summary>
         /// Initializes a new <see cref="RolePermissionRepository"/>.
@@ -92,6 +97,75 @@ namespace Polhem.Repository.System
                     ValueUtilities.CStr(row[ColRoleId])));
             }
             return list;
+        }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<PermissionModelRow> GetPermissionModels(string databaseId, string companyId)
+        {
+            var rows = ReadCompanyRows(databaseId, companyId, "st_permission_model", ColModelId, "display_name");
+            var list = new List<PermissionModelRow>(rows.Count);
+            foreach (var row in rows)
+            {
+                list.Add(new PermissionModelRow(
+                    ValueUtilities.CStr(row[ColModelId]),
+                    ValueUtilities.CStr(row["display_name"])));
+            }
+            return list;
+        }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<PermissionModelRuleRow> GetPermissionModelRules(string databaseId, string companyId)
+        {
+            var rows = ReadCompanyRows(databaseId, companyId, "st_permission_model_rule", ColModelId, ColAction, ColScope);
+            var list = new List<PermissionModelRuleRow>(rows.Count);
+            foreach (var row in rows)
+            {
+                list.Add(new PermissionModelRuleRow(
+                    ValueUtilities.CStr(row[ColModelId]),
+                    (PermissionActions)ValueUtilities.CInt(row[ColAction]),
+                    (ScopeStrategy)ValueUtilities.CInt(row[ColScope])));
+            }
+            return list;
+        }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<PermissionModelMemberRow> GetPermissionModelMembers(string databaseId, string companyId)
+        {
+            var rows = ReadCompanyRows(databaseId, companyId, "st_permission_model_member", ColModelId, "prog_id");
+            var list = new List<PermissionModelMemberRow>(rows.Count);
+            foreach (var row in rows)
+            {
+                list.Add(new PermissionModelMemberRow(
+                    ValueUtilities.CStr(row[ColModelId]),
+                    ValueUtilities.CStr(row["prog_id"])));
+            }
+            return list;
+        }
+
+        // The table and column names are constants of this class, never input; only the company id is a value,
+        // and it is passed as a parameter. A missing table reads as no rows (see below).
+        private List<DataRow> ReadCompanyRows(string databaseId, string companyId, string tableName, params string[] columns)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
+
+            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
+
+            // An application whose DbCategorySettings predates the permission model tables has none of them, and
+            // its companies must still load their snapshot (without it nobody can enter the company). Probing the
+            // schema rather than catching a provider exception keeps a genuine connection failure visible, as in
+            // `AuditRuleRepository`.
+            var schemaProvider = DbDialectRegistry.Get(dbType)
+                .CreateTableSchemaProvider(databaseId, Context.ConnectionManager);
+            if (schemaProvider.GetTableSchema(tableName) == null)
+            {
+                return [];
+            }
+            string columnList = string.Join(", ", columns.Select(column => dbType.QuoteIdentifier(column)));
+            string sql = $"SELECT {columnList} FROM {dbType.QuoteIdentifier(tableName)} " +
+                         $"WHERE {dbType.QuoteIdentifier(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}";
+            var dbAccess = CreateDbAccess(databaseId, companyId);
+            return [.. dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!.Rows.Cast<DataRow>()];
         }
     }
 }

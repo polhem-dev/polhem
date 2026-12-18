@@ -249,6 +249,7 @@ namespace Polhem.Hosting.UnitTests
                 Assert.NotNull(sp.GetRequiredService<ICacheContainer>());
                 Assert.NotNull(sp.GetRequiredService<ICacheDataSourceProvider>());
                 Assert.NotNull(sp.GetRequiredService<IRolePermissionService>());
+                Assert.NotNull(sp.GetRequiredService<IPermissionModelService>());
                 Assert.NotNull(sp.GetRequiredService<IDepartmentTreeService>());
                 Assert.NotNull(sp.GetRequiredService<IBusinessObjectFactory>());
                 Assert.NotNull(sp.GetRequiredService<IRepositoryDatabaseRouter>());

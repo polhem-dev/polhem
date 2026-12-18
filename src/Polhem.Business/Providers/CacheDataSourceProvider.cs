@@ -116,7 +116,10 @@ namespace Polhem.Business.Providers
             var repository = _repositoryFactory.Create<IRolePermissionRepository>();
             var grants = repository.GetRoleGrants(databaseId, company.CompanyId);
             var userRoles = repository.GetUserRoles(databaseId, company.CompanyId);
-            return new CompanyRolePermissions(companyId, grants, userRoles);
+            var models = repository.GetPermissionModels(databaseId, company.CompanyId);
+            var modelRules = repository.GetPermissionModelRules(databaseId, company.CompanyId);
+            var modelMembers = repository.GetPermissionModelMembers(databaseId, company.CompanyId);
+            return new CompanyRolePermissions(companyId, grants, userRoles, models, modelRules, modelMembers);
         }
 
         /// <inheritdoc/>

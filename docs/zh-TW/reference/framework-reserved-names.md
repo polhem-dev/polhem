@@ -1,4 +1,4 @@
-<!-- source: en/reference/framework-reserved-names.md blob: d9802617db85ba57b75bc637d234425292e11208 -->
+<!-- source: en/reference/framework-reserved-names.md blob: 1daf00a4d405165e49f77ba75d5fa26253898810 -->
 # 框架保留命名
 
 [English](../../en/reference/framework-reserved-names.md) · [← 文件索引](../README.md)
@@ -39,6 +39,9 @@
 | `st_role` | 角色定義（[ADR-019](../../../maintainers/adr/adr-019-permission-authorization-model.md)）。 |
 | `st_role_grant` | 角色↔資源授權（per model / action）。 |
 | `st_user_role` | 使用者↔角色綁定。 |
+| `st_permission_model` | 公司自訂的權限模型；與 `PermissionModels` 定義檔同代碼的模型會被它取代。 |
+| `st_permission_model_rule` | 公司權限模型可授權的動作，以及各動作的預設資料範圍。 |
+| `st_permission_model_member` | 在該公司中，功能（ProgId）屬於哪個權限模型。 |
 | `st_department` | 組織部門。 |
 | `st_employee` | 員工（連結 common DB 的 `st_user` 至 per-company 的組織位置）。 |
 | `st_audit_rule` | per-form 稽核規則（哪些表單要記異動／檢視，見 [ADR-027](../../../maintainers/adr/adr-027-audit-trail.md)）。 |
