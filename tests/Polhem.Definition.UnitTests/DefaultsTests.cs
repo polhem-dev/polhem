@@ -68,16 +68,14 @@ namespace Polhem.Definition.UnitTests
         }
 
         [Fact]
-        [DisplayName("OpenEmbedded of AuditRule.FormSchema.xml declares the permission model and localized dropdown sources")]
-        public void OpenEmbedded_AuditRuleFormSchema_DeclaresPermissionModelAndLangEnum()
+        [DisplayName("OpenEmbedded of AuditRule.FormSchema.xml declares localized dropdown sources")]
+        public void OpenEmbedded_AuditRuleFormSchema_DeclaresLangEnum()
         {
             var schema = XmlCodec.Deserialize<FormSchema>(ReadEmbedded("FormSchema/AuditRule.FormSchema.xml"));
 
             Assert.NotNull(schema);
             Assert.Equal("AuditRule", schema!.ProgId);
             Assert.Equal("company", schema.CategoryId);
-            // Audit policy is a privileged operation; it is the only framework-bundled form that declares a permission model.
-            Assert.Equal("AuditRule", schema.PermissionModelId);
 
             var fields = schema.MasterTable!.Fields!;
             Assert.Equal("AuditRuleMode", fields["change_mode"]!.LangEnumName);
@@ -223,8 +221,8 @@ namespace Polhem.Definition.UnitTests
         }
 
         [Fact]
-        [DisplayName("Every shipped FormSchema declares a permission model that the shipped PermissionModels registers")]
-        public void OpenEmbedded_FormSchema_DeclaresRegisteredPermissionModel()
+        [DisplayName("Every shipped FormSchema is a member of a model the shipped PermissionModels declares")]
+        public void OpenEmbedded_FormSchema_IsMemberOfShippedModel()
         {
             var models = XmlCodec.Deserialize<PermissionModels>(ReadEmbedded("PermissionModels.xml"))!.Models!;
             var forms = Defaults.ListEmbedded()
@@ -235,8 +233,7 @@ namespace Polhem.Definition.UnitTests
             Assert.All(forms, path =>
             {
                 var schema = XmlCodec.Deserialize<FormSchema>(ReadEmbedded(path))!;
-                Assert.False(string.IsNullOrEmpty(schema.PermissionModelId), path);
-                Assert.True(models.Contains(schema.PermissionModelId), $"{path}: {schema.PermissionModelId}");
+                Assert.True(models.Any(model => model.Members?.Contains(schema.ProgId) == true), $"{path}: {schema.ProgId}");
             });
         }
 

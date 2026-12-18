@@ -36,7 +36,7 @@ namespace Polhem.Business.UnitTests.Permission
 
         private static FormSchema Schema(bool owner = true, bool dept = true)
         {
-            var schema = new FormSchema { ProgId = "PO001", PermissionModelId = Model };
+            var schema = new FormSchema { ProgId = "PO001" };
             var table = new FormTable("PO001", "採購單");
             table.Fields!.Add(new FormField { FieldName = "sys_rowid" });
             if (owner) { table.Fields.Add(new FormField { FieldName = "buyer_rowid", ScopeRole = ScopeRole.Owner }); }
@@ -48,7 +48,7 @@ namespace Polhem.Business.UnitTests.Permission
         // A master table with no fields at all → AnyMasterFieldName falls through to "sys_rowid".
         private static FormSchema EmptyFieldSchema()
         {
-            var schema = new FormSchema { ProgId = "PO001", PermissionModelId = Model };
+            var schema = new FormSchema { ProgId = "PO001" };
             schema.Tables!.Add(new FormTable("PO001", "空表"));
             return schema;
         }
