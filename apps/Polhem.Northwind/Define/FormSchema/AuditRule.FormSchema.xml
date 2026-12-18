@@ -3,8 +3,8 @@
   Per-form audit rules. Which forms record data changes and record views, decided per company at
   run time rather than in a definition file — so the policy survives an application upgrade.
 
-  It keeps the framework's PermissionModelId, because audit policy is a privileged operation;
-  the demo grants the model to OrderClerk (Define/PermissionModels.xml). One deliberate departure
+  It stays the only member of the framework's AuditRule model, because audit policy is a privileged
+  operation; the demo grants the model to OrderClerk (Define/PermissionModels.xml). One deliberate departure
   from the framework's shipped copy (src/Polhem.Definition/Defaults/FormSchema/AuditRule.FormSchema.xml):
   static ListItems only, without LangEnumName, and DefaultValue="0" on both mode fields. The demo
   carries no AuditRuleMode language resource (see Define/Language), so the shipped copy's enum
@@ -14,7 +14,7 @@
 
   Like the shipped copy, the captions are English base text.
 -->
-<FormSchema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" ProgId="AuditRule" DisplayName="Audit Rule" CategoryId="company" PermissionModelId="AuditRule" ListFields="sys_id,sys_name,change_mode,access_mode,is_sensitive">
+<FormSchema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" ProgId="AuditRule" DisplayName="Audit Rule" CategoryId="company" ListFields="sys_id,sys_name,change_mode,access_mode,is_sensitive">
   <Tables>
     <FormTable TableName="AuditRule" DbTableName="st_audit_rule" DisplayName="Audit Rule">
       <Fields>

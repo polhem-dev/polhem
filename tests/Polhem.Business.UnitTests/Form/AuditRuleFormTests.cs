@@ -65,7 +65,7 @@ namespace Polhem.Business.UnitTests.Form
         }
 
         /// <summary>
-        /// Allows every action. The maintenance form declares a PermissionModelId and enforcement is fail-closed,
+        /// Allows every action. The maintenance form belongs to the AuditRule model and enforcement is fail-closed,
         /// so without this fake both tests would stop at ForbiddenException and never reach what they check.
         /// That necessity is itself indirect evidence that the policy form really is permission-gated.
         /// </summary>

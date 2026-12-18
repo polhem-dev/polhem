@@ -47,7 +47,7 @@ namespace Polhem.Tests.Shared
         /// Gets a permission model service that registers the forms of <paramref name="defineAccess"/>'s
         /// <c>ProgramSettings.xml</c> and <paramref name="progIds"/>, for a permission test that supplies its own
         /// grants or scopes over forms the definitions do not register. A form named in <paramref name="progIds"/>
-        /// offers Create, Read, Update and Delete and belongs to the model its FormSchema names, or to its own.
+        /// offers Create, Read, Update and Delete and belongs to the model that lists it, or to its own.
         /// </summary>
         /// <param name="defineAccess">The definitions, with any form schema the test adds.</param>
         /// <param name="progIds">Forms the definitions do not register.</param>
@@ -55,6 +55,26 @@ namespace Polhem.Tests.Shared
         {
             ArgumentNullException.ThrowIfNull(defineAccess);
             return new PermittedModelService(defineAccess, progIds);
+        }
+
+        /// <summary>
+        /// Gets a permission model service like <see cref="ModelsRegistering"/> that also makes
+        /// <paramref name="progId"/> a member of <paramref name="modelId"/>, the way a company model claims a form.
+        /// </summary>
+        /// <remarks>
+        /// A model the definitions declare keeps its rules and members and gains the form; a model they do not
+        /// declare is created with Create, Read, Update and Delete. An empty <paramref name="modelId"/> binds nothing,
+        /// so the form falls to the model the definitions give it, or to its own.
+        /// </remarks>
+        /// <param name="defineAccess">The definitions, with any form schema the test adds.</param>
+        /// <param name="progId">The form, which the definitions need not register.</param>
+        /// <param name="modelId">The model the form belongs to; empty for none.</param>
+        public static IPermissionModelService ModelsBinding(IDefineAccess defineAccess, string progId, string modelId)
+        {
+            ArgumentNullException.ThrowIfNull(defineAccess);
+            var service = new PermittedModelService(defineAccess, [progId]);
+            if (!string.IsNullOrEmpty(modelId)) { service.Bind(progId, modelId); }
+            return service;
         }
 
         /// <summary>
@@ -84,6 +104,7 @@ namespace Polhem.Tests.Shared
         {
             private readonly IDefineAccess _defineAccess;
             private readonly ConcurrentDictionary<string, byte> _extraProgIds = new(StringComparer.Ordinal);
+            private readonly ConcurrentDictionary<string, string> _modelIdByProgId = new(StringComparer.Ordinal);
 
             public PermittedModelService(IDefineAccess defineAccess, string[] extraProgIds)
             {
@@ -92,6 +113,8 @@ namespace Polhem.Tests.Shared
             }
 
             public void Admit(string progId) => _extraProgIds.TryAdd(progId, 0);
+
+            public void Bind(string progId, string modelId) => _modelIdByProgId[progId] = modelId;
 
             public ComposedPermissionModels? Get(string companyId)
             {
@@ -106,20 +129,35 @@ namespace Polhem.Tests.Shared
                 {
                     programs.Items!.Add(new ProgramItem(progId, progId) { Actions = CrudActions });
                 }
-                return ComposedPermissionModels.Compose(programs, defineAccess.GetPermissionModels(), null, LegacyModelId);
+                var definition = defineAccess.GetPermissionModels();
+                return ComposedPermissionModels.Compose(programs, definition, BoundModels(definition));
             }
 
-            private string? LegacyModelId(string progId)
+            // The bound forms as company models, which claim a form before the definitions do. A company model replaces
+            // the definition model with its id, so it carries that model's rules and members along.
+            private PermissionModels? BoundModels(PermissionModels definition)
             {
-                try
+                if (_modelIdByProgId.IsEmpty) { return null; }
+                var bound = new PermissionModels();
+                foreach (var group in _modelIdByProgId.GroupBy(pair => pair.Value, StringComparer.Ordinal))
                 {
-                    return _defineAccess.GetFormSchema(progId)?.PermissionModelId;
+                    var model = bound.Models!.Add(group.Key, group.Key);
+                    if (definition.Models != null && definition.Models.Contains(group.Key))
+                    {
+                        var declared = definition.Models[group.Key];
+                        foreach (var rule in declared.Rules ?? []) { model.Rules!.Add(rule.Action, rule.Scope); }
+                        foreach (var member in declared.Members ?? []) { model.Members!.Add(member.ProgId); }
+                    }
+                    else
+                    {
+                        foreach (var action in new[] { PermissionActions.Create, PermissionActions.Read, PermissionActions.Update, PermissionActions.Delete })
+                        {
+                            model.Rules!.Add(action);
+                        }
+                    }
+                    foreach (var (progId, _) in group) { model.Members!.Add(progId); }
                 }
-                catch (FileNotFoundException)
-                {
-                    // A registered program that has no form, as the production service treats it.
-                    return null;
-                }
+                return bound;
             }
         }
 
