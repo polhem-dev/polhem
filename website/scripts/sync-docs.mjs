@@ -23,6 +23,11 @@
 // sections of their own README.md, matched by position. A document the index does not list is put in a last category
 // and reported, so the index and the site do not drift apart unnoticed.
 //
+// With `--version <name> --ref <tag> --tree <dir>` it writes an older version of the documents instead, for the version
+// menu: <dir> holds the files of the release tag <tag> (scripts/sync-versions.mjs extracts them), and the output goes to
+// the folders Docusaurus reads a version <name> from (versioned_docs/, versioned_sidebars/ and the zh-TW copies), with
+// the links that leave docs/ pointing to GitHub at the tag and the last-updated dates read from the tag's history.
+//
 // The documents under tutorials/ have a sidebar of their own, reached from the Tutorials item of the navbar. The
 // index lists them like any others: the first link of their section names the series and opens its README.md, the
 // following links are the chapters, and the link texts become the labels, in each language from its own index.
@@ -31,25 +36,41 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { withDescription } from './descriptions.mjs';
 import { expandSnippets } from './snippets.mjs';
 
 const websiteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const repoDir = path.resolve(websiteDir, '..');
+const gitDir = path.resolve(websiteDir, '..');
+const { values: options } = parseArgs({
+  options: { version: { type: 'string' }, ref: { type: 'string' }, tree: { type: 'string' } },
+});
+if (options.version && !(options.ref && options.tree)) {
+  throw new Error('sync-docs: --version needs --ref and --tree.');
+}
+const version = options.version;
+// The files the documents come from: the working tree, or the extracted files of a release tag.
+const repoDir = options.tree ? path.resolve(options.tree) : gitDir;
 const docsDir = path.join(repoDir, 'docs');
+const githubRef = options.ref ?? 'main';
 
 const SOURCE_LANG = 'en';
-const GITHUB_BLOB = 'https://github.com/polhem-dev/polhem/blob/main/';
-const GITHUB_TREE = 'https://github.com/polhem-dev/polhem/tree/main/';
+const GITHUB_BLOB = `https://github.com/polhem-dev/polhem/blob/${githubRef}/`;
+const GITHUB_TREE = `https://github.com/polhem-dev/polhem/tree/${githubRef}/`;
 const CHANGELOG_DIR = 'changelogs';
 const UNLISTED_LABEL = 'More';
 const TUTORIALS_DIR = 'tutorials';
 
 // The output folder of each language. Other locales follow the layout Docusaurus expects for translated docs.
+// Each folder's translated sidebar labels go to the JSON file of the same name next to it.
+const versionFolder = version ? `version-${version}` : 'current';
 const targets = {
-  en: path.join(websiteDir, 'generated', 'docs'),
-  'zh-TW': path.join(websiteDir, 'i18n', 'zh-TW', 'docusaurus-plugin-content-docs', 'current'),
+  en: version ? path.join(websiteDir, 'versioned_docs', versionFolder) : path.join(websiteDir, 'generated', 'docs'),
+  'zh-TW': path.join(websiteDir, 'i18n', 'zh-TW', 'docusaurus-plugin-content-docs', versionFolder),
 };
+const sidebarsFile = version
+  ? path.join(websiteDir, 'versioned_sidebars', `${versionFolder}-sidebars.json`)
+  : path.join(websiteDir, 'generated', 'sidebars.json');
 
 const toPosix = (p) => p.split(path.sep).join('/');
 
@@ -143,8 +164,9 @@ function readLastUpdates() {
   const dates = new Map();
   let output = '';
   try {
-    output = execFileSync('git', ['log', '--format=@%cs', '--name-only', '--', 'docs'], {
-      cwd: repoDir,
+    const range = options.ref ? [options.ref] : [];
+    output = execFileSync('git', ['log', '--format=@%cs', '--name-only', ...range, '--', 'docs'], {
+      cwd: gitDir,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
     });
@@ -318,9 +340,10 @@ function buildSidebars() {
     .sort((a, b) => versionKey(path.basename(b)).localeCompare(versionKey(path.basename(a))))
     .map((f) => ({ type: 'doc', id: docId(f), label: path.basename(f, '.md') }));
 
-  const out = path.join(websiteDir, 'generated', 'sidebars.json');
-  fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, JSON.stringify({ tutorials, docs, changelog }, null, 2));
+  // A version without tutorials (the releases before the tutorials were written) gets no tutorials sidebar.
+  const sidebars = tutorials.length > 0 ? { tutorials, docs, changelog } : { docs, changelog };
+  fs.mkdirSync(path.dirname(sidebarsFile), { recursive: true });
+  fs.writeFileSync(sidebarsFile, JSON.stringify(sidebars, null, 2));
 }
 
 // Category labels of a translated sidebar, taken from that language's own README sections by position.
@@ -343,11 +366,11 @@ function writeSidebarTranslations(lang) {
       if (tChapters[j]) messages[`sidebar.tutorials.doc.${c.label}`] = { message: tChapters[j].label };
     });
   });
-  const out = path.join(path.dirname(targets[lang]), 'current.json');
+  const out = `${targets[lang]}.json`;
   fs.writeFileSync(out, JSON.stringify(messages, null, 2));
 }
 
 for (const lang of Object.keys(targets)) syncLanguage(lang);
 buildSidebars();
 for (const lang of Object.keys(targets)) if (lang !== SOURCE_LANG) writeSidebarTranslations(lang);
-console.log('sync-docs: copied docs/ into the site.');
+console.log(version ? `sync-docs: copied docs/ of ${options.ref} into version ${version}.` : 'sync-docs: copied docs/ into the site.');

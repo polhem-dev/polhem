@@ -7,6 +7,19 @@ published to GitHub Pages at <https://polhem-dev.github.io/polhem/>.
 every start and build; its header lists what it changes on the way and how the docs sidebar follows `docs/en/README.md`.
 A document is changed under `docs/`, never in the copy.
 
+## Versions
+
+The version menu lists the current documents, the default at `/docs` (labelled Next), and the latest patch release of
+the most recent minor releases, each at `/docs/<major.minor>` under a banner saying it is an older version. Nothing of
+them is committed: `website/scripts/sync-versions.mjs` extracts each release tag's files and runs `sync-docs.mjs` over
+their `docs/`, writing the folders Docusaurus reads versions from. Its header says how many releases are listed, how
+they are chosen, and the environment variable that turns it on; without it (`npm start`, a plain `npm run build`) the
+site has only the current documents. Each version gets its labels and path in `website/docusaurus.config.js`.
+
+No release tag holds `website/`, so an older version is its tag's documents shown in the current site. A change to the
+site that one of them does not build with fails the pull request check. Only the current documents have the API
+reference, `llms.txt` and "Edit this page"; the search plugin writes an index for each version.
+
 ## The API reference
 
 The API pages under `/api` are generated from the XML documentation comments of the packages under `src/`, also before
@@ -45,7 +58,8 @@ indexes a domain the project has verified, so it waits for the site's own domain
 cd website
 npm ci
 npm start              # English, with live reload; npm run start:zh-TW for Traditional Chinese
-npm run build          # both locales into website/build, as CI builds them
+npm run build          # both locales into website/build, without the older versions
+DOCS_VERSIONS=true npm run build   # with them, as CI builds the site; needs the release tags
 ```
 
 `npm start` serves one locale at a time, so the language menu only works on a built site (`npm run serve`, or the
@@ -55,8 +69,8 @@ npm run build          # both locales into website/build, as CI builds them
 
 | Workflow | When | What |
 |----------|------|------|
-| `docs-check.yml`, job `website` | every pull request, the merge queue and every push to `main` | builds the site, the API reference included; a broken link or anchor fails it |
-| `docs-website.yml` | a push to `main` that changes what the site is built from (the `paths` of the workflow), or by hand | builds the site with the full history (for the last-updated dates) and deploys it |
+| `docs-check.yml`, job `website` | every pull request, the merge queue and every push to `main` | builds the site, the API reference and the older versions included; a broken link or anchor fails it |
+| `docs-website.yml` | a push to `main` that changes what the site is built from (the `paths` of the workflow), after `nuget-publish.yml` succeeds (a release adds a version), or by hand | builds the site with the full history (for the last-updated dates and the release tags) and deploys it |
 
 ## Repository settings
 
@@ -65,7 +79,7 @@ These live in the repository's settings, not in a file, so they are recorded her
 | Setting | Value | Why |
 |---------|-------|-----|
 | Settings > Pages > Source | GitHub Actions | `docs-website.yml` uploads the built site; nothing is committed to a `gh-pages` branch |
-| Settings > Environments > `github-pages` | created by GitHub when Pages is enabled | `docs-website.yml` deploys to it |
+| Settings > Environments > `github-pages` | created by GitHub when Pages is enabled; deploys only from `main` | `docs-website.yml` deploys to it. A run on a tag would be refused, which is why a release redeploys through `workflow_run`, which runs on `main` |
 
 ## Moving to its own domain
 
