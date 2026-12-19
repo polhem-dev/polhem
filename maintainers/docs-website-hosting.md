@@ -30,6 +30,15 @@ configured in `website/docusaurus.config.js`, which says what each file lists. T
 The summary of each page in `llms.txt`, and its meta description, is the `description` front matter that
 `website/scripts/descriptions.mjs` gives every generated page; its header says which paragraph it takes.
 
+## Search
+
+Search runs in the browser with `@easyops-cn/docusaurus-search-local`, over an index each locale's build writes next to
+the pages (`search-index-*.json`); nothing is sent to a search service. Its options, and why the documents and the API
+have an index each, are in `website/docusaurus.config.js`.
+
+Algolia DocSearch, with its Ask AI chat, would replace it. It is free for open-source documentation, but its crawler only
+indexes a domain the project has verified, so it waits for the site's own domain (below).
+
 ## Building it locally
 
 ```bash

@@ -53,7 +53,28 @@ const config = {
     },
   },
 
-  themes: ['@docusaurus/theme-mermaid'],
+  themes: [
+    '@docusaurus/theme-mermaid',
+    // Search runs in the browser, over an index each locale's build writes (search-index*.json). The documents and the
+    // API reference have an index each: the API's is several times larger, and a reader of the documents should not
+    // download it to search them. A page searches the index of its own part of the site, and "See all results" both;
+    // a page outside them (the home page) searches both. The API pages exist in the English build only.
+    [
+      '@easyops-cn/docusaurus-search-local',
+      {
+        hashed: true,
+        indexBlog: false,
+        docsRouteBasePath: ['docs', 'api'],
+        language: ['en', 'zh'],
+        explicitSearchResultPath: true,
+        searchContextByPaths: [
+          { label: { en: 'Docs', 'zh-TW': '文件' }, path: 'docs' },
+          { label: 'API', path: 'api' },
+        ],
+        useAllContextsWithNoSearchContext: true,
+      },
+    ],
+  ],
 
   plugins: [
     ...(buildsApi
