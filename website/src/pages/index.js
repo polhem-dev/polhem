@@ -28,11 +28,16 @@ function cards(apiLink) {
 export default function Home() {
   const { i18n } = useDocusaurusContext();
   // The API reference is built in the default locale only (see docusaurus.config.js), so another locale links to the
-  // English pages, under the default locale's base URL, with a plain link that does not get this locale's.
+  // English pages, under the default locale's base URL. `autoAddBaseUrl` keeps this locale's base URL from being put in
+  // front of it, as in the navbar's API item.
   const apiLink =
     i18n.currentLocale === i18n.defaultLocale
       ? { to: '/api' }
-      : { href: `pathname://${i18n.localeConfigs[i18n.defaultLocale].baseUrl}api`, target: '_self' };
+      : {
+          href: `pathname://${i18n.localeConfigs[i18n.defaultLocale].baseUrl}api`,
+          target: '_self',
+          autoAddBaseUrl: false,
+        };
   return (
     <Layout
       description={translate({
@@ -60,7 +65,13 @@ export default function Home() {
       </header>
       <main className={styles.cards}>
         {cards(apiLink).map((card) => (
-          <Link key={card.title} className={styles.card} to={card.to} href={card.href} target={card.target}>
+          <Link
+            key={card.title}
+            className={styles.card}
+            to={card.to}
+            href={card.href}
+            target={card.target}
+            autoAddBaseUrl={card.autoAddBaseUrl}>
             <Heading as="h3">{card.title}</Heading>
             <p>{card.text}</p>
           </Link>
