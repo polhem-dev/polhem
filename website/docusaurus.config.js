@@ -20,17 +20,31 @@ const llmsOrder = [
 const apiLocale = 'en';
 const buildsApi = (process.env.DOCUSAURUS_CURRENT_LOCALE ?? apiLocale) === apiLocale;
 
-// The older versions of the documents, newest first, written by scripts/sync-versions.mjs from the release tags (none
-// unless DOCS_VERSIONS is set). The current documents stay the default at /docs, labelled Next; a release is at
-// /docs/<major.minor> under a banner that says it is an older version.
+// The released versions of the documents, newest first, written by scripts/sync-versions.mjs from the release tags (none
+// unless DOCS_VERSIONS is set; the site lists the latest release only). The latest release is the default at /docs, so
+// a reader sees the documents of the packages on NuGet. The current documents of main, which may describe what is not
+// released yet, are built too, at /docs/next under a banner that says so, because the tutorials exist in them alone;
+// they are not offered in a version menu. An older release, when more are listed, is at /docs/<major.minor> under a
+// banner that says it is an older version. Without releases the current documents are the only version, at /docs.
 const versionsFile = new URL('./versions.json', import.meta.url);
 const releases = fs.existsSync(versionsFile) ? JSON.parse(fs.readFileSync(versionsFile, 'utf8')) : [];
+const latestRelease = releases[0];
+const releasePath = (name) => (name === latestRelease ? '' : name.split('.').slice(0, 2).join('.'));
 const docsVersions = {
   current: { label: 'Next' },
   ...Object.fromEntries(
-    releases.map((name) => [name, { label: name, path: name.split('.').slice(0, 2).join('.'), banner: 'unmaintained' }]),
+    releases.map((name) => [
+      name,
+      name === latestRelease
+        ? { label: name, banner: 'none' }
+        : { label: name, path: releasePath(name), banner: 'unmaintained' },
+    ]),
   ),
 };
+// Where the current documents are served, relative to the base URL. The tutorials exist in them alone (no release tag
+// holds them yet), so every link to the tutorials goes there.
+const currentDocsRoute = latestRelease ? 'docs/next' : 'docs';
+const tutorialsPath = `/${currentDocsRoute}/tutorials`;
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -43,6 +57,8 @@ const config = {
   organizationName: 'polhem-dev',
   projectName: 'polhem',
   trailingSlash: false,
+
+  customFields: { tutorialsPath },
 
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
@@ -112,8 +128,16 @@ const config = {
     [
       'docusaurus-plugin-llms',
       {
+        // The plugin writes the markdown copy of a page only when an llms file lists it, so each release gets an index
+        // of its own, llms-<major.minor>.txt, and "Copy page" works on every version. llms.txt and llms-full.txt are the
+        // current documents, the version with the tutorials, as the API reference is.
         docsDir: [
-          { path: 'generated/docs', routeBasePath: 'docs', label: 'Docs' },
+          { path: 'generated/docs', routeBasePath: currentDocsRoute, label: 'Docs' },
+          ...releases.map((name) => ({
+            path: `versioned_docs/version-${name}`,
+            routeBasePath: ['docs', releasePath(name)].filter(Boolean).join('/'),
+            label: name,
+          })),
           ...(buildsApi ? [{ path: 'generated/api', routeBasePath: 'api', label: 'API' }] : []),
         ],
         generateMarkdownFiles: true,
@@ -136,6 +160,14 @@ const config = {
             orderPatterns: llmsOrder,
             fullContent: true,
           },
+          ...releases.map((name) => ({
+            filename: `llms-${name.split('.').slice(0, 2).join('.')}.txt`,
+            title: `Polhem ${name}`,
+            description: `The documents of Polhem ${name}.`,
+            includePatterns: [`versioned_docs/version-${name}/**`],
+            orderPatterns: llmsOrder.map((pattern) => pattern.replace('generated/docs', `versioned_docs/version-${name}`)),
+            fullContent: false,
+          })),
           ...(buildsApi
             ? [
                 {
@@ -174,7 +206,7 @@ const config = {
           // The tutorial chapters are numbered in their file names (01-...). Keeping the number in the doc id and
           // the URL keeps both equal to the file name, which the sidebar and the links rely on.
           numberPrefixParser: false,
-          lastVersion: 'current',
+          lastVersion: latestRelease ?? 'current',
           versions: docsVersions,
         },
         blog: false,
@@ -191,9 +223,9 @@ const config = {
       navbar: {
         title: 'Polhem',
         items: [
-          // A plain link, not the tutorials sidebar: the older versions have no tutorials, and a sidebar item would look
-          // for it in the version of the page. The tutorials of the current documents are the ones to read.
-          { to: '/docs/tutorials', activeBaseRegex: '/docs/tutorials(/|$)', position: 'left', label: 'Tutorials' },
+          // A plain link, not the tutorials sidebar: the releases have no tutorials, and a sidebar item would look for it
+          // in the version of the page. The tutorials of the current documents are the ones to read.
+          { to: tutorialsPath, activeBaseRegex: `${tutorialsPath}(/|$)`, position: 'left', label: 'Tutorials' },
           { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs' },
           buildsApi
             ? { type: 'docSidebar', docsPluginId: 'api', sidebarId: 'api', position: 'left', label: 'API' }
@@ -204,7 +236,10 @@ const config = {
           { href: `${repoUrl}/tree/main/apps/Polhem.Northwind`, position: 'left', label: 'Samples' },
           { type: 'docSidebar', sidebarId: 'changelog', position: 'left', label: 'Changelog' },
           { type: 'search', position: 'right' },
-          ...(releases.length > 0 ? [{ type: 'docsVersionDropdown', position: 'right' }] : []),
+          // Only the releases are offered; the current documents are reached through the tutorials.
+          ...(releases.length > 1
+            ? [{ type: 'docsVersionDropdown', position: 'right', dropdownActiveClassDisabled: true, versions: releases }]
+            : []),
           { type: 'localeDropdown', position: 'right' },
           { href: repoUrl, position: 'right', label: 'GitHub' },
         ],
@@ -215,7 +250,7 @@ const config = {
           {
             title: 'Learn',
             items: [
-              { label: 'Tutorials', to: '/docs/tutorials' },
+              { label: 'Tutorials', to: tutorialsPath },
               { label: 'Getting Started', to: '/docs/getting-started' },
               { label: 'Docs', to: '/docs' },
             ],

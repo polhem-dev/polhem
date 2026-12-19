@@ -23,8 +23,8 @@
 // sections of their own README.md, matched by position. A document the index does not list is put in a last category
 // and reported, so the index and the site do not drift apart unnoticed.
 //
-// With `--version <name> --ref <tag> --tree <dir>` it writes an older version of the documents instead, for the version
-// menu: <dir> holds the files of the release tag <tag> (scripts/sync-versions.mjs extracts them), and the output goes to
+// With `--version <name> --ref <tag> --tree <dir>` it writes a released version of the documents instead, for the
+// site's default: <dir> holds the files of the release tag <tag> (scripts/sync-versions.mjs extracts them), and the output goes to
 // the folders Docusaurus reads a version <name> from (versioned_docs/, versioned_sidebars/ and the zh-TW copies), with
 // the links that leave docs/ pointing to GitHub at the tag and the last-updated dates read from the tag's history.
 //
