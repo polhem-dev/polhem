@@ -2,7 +2,17 @@
 import { themes as prismThemes } from 'prism-react-renderer';
 
 const repoUrl = 'https://github.com/polhem-dev/polhem';
+const siteUrl = 'https://polhem-dev.github.io';
 const baseUrl = '/polhem/';
+
+// The order of the documents in llms.txt and llms-full.txt: the index, getting started and the tutorials first, the
+// release notes last.
+const llmsOrder = [
+  'generated/docs/README.md',
+  'generated/docs/getting-started/**',
+  'generated/docs/tutorials/**',
+  'generated/docs/!(changelogs)/**',
+];
 
 // The API reference (scripts/sync-api.mjs) is English only, so its docs instance is built in the English locale
 // alone. Docusaurus sets this variable to the locale it is building.
@@ -13,7 +23,7 @@ const buildsApi = (process.env.DOCUSAURUS_CURRENT_LOCALE ?? apiLocale) === apiLo
 const config = {
   title: 'Polhem',
   tagline: 'A definition-driven .NET framework for enterprise applications',
-  url: 'https://polhem-dev.github.io',
+  url: siteUrl,
   // NOTE: the site is served from the repository's GitHub Pages path. When it moves to its own domain, this becomes
   // '/' and `url` the new origin; nothing else depends on the path.
   baseUrl,
@@ -45,21 +55,68 @@ const config = {
 
   themes: ['@docusaurus/theme-mermaid'],
 
-  plugins: buildsApi
-    ? [
-        [
-          '@docusaurus/plugin-content-docs',
-          {
-            id: 'api',
-            // Filled by scripts/sync-api.mjs from the XML documentation comments of the packages under src/.
-            path: 'generated/api',
-            routeBasePath: 'api',
-            sidebarPath: './sidebars-api.js',
-            numberPrefixParser: false,
-          },
+  plugins: [
+    ...(buildsApi
+      ? [
+          [
+            '@docusaurus/plugin-content-docs',
+            {
+              id: 'api',
+              // Filled by scripts/sync-api.mjs from the XML documentation comments of the packages under src/.
+              path: 'generated/api',
+              routeBasePath: 'api',
+              sidebarPath: './sidebars-api.js',
+              numberPrefixParser: false,
+            },
+          ],
+        ]
+      : []),
+    // llms.txt (an index of the pages), llms-full.txt (the documents in one file) and a markdown copy of every page
+    // next to its HTML (/docs/<page>.md), for language models. Each locale gets its own under its base URL. The API
+    // reference has a separate index, llms-api.txt: listing each of its types in llms.txt would bury the documents, so
+    // llms.txt lists only the package pages, which link to their types.
+    [
+      'docusaurus-plugin-llms',
+      {
+        docsDir: [
+          { path: 'generated/docs', routeBasePath: 'docs', label: 'Docs' },
+          ...(buildsApi ? [{ path: 'generated/api', routeBasePath: 'api', label: 'API' }] : []),
         ],
-      ]
-    : [],
+        generateMarkdownFiles: true,
+        generateLLMsTxt: false,
+        generateLLMsFullTxt: false,
+        customLLMFiles: [
+          {
+            filename: 'llms.txt',
+            includePatterns: ['generated/docs/**', ...(buildsApi ? ['generated/api/index.md', 'generated/api/*/index.md'] : [])],
+            orderPatterns: llmsOrder,
+            fullContent: false,
+            rootContent: buildsApi
+              ? `Every type of the API reference is listed in [llms-api.txt](${siteUrl}${baseUrl}llms-api.txt).`
+              : `The API reference is in English: [llms-api.txt](${siteUrl}${baseUrl}llms-api.txt).`,
+          },
+          {
+            filename: 'llms-full.txt',
+            includePatterns: ['generated/docs/**'],
+            ignorePatterns: ['generated/docs/changelogs/**'],
+            orderPatterns: llmsOrder,
+            fullContent: true,
+          },
+          ...(buildsApi
+            ? [
+                {
+                  filename: 'llms-api.txt',
+                  title: 'Polhem API reference',
+                  description: 'The public types of each Polhem package, generated from their XML documentation comments.',
+                  includePatterns: ['generated/api/**'],
+                  fullContent: false,
+                },
+              ]
+            : []),
+        ],
+      },
+    ],
+  ],
 
   // The other locales have no API pages; their API menu item leaves for the English ones, and this sends an English
   // API page opened under another locale (from the language menu) to its English address.

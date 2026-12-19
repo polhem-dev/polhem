@@ -14,6 +14,7 @@
 //   - The anchors docfx puts in headings become heading ids, so links to a member keep working.
 //   - The "Inherited Members" lists are removed: they repeat every member of every base type, mostly the BCL's, and
 //     make up most of a page. The inheritance chain above them links to each base type.
+//   - Each page gets a `description` front matter from its summary; see descriptions.mjs.
 //   - The razor `_Imports` classes the Razor generator declares in each Blazor package are not part of the API and are
 //     left out.
 //
@@ -24,6 +25,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withDescription } from './descriptions.mjs';
 
 const websiteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoDir = path.resolve(websiteDir, '..');
@@ -292,14 +294,14 @@ function writePages(packages, types) {
         .filter((x) => x.namespace === namespace)
         .sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
         items.push({ type: 'doc', id: `${pkg.name}/${t.base}`, label: t.name });
-        fs.writeFileSync(path.join(dir, `${t.base}.md`), t.output);
+        fs.writeFileSync(path.join(dir, `${t.base}.md`), withDescription(t.output));
       }
       categories.push({ type: 'category', label: namespace, collapsed: true, items });
     }
     const unknown = pkgTypes.filter((t) => !KINDS.some(([kind]) => kind === t.kind));
     if (unknown.length > 0) throw new Error(`Unknown type kind: ${unknown.map((t) => `${t.kind} ${t.base}`).join(', ')}`);
 
-    fs.writeFileSync(path.join(dir, 'index.md'), `${lines.join('\n').trim()}\n`);
+    fs.writeFileSync(path.join(dir, 'index.md'), withDescription(`${lines.join('\n').trim()}\n`));
     sidebar.push({
       type: 'category',
       label: pkg.name,
@@ -309,7 +311,7 @@ function writePages(packages, types) {
     });
   }
 
-  fs.writeFileSync(path.join(apiDir, 'index.md'), `${rootLines.join('\n')}\n`);
+  fs.writeFileSync(path.join(apiDir, 'index.md'), withDescription(`${rootLines.join('\n')}\n`));
   fs.writeFileSync(sidebarFile, `${JSON.stringify({ api: sidebar }, null, 2)}\n`);
 }
 
