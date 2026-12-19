@@ -19,6 +19,17 @@ docfx reads the projects with the .NET SDK, so building the site needs the SDK o
 not build the projects. The reference is English only: the `api` docs instance is built in the English locale alone,
 and the other locales' API menu item links to the English pages (`website/docusaurus.config.js`).
 
+## Pages for language models
+
+The build also writes `llms.txt` and `llms-full.txt` at the root of each locale (`/polhem/llms.txt`,
+`/polhem/zh-TW/llms.txt`), `llms-api.txt` for the English-only API reference (`/polhem/llms-api.txt`), and a markdown
+copy of every page next to its HTML (`/polhem/docs/getting-started.md`). They come from `docusaurus-plugin-llms`,
+configured in `website/docusaurus.config.js`, which says what each file lists. They are build output, like the rest of
+`website/build`.
+
+The summary of each page in `llms.txt`, and its meta description, is the `description` front matter that
+`website/scripts/descriptions.mjs` gives every generated page; its header says which paragraph it takes.
+
 ## Building it locally
 
 ```bash

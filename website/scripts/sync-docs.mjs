@@ -13,6 +13,7 @@
 //     becomes a link to the file on GitHub, since the site only holds docs/.
 //
 //   - A snippet link (a line holding only a link titled "snippet") becomes the code it points to; see snippets.mjs.
+//   - The page gets a `description` front matter from its first paragraph of prose; see descriptions.mjs.
 //   - In a tutorial chapter (a document under tutorials/ other than its README.md), the first line under the title
 //     says how long the chapter takes and where its complete code is, as parts separated by " · ". It becomes a row
 //     of labels; a chapter without it fails the build.
@@ -30,6 +31,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withDescription } from './descriptions.mjs';
 import { expandSnippets } from './snippets.mjs';
 
 const websiteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -190,7 +192,9 @@ function renderTutorialMeta(lines, fileRel, lang) {
   }
   const parts = lines[meta].split(SWITCH_SEPARATOR).map((part) => `<span>${labelHtml(part.trim(), fileRel, lang)}</span>`);
   const out = [...lines];
-  out[meta] = `<p class="tutorial-meta">${parts.join('')}</p>`;
+  // One part a line: the page lays them out as labels, and the markdown copy for language models, which drops the
+  // tags, keeps them apart.
+  out[meta] = `<p class="tutorial-meta">\n${parts.join('\n')}\n</p>`;
   return out;
 }
 
@@ -203,7 +207,7 @@ function adaptDocument(text, fileRel, lang) {
   lines = rewriteLinks(lines, fileRel, lang);
   const date = lastUpdates.get(`docs/${lang}/${fileRel}`);
   if (date) lines.unshift('---', 'last_update:', `  date: ${date}`, '---', '');
-  return lines.join('\n');
+  return withDescription(lines.join('\n'));
 }
 
 function syncLanguage(lang) {
