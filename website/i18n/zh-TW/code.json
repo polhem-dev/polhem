@@ -61,5 +61,35 @@
   },
   "theme.openInLlm.prompt": {
     "message": "請讀 {url}，並回答我關於它的問題。"
+  },
+  "theme.SearchBar.label": {
+    "message": "搜尋"
+  },
+  "theme.SearchBar.noResultsText": {
+    "message": "沒有結果"
+  },
+  "theme.SearchBar.seeAll": {
+    "message": "查看所有結果"
+  },
+  "theme.SearchBar.searchInContext": {
+    "message": "查看「{context}」內的所有結果"
+  },
+  "theme.SearchBar.seeAllOutsideContext": {
+    "message": "查看「{context}」以外的所有結果"
+  },
+  "theme.SearchPage.existingResultsTitle": {
+    "message": "「{query}」的搜尋結果"
+  },
+  "theme.SearchPage.emptyResultsTitle": {
+    "message": "搜尋文件"
+  },
+  "theme.SearchPage.searchContext.everywhere": {
+    "message": "全部"
+  },
+  "theme.SearchPage.documentsFound.plurals": {
+    "message": "找到 {count} 份文件"
+  },
+  "theme.SearchPage.noResultsText": {
+    "message": "找不到符合的文件"
   }
 }
