@@ -11,11 +11,11 @@
   "home.card.docs.text": {
     "message": "概念、指南與參考"
   },
-  "home.card.demo.title": {
-    "message": "線上 demo"
+  "home.card.api.title": {
+    "message": "API"
   },
-  "home.card.demo.text": {
-    "message": "完全由定義組成的 Northwind 範例"
+  "home.card.api.text": {
+    "message": "每個套件的公開型別"
   },
   "home.description": {
     "message": "定義驅動的 .NET 企業應用框架"
