@@ -1,11 +1,11 @@
-// Writes the older versions of the documents, for the version menu, from the release tags.
+// Writes the released versions of the documents from the release tags.
 //
-// The site lists the RELEASES_LISTED most recent minor releases, newest first, each by its latest patch release
-// (v1.16.0, v1.15.0, ...). They are written only when the environment variable DOCS_VERSIONS is `true` (or a count, to
-// list another number of them): the deployment and the pull request check set it (.github/workflows/docs-*.yml).
-// Without it the site has only the current documents, which is what `npm start` wants.
+// The site shows the RELEASES_LISTED most recent minor releases, newest first, each by its latest patch release
+// (v1.16.0, ...); the newest is the default at /docs. They are written only when the environment variable DOCS_VERSIONS
+// is `true` (or a count, to list another number of them): the deployment and the pull request check set it
+// (.github/workflows/docs-*.yml). Without it the site has only the current documents, which is what `npm start` wants.
 //
-// No release tag holds the site itself, so an older version is the `docs/` of its tag shown in the current site: this
+// No release tag holds the site itself, so a released version is the `docs/` of its tag shown in the current site: this
 // script extracts each tag's files into generated/versions/<tag>/ and runs sync-docs.mjs over them. Nothing it writes is
 // tracked by git: versions.json, versioned_docs/, versioned_sidebars/ and the zh-TW copies are rewritten on every run,
 // and removed when DOCS_VERSIONS is not set. docusaurus.config.js reads versions.json to give each version its label
@@ -22,7 +22,7 @@ const repoDir = path.resolve(websiteDir, '..');
 const treesDir = path.join(websiteDir, 'generated', 'versions');
 const zhDocsDir = path.join(websiteDir, 'i18n', 'zh-TW', 'docusaurus-plugin-content-docs');
 
-const RELEASES_LISTED = 5;
+const RELEASES_LISTED = 1;
 
 const setting = process.env.DOCS_VERSIONS ?? '';
 const count = setting === 'true' ? RELEASES_LISTED : Number(setting || '0');

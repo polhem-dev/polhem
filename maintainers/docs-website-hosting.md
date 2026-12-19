@@ -9,16 +9,20 @@ A document is changed under `docs/`, never in the copy.
 
 ## Versions
 
-The version menu lists the current documents, the default at `/docs` (labelled Next), and the latest patch release of
-the most recent minor releases, each at `/docs/<major.minor>` under a banner saying it is an older version. Nothing of
-them is committed: `website/scripts/sync-versions.mjs` extracts each release tag's files and runs `sync-docs.mjs` over
-their `docs/`, writing the folders Docusaurus reads versions from. Its header says how many releases are listed, how
-they are chosen, and the environment variable that turns it on; without it (`npm start`, a plain `npm run build`) the
-site has only the current documents. Each version gets its labels and path in `website/docusaurus.config.js`.
+The site shows one version of the documents, the latest release, at `/docs`, so a reader sees the documents of the
+packages on NuGet; there is no version menu. The current documents of `main` are built as well, at `/docs/next` under a
+banner saying they are unreleased, because the tutorials exist only there: the site's links to the tutorials go to
+`/docs/next/tutorials`, and only the tutorials lead into the rest of `/docs/next`. Nothing of the release is committed:
+`website/scripts/sync-versions.mjs` extracts the release tag's files and runs `sync-docs.mjs` over its `docs/`, writing
+the folders Docusaurus reads versions from. Its header says how many releases are listed, how they are chosen, and the
+environment variable that turns it on; without it (`npm start`, a plain `npm run build`) the site has only the current
+documents, at `/docs`. Listing more than one release brings back a version menu of the releases; the versions get their
+labels, paths and banners in `website/docusaurus.config.js`.
 
-No release tag holds `website/`, so an older version is its tag's documents shown in the current site. A change to the
-site that one of them does not build with fails the pull request check. Only the current documents have the API
-reference, `llms.txt` and "Edit this page"; the search plugin writes an index for each version.
+No release tag holds `website/`, so a released version is its tag's documents shown in the current site. A change to
+the site that it does not build with fails the pull request check. Only the current documents have the API
+reference, `llms.txt` and "Edit this page"; the release has its own `llms-<major.minor>.txt`, and the search plugin
+writes an index for each version.
 
 ## The API reference
 
@@ -36,7 +40,7 @@ and the other locales' API menu item links to the English pages (`website/docusa
 
 The build also writes `llms.txt` and `llms-full.txt` at the root of each locale (`/polhem/llms.txt`,
 `/polhem/zh-TW/llms.txt`), `llms-api.txt` for the English-only API reference (`/polhem/llms-api.txt`), and a markdown
-copy of every page next to its HTML (`/polhem/docs/getting-started.md`). They come from `docusaurus-plugin-llms`,
+copy of every page next to its HTML (`/polhem/docs/next/getting-started.md`). They come from `docusaurus-plugin-llms`,
 configured in `website/docusaurus.config.js`, which says what each file lists. They are build output, like the rest of
 `website/build`.
 
