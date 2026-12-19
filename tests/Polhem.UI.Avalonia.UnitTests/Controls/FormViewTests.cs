@@ -754,6 +754,63 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
         }
 
         [Fact]
+        [DisplayName("A server callback's warning shows, and goes once the field is changed to a value the server accepts")]
+        public async Task ValueChangeWarning_FieldCorrected_ClearsMessage()
+        {
+            var rowId = Guid.NewGuid();
+            var connector = new FakeFormApiConnector
+            {
+                GetDataHandler = id => new GetDataResponse { DataSet = BuildServerDataSet(id, "Beverages") },
+                FieldValueChangeHandler = value =>
+                {
+                    var response = new FieldValueChangeResponse();
+                    if (value == "Bad") response.Warnings["sys_name"] = "'Bad' is not allowed.";
+                    return response;
+                },
+            };
+            var view = BuildView(connector);
+            view.Schema!.MasterTable!.Fields!["sys_name"].ValueChangeCallback = true;
+            var label = GetPrivateField<MessageBar>(view, "_errorLabel");
+            await view.EditAsync(rowId);
+
+            view.DataObject!.SetField("sys_name", "Bad");
+            Assert.True(label.IsVisible);
+            Assert.Contains("'Bad' is not allowed.", label.Text, StringComparison.Ordinal);
+
+            view.DataObject!.SetField("sys_name", "Good");
+
+            Assert.False(label.IsVisible);
+        }
+
+        [Fact]
+        [DisplayName("A server callback that accepts a value leaves a message another source showed")]
+        public async Task ValueChangeAccepted_OtherMessage_KeepsMessage()
+        {
+            var rowId = Guid.NewGuid();
+            var connector = new FakeFormApiConnector
+            {
+                GetDataHandler = id => new GetDataResponse { DataSet = BuildServerDataSet(id, "Beverages") },
+                FieldValueChangeHandler = value =>
+                {
+                    var response = new FieldValueChangeResponse();
+                    if (value == "Bad") response.Warnings["sys_name"] = "'Bad' is not allowed.";
+                    return response;
+                },
+            };
+            var view = BuildView(connector);
+            view.Schema!.MasterTable!.Fields!["sys_name"].ValueChangeCallback = true;
+            var label = GetPrivateField<MessageBar>(view, "_errorLabel");
+            await view.EditAsync(rowId);
+            view.DataObject!.SetField("sys_name", "Bad");
+            label.ShowWarning("The record is locked.");
+
+            view.DataObject!.SetField("sys_name", "Good");
+
+            Assert.True(label.IsVisible);
+            Assert.Equal("The record is locked.", label.Text);
+        }
+
+        [Fact]
         [DisplayName("After NewAsync, empty master fields are filled immediately from DefaultValueExpression (order_date = Today())")]
         public async Task LiveRecompute_NewAsync_AppliesDefaultValueExpression()
         {
@@ -1106,6 +1163,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
             public Func<Guid, GetDataResponse>? GetDataHandler { get; set; }
             public Func<GetNewDataResponse>? GetNewDataHandler { get; set; }
             public Func<DataSet, SaveResponse>? SaveHandler { get; set; }
+            public Func<string, FieldValueChangeResponse>? FieldValueChangeHandler { get; set; }
 
             public override Task<GetDataResponse> GetDataAsync(Guid rowId, CancellationToken cancellationToken = default)
                 => Task.FromResult((GetDataHandler ?? (_ => new GetDataResponse()))(rowId));
@@ -1115,6 +1173,10 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
 
             public override Task<SaveResponse> SaveAsync(DataSet dataSet, CancellationToken cancellationToken = default)
                 => Task.FromResult((SaveHandler ?? (_ => new SaveResponse()))(dataSet));
+
+            public override Task<FieldValueChangeResponse> FieldValueChangeAsync(string tableName, string fieldName,
+                string value, DataTable? row, CancellationToken cancellationToken = default)
+                => Task.FromResult((FieldValueChangeHandler ?? (_ => new FieldValueChangeResponse()))(value));
         }
     }
 }

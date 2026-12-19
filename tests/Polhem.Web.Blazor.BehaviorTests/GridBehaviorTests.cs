@@ -5,6 +5,7 @@ using Bunit;
 using Bunit.Rendering;
 using Microsoft.AspNetCore.Components;
 using Polhem.Core.Data;
+using Polhem.Definition.Collections;
 using Polhem.Definition;
 using Polhem.Definition.Forms;
 using Polhem.Definition.Layouts;
@@ -278,6 +279,34 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
             Assert.Equal(2, RowCount(cut));
             Assert.Equal(DataRowState.Deleted, dataObject.DataSet.Tables["Line"]!.Rows[0].RowState);
+        }
+
+        [Fact]
+        [DisplayName("A new row's drop-down cell shows empty rather than the zero it starts at, and a chosen value shows its text")]
+        public void Add_DropDownCell_ShowsEmptyUntilChosen()
+        {
+            var schema = new FormSchema("Rule", "Rule");
+            schema.Tables!.Add("Rule", "Rule");
+            var rules = schema.Tables.Add("RuleLine", "Rule line");
+            rules.Fields!.Add(SysFields.RowId, "Row", FieldDbType.Guid);
+            var action = rules.Fields.Add("action", "Action", FieldDbType.Integer);
+            action.ListItems!.Add("1", "Create");
+            action.ListItems.Add("2", "Read");
+            var dataObject = new FormDataObject(schema);
+            dataObject.InitializeNewMaster();
+            var existing = dataObject.DataSet.Tables["RuleLine"]!.NewRow();
+            existing[SysFields.RowId] = Guid.NewGuid();
+            existing["action"] = 2;
+            dataObject.DataSet.Tables["RuleLine"]!.Rows.Add(existing);
+            var layout = new LayoutGrid { TableName = "RuleLine", AllowActions = GridControlAllowActions.All };
+            layout.Columns!.Add(new LayoutColumn("action", "Action", ControlType.DropDownEdit));
+            var cut = RenderGrid(dataObject, layout: layout);
+
+            ClickAdd(cut);
+
+            var cells = cut.FindAll(".polhem-grid-cell__text").Select(c => c.TextContent.Trim()).ToList();
+            Assert.Equal(["Read", string.Empty], cells);
+            Assert.Equal(0, dataObject.DataSet.Tables["RuleLine"]!.Rows[1]["action"]);
         }
 
         [Fact]

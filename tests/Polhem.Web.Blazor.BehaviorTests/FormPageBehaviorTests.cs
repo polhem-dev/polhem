@@ -511,6 +511,44 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Fact]
+        [DisplayName("A server callback's warning shows, and goes once the field is changed to a value the server accepts")]
+        public void ValueChangeWarning_FieldCorrected_ClearsNotice()
+        {
+            using var culture = new CultureScope("en-US");
+            Register(new FormPageTestBackend(nameCallsBack: true));
+            var cut = RenderList();
+            OpenRow(cut, PolhemUIText.Edit);
+
+            cut.Find(NameInput).Change(FormPageTestBackend.RejectedName);
+            cut.WaitForAssertion(() => Assert.Contains("is not an employee", cut.Find(Notice).TextContent, StringComparison.Ordinal));
+
+            cut.Find(NameInput).Change("Carol");
+
+            cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(Notice)));
+            Assert.Equal("CAROL", cut.Find(NameInput).GetAttribute("value"));
+        }
+
+        [Fact]
+        [DisplayName("A server callback that accepts a value leaves a notice another source showed")]
+        public void ValueChangeAccepted_OtherNotice_KeepsNotice()
+        {
+            using var culture = new CultureScope("en-US");
+            var backend = Register(new FormPageTestBackend(nameCallsBack: true));
+            backend.SaveFailure = "The record is locked.";
+            var cut = RenderList();
+            OpenRow(cut, PolhemUIText.Edit);
+            cut.Find(NameInput).Change(FormPageTestBackend.RejectedName);
+            cut.WaitForAssertion(() => Assert.Contains("is not an employee", cut.Find(Notice).TextContent, StringComparison.Ordinal));
+            Command(cut, PolhemUIText.Save).Click();
+            cut.WaitForAssertion(() => Assert.Contains("The record is locked.", cut.Find(Notice).TextContent, StringComparison.Ordinal));
+
+            cut.Find(NameInput).Change("Carol");
+
+            cut.WaitForAssertion(() => Assert.Equal("CAROL", cut.Find(NameInput).GetAttribute("value")));
+            Assert.Contains("The record is locked.", cut.Find(Notice).TextContent, StringComparison.Ordinal);
+        }
+
+        [Fact]
         [DisplayName("Editing a source field recomputes the computed field on the open record")]
         public void Edit_RecomputesComputedField()
         {

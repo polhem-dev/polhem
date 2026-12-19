@@ -205,12 +205,15 @@ namespace Polhem.UI.Avalonia.Views
         /// <summary>
         /// Shows what a server callback reported on the fields, the same way the required-field check reports, and
         /// refreshes the detail grid its values landed in: a grid's realized cells do not follow a write on their own.
+        /// An answer without messages takes down what an earlier answer for the same field showed.
         /// </summary>
         private void OnFieldValueChangeApplied(object? sender, FieldValueChangeAppliedEventArgs e)
         {
             RefreshDetailGrid(e.TableName);
             if (e.HasMessages)
-                ShowMessage(e.FormatMessages(Schema?.Tables?.GetOrDefault(e.TableName)));
+                ShowMessage(_valueChangeNotice.Remember(e, Schema?.Tables?.GetOrDefault(e.TableName)));
+            else if (_valueChangeNotice.TakesDown(e, _errorLabel.IsVisible ? _errorLabel.Text : null))
+                ClearError();
         }
 
         private void OnFieldValueChangeFailed(object? sender, FieldValueChangeFailedEventArgs e)

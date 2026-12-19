@@ -11,6 +11,7 @@ using Polhem.UI.Avalonia.Controls;
 using Polhem.UI.Avalonia.Controls.Editors;
 using Polhem.UI.Avalonia.DataObjects;
 using Polhem.UI.Core.DataObjects;
+using Polhem.UI.Core.Fields;
 using Polhem.Definition.Language;
 using Polhem.UI.Core.Editing;
 using Polhem.Definition.Numbers;
@@ -79,6 +80,8 @@ namespace Polhem.UI.Avalonia.Views
         private readonly Button _cancelButton;
         private readonly Button _backButton;
         private readonly MessageBar _errorLabel;
+        // Which field's server callback showed the message in `_errorLabel`, so a clean answer for that field takes it down.
+        private readonly FieldValueChangeNotice _valueChangeNotice = new();
         private readonly FormLayoutPresenter _presenter;
         private FormDataObject? _dataObject;
         private FormLayout? _formLayout;
