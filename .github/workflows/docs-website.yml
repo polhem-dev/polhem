@@ -1,9 +1,13 @@
 name: Docs Website
 
 # Builds the documentation website in website/ from docs/, with the API reference generated from the XML documentation
-# comments under src/, and publishes it to GitHub Pages
+# comments under src/ and the older versions of the documents from the release tags, and publishes it to GitHub Pages
 # (https://polhem-dev.github.io/polhem/). Pull requests and the merge queue build the site in docs-check.yml; this
 # workflow only publishes what reached main.
+#
+# A release adds a version to the version menu, but its tag is pushed after the release reached main, so publishing the
+# packages runs this workflow again. `workflow_run` runs it on main, the only branch the github-pages environment
+# deploys from; a run on the tag would be refused.
 on:
   push:
     branches:
@@ -15,6 +19,11 @@ on:
       - 'src/**'
       - '.config/dotnet-tools.json'
       - '.github/workflows/docs-website.yml'
+  workflow_run:
+    workflows:
+      - Publish NuGet Packages
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:
@@ -28,6 +37,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -35,7 +45,8 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
       with:
-        # The full history: each page shows the date of the last commit that changed its source under docs/.
+        # The full history and the tags: each page shows the date of the last commit that changed its source under docs/,
+        # and the older versions are read from the release tags.
         fetch-depth: 0
 
     # The API reference is generated from the XML documentation comments under src/ by docfx
@@ -58,6 +69,8 @@ jobs:
 
     - name: Build the site
       working-directory: website
+      env:
+        DOCS_VERSIONS: 'true'
       run: npm run build
 
     - name: Configure GitHub Pages

@@ -1,9 +1,9 @@
 {
   "name": "polhem-website",
   "private": true,
-  "description": "The Polhem documentation website. The documents come from docs/ at the repository root and the API reference from the XML documentation comments under src/; scripts/sync-docs.mjs and scripts/sync-api.mjs write them in before every start and build.",
+  "description": "The Polhem documentation website. The documents come from docs/ at the repository root its older versions from the release tags, and the API reference from the XML documentation comments under src/; scripts/sync-docs.mjs, scripts/sync-versions.mjs and scripts/sync-api.mjs write them in before every start and build.",
   "scripts": {
-    "sync": "node scripts/sync-docs.mjs && node scripts/sync-api.mjs",
+    "sync": "node scripts/sync-docs.mjs && node scripts/sync-versions.mjs && node scripts/sync-api.mjs",
     "start": "npm run sync && docusaurus start",
     "start:zh-TW": "npm run sync && docusaurus start --locale zh-TW",
     "build": "npm run sync && docusaurus build",

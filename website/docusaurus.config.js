@@ -1,4 +1,5 @@
 // @ts-check
+import fs from 'node:fs';
 import { themes as prismThemes } from 'prism-react-renderer';
 
 const repoUrl = 'https://github.com/polhem-dev/polhem';
@@ -18,6 +19,18 @@ const llmsOrder = [
 // alone. Docusaurus sets this variable to the locale it is building.
 const apiLocale = 'en';
 const buildsApi = (process.env.DOCUSAURUS_CURRENT_LOCALE ?? apiLocale) === apiLocale;
+
+// The older versions of the documents, newest first, written by scripts/sync-versions.mjs from the release tags (none
+// unless DOCS_VERSIONS is set). The current documents stay the default at /docs, labelled Next; a release is at
+// /docs/<major.minor> under a banner that says it is an older version.
+const versionsFile = new URL('./versions.json', import.meta.url);
+const releases = fs.existsSync(versionsFile) ? JSON.parse(fs.readFileSync(versionsFile, 'utf8')) : [];
+const docsVersions = {
+  current: { label: 'Next' },
+  ...Object.fromEntries(
+    releases.map((name) => [name, { label: name, path: name.split('.').slice(0, 2).join('.'), banner: 'unmaintained' }]),
+  ),
+};
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -153,13 +166,16 @@ const config = {
           path: 'generated/docs',
           routeBasePath: 'docs',
           sidebarPath: './sidebars.js',
-          // "Edit this page" opens the source under docs/, not the generated copy.
-          editUrl: ({ locale, docPath }) => `${repoUrl}/edit/main/docs/${locale}/${docPath}`,
+          // "Edit this page" opens the source under docs/, not the generated copy. An older version cannot be edited.
+          editUrl: ({ version, locale, docPath }) =>
+            version === 'current' ? `${repoUrl}/edit/main/docs/${locale}/${docPath}` : undefined,
           editLocalizedFiles: true,
           showLastUpdateTime: true,
           // The tutorial chapters are numbered in their file names (01-...). Keeping the number in the doc id and
           // the URL keeps both equal to the file name, which the sidebar and the links rely on.
           numberPrefixParser: false,
+          lastVersion: 'current',
+          versions: docsVersions,
         },
         blog: false,
         theme: {
@@ -175,7 +191,9 @@ const config = {
       navbar: {
         title: 'Polhem',
         items: [
-          { type: 'docSidebar', sidebarId: 'tutorials', position: 'left', label: 'Tutorials' },
+          // A plain link, not the tutorials sidebar: the older versions have no tutorials, and a sidebar item would look
+          // for it in the version of the page. The tutorials of the current documents are the ones to read.
+          { to: '/docs/tutorials', activeBaseRegex: '/docs/tutorials(/|$)', position: 'left', label: 'Tutorials' },
           { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs' },
           buildsApi
             ? { type: 'docSidebar', docsPluginId: 'api', sidebarId: 'api', position: 'left', label: 'API' }
@@ -185,6 +203,8 @@ const config = {
               { href: `pathname://${baseUrl}api`, autoAddBaseUrl: false, target: '_self', position: 'left', html: 'API' },
           { href: `${repoUrl}/tree/main/apps/Polhem.Northwind`, position: 'left', label: 'Samples' },
           { type: 'docSidebar', sidebarId: 'changelog', position: 'left', label: 'Changelog' },
+          { type: 'search', position: 'right' },
+          ...(releases.length > 0 ? [{ type: 'docsVersionDropdown', position: 'right' }] : []),
           { type: 'localeDropdown', position: 'right' },
           { href: repoUrl, position: 'right', label: 'GitHub' },
         ],
