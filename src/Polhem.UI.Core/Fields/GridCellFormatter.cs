@@ -42,10 +42,11 @@ namespace Polhem.UI.Core.Fields
 
         /// <summary>
         /// Formats the value of <paramref name="column"/> on <paramref name="row"/>: a drop-down column shows
-        /// its list item's text, an instant column always shows its time of day, a Boolean outside a
-        /// check-box column reads as <paramref name="booleanText"/>, and a number uses the column's delivered
-        /// format, then <paramref name="formField"/>'s, or the currency or unit decimals of the row's reference
-        /// value when the master is given; this is <see cref="NumericFieldFormat.ResolveFormat"/>, as for an editor.
+        /// its list item's text, or nothing for its column's empty value when no item declares it, an instant
+        /// column always shows its time of day, a Boolean outside a check-box column reads as
+        /// <paramref name="booleanText"/>, and a number uses the column's delivered format, then
+        /// <paramref name="formField"/>'s, or the currency or unit decimals of the row's reference value when the
+        /// master is given; this is <see cref="NumericFieldFormat.ResolveFormat"/>, as for an editor.
         /// </summary>
         /// <param name="row">The row to read; <c>null</c> gives an empty string.</param>
         /// <param name="column">The layout column being rendered.</param>
@@ -64,10 +65,15 @@ namespace Polhem.UI.Core.Fields
             if (row is null || !row.Table.Columns.Contains(column.FieldName)) return string.Empty;
             var raw = row[column.FieldName];
 
-            if (column.ControlType == ControlType.DropDownEdit
-                && FormValueBinding.TryGetListItemText(raw, formField?.ListItems, out var itemText))
+            if (column.ControlType == ControlType.DropDownEdit && formField?.ListItems is { Count: > 0 } items)
             {
-                return itemText;
+                if (FormValueBinding.TryGetListItemText(raw, items, out var itemText))
+                    return itemText;
+                // A column's empty value that no item declares, such as the zero a new row's numeric column starts at,
+                // means nothing was chosen yet, so it shows empty as the drop-down editor does. Any other value no item
+                // declares is stored data and still shows, so a code the list lost is not hidden.
+                if (IsEmptyValue(raw))
+                    return string.Empty;
             }
             if (string.IsNullOrEmpty(column.DisplayFormat))
             {
@@ -85,6 +91,9 @@ namespace Polhem.UI.Core.Fields
                 column, formField, row, currencySettings, defaultCurrencyCode, unitSettings, string.Empty);
             return FieldValueFormatter.Format(raw, column.DisplayFormat, numberFormat);
         }
+
+        private static bool IsEmptyValue(object raw)
+            => raw == DBNull.Value || raw.Equals(FormValueBinding.GetEmptyValue(raw.GetType()));
 
         /// <summary>
         /// Joins the non-empty values of <paramref name="displayFields"/> on <paramref name="row"/>

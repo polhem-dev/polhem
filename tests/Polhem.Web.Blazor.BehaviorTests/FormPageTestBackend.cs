@@ -32,6 +32,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public const string EmpModelId = "EmpModel";
         public const string OtherProgId = "Other";
         public const string RelationField = "dept_rowid";
+        public const string RejectedName = "Nobody";
         public const string ParentField = "parent_rowid";
         public static readonly Guid AliceId = new("aaaaaaaa-0000-0000-0000-000000000001");
         public static readonly Guid BobId = new("aaaaaaaa-0000-0000-0000-000000000002");
@@ -51,10 +52,13 @@ namespace Polhem.Web.Blazor.BehaviorTests
         /// <param name="amountExpression">The expression of a computed field <c>amount</c>, or <c>null</c> for none.</param>
         /// <param name="queryFields">Whether <c>Emp</c> adds a listed <c>status</c>, a <c>hire_date</c> and a
         /// <c>manager_rowid</c> related to employees, and offers conditions on them as well as on <c>emp_name</c>.</param>
+        /// <param name="nameCallsBack">Whether a change of <c>emp_name</c> calls the server back, which warns about the
+        /// value <see cref="RejectedName"/> and accepts every other, writing it back in upper case.</param>
         public FormPageTestBackend(bool permissionBound = false, bool nameRequired = false, string? amountExpression = null,
-            bool queryFields = false)
+            bool queryFields = false, bool nameCallsBack = false)
         {
             _emp = BuildEmpSchema(permissionBound, nameRequired, amountExpression, queryFields);
+            _emp.MasterTable!.Fields!["emp_name"].ValueChangeCallback = nameCallsBack;
             _dept = BuildDeptSchema();
             Server = new FakeApiServer()
                 .On<GetListRequest>($"{EmpProgId}.{FormActions.GetList}", GetList)
@@ -62,6 +66,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
                 .On<GetNewDataRequest>($"{EmpProgId}.{FormActions.GetNewData}", _ => new GetNewDataResponse { DataSet = Record(Guid.NewGuid(), string.Empty, accept: false) })
                 .On<GetListRequest>($"{OtherProgId}.{FormActions.GetList}", _ => OtherList())
                 .On<SaveRequest>($"{EmpProgId}.{FormActions.Save}", Save)
+                .On<FieldValueChangeRequest>($"{EmpProgId}.{FormActions.FieldValueChange}", FieldValueChange)
                 .On<DeleteRequest>($"{EmpProgId}.{FormActions.Delete}", Delete)
                 .On<GetDataRequest>($"{DeptProgId}.{FormActions.GetData}", request =>
                 {
@@ -303,6 +308,22 @@ namespace Polhem.Web.Blazor.BehaviorTests
             if (SaveFailure is not null) throw new UserMessageException(SaveFailure);
             SaveCount++;
             return new SaveResponse { DataSet = request.DataSet };
+        }
+
+        private static FieldValueChangeResponse FieldValueChange(FieldValueChangeRequest request)
+        {
+            var response = new FieldValueChangeResponse();
+            if (request.Value == RejectedName)
+            {
+                response.Warnings[request.FieldName] = $"'{request.Value}' is not an employee.";
+                return response;
+            }
+            // An accepted name comes back in upper case, which a test waits for to know the answer has been applied.
+            var values = new DataTable(EmpProgId);
+            values.Columns.Add(request.FieldName, typeof(string));
+            values.Rows.Add(request.Value.ToUpperInvariant());
+            response.Values = values;
+            return response;
         }
 
         private DeleteResponse Delete(DeleteRequest request)

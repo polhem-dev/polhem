@@ -43,6 +43,51 @@ namespace Polhem.UI.Core.UnitTests.Fields
         }
 
         [Fact]
+        [DisplayName("A drop-down column shows nothing for its column's empty value when no list item declares it, as its editor does")]
+        public void FormatCell_DropDownUndeclaredEmptyValue_ShowsEmpty()
+        {
+            var table = new DataTable("Rule");
+            table.Columns.Add("action", typeof(int));
+            var row = table.Rows.Add(0);
+            var field = new FormField("action", "Action", FieldDbType.Integer);
+            field.ListItems!.Add("1", "Create");
+            field.ListItems.Add("2", "Read");
+
+            var text = GridCellFormatter.FormatCell(row, new LayoutColumn("action", "Action", ControlType.DropDownEdit),
+                field, null, string.Empty, null, s_booleanText);
+
+            Assert.Equal(string.Empty, text);
+        }
+
+        [Fact]
+        [DisplayName("A drop-down column shows a stored value no list item declares, so a code the list lost stays visible")]
+        public void FormatCell_DropDownUndeclaredStoredValue_ShowsStoredValue()
+        {
+            var table = new DataTable("Rule");
+            table.Columns.Add("action", typeof(int));
+            var row = table.Rows.Add(64);
+            var field = new FormField("action", "Action", FieldDbType.Integer);
+            field.ListItems!.Add("1", "Create");
+
+            var text = GridCellFormatter.FormatCell(row, new LayoutColumn("action", "Action", ControlType.DropDownEdit),
+                field, null, string.Empty, null, s_booleanText);
+
+            Assert.Equal("64", text);
+        }
+
+        [Fact]
+        [DisplayName("A drop-down column whose field has no list items shows the stored value")]
+        public void FormatCell_DropDownWithoutItems_ShowsStoredValue()
+        {
+            var field = new FormField("status", "Status", FieldDbType.String);
+
+            var text = GridCellFormatter.FormatCell(BuildRow(), new LayoutColumn("status", "Status", ControlType.DropDownEdit),
+                field, null, string.Empty, null, s_booleanText);
+
+            Assert.Equal("A", text);
+        }
+
+        [Fact]
         [DisplayName("A Boolean outside a check-box column reads as the supplied text")]
         public void FormatCell_Boolean_UsesBooleanText()
         {

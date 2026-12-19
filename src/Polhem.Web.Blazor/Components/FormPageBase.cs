@@ -75,6 +75,8 @@ namespace Polhem.Web.Blazor.Components
         // A message for the user that leaves the form on screen, unlike `_error`, which replaces it and is kept for a
         // page that could not load.
         private string? _notice;
+        // Which field's server callback showed `_notice`, so a clean answer for that field takes it down.
+        private readonly FieldValueChangeNotice _valueChangeNotice = new();
         private bool _isInitializing = true;
         private bool _isBusy;
         // Whether the record is on screen instead of the list, and the mode it was opened in.
@@ -432,12 +434,15 @@ namespace Polhem.Web.Blazor.Components
         }
 
         // A server callback answers after the edit that started it has rendered, so the page re-renders itself to show
-        // the values it wrote and what it reported, the way the required-field check reports. A failure leaves the
-        // form on screen, so it is a notice too.
+        // the values it wrote and what it reported, the way the required-field check reports. An answer without
+        // messages takes down what an earlier answer for the same field showed, once the user corrected the value. A
+        // failure leaves the form on screen, so it is a notice too.
         private void OnFieldValueChangeApplied(object? sender, FieldValueChangeAppliedEventArgs e)
         {
             if (e.HasMessages)
-                _notice = e.FormatMessages(_schema?.Tables?.GetOrDefault(e.TableName));
+                _notice = _valueChangeNotice.Remember(e, _schema?.Tables?.GetOrDefault(e.TableName));
+            else if (_valueChangeNotice.TakesDown(e, _notice))
+                _notice = null;
             _ = InvokeAsync(StateHasChanged);
         }
 
