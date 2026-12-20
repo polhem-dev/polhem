@@ -2,7 +2,12 @@
 
 ## Status
 
-Accepted (2026-05-15)
+Accepted (2026-05-15), partially superseded
+
+[ADR-071](adr-071-user-accounts-owned-by-a-company.md) replaces the two-phase lifecycle: user accounts move into the
+company database, so `Login` takes the company and binds the session to it, and `EnterCompany` and `LeaveCompany` are
+removed. A session belongs to one company for its lifetime. The single immutable company scope of the session, and
+`CompanyAccessDenied` merging "no permission" with "does not exist", still hold.
 
 ## Context
 

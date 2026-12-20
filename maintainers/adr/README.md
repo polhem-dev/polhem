@@ -32,7 +32,7 @@ understanding why the design is the way it is.
 | [009](adr-009-cache-implementation.md) | Polhem.ObjectCaching adopts Microsoft.Extensions.Caching.Memory + IChangeToken | ✅ Accepted |
 | [010](adr-010-logical-database-category.md) | Logical database categories (DbCategory) decouple database deployment flexibility | ✅ Accepted, partially superseded (row separation by ADR-062) |
 | [011](adr-011-di-replaces-service-locator.md) | Adopt DI to replace the static Service Locator | ✅ Accepted |
-| [012](adr-012-session-company-context.md) | Session company context model (two-phase session lifecycle) | ✅ Accepted |
+| [012](adr-012-session-company-context.md) | Session company context model (two-phase session lifecycle) | ✅ Accepted, partially superseded (one company per session by ADR-071) |
 | [013](adr-013-frontend-api-connection-strategy.md) | Front-end API connection strategy — separate `Polhem.UI.*` and `Polhem.Web.*` families | ✅ Accepted |
 | [014](adr-014-jsonrpc-plain-public-default.md) | Opening JSON-RPC `Plain` — `Public` as the default protection level, HTTPS as the trust boundary | ✅ Accepted |
 | [015](adr-015-master-key-environment-default.md) | `MasterKeySource` defaults to `Environment` — aligning with 12-factor "config in env" | ✅ Accepted, partially superseded (the source leaves `SystemSettings` by ADR-068) |
@@ -82,7 +82,7 @@ understanding why the design is the way it is.
 | [059](adr-059-blazor-shared-layer.md) | The Blazor head splits into a shared layer, UI packages and host packages | ✅ Accepted |
 | [060](adr-060-mudblazor-first-ui-package.md) | MudBlazor is the first Blazor UI package, with no generic UI abstraction | ✅ Accepted |
 | [061](adr-061-fluent-ui-second-ui-package.md) | Fluent UI is the second Blazor UI package | ✅ Accepted |
-| [062](adr-062-row-level-tenancy.md) | Row-level tenancy: companies sharing a company database | ✅ Accepted |
+| [062](adr-062-row-level-tenancy.md) | Row-level tenancy: companies sharing a company database | ✅ Accepted, partially superseded (`st_user` moves to the company database by ADR-071) |
 | [063](adr-063-one-company-scope-per-request.md) | One request reads the session's company scope once and passes the snapshot down | ✅ Accepted |
 | [064](adr-064-document-form-drafting.md) | A form can be drafted from paper documents through a conversation with an AI model, behind `IChatClient` | ✅ Accepted |
 | [065](adr-065-table-upgrade-records-and-schema-format.md) | Each table upgrade is recorded with the schema format, and an older format may not change a newer database | ✅ Accepted |
@@ -91,3 +91,4 @@ understanding why the design is the way it is.
 | [068](adr-068-master-key-source-out-of-system-settings.md) | The master key source leaves `SystemSettings` and is chosen by the host through `IMasterKeyProvider` | ✅ Accepted |
 | [069](adr-069-settings-from-the-common-database.md) | A backend host can read `SystemSettings` and `DatabaseSettings` from its common database | ✅ Accepted |
 | [070](adr-070-permission-models-bound-to-progids-at-run-time.md) | Functions join permission models at run time, the way users join roles | ✅ Accepted |
+| [071](adr-071-user-accounts-owned-by-a-company.md) | User accounts live in the company database, owned by one company, and a session belongs to one company | ✅ Accepted |
