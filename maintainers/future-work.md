@@ -421,3 +421,44 @@ claim with no mechanism behind it. The repositioning of the public documents alr
 **What to wait for**: there is no technical prerequisite; it is purely a question of product direction and ordering.
 
 **First step when it starts**: answer question 1 first, then write the plan.
+
+## Converting a company group between one database and several
+
+**Idea (2026-12-20, from [ADR-071](adr/adr-071-user-accounts-owned-by-a-company.md))**: a group whose companies share
+one company database keeps its accounts there; a group whose companies are spread over several keeps them in common
+and projects them. A group names its mode when it is created, and startup fails when the mode no longer matches where
+its companies are. Nothing converts a group when a company moves out to its own database or joins the shared one.
+
+**Questions to answer first**:
+
+1. Which rows move, and in which order, so that an interrupted conversion leaves sign-in working: the accounts, the
+   grants, the projections, and the references by row id that must keep their values.
+2. Whether the conversion runs offline, as a `db` command of the deployment tool, or while the host serves requests.
+3. How the deployment proves the result before switching the mode, since the startup check only compares the mode
+   with the database ids.
+
+**What to wait for**: the group modes of ADR-071 implemented and used by a private deployment that actually needs to
+move a company.
+
+**First step when it starts**: write down the conversion for the smallest case, one company leaving a shared database,
+and decide question 1.
+
+## Choosing the company from the web address
+
+**Idea (2026-12-20, from [ADR-071](adr/adr-071-user-accounts-owned-by-a-company.md))**: since `Login` takes the
+company, the Blazor sign-in could take it from the host name (`a.example.com`) instead of a text box, and show that
+company's name and logo before sign-in. The contract does not change; only where the shell finds the company does.
+
+**Questions to answer first**:
+
+1. Where the mapping from a host name to a company is kept (a column on `st_company`, with reserved names such as
+   `www` and `api`), and who maintains it.
+2. How the host name is trusted behind a reverse proxy, so that a forged `Host` header cannot pick a company.
+3. How it combines with sign-in through an identity provider, which needs a redirect URI per host name and resolves
+   the company from the email domain.
+
+**What to wait for**: sign-in through external identity providers
+([#762](https://github.com/polhem-dev/polhem/issues/762)), since both decide the company before the credentials and
+should be designed together; and a shared deployment that wants an address per customer.
+
+**First step when it starts**: answer question 3 together with the identity provider design.

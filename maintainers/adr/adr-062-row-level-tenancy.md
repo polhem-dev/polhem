@@ -2,7 +2,11 @@
 
 ## Status
 
-**Accepted (2026-11-10)**
+**Accepted (2026-11-10)**, partially superseded
+
+[ADR-071](adr-071-user-accounts-owned-by-a-company.md) moves `st_user` into the company database: it is no longer
+shared on purpose, and gets `sys_company_id` (its owner company) and the filter of decision 3 like every other company
+table. `st_company` and the audit log stay as described here.
 
 ## Context
 

@@ -1,0 +1,197 @@
+# ADR-071: User accounts live in the company database, owned by one company, and a session belongs to one company
+
+## Status
+
+**Accepted (2026-12-20)**. The implementation is tracked in
+[#755](https://github.com/polhem-dev/polhem/issues/755).
+
+Supersedes the two-phase session of [ADR-012](adr-012-session-company-context.md) (`EnterCompany` and `LeaveCompany`)
+and the shared `st_user` of [ADR-062](adr-062-row-level-tenancy.md) decision 1. The rest of both stands.
+
+## Context
+
+`st_user` sits in the common database and is shared by every company, on the idea that an account belongs to a person
+and an email address does not repeat. Two problems followed.
+
+**Company data cannot join its users.** `st_employee.user_rowid`, `st_user_role.user_id`, `st_user_query.user_id` and
+the owner of a record under record scope `Own` ([ADR-019](adr-019-permission-authorization-model.md)) all point to a
+user in another database. A report that shows who created a document has to look the users up one by one in the
+application, because no database can join across the two.
+
+**Accounts are managed by each customer, not by the deployment.** A company that signs in through Entra ID or Google
+Workspace decides how its accounts are created, disabled and authenticated. One global account per person does not
+exist in practice either: a consultant who works for two customers already holds two identities.
+
+Other ERP systems keep users next to the companies they work in. SAP S/4HANA shares the user master among the company
+codes of one client; Odoo, Dynamics 365 Finance and Operations, Business Central and NetSuite keep several companies in
+one database with their users. Systems with one database per company and a separate system database, such as Dynamics
+GP, have the problem Polhem has now.
+
+Polhem deploys in four ways, and the design has to cover all of them:
+
+| Scenario | Companies and databases |
+|----------|-------------------------|
+| A group in one company database | Several companies of one group share a company database, and a person works in several of them |
+| A group across company databases | Each company of a group has its own company database, and a person works in several of them |
+| A single company with its own database | One company, one company database |
+| Single companies sharing a database | Unrelated companies (trials, small customers) share a company database (ADR-062) |
+
+A table schema belongs to exactly one database scope (`TableSchema/{categoryId}/`, and a FormSchema has one
+`CategoryId`), so a table name cannot mean one shape in common and another in a company database.
+
+## Decision
+
+### 1. An account belongs to an owner company, and every company database has `st_user`
+
+`st_user` becomes a company table. Its `sys_company_id` is the **owner company**, added by `ApplyCompanyScope` like on
+every company table, so the unique index becomes `(sys_company_id, sys_id)` and unrelated customers can each have an
+`admin`. Only the owner company manages the account itself: its name, password, `enabled` flag and external
+identities.
+
+Business data always joins the `st_user` of its own database. Whether the rows there are owned by that database or
+projected into it (decision 6) makes no difference to a reader.
+
+### 2. The owner company needs no grant; a group account needs one for each other company
+
+An account can always enter its owner company. Only an account that enters another company of its group needs a row
+in `st_user_access`, whose `sys_company_id` is the granted company; the granted company decides whether the person may
+enter and manages the person's roles and employee data there. For the two single-company scenarios the grant table is
+empty.
+
+A grant is allowed only when the owner company and the granted company belong to the same group (`group_id` on
+`st_company`; a company without a group is its own group). This keeps a customer in a shared database from granting
+itself another customer's users.
+
+Both the account and the grant carry `enabled`. A disabled account enters no company; a disabled grant stops only that
+company and keeps the grant's roles.
+
+### 3. Reads filter by the current company, with one exception for granted group accounts
+
+In a company, the framework's queries on `st_user` (account lists, user pickers, a creator's name) filter by
+`sys_company_id` = the current company, as ADR-062 does for every company table. When the current company has granted
+group accounts, the framework's built-in `st_user` queries also take the accounts with an enabled grant to it. This is
+not a definition concept applications can declare. Account maintenance lists only the accounts the current company
+owns.
+
+### 4. Sign-in takes the company to enter, and a session belongs to that company
+
+`Login` takes the company the person wants to enter. It finds where that company's accounts are through `st_company`,
+validates the account there, checks the account's and the grant's `enabled` flags, and binds the session to that
+company. The company does not change for the lifetime of the session. `EnterCompany` and `LeaveCompany` are removed;
+switching companies means signing in again, and a person working in two companies at once holds two sessions.
+`CreateSession`, which issues a session after external authentication, takes the company in the same way.
+
+A group account signs in with the company it enters, not with its owner company, so the sign-in screen is the same for
+everyone. That requires **login ids unique within a group**, which no index can enforce: the write paths that create
+an account and add a grant check it.
+
+An unknown company and wrong credentials return the same error, and no list of companies is offered before sign-in:
+on a shared deployment such a list would tell every customer who the others are. The sign-in screens keep a text box
+for the company, prefilled with the last company used, and a single-company deployment hides it and sends its default
+company. The lockout tracker keys on the company and the login id together, so two companies' accounts with the same
+id do not lock each other out.
+
+### 5. Groups are for self-hosted and private deployments only
+
+A shared public-cloud deployment supports the two single-company scenarios only. The group scenarios are for
+self-hosted deployments and for a cloud environment dedicated to one customer. Customers of a shared deployment are
+unrelated and never share accounts, and the group across databases would put one customer's accounts and password
+hashes in the common database every customer shares.
+
+A deployment setting, off by default, turns groups on. While it is off, grants cannot be written, every account enters
+only its owner company, and any group configuration fails startup, so none of the group code runs on a shared
+deployment.
+
+### 6. A group across databases keeps its accounts in common and projects them
+
+When the companies of a group sit in different company databases, no single company database can hold the account.
+Its accounts and grants then live in common, in `st_group_user` and `st_group_user_access`, still recording the owner
+company. Each granted company's `st_user` holds a read-only projection of the account, with the same row id, no
+password, and a flag that marks it as projected.
+
+Sign-in, the `enabled` flags and the grant checks read common only, so a projection that is late or missing affects
+what a report displays and never who may enter. The projection is written by upsert when an account or a grant changes
+and on each successful sign-in, and can be rebuilt from common. There is no transaction across databases: a failed
+projection is reported, and common is not rolled back.
+
+A group names its mode, one database or across databases, explicitly. Startup fails when the mode does not match where
+the group's companies are, so moving a company to another database cannot silently move its accounts. Converting a
+group from one mode to the other is not supported.
+
+### 7. Table names do not repeat across database scopes
+
+The company database uses the plain names, `st_user` and `st_user_access`, because business data joins them. Common
+uses `st_group_user` and `st_group_user_access`, which serve only the group across databases. `deployment_admin` leaves
+the account and moves to its own common table, because a deployment administrator is not managed by any one company.
+
+### 8. Users are referred to by row id
+
+A login id is unique only within its owner company, so company and log tables refer to a user by `sys_rowid`:
+`st_user_role`, `st_user_query` and `st_user_query_default` change `user_id` to `user_rowid`, and the log tables add the
+user's row id and owner company next to the name they keep as a snapshot.
+
+### 9. Existing data is not migrated
+
+No deployment holds production users yet, so the change ships without a migration: an existing database is rebuilt.
+The release notes say so.
+
+## Consequences
+
+- Reports and record scope join users inside one database.
+- The sign-in contract, the session, the location of the user tables and the user reference columns change together.
+  Every UI head, polhem-connector-js and `wire-contracts/` change in the same release.
+- Within a session, nothing that depends on the company has to be refreshed or cleared, since the company never
+  changes.
+- Switching companies costs a sign-in, which ADR-012 avoided. A person working in two companies keeps a session for
+  each.
+- Account maintenance is new framework work: today only the administrator seed, the deployment administrator setting
+  and the password change write `st_user`.
+- On a private deployment with a group across databases, accounts live in two places, and sign-in and account writes
+  have two paths. Readers do not see the difference, and the tests cover both modes.
+- The filter of decision 3 is new; a mistake in it lets one customer of a shared database see another's accounts, so a
+  gate test pins it.
+
+## Why ADR-012's reasons no longer hold
+
+ADR-012 split sign-in from entering a company because the person learns which companies they may enter only after
+signing in, because switching would cost a new sign-in, and because "list my companies" needed a phase to run in.
+With accounts in company databases, the account cannot be found before the company is known, so the company has to
+come first. A person who works in a group knows which company they are about to work in. A company list before sign-in
+is refused for the reason in decision 4, and inside a session there is only one company to list. The cost of switching
+remains and is accepted.
+
+## Alternatives considered
+
+### Keep users in common and project them into every company database
+
+This needs a sync for every deployment and can go stale everywhere, and it does not let customers manage their own
+accounts. It is used only for the group across databases, the one case with no simpler answer.
+
+### Give each company its own account, linked through an external identity
+
+A person with a local password would hold a separate password for each company of the group.
+
+### Store `*` or an empty value in `sys_company_id` for an account of every company
+
+An empty value is the NOT NULL default, so a missed assignment would make an account valid in every company. `*` would
+cross into other customers of a shared database, need a special case in every filter, and escape the unique index.
+
+### A tenant level above the company
+
+It adds a level to the whole architecture, while the owner company and `group_id` already express the group boundary.
+
+### Move every user out of common and keep no identity there
+
+Sign-in routing and deployment administrators still need common, so common keeps the routing, the identity provider
+settings and the deployment-level tables.
+
+### Choose the company after sign-in from a list
+
+This is ADR-012's flow. It needs the account before the company, which is no longer possible, and the list of companies
+a person may enter would have to be gathered across company databases.
+
+## Related
+
+- [ADR-012](adr-012-session-company-context.md): the two-phase session this ADR replaces
+- [ADR-019](adr-019-permission-authorization-model.md): record scope `Own`, which now joins users in the same database
+- [ADR-062](adr-062-row-level-tenancy.md): the company column and filter that `st_user` now gets
