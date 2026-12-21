@@ -57,7 +57,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("ExecuteAsync(DbCommandSpec) of kind Scalar returns the scalar value")]
         public async Task ExecuteAsync_ScalarKind_ReturnsScalar()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var spec = new DbCommandSpec(DbCommandKind.Scalar,
                 "SELECT COUNT(*) FROM st_user WHERE sys_id = {0}", "001");
 
@@ -73,8 +73,8 @@ namespace Polhem.Db.UnitTests
         [DisplayName("Execute(spec, transaction) of kind Scalar returns the scalar value")]
         public void Execute_WithTransaction_ScalarKind_ReturnsScalar()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
-            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
+            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("company_sqlserver");
             conn.Open();
             using var tran = conn.BeginTransaction();
 
@@ -91,8 +91,8 @@ namespace Polhem.Db.UnitTests
         [DisplayName("Execute(spec, transaction) of kind DataTable returns the table")]
         public void Execute_WithTransaction_DataTableKind_ReturnsTable()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
-            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
+            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("company_sqlserver");
             conn.Open();
             using var tran = conn.BeginTransaction();
 
@@ -110,8 +110,8 @@ namespace Polhem.Db.UnitTests
         [DisplayName("ExecuteAsync(spec, transaction) of kind Scalar returns the scalar value")]
         public async Task ExecuteAsync_WithTransaction_ScalarKind_ReturnsScalar()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
-            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
+            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("company_sqlserver");
             await conn.OpenAsync();
             await using var tran = await conn.BeginTransactionAsync();
 
@@ -128,8 +128,8 @@ namespace Polhem.Db.UnitTests
         [DisplayName("ExecuteAsync(spec, transaction) of kind DataTable returns the table")]
         public async Task ExecuteAsync_WithTransaction_DataTableKind_ReturnsTable()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
-            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
+            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("company_sqlserver");
             await conn.OpenAsync();
             await using var tran = await conn.BeginTransactionAsync();
 
