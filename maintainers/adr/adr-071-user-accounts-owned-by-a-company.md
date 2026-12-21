@@ -125,11 +125,18 @@ uses `st_group_user` and `st_group_user_access`, which serve only the group acro
 the account: deployment administrators become operator accounts in common (decision 10), because a deployment
 administrator is not managed by any one company.
 
-### 8. Users are referred to by row id
+### 8. Company tables refer to users by row id; log tables keep snapshots
 
-A login id is unique only within its owner company, so company and log tables refer to a user by `sys_rowid`:
-`st_user_role`, `st_user_query` and `st_user_query_default` change `user_id` to `user_rowid`, and the log tables add the
-user's row id and owner company next to the name they keep as a snapshot.
+A login id is unique only within its owner company, so company tables refer to a user by `sys_rowid`: `st_user_role`,
+`st_user_query` and `st_user_query_default` change `user_id` to `user_rowid`.
+
+The log tables are not related to any other table: they keep snapshots only, so that one row is enough to investigate
+a problem, and their structure does not change. A group account signs in only to a company it is granted, and login
+ids do not repeat within a group (decision 4), so the row's `company_id` and `user_id` identify the account. An
+operator's entries record `*` as `company_id` and `company_name`. It is written on purpose, so it cannot be mistaken
+for the empty default of a missed value or of an anonymous call, and a company's audit query, which filters on its own
+`company_id`, does not return it. *(Revised 2026-12-21: the log tables first were to add the user's row id and owner
+company.)*
 
 ### 9. Existing data is not migrated
 
