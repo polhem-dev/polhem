@@ -462,3 +462,23 @@ company's name and logo before sign-in. The contract does not change; only where
 should be designed together; and a shared deployment that wants an address per customer.
 
 **First step when it starts**: answer question 3 together with the identity provider design.
+
+## Customer consent for an operator to enter a company
+
+**Idea (2026-12-21, from [ADR-071](adr/adr-071-user-accounts-owned-by-a-company.md))**: a deployment operator cannot
+enter any company, so support that needs to see a customer's data has to sign in with an account the customer creates.
+Salesforce (Grant Account Login Access) and Microsoft (Customer Lockbox) instead let platform staff in for a limited
+time once the customer grants it.
+
+**Questions to answer first**:
+
+1. Who grants the access (a company administrator, with which permission), for how long, and whether the customer can
+   revoke it before it expires.
+2. What the operator becomes inside the company: which roles and record scopes apply, and whether writes are allowed
+   or only reads.
+3. How the access is audited, so that the customer can see which operator entered, when, and what they changed.
+
+**What to wait for**: the operator accounts of ADR-071 implemented, and a support case where asking the customer for an
+account is not good enough.
+
+**First step when it starts**: answer question 1, then write the plan.

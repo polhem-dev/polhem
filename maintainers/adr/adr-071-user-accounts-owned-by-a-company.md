@@ -122,7 +122,8 @@ group from one mode to the other is not supported.
 
 The company database uses the plain names, `st_user` and `st_user_access`, because business data joins them. Common
 uses `st_group_user` and `st_group_user_access`, which serve only the group across databases. `deployment_admin` leaves
-the account and moves to its own common table, because a deployment administrator is not managed by any one company.
+the account: deployment administrators become operator accounts in common (decision 10), because a deployment
+administrator is not managed by any one company.
 
 ### 8. Users are referred to by row id
 
@@ -134,6 +135,26 @@ user's row id and owner company next to the name they keep as a snapshot.
 
 No deployment holds production users yet, so the change ships without a migration: an existing database is rebuilt.
 The release notes say so.
+
+### 10. Deployment operators have their own accounts, which enter no company
+
+*Added 2026-12-21.*
+
+Deployment administrators sign in with operator accounts in common, `st_operator`, whose ids are unique across the
+deployment. An operator account and a company account never cross: `Login` does not accept an operator, and a separate
+`OperatorLogin`, which takes an id and a password and no company, does not accept a company account.
+
+An operator session has no company and carries an operator flag, which `IDeploymentAuthorizationService.Can` checks in
+place of `st_user.deployment_admin`. Disabling an operator ends its sessions, so a revoke still takes effect at once.
+Operators perform deployment-level operations only, such as API keys and cross-company audit reads; a call that needs
+a company is refused. Creating, disabling and resetting operators run only on the server itself (`LocalOnly`),
+replacing `SetDeploymentAdmin`; an operator may change their own password remotely. The shells sign operators in on a
+page of their own.
+
+Other systems draw the same line. SAP keeps its administrators in a separate client, ServiceNow gives maintenance to
+a role customers do not manage, and Salesforce and Microsoft let platform staff into a customer's data only after the
+customer grants access. Polhem keeps the separation and leaves that grant for later: an operator cannot enter a
+company at all.
 
 ## Consequences
 
@@ -182,7 +203,7 @@ It adds a level to the whole architecture, while the owner company and `group_id
 
 ### Move every user out of common and keep no identity there
 
-Sign-in routing and deployment administrators still need common, so common keeps the routing, the identity provider
+Sign-in routing and operator accounts still need common, so common keeps the routing, the identity provider
 settings and the deployment-level tables.
 
 ### Choose the company after sign-in from a list
