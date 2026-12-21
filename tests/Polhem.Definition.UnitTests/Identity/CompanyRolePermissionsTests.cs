@@ -186,7 +186,7 @@ namespace Polhem.Definition.UnitTests.Identity
 
             Assert.Empty(roles);
         }
-    
+
         [Fact]
         [DisplayName("GetUserRoleIds does not hand the roles of an assignment without a user to the empty row id")]
         public void GetUserRoleIds_EmptyRowIdAssignment_IsIgnored()
