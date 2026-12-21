@@ -21,3 +21,5 @@ override Polhem.Business.Permission.RoleBusinessObject.DoAfterDelete(Polhem.Busi
 override Polhem.Business.Permission.RoleBusinessObject.DoAfterSave(Polhem.Business.Form.SaveContext! context) -> void
 override Polhem.Business.Permission.RoleBusinessObject.DoBeforeSave(Polhem.Business.Form.SaveContext! context) -> void
 override Polhem.Business.Permission.RoleBusinessObject.FieldValueChange(Polhem.Business.Form.FieldValueChangeArgs! args) -> Polhem.Business.Form.FieldValueChangeResult!
+override Polhem.Business.Permission.RoleBusinessObject.GetData(Polhem.Business.Form.GetDataArgs! args) -> Polhem.Business.Form.GetDataResult!
+override Polhem.Business.Permission.RoleBusinessObject.GetNewData(Polhem.Business.Form.GetNewDataArgs! args) -> Polhem.Business.Form.GetNewDataResult!

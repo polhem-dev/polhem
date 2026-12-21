@@ -79,7 +79,11 @@ namespace Polhem.Business.Session
             // Snapshot the user's roles for this company so the layer-1 Can check runs from
             // SessionInfo.Roles (sys_id) without re-hitting the database on every request.
             var snapshot = _rolePermissionService.Get(companyId);
-            var roles = snapshot?.GetUserRoleIds(sessionInfo.UserId).ToList() ?? [];
+            // Snapshot the user's record-scope identity (user/employee/department row ids) so
+            // layer-2 scope filtering runs from the session without re-hitting the database. The
+            // user row id also picks the user's roles: company tables name users by row id (ADR-071).
+            var employeeContext = _employeeContextResolver.Resolve(sessionInfo.UserId, companyInfo.CompanyDatabaseId, companyId);
+            var roles = snapshot?.GetUserRoleIds(employeeContext.UserRowId).ToList() ?? [];
             // Compute the per-model capability snapshot once, here, where the roles and the
             // permission snapshot are both in hand — the client caches it to degrade UI elements
             // without any extra round-trip.
@@ -88,10 +92,6 @@ namespace Polhem.Business.Session
             // its model can grant, and what the roles hold on that model.
             var programCapabilities = _permissionModelService.Get(companyId)?.GetAllowedByProgId(capabilities)
                 ?? new Dictionary<string, PermissionActions>(StringComparer.Ordinal);
-            // Snapshot the user's record-scope identity (user/employee/department row ids) so
-            // layer-2 scope filtering runs from the session without re-hitting the database.
-            var employeeContext = _employeeContextResolver.Resolve(sessionInfo.UserId, companyInfo.CompanyDatabaseId, companyId);
-
             // The customization code is derived from the company (empty when the company ships no
             // customization); the session-level overlay reads it downstream.
             sessionInfo.CompanyScope = new SessionCompanyScope(

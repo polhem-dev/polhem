@@ -14,9 +14,9 @@ namespace Polhem.Repository.System
     /// Data access for the per-company permission tables (<c>st_role</c> / <c>st_role_grant</c>
     /// / <c>st_user_role</c>, and the permission model tables <c>st_permission_model</c> /
     /// <c>st_permission_model_rule</c> / <c>st_permission_model_member</c>). These tables live in a company database, so every method takes the
-    /// company database id explicitly (resolved by the caller via the company-DB router). All
-    /// relations use <c>sys_id</c> business keys (role / user), matching the sys_id-only permission
-    /// cache; row ids are reserved for single-record access.
+    /// company database id explicitly (resolved by the caller via the company-DB router). Roles are
+    /// named by their <c>sys_id</c> business key; users by their row id (<c>user_rowid</c>), because a
+    /// login id is unique only within its owner company (ADR-071).
     /// </summary>
     internal sealed class RolePermissionRepository : RepositoryBase, IRolePermissionRepository
     {
@@ -24,6 +24,7 @@ namespace Polhem.Repository.System
         private const string ColModelId = "model_id";
         private const string ColAction = "action";
         private const string ColScope = "scope";
+        private const string ColUserRowId = "user_rowid";
 
         /// <summary>
         /// Initializes a new <see cref="RolePermissionRepository"/>.
@@ -81,11 +82,11 @@ namespace Polhem.Repository.System
 
             var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
             string tbl = dbType.QuoteIdentifier("st_user_role");
-            string colUserId = dbType.QuoteIdentifier("user_id");
+            string colUserRowId = dbType.QuoteIdentifier(ColUserRowId);
             string colRoleId = dbType.QuoteIdentifier(ColRoleId);
             string colCompany = dbType.QuoteIdentifier(SysFields.CompanyId);
 
-            string sql = $"SELECT {colUserId}, {colRoleId} FROM {tbl} " +
+            string sql = $"SELECT {colUserRowId}, {colRoleId} FROM {tbl} " +
                          $"WHERE {colCompany} = {CommandTextVariable.CompanyId}";
             var dbAccess = CreateDbAccess(databaseId, companyId);
             var table = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!;
@@ -94,7 +95,7 @@ namespace Polhem.Repository.System
             foreach (DataRow row in table.Rows)
             {
                 list.Add(new UserRoleRow(
-                    ValueUtilities.CStr(row["user_id"]),
+                    ValueUtilities.CGuid(row[ColUserRowId]),
                     ValueUtilities.CStr(row[ColRoleId])));
             }
             return list;

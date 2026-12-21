@@ -9,7 +9,7 @@ namespace Polhem.Definition.UnitTests.Identity
     /// </summary>
     public class CompanyRolePermissionsTests
     {
-        private static readonly string s_user = "U001";
+        private static readonly Guid s_user = Guid.NewGuid();
         private static readonly string[] s_buyer = { "Buyer" };
         private static readonly string[] s_buyerManager = { "Buyer", "Manager" };
 
@@ -182,7 +182,7 @@ namespace Polhem.Definition.UnitTests.Identity
         {
             var perms = Build();
 
-            var roles = perms.GetUserRoleIds("UNKNOWN");
+            var roles = perms.GetUserRoleIds(Guid.NewGuid());
 
             Assert.Empty(roles);
         }

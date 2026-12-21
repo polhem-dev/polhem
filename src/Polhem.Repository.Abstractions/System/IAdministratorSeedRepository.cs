@@ -27,9 +27,15 @@ namespace Polhem.Repository.Abstractions.System
         /// </summary>
         /// <param name="record">The role, the user and the grants.</param>
         /// <returns>What was written.</returns>
+        /// <exception cref="InvalidOperationException">The account <see cref="AdministratorRoleRecord.UserId"/> names
+        /// does not exist.</exception>
         /// <remarks>
+        /// The user role names the user by row id (<c>user_rowid</c>), which this method reads from the account, so
+        /// <see cref="SeedAdministrator"/> runs first.
+        /// <para>
         /// The company's role permissions are cached by every process that serves it, so a write also bumps the
         /// company's row of the common cache-notify table, which those processes poll.
+        /// </para>
         /// </remarks>
         AdministratorRoleOutcome SeedAdministratorRole(AdministratorRoleRecord record);
     }

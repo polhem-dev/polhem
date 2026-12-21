@@ -69,6 +69,14 @@ namespace Polhem.Repository.System
             ArgumentException.ThrowIfNullOrWhiteSpace(record.RoleId);
             ArgumentNullException.ThrowIfNull(record.Grants);
 
+            // The user role names the user by row id, read from the account the seed's first step wrote in this
+            // repository's own (common) database.
+            var commonType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
+            var userRowId = FindRowId(CreateDbAccess(), commonType, UserTable, record.UserId);
+            if (userRowId == Guid.Empty)
+                throw new InvalidOperationException(
+                    $"The administrator account '{record.UserId}' does not exist; seed it before its role.");
+
             var databaseType = Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType;
             var dbAccess = CreateDbAccess(record.CompanyDatabaseId, record.CompanyId);
             string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
@@ -80,8 +88,8 @@ namespace Polhem.Repository.System
             // The grants and the user role link to the role by row id as well as by role id, so the role form reads them.
             var roleRowId = roleCreated ? Guid.NewGuid() : ValueUtilities.CGuid(storedRoleRowId!);
             bool roleAssigned = Count(dbAccess,
-                $"SELECT COUNT(*) FROM {Q(UserRoleTable)} WHERE {company} AND {Q("user_id")} = {{0}} AND {Q("role_id")} = {{1}}",
-                record.UserId, record.RoleId) == 0;
+                $"SELECT COUNT(*) FROM {Q(UserRoleTable)} WHERE {company} AND {Q("user_rowid")} = {{0}} AND {Q("role_id")} = {{1}}",
+                userRowId, record.RoleId) == 0;
             var held = ReadHeldGrants(dbAccess, databaseType, record.RoleId);
 
             var batch = new DbBatchSpec { UseTransaction = true };
@@ -96,8 +104,8 @@ namespace Polhem.Repository.System
             {
                 batch.Commands.Add(new DbCommandSpec(DbCommandKind.NonQuery,
                     $"INSERT INTO {Q(UserRoleTable)} ({Q(SysFields.RowId)}, {Q(SysFields.MasterRowId)}, {Q(SysFields.CompanyId)}, " +
-                    $"{Q("user_id")}, {Q("role_id")}) VALUES ({{0}}, {{1}}, {CommandTextVariable.CompanyId}, {{2}}, {{3}})",
-                    Guid.NewGuid(), roleRowId, record.UserId, record.RoleId));
+                    $"{Q("user_rowid")}, {Q("role_id")}) VALUES ({{0}}, {{1}}, {CommandTextVariable.CompanyId}, {{2}}, {{3}})",
+                    Guid.NewGuid(), roleRowId, userRowId, record.RoleId));
             }
             int grantsAdded = 0;
             foreach (var grant in record.Grants)

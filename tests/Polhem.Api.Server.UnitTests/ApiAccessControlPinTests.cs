@@ -54,6 +54,9 @@ namespace Polhem.Api.Server.UnitTests
             { "PermissionModelBusinessObject.FieldValueChange", ("Public", "Authenticated") },
             // Overrides the form callback to report an unknown permission model or user; the base still requires Create or Update.
             { "RoleBusinessObject.FieldValueChange", ("Public", "Authenticated") },
+            // Override the form reads to fill in each user's login id from the stored row id; the base checks still run first.
+            { "RoleBusinessObject.GetData", ("Public", "Authenticated") },
+            { "RoleBusinessObject.GetNewData", ("Public", "Authenticated") },
             { "AuditLogBusinessObject.GetAccessLog", ("Encrypted", "Authenticated") },
             { "AuditLogBusinessObject.GetApiAnomalyLog", ("Encrypted", "Authenticated") },
             { "AuditLogBusinessObject.GetApiAnomalySummary", ("Encrypted", "Authenticated") },

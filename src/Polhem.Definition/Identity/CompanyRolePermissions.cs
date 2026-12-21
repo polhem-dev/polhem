@@ -6,7 +6,7 @@ namespace Polhem.Definition.Identity
     /// <summary>
     /// A per-company permission snapshot loaded from the company database's permission tables:
     /// <see cref="Grants"/> (role→model→action, for the <c>Can</c> check), <see cref="UserRoles"/>
-    /// (user→role, for <c>EnterCompany</c> to fill <see cref="SessionInfo.Roles"/>), and the company's own
+    /// (user row id→role, for <c>EnterCompany</c> to fill <see cref="SessionInfo.Roles"/>), and the company's own
     /// permission models (<see cref="Models"/>, <see cref="ModelRules"/>, <see cref="ModelMembers"/>). Cached per company so
     /// permission checks run entirely from memory — DB is touched only when (re)loading the snapshot.
     /// </summary>
@@ -76,7 +76,7 @@ namespace Polhem.Definition.Identity
         // Identifier keys → Ordinal (culture-invariant and fastest); see rules/code-style.md.
         private readonly Dictionary<string, Dictionary<string, PermissionActions>> _allowedByRole;
         private readonly Dictionary<(string RoleId, string ModelId, PermissionActions Action), List<ScopeStrategy>> _scopesByRoleModelAction;
-        private readonly Dictionary<string, List<string>> _rolesByUser;
+        private readonly Dictionary<Guid, List<string>> _rolesByUser;
 
         private static Dictionary<string, Dictionary<string, PermissionActions>> BuildAllowedByRole(
             IReadOnlyList<RoleGrantRow> grants)
@@ -112,15 +112,15 @@ namespace Polhem.Definition.Identity
             return byKey;
         }
 
-        private static Dictionary<string, List<string>> BuildRolesByUser(IReadOnlyList<UserRoleRow> userRoles)
+        private static Dictionary<Guid, List<string>> BuildRolesByUser(IReadOnlyList<UserRoleRow> userRoles)
         {
-            var byUser = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            var byUser = new Dictionary<Guid, List<string>>();
             foreach (var assignment in userRoles)
             {
-                if (!byUser.TryGetValue(assignment.UserId, out var roles))
+                if (!byUser.TryGetValue(assignment.UserRowId, out var roles))
                 {
                     roles = [];
-                    byUser[assignment.UserId] = roles;
+                    byUser[assignment.UserRowId] = roles;
                 }
                 roles.Add(assignment.RoleId);
             }
@@ -133,7 +133,7 @@ namespace Polhem.Definition.Identity
         /// <summary>Gets the role grants (role business id → model → allowed action mask).</summary>
         public IReadOnlyList<RoleGrantRow> Grants { get; }
 
-        /// <summary>Gets the user-role assignments (user business id → role business id).</summary>
+        /// <summary>Gets the user-role assignments (user row id → role business id).</summary>
         public IReadOnlyList<UserRoleRow> UserRoles { get; }
 
         /// <summary>Gets the permission models the company defines.</summary>
@@ -258,12 +258,12 @@ namespace Polhem.Definition.Identity
 
         /// <summary>
         /// Gets the role business ids assigned to the given user — used by <c>EnterCompany</c> to
-        /// populate <see cref="SessionInfo.Roles"/> from <see cref="SessionInfo.UserId"/> without touching the database.
+        /// populate <see cref="SessionInfo.Roles"/> from <see cref="SessionInfo.UserRowId"/> without touching the database.
         /// </summary>
-        /// <param name="userId">The user business id (<see cref="SessionInfo.UserId"/> = <c>st_user.sys_id</c>).</param>
-        public IReadOnlyList<string> GetUserRoleIds(string userId)
+        /// <param name="userRowId">The user's row id (<see cref="SessionInfo.UserRowId"/> = <c>st_user.sys_rowid</c>).</param>
+        public IReadOnlyList<string> GetUserRoleIds(Guid userRowId)
         {
-            return _rolesByUser.TryGetValue(userId, out var roles) ? roles : [];
+            return _rolesByUser.TryGetValue(userRowId, out var roles) ? roles : [];
         }
     }
 }

@@ -31,7 +31,7 @@ namespace Polhem.Repository.UnitTests
             var dbAccess = _fx.NewDbAccess(databaseId);
 
             var roleId = string.Concat("ROLE_", Guid.NewGuid().ToString("N").AsSpan(0, 6));
-            var userId = string.Concat("USER_", Guid.NewGuid().ToString("N").AsSpan(0, 6));
+            var userRowId = Guid.NewGuid();
             var grantRowId = Guid.NewGuid();
             var userRoleRowId = Guid.NewGuid();
             var action = (int)PermissionActions.Read;
@@ -41,7 +41,7 @@ namespace Polhem.Repository.UnitTests
             string tblUserRole = dbType.QuoteIdentifier("st_user_role");
             string colRowId = dbType.QuoteIdentifier("sys_rowid");
             string colRoleId = dbType.QuoteIdentifier("role_id");
-            string colUserId = dbType.QuoteIdentifier("user_id");
+            string colUserRowId = dbType.QuoteIdentifier("user_rowid");
             string colModelId = dbType.QuoteIdentifier("model_id");
             string colAction = dbType.QuoteIdentifier("action");
             string colScope = dbType.QuoteIdentifier("scope");
@@ -58,9 +58,9 @@ namespace Polhem.Repository.UnitTests
                 $"VALUES ({{0}}, {{1}}, {{2}}, {{3}}, {{4}}, {{5}}, {nowExpr})",
                 grantRowId, roleId, "PurchaseOrder", action, scope, SharedDatabaseState.SeedCompanyId));
             dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
-                $"INSERT INTO {tblUserRole} ({colRowId}, {colUserId}, {colRoleId}, {colCompany}, {colInsTime}) " +
+                $"INSERT INTO {tblUserRole} ({colRowId}, {colUserRowId}, {colRoleId}, {colCompany}, {colInsTime}) " +
                 $"VALUES ({{0}}, {{1}}, {{2}}, {{3}}, {nowExpr})",
-                userRoleRowId, userId, roleId, SharedDatabaseState.SeedCompanyId));
+                userRoleRowId, userRowId, roleId, SharedDatabaseState.SeedCompanyId));
 
             try
             {
@@ -74,7 +74,7 @@ namespace Polhem.Repository.UnitTests
 
                 var userRole = repo.GetUserRoles(databaseId, SharedDatabaseState.SeedCompanyId).Single(u => u.RoleId == roleId);
                 Assert.DoesNotContain(repo.GetUserRoles(databaseId, OtherCompanyId), u => u.RoleId == roleId);
-                Assert.Equal(userId, userRole.UserId);
+                Assert.Equal(userRowId, userRole.UserRowId);
             }
             finally
             {

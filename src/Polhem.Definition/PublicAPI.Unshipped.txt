@@ -145,3 +145,13 @@ const Polhem.Definition.Language.PolhemMessages.RoleGrantActionNotGranted = "Pol
 const Polhem.Definition.Language.PolhemMessages.RoleGrantDuplicated = "PolhemMessages.Role.GrantDuplicated" -> string!
 const Polhem.Definition.Language.PolhemMessages.RoleUserUnknown = "PolhemMessages.Role.UserUnknown" -> string!
 const Polhem.Definition.Language.PolhemMessages.RoleUserDuplicated = "PolhemMessages.Role.UserDuplicated" -> string!
+Polhem.Definition.Identity.CompanyRolePermissions.GetUserRoleIds(System.Guid userRowId) -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Definition.Identity.UserRoleRow.Deconstruct(out System.Guid UserRowId, out string! RoleId) -> void
+Polhem.Definition.Identity.UserRoleRow.UserRoleRow(System.Guid UserRowId, string! RoleId) -> void
+Polhem.Definition.Identity.UserRoleRow.UserRowId.get -> System.Guid
+Polhem.Definition.Identity.UserRoleRow.UserRowId.init -> void
+*REMOVED*Polhem.Definition.Identity.CompanyRolePermissions.GetUserRoleIds(string! userId) -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*Polhem.Definition.Identity.UserRoleRow.Deconstruct(out string! UserId, out string! RoleId) -> void
+*REMOVED*Polhem.Definition.Identity.UserRoleRow.UserId.get -> string!
+*REMOVED*Polhem.Definition.Identity.UserRoleRow.UserId.init -> void
+*REMOVED*Polhem.Definition.Identity.UserRoleRow.UserRoleRow(string! UserId, string! RoleId) -> void

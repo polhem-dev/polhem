@@ -46,7 +46,7 @@ namespace Polhem.Business.Form
             ArgumentNullException.ThrowIfNull(args);
             Authorize(PermissionActions.Read);
 
-            var list = CreateUserQueryRepository().GetQueries(ProgId, ResolveUserQueryUserId());
+            var list = CreateUserQueryRepository().GetQueries(ProgId, ResolveUserQueryUserRowId());
             bool defaultVisible = list.Table.Rows.Cast<global::System.Data.DataRow>()
                 .Any(row => row["sys_rowid"] is Guid rowId && rowId == list.DefaultRowId);
             return new GetUserQueriesResult
@@ -79,16 +79,16 @@ namespace Polhem.Business.Form
             if (criteria.Length > UserQueryCriteriaMaxLength)
                 throw new UserMessageException(PolhemMessages.UserQueryTooLarge, "The user query holds too many criteria to store.");
 
-            string userId = ResolveUserQueryUserId();
+            Guid userRowId = ResolveUserQueryUserRowId();
             var repository = CreateUserQueryRepository();
             if (args.RowId == Guid.Empty)
             {
                 var rowId = Guid.NewGuid();
-                repository.Insert(rowId, ProgId, userId, name, args.IsShared, criteria);
+                repository.Insert(rowId, ProgId, userRowId, name, args.IsShared, criteria);
                 return new SaveUserQueryResult { RowId = rowId };
             }
 
-            RequireOwnUserQuery(repository, args.RowId, userId);
+            RequireOwnUserQuery(repository, args.RowId, userRowId);
             repository.Update(args.RowId, name, args.IsShared, criteria);
             return new SaveUserQueryResult { RowId = args.RowId };
         }
@@ -107,10 +107,10 @@ namespace Polhem.Business.Form
 
             var repository = CreateUserQueryRepository();
             var owner = repository.GetOwner(args.RowId);
-            string userId = ResolveUserQueryUserId();
-            if (owner is null || !IsVisible(owner, userId))
+            Guid userRowId = ResolveUserQueryUserRowId();
+            if (owner is null || !IsVisible(owner, userRowId))
                 return new DeleteUserQueryResult { RowsAffected = 0 };
-            if (!IsOwnedBy(owner, userId))
+            if (!IsOwnedBy(owner, userRowId))
                 throw NotOwner();
             return new DeleteUserQueryResult { RowsAffected = repository.Delete(args.RowId) };
         }
@@ -127,46 +127,49 @@ namespace Polhem.Business.Form
             ArgumentNullException.ThrowIfNull(args);
             Authorize(PermissionActions.Read);
 
-            string userId = ResolveUserQueryUserId();
+            Guid userRowId = ResolveUserQueryUserRowId();
             var repository = CreateUserQueryRepository();
             if (args.RowId != Guid.Empty)
             {
                 var owner = repository.GetOwner(args.RowId);
-                if (owner is null || !IsVisible(owner, userId))
+                if (owner is null || !IsVisible(owner, userRowId))
                     throw NotFound();
             }
-            repository.SetDefault(ProgId, userId, args.RowId);
+            repository.SetDefault(ProgId, userRowId, args.RowId);
             return new SetDefaultUserQueryResult { DefaultRowId = args.RowId };
         }
 
         private IUserQueryRepository CreateUserQueryRepository()
             => Services.GetRequiredService<IRepositoryFactory>().Create<IUserQueryRepository>(AccessToken);
 
-        private string ResolveUserQueryUserId()
+        // The queries are stored by user row id, which the request's company scope holds once the session has entered
+        // a company. A session without one has no company to store them in either, so it reads as a session that is
+        // not signed in.
+        private Guid ResolveUserQueryUserRowId()
         {
-            string? userId = SessionInfoService.Get(AccessToken)?.UserId;
-            if (string.IsNullOrEmpty(userId))
+            var userRowId = CompanyScope.UserRowId;
+            if (userRowId == Guid.Empty)
                 throw new AuthenticationRequiredException(PolhemMessages.SessionNotFound, "Session not found or has expired.");
-            return userId;
+            return userRowId;
         }
 
-        private void RequireOwnUserQuery(IUserQueryRepository repository, Guid rowId, string userId)
+        private void RequireOwnUserQuery(IUserQueryRepository repository, Guid rowId, Guid userRowId)
         {
             var owner = repository.GetOwner(rowId);
-            if (owner is null || !IsVisible(owner, userId))
+            if (owner is null || !IsVisible(owner, userRowId))
                 throw NotFound();
-            if (!IsOwnedBy(owner, userId))
+            if (!IsOwnedBy(owner, userRowId))
                 throw NotOwner();
         }
 
         // A query on another form, or another user's personal query, is reported as missing rather than forbidden,
         // so the answer does not confirm that it exists.
-        private bool IsVisible(UserQueryOwner owner, string userId)
+        private bool IsVisible(UserQueryOwner owner, Guid userRowId)
             => string.Equals(owner.ProgId, ProgId, StringComparison.OrdinalIgnoreCase)
-                && (owner.IsShared || IsOwnedBy(owner, userId));
+                && (owner.IsShared || IsOwnedBy(owner, userRowId));
 
-        private static bool IsOwnedBy(UserQueryOwner owner, string userId)
-            => string.Equals(owner.UserId, userId, StringComparison.Ordinal);
+        private static bool IsOwnedBy(UserQueryOwner owner, Guid userRowId)
+            => owner.UserRowId == userRowId;
 
         private static UserMessageException NotFound()
             => new(PolhemMessages.UserQueryNotFound, "The user query does not exist.");

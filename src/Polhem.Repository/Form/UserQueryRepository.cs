@@ -19,7 +19,7 @@ namespace Polhem.Repository.Form
         private const string RowIdColumn = "sys_rowid";
         private const string NameColumn = "sys_name";
         private const string SharedColumn = "is_shared";
-        private const string UserColumn = "user_id";
+        private const string UserColumn = "user_rowid";
         private const string ProgColumn = "prog_id";
 
         private readonly DatabaseType _dbType;
@@ -37,10 +37,10 @@ namespace Polhem.Repository.Form
         }
 
         /// <inheritdoc/>
-        public UserQueryList GetQueries(string progId, string userId)
+        public UserQueryList GetQueries(string progId, Guid userRowId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(progId);
-            ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+            RequireUser(userRowId);
 
             var table = CreateQueryTable();
             // A deployment whose definitions predate user queries has no such tables. Asking the schema rather than
@@ -55,21 +55,21 @@ namespace Polhem.Repository.Form
                          $" AND ({Q(UserColumn)} = {{1}} OR {Q(SharedColumn)} = {{2}})" +
                          $" ORDER BY CASE WHEN {Q(UserColumn)} = {{3}} THEN 0 ELSE 1 END, {Q(NameColumn)}";
             var dbAccess = CreateDbAccess();
-            var rows = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, progId, userId, true, userId)).Table!;
+            var rows = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, progId, userRowId, true, userRowId)).Table!;
             foreach (DataRow row in rows.Rows)
             {
                 table.Rows.Add(
                     ValueUtilities.CGuid(row[RowIdColumn]),
                     ValueUtilities.CStr(row[NameColumn]),
                     ValueUtilities.CBool(row[SharedColumn]),
-                    string.Equals(ValueUtilities.CStr(row[UserColumn]), userId, StringComparison.Ordinal),
+                    ValueUtilities.CGuid(row[UserColumn]) == userRowId,
                     ValueUtilities.CStr(row["criteria"]));
             }
             table.AcceptChanges();
 
             string defaultSql = $"SELECT {Q("query_rowid")} FROM {Q(DefaultTable)}" +
                                 $" WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND {Q(ProgColumn)} = {{0}} AND {Q(UserColumn)} = {{1}}";
-            var scalar = dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar, defaultSql, progId, userId)).Scalar;
+            var scalar = dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar, defaultSql, progId, userRowId)).Scalar;
             var defaultRowId = scalar is null or DBNull ? Guid.Empty : ValueUtilities.CGuid(scalar);
             return new UserQueryList(table, defaultRowId);
         }
@@ -82,15 +82,15 @@ namespace Polhem.Repository.Form
             var table = CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, rowId)).Table!;
             if (table.Rows.Count == 0) return null;
             var row = table.Rows[0];
-            return new UserQueryOwner(ValueUtilities.CStr(row[ProgColumn]), ValueUtilities.CStr(row[UserColumn]),
+            return new UserQueryOwner(ValueUtilities.CStr(row[ProgColumn]), ValueUtilities.CGuid(row[UserColumn]),
                 ValueUtilities.CBool(row[SharedColumn]));
         }
 
         /// <inheritdoc/>
-        public void Insert(Guid rowId, string progId, string userId, string name, bool isShared, string criteria)
+        public void Insert(Guid rowId, string progId, Guid userRowId, string name, bool isShared, string criteria)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(progId);
-            ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+            RequireUser(userRowId);
             ArgumentNullException.ThrowIfNull(name);
             ArgumentNullException.ThrowIfNull(criteria);
 
@@ -100,7 +100,7 @@ namespace Polhem.Repository.Form
                          $"{Q(SharedColumn)}, {Q("criteria")}, {Q("sys_insert_time")}, {Q("sys_update_time")})" +
                          $" VALUES ({{0}}, {CommandTextVariable.CompanyId}, {{1}}, {{2}}, {{3}}, {{4}}, {{5}}, {{6}}, {{7}})";
             CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql,
-                rowId, progId, userId, name, isShared, criteria, now, now));
+                rowId, progId, userRowId, name, isShared, criteria, now, now));
         }
 
         /// <inheritdoc/>
@@ -135,10 +135,10 @@ namespace Polhem.Repository.Form
         }
 
         /// <inheritdoc/>
-        public void SetDefault(string progId, string userId, Guid rowId)
+        public void SetDefault(string progId, Guid userRowId, Guid rowId)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(progId);
-            ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+            RequireUser(userRowId);
 
             string clear = $"DELETE FROM {Q(DefaultTable)}" +
                            $" WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND {Q(ProgColumn)} = {{0}} AND {Q(UserColumn)} = {{1}}";
@@ -150,16 +150,22 @@ namespace Polhem.Repository.Form
             connection.Open();
             using var transaction = connection.BeginTransaction();
             var dbAccess = new DbAccess(connection, _dbType).BindCompany(CompanyId);
-            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, clear, progId, userId), transaction);
+            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, clear, progId, userRowId), transaction);
             if (rowId != Guid.Empty)
             {
                 dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, insert,
-                    Guid.NewGuid(), progId, userId, rowId, DateTime.UtcNow), transaction);
+                    Guid.NewGuid(), progId, userRowId, rowId, DateTime.UtcNow), transaction);
             }
             transaction.Commit();
         }
 
         private string Q(string identifier) => _dbType.QuoteIdentifier(identifier);
+
+        private static void RequireUser(Guid userRowId)
+        {
+            if (userRowId == Guid.Empty)
+                throw new ArgumentException("A user query belongs to a user; the user row id is empty.", nameof(userRowId));
+        }
 
         private static DataTable CreateQueryTable()
         {

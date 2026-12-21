@@ -277,6 +277,7 @@ namespace Polhem.Business.UnitTests
             public UserLocale Locale { get; set; } = UserLocale.Empty;
             public UserLocale GetLocale(string userId) => Locale;
             public Guid GetRowIdBySysId(string userId) => throw new NotSupportedException();
+            public string GetSysIdByRowId(Guid userRowId) => throw new NotSupportedException();
             public bool VerifyPassword(string userId, string password) => throw new NotSupportedException();
             public string? GetName(string userId) => throw new NotSupportedException();
             public bool IsDeploymentAdmin(string userId) => throw new NotSupportedException();

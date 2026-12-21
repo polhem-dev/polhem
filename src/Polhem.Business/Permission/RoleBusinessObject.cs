@@ -3,6 +3,7 @@ using Polhem.Business.Form;
 using Polhem.Core;
 using Polhem.Core.Exceptions;
 using Polhem.Definition;
+using Polhem.Core.Data;
 using Polhem.Definition.Language;
 using Polhem.Definition.Settings;
 using Polhem.Repository.Abstractions.Factories;
@@ -28,6 +29,12 @@ namespace Polhem.Business.Permission
     /// it changed is checked against the whole record. A save that removes the caller's own access to this form is
     /// not refused; <c>db seed-admin</c> grants it to the administrator role again.
     /// </para>
+    /// <para>
+    /// A user role stores the user's row id (<c>user_rowid</c>), since a login id is unique only within its owner
+    /// company (ADR-071). The operator works with the login id, the virtual <c>user_id</c> field: it is filled when a
+    /// record is read, and resolved to the row id when it is entered and on save. A login id that resolves to no user
+    /// who can enter the company is refused; the row id is never left empty.
+    /// </para>
     /// </remarks>
     public class RoleBusinessObject : FormBusinessObject
     {
@@ -39,6 +46,7 @@ namespace Polhem.Business.Permission
         private const string ActionField = "action";
         private const string ScopeField = "scope";
         private const string UserIdField = "user_id";
+        private const string UserRowIdField = "user_rowid";
 
         /// <summary>
         /// Initializes a new <see cref="RoleBusinessObject"/>.
@@ -57,6 +65,24 @@ namespace Polhem.Business.Permission
         }
 
         /// <inheritdoc/>
+        /// <remarks>The users' login ids are filled in from their row ids.</remarks>
+        public override GetDataResult GetData(GetDataArgs args)
+        {
+            var result = base.GetData(args);
+            FillUserIds(result.DataSet);
+            return result;
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>The users' table carries the login id column, which the framework leaves out of a virtual field.</remarks>
+        public override GetNewDataResult GetNewData(GetNewDataArgs args)
+        {
+            var result = base.GetNewData(args);
+            FillUserIds(result.DataSet);
+            return result;
+        }
+
+        /// <inheritdoc/>
         /// <remarks>
         /// A grant's permission model that the company does not have, or a user who cannot enter the company, gets an
         /// error on the field, so the operator learns it before saving. The save checks both again.
@@ -72,10 +98,18 @@ namespace Polhem.Business.Permission
                 result.Errors[ModelIdField] = Format(PolhemMessages.RoleGrantModelUnknown,
                     "'{0}' is not a permission model of this company.", value);
             }
-            else if (IsField(args, UserTableName, UserIdField) && !CanEnterCompany(value))
+            else if (IsField(args, UserTableName, UserIdField))
             {
-                result.Errors[UserIdField] = Format(PolhemMessages.RoleUserUnknown,
-                    "'{0}' is not a user who can enter this company.", value);
+                var userRowId = ResolveUserRowId(value);
+                if (userRowId == Guid.Empty)
+                {
+                    result.Errors[UserIdField] = Format(PolhemMessages.RoleUserUnknown,
+                        "'{0}' is not a user who can enter this company.", value);
+                }
+                else
+                {
+                    result.SetValue(UserRowIdField, userRowId, typeof(Guid));
+                }
             }
             return result;
         }
@@ -170,29 +204,62 @@ namespace Polhem.Business.Permission
         }
 
         /// <summary>
-        /// Checks that each user can enter the company and is listed once.
+        /// Checks that each user can enter the company and is listed once, and writes each row's user row id.
         /// </summary>
+        /// <remarks>
+        /// A row's login id wins over its row id, since it is what the operator typed. A row without one, such as a
+        /// stored row the save read back or a row from a caller that sends only the row id, is checked by the login id
+        /// its row id names.
+        /// </remarks>
         private void CheckUsers(DataSet dataSet)
         {
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!dataSet.Tables.Contains(UserTableName)) { return; }
+            var table = dataSet.Tables[UserTableName]!;
+            if (!table.Columns.Contains(UserRowIdField)) { table.Columns.Add(UserRowIdField, typeof(Guid)); }
+            bool hasUserId = table.Columns.Contains(UserIdField);
+
+            var seen = new HashSet<Guid>();
             foreach (var row in PermissionFormSupport.LiveRows(dataSet, UserTableName))
             {
-                string userId = ValueUtilities.CStr(row[UserIdField]).Trim();
-                if (!string.Equals(ValueUtilities.CStr(row[UserIdField]), userId, StringComparison.Ordinal))
-                {
-                    row[UserIdField] = userId;
-                }
-                if (!seen.Add(userId))
-                {
-                    throw new UserMessageException(PolhemMessages.RoleUserDuplicated,
-                        "The user '{0}' is listed more than once.", userId);
-                }
-                if (!CanEnterCompany(userId))
+                var storedRowId = ValueUtilities.CGuid(row[UserRowIdField]);
+                string userId = hasUserId ? ValueUtilities.CStr(row[UserIdField]).Trim() : string.Empty;
+                if (userId.Length == 0) { userId = GetUserId(storedRowId); }
+
+                var userRowId = ResolveUserRowId(userId);
+                if (userRowId == Guid.Empty)
                 {
                     throw new UserMessageException(PolhemMessages.RoleUserUnknown,
                         "'{0}' is not a user who can enter this company.", userId);
                 }
+                if (!seen.Add(userRowId))
+                {
+                    throw new UserMessageException(PolhemMessages.RoleUserDuplicated,
+                        "The user '{0}' is listed more than once.", userId);
+                }
+                if (storedRowId != userRowId) { row[UserRowIdField] = userRowId; }
             }
+        }
+
+        /// <summary>
+        /// Adds the login id column to the users' table if it is missing, and fills each row's login id from its row id.
+        /// </summary>
+        private void FillUserIds(DataSet? dataSet)
+        {
+            if (dataSet is null || !dataSet.Tables.Contains(UserTableName)) { return; }
+            var table = dataSet.Tables[UserTableName]!;
+            if (!table.Columns.Contains(UserIdField)) { table.AddColumn(UserIdField, FieldDbType.String); }
+            if (!table.Columns.Contains(UserRowIdField) || table.Rows.Count == 0) { return; }
+
+            var users = Services.GetService<IRepositoryFactory>()?.Create<IUserRepository>(AccessToken);
+            if (users is null) { return; }
+            bool unchanged = table.GetChanges() is null;
+            foreach (DataRow row in table.Rows)
+            {
+                if (row.RowState == DataRowState.Deleted) { continue; }
+                row[UserIdField] = users.GetSysIdByRowId(ValueUtilities.CGuid(row[UserRowIdField]));
+            }
+            // The login ids are read, not entered: the record must not look edited.
+            if (unchanged) { table.AcceptChanges(); }
         }
 
         private static bool IsField(FieldValueChangeArgs args, string tableName, string fieldName)
@@ -216,19 +283,30 @@ namespace Polhem.Business.Permission
         }
 
         /// <summary>
-        /// Gets whether the user exists and may enter the session's company.
+        /// Gets the row id of the user with the login id, or <see cref="Guid.Empty"/> when there is no such user or the
+        /// user may not enter the session's company.
         /// </summary>
         /// <remarks>
-        /// Users live in the common database, so the user id cannot be a foreign key of <c>st_user_role</c>; this
+        /// Users live in the common database, so the user row id cannot be a foreign key of <c>st_user_role</c>; this
         /// check is what keeps a mistyped id out.
         /// </remarks>
-        private bool CanEnterCompany(string userId)
+        private Guid ResolveUserRowId(string userId)
         {
             string? companyId = CompanyScope.CompanyId;
-            if (string.IsNullOrEmpty(companyId) || StringUtilities.IsEmpty(userId)) { return false; }
+            if (string.IsNullOrEmpty(companyId) || StringUtilities.IsEmpty(userId)) { return Guid.Empty; }
             var factory = Services.GetService<IRepositoryFactory>();
-            return factory is not null && factory.Create<IUserCompanyRepository>(AccessToken).HasAccess(userId, companyId);
+            if (factory is null || !factory.Create<IUserCompanyRepository>(AccessToken).HasAccess(userId, companyId))
+            {
+                return Guid.Empty;
+            }
+            return factory.Create<IUserRepository>(AccessToken).GetRowIdBySysId(userId);
         }
+
+        private string GetUserId(Guid userRowId)
+            => userRowId == Guid.Empty
+                ? string.Empty
+                : Services.GetService<IRepositoryFactory>()?.Create<IUserRepository>(AccessToken).GetSysIdByRowId(userRowId)
+                    ?? string.Empty;
 
         private string Format(string fullKey, string englishText, params object[] arguments)
             => PermissionFormSupport.Format(LanguageService, GetCurrentCustomizeId(), GetCurrentLang(), fullKey, englishText, arguments);

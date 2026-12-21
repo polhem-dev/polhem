@@ -14,7 +14,10 @@ namespace Polhem.Repository.Abstractions.System
         /// <summary>Gets the company id, in its stored lowercase form.</summary>
         public required string CompanyId { get; init; }
 
-        /// <summary>Gets the user id the role is assigned to (<c>st_user.sys_id</c>).</summary>
+        /// <summary>
+        /// Gets the login id of the account the role is assigned to (<c>st_user.sys_id</c>). The seed resolves it to the
+        /// account's row id, which the user role stores.
+        /// </summary>
         public required string UserId { get; init; }
 
         /// <summary>Gets the role id (<c>st_role.sys_id</c>).</summary>

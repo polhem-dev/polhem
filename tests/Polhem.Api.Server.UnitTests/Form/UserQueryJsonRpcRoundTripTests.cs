@@ -44,7 +44,7 @@ namespace Polhem.Api.Server.UnitTests.Form
                 new DeleteUserQueryRequest { RowId = saved.RowId })).Result!.Value);
 
             Assert.NotEqual(Guid.Empty, saved.RowId);
-            Assert.Equal(("Employee", UserId, "Mine", true, "<UserQuery version=\"1\" />"), repo.Inserted);
+            Assert.Equal(("Employee", TestSessionFactory.UserRowIdOf(UserId), "Mine", true, "<UserQuery version=\"1\" />"), repo.Inserted);
             Assert.Equal(saved.RowId, defaulted.DefaultRowId);
             Assert.Equal(saved.RowId, listed.DefaultRowId);
             Assert.Equal(saved.RowId, (Guid)Assert.Single(listed.Table!.Rows.Cast<DataRow>())["sys_rowid"]);
@@ -62,7 +62,7 @@ namespace Polhem.Api.Server.UnitTests.Form
                 _fx.GetRequiredService<IBoTypeResolver>());
             return new TestDispatcher(_fx.Provider, boFactory)
             {
-                AccessToken = TestSessionFactory.CreateAccessToken(_fx, UserId),
+                AccessToken = TestSessionFactory.CreateAccessToken(_fx, UserId, companyId: "c001"),
                 IsLocalCall = true,
             };
         }
@@ -96,9 +96,9 @@ namespace Polhem.Api.Server.UnitTests.Form
             private Guid _rowId;
             private Guid _default;
 
-            public (string ProgId, string UserId, string Name, bool IsShared, string Criteria) Inserted { get; private set; }
+            public (string ProgId, Guid UserRowId, string Name, bool IsShared, string Criteria) Inserted { get; private set; }
 
-            public UserQueryList GetQueries(string progId, string userId)
+            public UserQueryList GetQueries(string progId, Guid userRowId)
             {
                 var table = new DataTable("UserQuery");
                 table.Columns.Add("sys_rowid", typeof(Guid));
@@ -107,19 +107,19 @@ namespace Polhem.Api.Server.UnitTests.Form
             }
 
             public UserQueryOwner? GetOwner(Guid rowId)
-                => rowId == _rowId ? new UserQueryOwner(Inserted.ProgId, Inserted.UserId, Inserted.IsShared) : null;
+                => rowId == _rowId ? new UserQueryOwner(Inserted.ProgId, Inserted.UserRowId, Inserted.IsShared) : null;
 
-            public void Insert(Guid rowId, string progId, string userId, string name, bool isShared, string criteria)
+            public void Insert(Guid rowId, string progId, Guid userRowId, string name, bool isShared, string criteria)
             {
                 _rowId = rowId;
-                Inserted = (progId, userId, name, isShared, criteria);
+                Inserted = (progId, userRowId, name, isShared, criteria);
             }
 
             public int Update(Guid rowId, string name, bool isShared, string criteria) => 1;
 
             public int Delete(Guid rowId) => rowId == _rowId ? 1 : 0;
 
-            public void SetDefault(string progId, string userId, Guid rowId) => _default = rowId;
+            public void SetDefault(string progId, Guid userRowId, Guid rowId) => _default = rowId;
         }
     }
 }

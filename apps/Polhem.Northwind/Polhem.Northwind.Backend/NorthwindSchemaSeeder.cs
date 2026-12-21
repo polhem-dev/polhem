@@ -129,10 +129,10 @@ public static partial class NorthwindSchemaSeeder
         // may only read Order, Category, Supplier, Customer, Shipper, Department and Employee, and each demo account
         // holds one of them. Enforcement is fail-closed, so
         // an account without a grant could not open the form at all, which is why these tables are topped up: a
-        // grant added in a later version must reach an existing database. st_user_role names users by st_user.sys_id.
+        // grant added in a later version must reach an existing database. The user roles are seeded by SeedUserRoles,
+        // because they name the account by its row id in the common database.
         new("st_role", "Role.json", Key: ["sys_id"]),
         new("st_role_grant", "RoleGrant.json", Key: ["role_id", "model_id", "action"]),
-        new("st_user_role", "UserRole.json", Key: ["user_id", "role_id"]),
     };
 
     private sealed record DemoAccount(string UserId, string Password, string DisplayName, string Culture, string EmployeeId);
@@ -168,6 +168,7 @@ public static partial class NorthwindSchemaSeeder
 
         foreach (var seed in s_seeds)
             InsertRows(dbAccess, connectionManager, seed, seedDir, GetFieldTypes(defineAccess, seed.Table));
+        SeedUserRoles(commonDbAccess, dbAccess, seedDir);
 
         ConvergeSqliteDates(dbAccess, connectionManager, defineAccess);
 
@@ -421,8 +422,8 @@ public static partial class NorthwindSchemaSeeder
             "(SELECT 1 FROM st_department p WHERE p.sys_rowid = st_department.parent_rowid)", Guid.Empty));
     }
 
-    private static int Count(DbAccess dbAccess, string sql, Guid rowId)
-        => Convert.ToInt32(dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, rowId)).Scalar, CultureInfo.InvariantCulture);
+    private static int Count(DbAccess dbAccess, string sql, params object[] values)
+        => Convert.ToInt32(dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, values)).Scalar, CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Fails startup when any table this seeder was meant to create is absent, naming the ones
@@ -562,6 +563,38 @@ public static partial class NorthwindSchemaSeeder
         }
 
         transaction.Commit();
+    }
+
+    /// <summary>
+    /// Gives each demo account the roles <c>UserRole.json</c> lists, when it does not hold them yet.
+    /// </summary>
+    /// <remarks>
+    /// The seed file names the account by its login id; <c>st_user_role</c> stores the account's row id, read from the
+    /// common database, because a login id is unique only within its owner company. An account the common database
+    /// does not have is skipped. Like the role tables above, the table is topped up on every start, so a role added
+    /// to the seed file in a later version reaches an existing database.
+    /// </remarks>
+    /// <param name="commonDbAccess">The common database, which holds the accounts.</param>
+    /// <param name="companyDbAccess">The company database, which holds the user roles.</param>
+    /// <param name="seedDir">The folder of the seed files.</param>
+    private static void SeedUserRoles(DbAccess commonDbAccess, DbAccess companyDbAccess, string seedDir)
+    {
+        foreach (var row in ReadRows(seedDir, "UserRole.json"))
+        {
+            var userRowId = ResolveRowId(commonDbAccess, "st_user", row["user_id"].GetString());
+            var roleId = row["role_id"].GetString() ?? string.Empty;
+            if (userRowId == Guid.Empty || roleId.Length == 0) { continue; }
+            if (Count(companyDbAccess,
+                    $"SELECT COUNT(*) FROM st_user_role WHERE {SysFields.CompanyId} = {{0}} AND user_rowid = {{1}} AND role_id = {{2}}",
+                    NorthwindCredentials.CompanyId, userRowId, roleId) > 0)
+            {
+                continue;
+            }
+
+            companyDbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                $"INSERT INTO st_user_role (sys_rowid, {SysFields.CompanyId}, user_rowid, role_id) VALUES ({{0}}, {{1}}, {{2}}, {{3}})",
+                Guid.NewGuid(), NorthwindCredentials.CompanyId, userRowId, roleId));
+        }
     }
 
     /// <summary>
