@@ -198,6 +198,28 @@ namespace Polhem.Business.UnitTests.Permission
             => Assert.Throws<UserMessageException>(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
 
         [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Save returns the users with their login ids, so the record can be edited again without a reload")]
+        public void Save_ReturnedRecord_CarriesLoginIds()
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                var result = CreateBo().Save(new SaveArgs
+                {
+                    DataSet = NewRole(rowId, $"R{RunId()}", [(GrantableModel, PermissionActions.Read)], KnownUser),
+                });
+
+                var user = Assert.Single(result.DataSet!.Tables[UserTable]!.Rows.Cast<DataRow>());
+                Assert.Equal(KnownUser, user["user_id"]);
+                Assert.Equal(DataRowState.Unchanged, user.RowState);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
         [DisplayName("Saving a role stamps its id on every grant and user, writes each model id as declared, and clears the company's permission snapshot")]
         public void Save_NewRole_StampsRoleIdAndInvalidatesSnapshot()
         {

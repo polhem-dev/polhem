@@ -33,7 +33,7 @@ namespace Polhem.Business.Permission
     /// A user role stores the user's row id (<c>user_rowid</c>), since a login id is unique only within its owner
     /// company (ADR-071). The operator works with the login id, the virtual <c>user_id</c> field: it is filled when a
     /// record is read, and resolved to the row id when it is entered and on save. A login id that resolves to no user
-    /// who can enter the company is refused; the row id is never left empty.
+    /// who can enter the company is refused, so a save never writes an empty row id.
     /// </para>
     /// </remarks>
     public class RoleBusinessObject : FormBusinessObject
@@ -155,6 +155,8 @@ namespace Polhem.Business.Permission
         {
             base.DoAfterSave(context);
             InvalidatePermissions();
+            // The refreshed record is read by the repository, which knows nothing of the virtual login id.
+            FillUserIds(context.RefreshedDataSet);
         }
 
         /// <inheritdoc/>

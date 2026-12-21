@@ -186,5 +186,16 @@ namespace Polhem.Definition.UnitTests.Identity
 
             Assert.Empty(roles);
         }
+    
+        [Fact]
+        [DisplayName("GetUserRoleIds does not hand the roles of an assignment without a user to the empty row id")]
+        public void GetUserRoleIds_EmptyRowIdAssignment_IsIgnored()
+        {
+            var perms = new CompanyRolePermissions(
+                "C001", [], [new UserRoleRow(Guid.Empty, "Administrator"), new UserRoleRow(s_user, "Buyer")]);
+
+            Assert.Empty(perms.GetUserRoleIds(Guid.Empty));
+            Assert.Equal(["Buyer"], perms.GetUserRoleIds(s_user));
+        }
     }
 }

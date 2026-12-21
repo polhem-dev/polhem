@@ -117,6 +117,9 @@ namespace Polhem.Definition.Identity
             var byUser = new Dictionary<Guid, List<string>>();
             foreach (var assignment in userRoles)
             {
+                // A row with the empty row id names no user. Indexing it would hand its roles to any caller that
+                // asks for the empty id, such as a session whose user could not be resolved.
+                if (assignment.UserRowId == Guid.Empty) { continue; }
                 if (!byUser.TryGetValue(assignment.UserRowId, out var roles))
                 {
                     roles = [];
@@ -261,6 +264,8 @@ namespace Polhem.Definition.Identity
         /// populate <see cref="SessionInfo.Roles"/> from <see cref="SessionInfo.UserRowId"/> without touching the database.
         /// </summary>
         /// <param name="userRowId">The user's row id (<see cref="SessionInfo.UserRowId"/> = <c>st_user.sys_rowid</c>).</param>
+        /// <remarks>An assignment whose row id is empty names no user and is never returned, not even for
+        /// <see cref="Guid.Empty"/>.</remarks>
         public IReadOnlyList<string> GetUserRoleIds(Guid userRowId)
         {
             return _rolesByUser.TryGetValue(userRowId, out var roles) ? roles : [];
