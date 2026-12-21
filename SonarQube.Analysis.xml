@@ -31,6 +31,8 @@
     Duplication detection is excluded for code that is symmetric by design: each database in
     Polhem.Db.Providers (SqlServer/PostgreSql/Sqlite/MySql/Oracle) must implement its own SQL dialect, metadata
     queries and schema operations. The duplication is inherent and cannot be removed with a shared base class.
+    The tutorial in samples/Tutorial is repeated on purpose: each step is a complete, standalone copy of the
+    previous one, so a change to a shared script lands in every step at once.
   -->
-  <Property Name="sonar.cpd.exclusions">**/Providers/**</Property>
+  <Property Name="sonar.cpd.exclusions">**/Providers/**,samples/Tutorial/**</Property>
 </SonarQubeAnalysisProperties>
