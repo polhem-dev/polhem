@@ -18,7 +18,7 @@ namespace Polhem.Definition.UnitTests
     {
         // Every file under src/Polhem.Definition/Defaults is embedded. The count is pinned so that adding or
         // removing a default file is a deliberate change: update it together with the file.
-        private const int ExpectedEmbeddedCount = 50;
+        private const int ExpectedEmbeddedCount = 55;
 
         [Fact]
         [DisplayName("ListEmbedded returns every framework default file under Defaults")]
