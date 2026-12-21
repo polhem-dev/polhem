@@ -19,6 +19,8 @@ namespace Polhem.Repository.System
         private const string RoleTable = "st_role";
         private const string UserRoleTable = "st_user_role";
         private const string GrantTable = "st_role_grant";
+        private const string UserRowIdColumn = "user_rowid";
+        private const string RoleIdColumn = "role_id";
 
         // The cache group and key of a company's role permissions, which every process serving the company polls for.
         private const string RolePermissionsNotifyGroup = nameof(CompanyRolePermissions);
@@ -88,7 +90,7 @@ namespace Polhem.Repository.System
             // The grants and the user role link to the role by row id as well as by role id, so the role form reads them.
             var roleRowId = roleCreated ? Guid.NewGuid() : ValueUtilities.CGuid(storedRoleRowId!);
             bool roleAssigned = Count(dbAccess,
-                $"SELECT COUNT(*) FROM {Q(UserRoleTable)} WHERE {company} AND {Q("user_rowid")} = {{0}} AND {Q("role_id")} = {{1}}",
+                $"SELECT COUNT(*) FROM {Q(UserRoleTable)} WHERE {company} AND {Q(UserRowIdColumn)} = {{0}} AND {Q(RoleIdColumn)} = {{1}}",
                 userRowId, record.RoleId) == 0;
             var held = ReadHeldGrants(dbAccess, databaseType, record.RoleId);
 
@@ -104,7 +106,7 @@ namespace Polhem.Repository.System
             {
                 batch.Commands.Add(new DbCommandSpec(DbCommandKind.NonQuery,
                     $"INSERT INTO {Q(UserRoleTable)} ({Q(SysFields.RowId)}, {Q(SysFields.MasterRowId)}, {Q(SysFields.CompanyId)}, " +
-                    $"{Q("user_rowid")}, {Q("role_id")}) VALUES ({{0}}, {{1}}, {CommandTextVariable.CompanyId}, {{2}}, {{3}})",
+                    $"{Q(UserRowIdColumn)}, {Q(RoleIdColumn)}) VALUES ({{0}}, {{1}}, {CommandTextVariable.CompanyId}, {{2}}, {{3}})",
                     Guid.NewGuid(), roleRowId, userRowId, record.RoleId));
             }
             int grantsAdded = 0;
@@ -113,7 +115,7 @@ namespace Polhem.Repository.System
                 if (!held.Add((grant.ModelId, (int)grant.Action))) continue;
                 batch.Commands.Add(new DbCommandSpec(DbCommandKind.NonQuery,
                     $"INSERT INTO {Q(GrantTable)} ({Q(SysFields.RowId)}, {Q(SysFields.MasterRowId)}, {Q(SysFields.CompanyId)}, " +
-                    $"{Q("role_id")}, {Q("model_id")}, {Q("action")}, {Q("scope")}) " +
+                    $"{Q(RoleIdColumn)}, {Q("model_id")}, {Q("action")}, {Q("scope")}) " +
                     $"VALUES ({{0}}, {{1}}, {CommandTextVariable.CompanyId}, {{2}}, {{3}}, {{4}}, {{5}})",
                     Guid.NewGuid(), roleRowId, record.RoleId, grant.ModelId, (int)grant.Action, (int)grant.Scope));
                 grantsAdded++;
@@ -132,7 +134,7 @@ namespace Polhem.Repository.System
         {
             string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
             var sql = $"SELECT {Q("model_id")}, {Q("action")} FROM {Q(GrantTable)} " +
-                      $"WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND {Q("role_id")} = {{0}}";
+                      $"WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND {Q(RoleIdColumn)} = {{0}}";
             var rows = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, roleId)).Table!.Rows;
             var held = new HashSet<(string, int)>();
             foreach (global::System.Data.DataRow row in rows)
@@ -167,7 +169,7 @@ namespace Polhem.Repository.System
         private static bool HasAccess(DbAccess dbAccess, DatabaseType databaseType, Guid userRowId, Guid companyRowId)
         {
             var sql = $"SELECT COUNT(*) FROM {databaseType.QuoteIdentifier(AccessTable)} " +
-                      $"WHERE {databaseType.QuoteIdentifier("user_rowid")} = {{0}} " +
+                      $"WHERE {databaseType.QuoteIdentifier(UserRowIdColumn)} = {{0}} " +
                       $"AND {databaseType.QuoteIdentifier("company_rowid")} = {{1}}";
             var scalar = dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, userRowId, companyRowId)).Scalar;
             return scalar is not null && ValueUtilities.CInt(scalar) > 0;
@@ -197,7 +199,7 @@ namespace Polhem.Repository.System
 
         private static DbCommandSpec InsertAccess(DatabaseType databaseType, Guid userRowId, Guid companyRowId)
         {
-            var sql = BuildInsert(databaseType, AccessTable, SysFields.RowId, "user_rowid", "company_rowid");
+            var sql = BuildInsert(databaseType, AccessTable, SysFields.RowId, UserRowIdColumn, "company_rowid");
             return new DbCommandSpec(DbCommandKind.NonQuery, sql, Guid.NewGuid(), userRowId, companyRowId);
         }
 

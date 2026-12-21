@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/05-permissions.md blob: 42f7ff767eec25733b3a70d2d309d994c05db132 -->
+<!-- source: en/tutorials/05-permissions.md blob: bcbffaa4ac00f9f4ba8ed437628837b709afc6e7 -->
 # 權限：助理與唯讀帳號
 
 [English](../../en/tutorials/05-permissions.md)
@@ -62,6 +62,8 @@ dotnet run -- db seed-admin --company northwind --user viewer --name Viewer --no
 [roles.sql](../../../samples/Tutorial/Step05/roles.sql#assignments "snippet")
 
 - 每一列都以 `sys_company_id` 標出所屬公司。沒有標出的資料列不屬於任何公司，會被忽略。
+- 使用者角色以帳號的 row id（`st_user.sys_rowid`）指向帳號，所以指派時從 `st_user` 讀出它。本教學把 common 與 company
+  的資料表放在同一個資料庫，所以一個陳述式就能完成。
 - 一筆授權是一個模型上的一個動作。助理讀取基本資料，並新增、讀取與更新訂單；檢視者兩者都只能讀取。除了 `admin`，沒有人能刪除。
 - `scope` 表示動作涵蓋哪些記錄。`1` 是公司的所有記錄；其他選項（例如使用者自己的記錄或所屬部門的記錄）見[權限指南](../security/permission-authorization.md#scope-策略)。
 

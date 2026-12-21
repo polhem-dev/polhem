@@ -41,13 +41,9 @@ namespace Polhem.Db.Dml
                 if (field == null)
                     throw new InvalidOperationException($"Field '{fieldName}' does not exist in table '{formTable.TableName}'.");
 
-                // "Every field" means every field the caller may read: a protected column is left out
-                // rather than refused, so a form that declares one still loads. Naming it is refused.
                 if (allFields)
                 {
-                    // A virtual field has no column to read; the business object fills it after the read.
-                    if (field.Type == FieldType.VirtualField) { continue; }
-                    if (SelectFieldGuard.IsProtected(formTable, field, selectContext)) { continue; }
+                    if (IsLeftOutOfAllFields(formTable, field, selectContext)) { continue; }
                 }
                 else
                 {
@@ -68,6 +64,12 @@ namespace Polhem.Db.Dml
             }
             return "SELECT\n" + string.Join(",\n", selectParts);
         }
+
+        // "Every field" means every field the caller may read: a protected column is left out rather than refused,
+        // so a form that declares one still loads, while naming it is refused. A virtual field has no column to read;
+        // the business object fills it after the read.
+        private static bool IsLeftOutOfAllFields(FormTable formTable, FormField field, SelectContext selectContext)
+            => field.Type == FieldType.VirtualField || SelectFieldGuard.IsProtected(formTable, field, selectContext);
 
         /// <summary>
         /// Returns the set of field names to include in the SELECT clause.
