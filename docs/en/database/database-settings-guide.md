@@ -284,6 +284,12 @@ The framework recognises exactly three logical categories, the constants of [`Db
 
 The framework's own tables and the category each one belongs to are listed in [`src/Polhem.Definition/Defaults/DbCategorySettings.xml`](../../../src/Polhem.Definition/Defaults/DbCategorySettings.xml), the file the framework ships; start from it instead of writing the framework's tables by hand. [Framework-Reserved Names](../reference/framework-reserved-names.md) explains what each table is for.
 
+A table name belongs to one category. Several categories may share one physical database (scenario 1 in §1), and two
+table schemas with one name would then describe two shapes of the same table. The framework's own names follow this,
+and `FrameworkTableNameScopeGateTests` checks the shipped definitions; the one temporary exception is `st_user`, which is
+moving to the company category ([Framework-Reserved Names §1.2](../reference/framework-reserved-names.md#12-company-database)).
+Give your own tables names that no other category uses.
+
 No other category id is accepted for a form or a `DbCategory` (a `DatabaseItem.CategoryId` is not checked by anything):
 
 - At build time, analyzers POLHEM1001 and POLHEM1002 report an error for a `FormSchema/@CategoryId` or `DbCategory/@Id` outside the three, in the definition files the build sees (see [Analyzer Rules § Where the definition file rules read from](../reference/analyzer-rules.md#where-the-definition-file-rules-read-from)).

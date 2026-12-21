@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: e92a1e958f337b44cc9980a67c76e08e65f39752 -->
+<!-- source: en/database/database-settings-guide.md blob: 66e0bb697190e436f5798c220af490f1f1c45987 -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -281,6 +281,10 @@ DbCategorySettings
 | `log` | 日誌資料庫 — 寫入頻繁的稽核軌跡與執行異常記錄 | `st_log_login`、`st_log_change`（opt-in）、應用程式的 log 表 |
 
 框架自己的表及其所屬分類列在框架隨附的 [`src/Polhem.Definition/Defaults/DbCategorySettings.xml`](../../../src/Polhem.Definition/Defaults/DbCategorySettings.xml)；請以它為起點，不要手寫框架的表。各表的用途見 [框架保留命名](../reference/framework-reserved-names.md)。
+
+一個表名只屬於一個分類。多個分類可以共用同一個實體資料庫（§1 的情境 1），兩份同名的資料表定義就會成為同一張表的兩種結構。
+框架自己的表名遵守這條規則，由 `FrameworkTableNameScopeGateTests` 檢查框架隨附的定義；唯一的暫時例外是正在移到 company 分類的 `st_user`
+（[框架保留命名 §1.2](../reference/framework-reserved-names.md#12-公司資料庫)）。你自己的表也請取其他分類沒用到的名稱。
 
 表單與 `DbCategory` 不接受其他分類 Id（`DatabaseItem.CategoryId` 則沒有任何機制檢查）：
 

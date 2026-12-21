@@ -36,3 +36,13 @@ static Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.operator =
 Polhem.Repository.Abstractions.System.IRolePermissionRepository.NotifyPermissionsChanged(string! companyId) -> void
 Polhem.Repository.Abstractions.System.IDetailRowLinkRepository
 Polhem.Repository.Abstractions.System.IDetailRowLinkRepository.LinkUnlinkedRows(string! databaseId, string! detailTable, string! masterTable, string! masterIdField) -> int
+Polhem.Repository.Abstractions.System.CompanyUserRow
+Polhem.Repository.Abstractions.System.CompanyUserRow.CompanyUserRow(System.Guid rowId, string! ownerCompanyId, string! userId, string! userName, bool enabled) -> void
+Polhem.Repository.Abstractions.System.CompanyUserRow.Enabled.get -> bool
+Polhem.Repository.Abstractions.System.CompanyUserRow.OwnerCompanyId.get -> string!
+Polhem.Repository.Abstractions.System.CompanyUserRow.RowId.get -> System.Guid
+Polhem.Repository.Abstractions.System.CompanyUserRow.UserId.get -> string!
+Polhem.Repository.Abstractions.System.CompanyUserRow.UserName.get -> string!
+Polhem.Repository.Abstractions.System.ICompanyUserRepository
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.ListAccessible(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Repository.Abstractions.System.CompanyUserRow!>!
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.ListOwned(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Repository.Abstractions.System.CompanyUserRow!>!
