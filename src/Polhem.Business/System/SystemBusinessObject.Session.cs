@@ -289,8 +289,8 @@ namespace Polhem.Business.System
         /// pattern as <see cref="ILoginAttemptTracker"/>); a no-op when disabled.
         /// </summary>
         /// <remarks>
-        /// The company is the one the sign-in named. With the login id it names the account, since a login id is
-        /// unique within a group (ADR-071).
+        /// The company is the one the sign-in named. With the login id it names the account: ADR-071 makes login ids
+        /// unique within a group, a check that belongs to the write paths that create an account and add a grant.
         /// </remarks>
         private void WriteLoginAudit(LoginEvent loginEvent, string? userId, string? companyId, string? companyName,
             string? userName, Guid? accessToken, string? failReason, string source)

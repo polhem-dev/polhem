@@ -190,6 +190,8 @@ namespace Polhem.Repository.System
                 $"WHERE a.{Q(UserRowIdColumn)} = u.{Q(SysFields.RowId)} " +
                 $"AND a.{Q(SysFields.CompanyId)} = {company} AND a.{Q(EnabledColumn)} = {{1}}))";
             var rows = Read(databaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable, sql, key, true));
+            // NOTE: the unique index covers only the owner company, so an owned account and a granted one can share a
+            // login id until the grant write path checks it (ADR-071). Such an id matches no account rather than either.
             return rows.Count == 1 ? rows[0] : null;
         }
 
