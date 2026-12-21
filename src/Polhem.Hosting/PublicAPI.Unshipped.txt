@@ -73,3 +73,7 @@ Polhem.Hosting.Database.AdministratorSeedResult.AdministratorRoleCreated.init ->
 Polhem.Hosting.Database.AdministratorSeedResult.AdministratorRoleGrantsAdded.get -> int
 Polhem.Hosting.Database.AdministratorSeedResult.AdministratorRoleGrantsAdded.init -> void
 const Polhem.Hosting.Database.AdministratorSeed.AdministratorRoleId = "Administrator" -> string!
+*REMOVED*Polhem.Hosting.Database.AdministratorSeed.DeploymentAdmin.get -> bool
+*REMOVED*Polhem.Hosting.Database.AdministratorSeed.DeploymentAdmin.set -> void
+*REMOVED*Polhem.Hosting.Database.AdministratorSeedResult.AccessGranted.get -> bool
+*REMOVED*Polhem.Hosting.Database.AdministratorSeedResult.AccessGranted.init -> void

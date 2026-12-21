@@ -82,7 +82,7 @@ namespace Polhem.Web.Blazor.Components
         }
 
         /// <summary>
-        /// Builds the rounding context a form previews numbers with: the entered company from the loader's
+        /// Builds the rounding context a form previews numbers with: the signed-in company from the loader's
         /// <see cref="FormDefinitionLoader.CompanyAccessor"/> or else the circuit's user context, and the currency and unit masters, as the
         /// Avalonia <c>FormView</c> does.
         /// </summary>

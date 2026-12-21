@@ -18,7 +18,7 @@ namespace Polhem.Definition.UnitTests
     {
         // Every file under src/Polhem.Definition/Defaults is embedded. The count is pinned so that adding or
         // removing a default file is a deliberate change: update it together with the file.
-        private const int ExpectedEmbeddedCount = 55;
+        private const int ExpectedEmbeddedCount = 53;
 
         [Fact]
         [DisplayName("ListEmbedded returns every framework default file under Defaults")]
@@ -45,7 +45,7 @@ namespace Polhem.Definition.UnitTests
         [InlineData("UnitSettings.xml")]
         [InlineData("SystemSettings.xml")]
         [InlineData("DatabaseSettings.xml")]
-        [InlineData("TableSchema/common/st_user.TableSchema.xml")]
+        [InlineData("TableSchema/company/st_user.TableSchema.xml")]
         [InlineData("TableSchema/company/st_employee.TableSchema.xml")]
         [InlineData("FormSchema/Department.FormSchema.xml")]
         [InlineData("FormLayout/Employee.FormLayout.xml")]
@@ -62,7 +62,7 @@ namespace Polhem.Definition.UnitTests
         [DisplayName("UserInfo.UserIdMaxLength equals the width of st_user.sys_id in the shipped TableSchema")]
         public void UserIdMaxLength_MatchesStUserIdWidth()
         {
-            var schema = XmlCodec.Deserialize<TableSchema>(ReadEmbedded("TableSchema/common/st_user.TableSchema.xml"));
+            var schema = XmlCodec.Deserialize<TableSchema>(ReadEmbedded("TableSchema/company/st_user.TableSchema.xml"));
 
             Assert.Equal(UserInfo.UserIdMaxLength, schema!.Fields!.GetOrDefault("sys_id")!.Length);
         }
@@ -238,7 +238,7 @@ namespace Polhem.Definition.UnitTests
         [DisplayName("OpenEmbedded of st_user.TableSchema.xml deserializes to a TableSchema")]
         public void OpenEmbedded_StUserTableSchema_DeserializesSuccessfully()
         {
-            var schema = XmlCodec.Deserialize<TableSchema>(ReadEmbedded("TableSchema/common/st_user.TableSchema.xml"));
+            var schema = XmlCodec.Deserialize<TableSchema>(ReadEmbedded("TableSchema/company/st_user.TableSchema.xml"));
 
             Assert.NotNull(schema);
             Assert.Equal("st_user", schema!.TableName);
@@ -373,7 +373,7 @@ namespace Polhem.Definition.UnitTests
         [DisplayName("OpenEmbedded accepts Windows-style backslash paths (normalized automatically)")]
         public void OpenEmbedded_AcceptsBackslashPath()
         {
-            using var stream = Defaults.OpenEmbedded("TableSchema\\common\\st_user.TableSchema.xml");
+            using var stream = Defaults.OpenEmbedded("TableSchema\\company\\st_user.TableSchema.xml");
 
             Assert.NotNull(stream);
             using var reader = new StreamReader(stream!);
@@ -414,7 +414,7 @@ namespace Polhem.Definition.UnitTests
 
                 // Spot-check that the files exist.
                 Assert.True(File.Exists(Path.Combine(tempDir, "DbCategorySettings.xml")));
-                Assert.True(File.Exists(Path.Combine(tempDir, "TableSchema", "common", "st_user.TableSchema.xml")));
+                Assert.True(File.Exists(Path.Combine(tempDir, "TableSchema", "company", "st_user.TableSchema.xml")));
                 Assert.True(File.Exists(Path.Combine(tempDir, "Language", "zh-TW", "Department.Language.xml")));
             }
             finally

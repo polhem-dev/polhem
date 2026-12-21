@@ -99,7 +99,7 @@ public static class DemoModuleRegistry
             typeof(MasterDetailModule)),
 
         new("Permission Capability", "Interactive permission simulator (master/detail)",
-            "Tick simulated role grants, the snapshot EnterCompany would return: toolbar commands, the sensitive master field and the sensitive detail column degrade live. Without the capability the snapshot is null, which allows everything.",
+            "Tick simulated role grants, the snapshot sign-in would return: toolbar commands, the sensitive master field and the sensitive detail column degrade live. Without the capability the snapshot is null, which allows everything.",
             typeof(PermissionCapabilityModule)),
 
         new("Without a Backend", "List and record over your own data",

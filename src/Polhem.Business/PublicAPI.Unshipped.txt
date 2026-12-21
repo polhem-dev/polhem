@@ -7,8 +7,6 @@ Polhem.Business.Permission.ScopeResolver.ScopeResolver(Polhem.Definition.Identit
 Polhem.Business.Session.SessionCompanyBinder.SessionCompanyBinder(Polhem.Definition.Identity.ICompanyInfoService! companyInfoService, Polhem.Repository.Abstractions.Factories.IRepositoryFactory! repositoryFactory, Polhem.Definition.Identity.IRolePermissionService! rolePermissionService, Polhem.Definition.Identity.IEmployeeContextResolver! employeeContextResolver, Polhem.Definition.Settings.IPermissionModelService! permissionModelService) -> void
 Polhem.Business.Session.SessionCompanyBinding.ProgramCapabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>!
 Polhem.Business.Session.SessionCompanyBinding.ProgramCapabilities.init -> void
-Polhem.Business.System.EnterCompanyResult.ProgramCapabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
-Polhem.Business.System.EnterCompanyResult.ProgramCapabilities.set -> void
 Polhem.Business.Permission.PermissionModelBusinessObject
 Polhem.Business.Permission.PermissionModelBusinessObject.PermissionModelBusinessObject(Polhem.Definition.IBusinessObjectContext! ctx, System.Guid accessToken, string! progId, bool isLocalCall = false) -> void
 override Polhem.Business.Permission.PermissionModelBusinessObject.DoAfterDelete(Polhem.Business.Form.DeleteContext! context) -> void
@@ -23,3 +21,70 @@ override Polhem.Business.Permission.RoleBusinessObject.DoBeforeSave(Polhem.Busin
 override Polhem.Business.Permission.RoleBusinessObject.FieldValueChange(Polhem.Business.Form.FieldValueChangeArgs! args) -> Polhem.Business.Form.FieldValueChangeResult!
 override Polhem.Business.Permission.RoleBusinessObject.GetData(Polhem.Business.Form.GetDataArgs! args) -> Polhem.Business.Form.GetDataResult!
 override Polhem.Business.Permission.RoleBusinessObject.GetNewData(Polhem.Business.Form.GetNewDataArgs! args) -> Polhem.Business.Form.GetNewDataResult!
+*REMOVED*Polhem.Business.Security.LoginAttemptTracker.IsLockedOut(string! userId) -> bool
+*REMOVED*Polhem.Business.Security.LoginAttemptTracker.RecordFailure(string! userId) -> void
+*REMOVED*Polhem.Business.Security.LoginAttemptTracker.Reset(string! userId) -> void
+*REMOVED*Polhem.Business.Session.EmployeeContextResolver.Resolve(string! userId, string! databaseId, string! companyId) -> Polhem.Definition.Identity.EmployeeContext!
+*REMOVED*Polhem.Business.Session.SessionCompanyBinder.Bind(Polhem.Definition.Identity.SessionInfo! sessionInfo, string! companyId) -> Polhem.Business.Session.SessionCompanyBinding?
+*REMOVED*Polhem.Business.System.EnterCompanyArgs
+*REMOVED*Polhem.Business.System.EnterCompanyArgs.CompanyId.get -> string!
+*REMOVED*Polhem.Business.System.EnterCompanyArgs.CompanyId.set -> void
+*REMOVED*Polhem.Business.System.EnterCompanyArgs.EnterCompanyArgs() -> void
+*REMOVED*Polhem.Business.System.EnterCompanyResult
+*REMOVED*Polhem.Business.System.EnterCompanyResult.Capabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+*REMOVED*Polhem.Business.System.EnterCompanyResult.Capabilities.set -> void
+*REMOVED*Polhem.Business.System.EnterCompanyResult.Company.get -> Polhem.Definition.Identity.CompanyInfo!
+*REMOVED*Polhem.Business.System.EnterCompanyResult.Company.set -> void
+*REMOVED*Polhem.Business.System.EnterCompanyResult.EmployeeRowId.get -> System.Guid
+*REMOVED*Polhem.Business.System.EnterCompanyResult.EmployeeRowId.set -> void
+*REMOVED*Polhem.Business.System.EnterCompanyResult.EnterCompanyResult() -> void
+*REMOVED*Polhem.Business.System.EnterCompanyResult.UserRowId.get -> System.Guid
+*REMOVED*Polhem.Business.System.EnterCompanyResult.UserRowId.set -> void
+*REMOVED*Polhem.Business.System.ISystemBusinessObject.EnterCompany(Polhem.Business.System.EnterCompanyArgs! args) -> Polhem.Business.System.EnterCompanyResult!
+*REMOVED*Polhem.Business.System.ISystemBusinessObject.LeaveCompany(Polhem.Business.System.LeaveCompanyArgs! args) -> Polhem.Business.System.LeaveCompanyResult!
+*REMOVED*Polhem.Business.System.LeaveCompanyArgs
+*REMOVED*Polhem.Business.System.LeaveCompanyArgs.LeaveCompanyArgs() -> void
+*REMOVED*Polhem.Business.System.LeaveCompanyResult
+*REMOVED*Polhem.Business.System.LeaveCompanyResult.LeaveCompanyResult() -> void
+*REMOVED*virtual Polhem.Business.System.SystemBusinessObject.ApplyUserLocale(Polhem.Definition.Identity.SessionInfo! sessionInfo) -> void
+*REMOVED*virtual Polhem.Business.System.SystemBusinessObject.AuthenticateUser(Polhem.Business.System.LoginArgs! args, out string! userName) -> bool
+*REMOVED*virtual Polhem.Business.System.SystemBusinessObject.EnterCompany(Polhem.Business.System.EnterCompanyArgs! args) -> Polhem.Business.System.EnterCompanyResult!
+*REMOVED*virtual Polhem.Business.System.SystemBusinessObject.LeaveCompany(Polhem.Business.System.LeaveCompanyArgs! args) -> Polhem.Business.System.LeaveCompanyResult!
+Polhem.Business.Security.LoginAttemptTracker.IsLockedOut(string! companyId, string! userId) -> bool
+Polhem.Business.Security.LoginAttemptTracker.RecordFailure(string! companyId, string! userId) -> void
+Polhem.Business.Security.LoginAttemptTracker.Reset(string! companyId, string! userId) -> void
+Polhem.Business.Session.EmployeeContextResolver.Resolve(System.Guid userRowId, string! databaseId, string! companyId) -> Polhem.Definition.Identity.EmployeeContext!
+Polhem.Business.Session.SessionCompanyBinder.Bind(Polhem.Definition.Identity.SessionInfo! sessionInfo, string! companyId, System.Guid userRowId) -> Polhem.Business.Session.SessionCompanyBinding?
+Polhem.Business.Session.SessionCompanyBinding.Account.get -> Polhem.Repository.Abstractions.System.CompanyUserRow?
+Polhem.Business.Session.SessionCompanyBinding.Account.init -> void
+Polhem.Business.System.CreateSessionArgs.CompanyId.get -> string!
+Polhem.Business.System.CreateSessionArgs.CompanyId.set -> void
+Polhem.Business.System.LoginArgs.CompanyId.get -> string!
+Polhem.Business.System.LoginArgs.CompanyId.set -> void
+Polhem.Business.System.LoginResult.Company.get -> Polhem.Definition.Identity.CompanyInfo!
+Polhem.Business.System.LoginResult.Company.set -> void
+Polhem.Business.System.LoginResult.Capabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Business.System.LoginResult.Capabilities.set -> void
+Polhem.Business.System.LoginResult.ProgramCapabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Business.System.LoginResult.ProgramCapabilities.set -> void
+Polhem.Business.System.LoginResult.UserRowId.get -> System.Guid
+Polhem.Business.System.LoginResult.UserRowId.set -> void
+Polhem.Business.System.LoginResult.EmployeeRowId.get -> System.Guid
+Polhem.Business.System.LoginResult.EmployeeRowId.set -> void
+virtual Polhem.Business.System.SystemBusinessObject.AuthenticateUser(Polhem.Business.System.LoginArgs! args, Polhem.Definition.Identity.CompanyInfo! company) -> System.Guid
+virtual Polhem.Business.System.SystemBusinessObject.ApplyUserLocale(Polhem.Definition.Identity.SessionInfo! sessionInfo, Polhem.Definition.Identity.CompanyInfo! company) -> void
+*REMOVED*Polhem.Business.Security.DeploymentAuthorizationService.DeploymentAuthorizationService(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService, Polhem.Repository.Abstractions.Factories.IRepositoryFactory! repositoryFactory) -> void
+*REMOVED*Polhem.Business.System.SetDeploymentAdminArgs
+*REMOVED*Polhem.Business.System.SetDeploymentAdminArgs.IsDeploymentAdmin.get -> bool
+*REMOVED*Polhem.Business.System.SetDeploymentAdminArgs.IsDeploymentAdmin.set -> void
+*REMOVED*Polhem.Business.System.SetDeploymentAdminArgs.SetDeploymentAdminArgs() -> void
+*REMOVED*Polhem.Business.System.SetDeploymentAdminArgs.UserId.get -> string!
+*REMOVED*Polhem.Business.System.SetDeploymentAdminArgs.UserId.set -> void
+*REMOVED*Polhem.Business.System.SetDeploymentAdminResult
+*REMOVED*Polhem.Business.System.SetDeploymentAdminResult.IsDeploymentAdmin.get -> bool
+*REMOVED*Polhem.Business.System.SetDeploymentAdminResult.IsDeploymentAdmin.set -> void
+*REMOVED*Polhem.Business.System.SetDeploymentAdminResult.SetDeploymentAdminResult() -> void
+*REMOVED*Polhem.Business.System.SetDeploymentAdminResult.UserId.get -> string!
+*REMOVED*Polhem.Business.System.SetDeploymentAdminResult.UserId.set -> void
+*REMOVED*virtual Polhem.Business.System.SystemBusinessObject.SetDeploymentAdmin(Polhem.Business.System.SetDeploymentAdminArgs! args) -> Polhem.Business.System.SetDeploymentAdminResult!
+Polhem.Business.Security.DeploymentAuthorizationService.DeploymentAuthorizationService() -> void

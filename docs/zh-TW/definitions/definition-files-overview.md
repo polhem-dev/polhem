@@ -1,4 +1,4 @@
-<!-- source: en/definitions/definition-files-overview.md blob: 9fc82397806bf9055937893bebd64a5b78238b29 -->
+<!-- source: en/definitions/definition-files-overview.md blob: 789cd3e8dbc73fd7542266c0ecd9a50dcd609bbc -->
 # 定義檔全景
 
 [English](../../en/definitions/definition-files-overview.md) · [← 文件索引](../README.md)
@@ -251,14 +251,14 @@ repository 就這樣消失，且不會有任何回報。若要**刻意**讓某�
 
 ### `customizeId` 從哪來
 
-`CompanyInfo.CustomizeId`（欄位 `st_company.customize_id`）在 session 進入公司時被複製到 `SessionInfo.CustomizeId`，離開公司 / 登出時清除。伺服端消費者從 `SessionInfo` 讀取；唯一的例外是僅限本機的 plugin 維護 API，它會指名要維護的租戶。
+`CompanyInfo.CustomizeId`（欄位 `st_company.customize_id`）在 session 登入公司時被複製到 `SessionInfo.CustomizeId`，登出時隨 session 一併移除。伺服端消費者從 `SessionInfo` 讀取；唯一的例外是僅限本機的 plugin 維護 API，它會指名要維護的租戶。
 
 兩個必須納入規劃的推論：
 
-- **`EnterCompany` 之前沒有任何客製。** 登入畫面、公司選單、以及到那之前的所有訊息都走 base，因為此時還沒有 `CustomizeId`。
-- **`SessionInfo.CustomizeId` 是快照不是即時值。** 它在進公司當下複製，與角色、employee context 的策略一致。事後改 `st_company.customize_id` 不會影響既有 session，要下次 `EnterCompany` 才會拿到新值。
+- **登入之前沒有任何客製。** 登入畫面以及到那之前的所有訊息都走 base，因為此時還沒有 `CustomizeId`。
+- **`SessionInfo.CustomizeId` 是快照不是即時值。** 它在登入當下複製，與角色、employee context 的策略一致。事後改 `st_company.customize_id` 不會影響既有 session，要下次登入才會拿到新值。
 
-> **安全界線：** 遠端呼叫者能觸及的 API 都不採信 client 傳來的 `customizeId` 作為查找依據 —— 那等於讓呼叫端自選要讀哪一家租戶的客製檔。確實接收 `customizeId` 的 plugin 維護呼叫都是 `LocalOnly`。client 從 `EnterCompany` 拿到的那份 `CustomizeId` 只供 client 自己的 UI 在地化使用；伺服端一律讀 `SessionInfo.CustomizeId`。
+> **安全界線：** 遠端呼叫者能觸及的 API 都不採信 client 傳來的 `customizeId` 作為查找依據 —— 那等於讓呼叫端自選要讀哪一家租戶的客製檔。確實接收 `customizeId` 的 plugin 維護呼叫都是 `LocalOnly`。client 從 `Login` 拿到的那份 `CustomizeId` 只供 client 自己的 UI 在地化使用；伺服端一律讀 `SessionInfo.CustomizeId`。
 
 ---
 

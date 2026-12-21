@@ -6,7 +6,7 @@ namespace Polhem.Definition.Identity
     /// <summary>
     /// A per-company permission snapshot loaded from the company database's permission tables:
     /// <see cref="Grants"/> (role→model→action, for the <c>Can</c> check), <see cref="UserRoles"/>
-    /// (user row id→role, for <c>EnterCompany</c> to fill <see cref="SessionInfo.Roles"/>), and the company's own
+    /// (user row id→role, for sign-in to fill <see cref="SessionInfo.Roles"/>), and the company's own
     /// permission models (<see cref="Models"/>, <see cref="ModelRules"/>, <see cref="ModelMembers"/>). Cached per company so
     /// permission checks run entirely from memory — DB is touched only when (re)loading the snapshot.
     /// </summary>
@@ -208,7 +208,7 @@ namespace Polhem.Definition.Identity
 
         /// <summary>
         /// Returns the OR-merged allowed action mask per model for the given roles — the full
-        /// capability snapshot handed to the client on <c>EnterCompany</c>. Only models the roles
+        /// capability snapshot handed to the client on <c>Login</c>. Only models the roles
         /// hold at least one grant on appear as keys; a model absent from the result means no
         /// permission (the client resolver treats an absent model as denied). Freshly built each
         /// call, so the caller owns the returned dictionary.
@@ -260,7 +260,7 @@ namespace Polhem.Definition.Identity
         }
 
         /// <summary>
-        /// Gets the role business ids assigned to the given user — used by <c>EnterCompany</c> to
+        /// Gets the role business ids assigned to the given user — used at sign-in to
         /// populate <see cref="SessionInfo.Roles"/> from <see cref="SessionInfo.UserRowId"/> without touching the database.
         /// </summary>
         /// <param name="userRowId">The user's row id (<see cref="SessionInfo.UserRowId"/> = <c>st_user.sys_rowid</c>).</param>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Tenant customization layer for the "northwind-demo" customization code, reached because the
-     seeded st_company row names it in customize_id and EnterCompany copies that onto the session.
+     seeded st_company row names it in customize_id and sign-in copies that onto the session.
      This tenant calls its customers 經銷商, so it renames the two captions
      that say so and declares nothing else: the remaining keys keep resolving against
      Define/Language/zh-TW/Order.Language.xml, and a caption the package adds later arrives here

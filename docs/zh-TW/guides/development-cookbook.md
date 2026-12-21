@@ -1,4 +1,4 @@
-<!-- source: en/guides/development-cookbook.md blob: 4498c8fb32eb34be5094d147590101031eaa63bf -->
+<!-- source: en/guides/development-cookbook.md blob: f841508f165b91ab6b74b5550e2114d464bf2da9 -->
 # 端到端開發指引
 
 [English](../../en/guides/development-cookbook.md) · [← 文件索引](../README.md)
@@ -332,8 +332,8 @@ var companyDbId = ResolveDatabaseId(DbScope.Company); // 透過 session.CompanyI
 | `DbScope` | 解析後 `databaseId` | 需要 session？ |
 |-----------|---------------------|---------------|
 | `Common` | 固定 `"common"` | 否 |
-| `Log` | 固定 `"log"` | 否（Login / Logout 等 pre-EnterCompany 方法可寫 audit log） |
-| `Company` | `SessionInfo.CompanyId` → `CompanyInfo.CompanyDatabaseId` | 是——沒有 session 時拋 `AuthenticationRequiredException`，尚未 `EnterCompany` 時拋 `CompanyNotEnteredException` |
+| `Log` | 固定 `"log"` | 否（登入失敗時可在沒有 session 的情況下寫 audit log） |
+| `Company` | `SessionInfo.CompanyId` → `CompanyInfo.CompanyDatabaseId` | 是——沒有 session 時拋 `AuthenticationRequiredException`，session 沒有公司時拋 `CompanyNotEnteredException` |
 
 詳見 [ADR-010 §「後續延伸：執行時路由」](../../../maintainers/adr/adr-010-logical-database-category.md) 與 [ADR-012](../../../maintainers/adr/adr-012-session-company-context.md)。
 
@@ -687,7 +687,7 @@ var list = await formConnector.GetListAsync(selectFields: "sys_id,sys_name", fil
 
 `Amount` 的小數位跟隨**幣別**而非公司（JPY = 0、USD = 2、BHD = 3 —— 類似 SAP TCURX）。幣別主檔為系統層級定義 **`CurrencySettings`**（`DefineType.CurrencySettings`，精選的 ISO 4217 表；每個 `CurrencyItem` 帶有一個 `Rounding` 自然最小單位，小數位由此導出）。它透過一般的 `GetDefine` 通道送達 client；主檔缺漏也沒關係 —— 金額此時回退至框架預設 2。
 
-每個金額欄位透過 `FormField.CurrencyField` 綁定一個**幣別 key 欄位**（SAP CUKY）；主單據幣別位於 `FormSchema.CurrencyField`（慣例為 `sys_currency`）。金額幣別的解析優先序為：**明確的 `CurrencyField` → 主檔 `sys_currency` → 公司 `DefaultCurrency`**。公司本幣為必填 —— 公司沒有本幣時，解析器會擲 `InvalidOperationException` 而不是自行猜測；只有完全沒有公司上下文時（例如尚未進入公司），金額才回退至框架預設 2。明細金額欄位讀取主列的幣別。交付時，`Bake` **不烘焙** `Amount` 格式（其小數位依執行時的幣別值而定 —— UI 逐列解析）；改為把有效的幣別參照欄位標記到每個金額欄位上，讓 UI 知道要監看哪個欄位。
+每個金額欄位透過 `FormField.CurrencyField` 綁定一個**幣別 key 欄位**（SAP CUKY）；主單據幣別位於 `FormSchema.CurrencyField`（慣例為 `sys_currency`）。金額幣別的解析優先序為：**明確的 `CurrencyField` → 主檔 `sys_currency` → 公司 `DefaultCurrency`**。公司本幣為必填 —— 公司沒有本幣時，解析器會擲 `InvalidOperationException` 而不是自行猜測；只有完全沒有公司上下文時（例如沒有公司的 session），金額才回退至框架預設 2。明細金額欄位讀取主列的幣別。交付時，`Bake` **不烘焙** `Amount` 格式（其小數位依執行時的幣別值而定 —— UI 逐列解析）；改為把有效的幣別參照欄位標記到每個金額欄位上，讓 UI 知道要監看哪個欄位。
 
 伺服器端捨入使用帶 `RoundingContext`（`Company` + `CurrencySettings`）的幣別感知多載：
 
@@ -830,19 +830,15 @@ if (!await ClientInfo.InitializeAsync(supportedConnectTypes))
 
 `InitializeAsync(SupportedConnectTypes)` 從 `ClientInfo.EndpointStorage` 讀出已儲存的 endpoint，驗證後初始化系統 connector。endpoint 不存在、格式錯誤或連不上時回傳 `false`；框架本身不提供連線畫面，所以由 head 顯示自己的設定畫面，再以使用者輸入的 endpoint 呼叫 `InitializeAsync(endpoint)`（或 `SetEndpointAsync(endpoint)`）。預設的儲存是 `FileEndpointStorage`（`Polhem.UI.ApiBridge`），把 endpoint 與 API key 存在使用者本機應用程式資料目錄下、以進入點組件命名的資料夾中。命令列引數 `Endpoint=<url>` 或 `ApiKey=<key>` 會在該次執行中覆蓋已儲存的值。瀏覽器 head 要同時替換 `ClientInfo.EndpointStorage` 與 `ClientInfo.ApiKeyStorage`，因為 WebAssembly 沒有可持久保存的檔案系統。`ServiceCollection` 來自 `Microsoft.Extensions.DependencyInjection` 套件，由 head 自行引用。
 
-**2. 登入、套用結果、進入公司**：
+**2. 登入公司並套用結果**：
 
 ```csharp
-var loginResponse = await ClientInfo.SystemApiConnector.LoginAsync(userId, password);
+var loginResponse = await ClientInfo.SystemApiConnector.LoginAsync(companyId, userId, password);
 ClientInfo.ApplyLoginResult(loginResponse);
-// ClientInfo.AccessToken / UserInfo are now populated
-
-var enterResponse = await ClientInfo.SystemApiConnector.EnterCompanyAsync(companyId);
-ClientInfo.ApplyEnterCompanyResult(enterResponse);
-// ClientInfo.Company / Capabilities are now populated
+// ClientInfo.AccessToken / UserInfo / Company / Capabilities are now populated
 ```
 
-`ApplyLoginResult` 也會把 server 回傳的 culture —— 使用者的 `st_user.culture`，或部署的 `CommonConfiguration.DefaultLanguage` —— 設為此 process 目前與預設的 culture。框架自己的 UI 文字、在地化後的定義標題，以及數字與日期的顯示和輸入都讀它，所以帳號設定為 `en-US` 的使用者在中文作業系統上看到的是英文。`CategoryId` 為 `company` 的表單要先 `EnterCompany`；在那之前，它們的呼叫會以 `CompanyNotEnteredException` 失敗。
+`ApplyLoginResult` 也會把 server 回傳的 culture —— 使用者的 `st_user.culture`，或部署的 `CommonConfiguration.DefaultLanguage` —— 設為此 process 目前與預設的 culture。框架自己的 UI 文字、在地化後的定義標題，以及數字與日期的顯示和輸入都讀它，所以帳號設定為 `en-US` 的使用者在中文作業系統上看到的是英文。session 屬於它登入的那家公司；要在另一家公司工作，請重新登入。
 
 **3. 透過 `ClientInfo` 取得 connector 呼叫 API**：
 

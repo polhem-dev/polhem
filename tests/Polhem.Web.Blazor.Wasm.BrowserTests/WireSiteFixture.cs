@@ -235,7 +235,7 @@ namespace Polhem.Web.Blazor.Wasm.BrowserTests
             var db = new DbAccess(DbCategoryIds.Company, connectionManager);
             var now = DateTime.UtcNow;
             // The user role names the account by row id, so it is read from the account the seed wrote.
-            var userRowId = ValueUtilities.CGuid(new DbAccess(DbCategoryIds.Common, connectionManager).Execute(
+            var userRowId = ValueUtilities.CGuid(db.Execute(
                 new DbCommandSpec(DbCommandKind.Scalar, "SELECT sys_rowid FROM st_user WHERE sys_id = {0}", WireSample.UserId)).Scalar!);
             var roleRowId = Guid.NewGuid();
             db.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
@@ -265,7 +265,6 @@ namespace Polhem.Web.Blazor.Wasm.BrowserTests
                 UserId = WireSample.UserId,
                 Password = WireSample.Password,
                 CompanyId = WireSample.CompanyId,
-                DeploymentAdmin = false,
             });
         }
     }

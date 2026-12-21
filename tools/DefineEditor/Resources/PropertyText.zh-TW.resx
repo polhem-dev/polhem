@@ -106,7 +106,9 @@
   <data name="PropDesc_SessionUser_UserId" xml:space="preserve"><value>使用者帳號。</value><comment>User account ID.</comment></data>
   <data name="PropDesc_SessionUser_UserName" xml:space="preserve"><value>使用者名稱。</value><comment>User name.</comment></data>
   <data name="PropDesc_SessionUser_EndTime" xml:space="preserve"><value>工作階段到期時間。</value><comment>Session expiration time.</comment></data>
-  <data name="PropDesc_SessionUser_CompanyId" xml:space="preserve"><value>工作階段目前所在的公司；尚未進入公司時為空白。</value><comment>Company the session is working in; empty until it enters one.</comment></data>
+  <data name="PropDesc_SessionUser_CompanyId" xml:space="preserve"><value>工作階段登入的公司。</value><comment>Company the session signed in to.</comment></data>
+  <data name="PropDesc_SessionUser_OwnerCompanyId" xml:space="preserve"><value>擁有此帳號的公司。</value><comment>Company that owns the account.</comment></data>
+  <data name="PropDesc_SessionUser_UserRowId" xml:space="preserve"><value>帳號的資料列識別碼。</value><comment>Row id of the account.</comment></data>
   <data name="PropDesc_LanguageEnum_Name" xml:space="preserve"><value>列舉名稱，在所屬資源內不可重複。</value><comment>Enum name, unique within the parent resource.</comment></data>
   <data name="PropDesc_LanguageEnumEntry_Code" xml:space="preserve"><value>儲存在資料庫中的代碼。</value><comment>Persisted code stored in the database.</comment></data>
   <data name="PropDesc_LanguageEnumEntry_Text" xml:space="preserve"><value>在地化的顯示文字。</value><comment>Localized display text.</comment></data>

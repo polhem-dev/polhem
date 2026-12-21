@@ -104,7 +104,6 @@ namespace Polhem.Hosting.UnitTests
                 Password = "Long-Enough-1",
                 CompanyId = "ACME",
                 CompanyDatabaseId = DbCategoryIds.Company,
-                DeploymentAdmin = false,
             });
 
             Assert.True(result.UserCreated);
@@ -262,7 +261,7 @@ namespace Polhem.Hosting.UnitTests
 
             Assert.True(report.Succeeded);
             var records = new TableUpgradeRecordStore(DbCategoryIds.Common, _connectionManager);
-            var record = records.GetRecord("st_user");
+            var record = records.GetRecord("st_session");
             Assert.NotNull(record);
             Assert.Equal(TableUpgradeStatus.Succeeded, record.Status);
             Assert.Equal(SchemaFormat.Current, record.FormatVersion);
@@ -357,7 +356,7 @@ namespace Polhem.Hosting.UnitTests
             Assert.True(_initializer.UpgradeTables(new TableUpgradeRequest()).Succeeded);
 
             var records = new TableUpgradeRecordStore(DbCategoryIds.Common, _connectionManager);
-            Assert.Equal(TableUpgradeStatus.Verified, records.GetRecord("st_user")?.Status);
+            Assert.Equal(TableUpgradeStatus.Verified, records.GetRecord("st_session")?.Status);
             Assert.Equal(0, records.GetHighestFormatVersion());
             Assert.Null(records.DescribeNewerFormat());
         }
@@ -399,7 +398,7 @@ namespace Polhem.Hosting.UnitTests
         // The row id of the account the seed writes; user roles name it by row id. SQLite stores a Guid as text.
         private Guid AdminRowId()
         {
-            using var connection = _connectionManager.CreateConnection(DbCategoryIds.Common);
+            using var connection = _connectionManager.CreateConnection(DbCategoryIds.Company);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT sys_rowid FROM st_user WHERE sys_id = 'admin'";

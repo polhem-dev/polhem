@@ -73,7 +73,7 @@ The navigation tree has two levels: **topic (`Category`) → case (`Title`)**. T
 | | Multi-currency amounts | Amount decimals follow the row's currency; totals per currency and in the home currency |
 | | Multi-unit quantities | Quantity decimals follow the row's unit; the total is shown only when every row has the same unit |
 | **Master-Detail** | Master + detail | `FormLayoutPresenter` renders a master section and a detail grid, bound through `FormScope` |
-| **Permission Capability** | Interactive permission simulator (master/detail) | Ticking simulated role grants degrades a master and its detail live, as the capability snapshot from `EnterCompany` would |
+| **Permission Capability** | Interactive permission simulator (master/detail) | Ticking simulated role grants degrades a master and its detail live, as the capability snapshot from `Login` would |
 | **Property Grid** | PropertyGridControl over definition objects | `PropertyGridControl` shows a `FormField`, a `DbField`, a `DatabaseServer` (with its password masked), a `PermissionRule`, an object with nested collections or `BackendConfiguration` from their `System.ComponentModel` annotations, with its display options and a `PropertyValueChanged` log; the `...` button of `ListItems` opens `CollectionEditDialog` |
 | **Query Conditions** | Condition pane on its own | `CriteriaPanel` bound to the schema's query fields, with a required and a default row the host adds; the `FilterNode` that `GetListFilterConverter` builds and the panel's events are shown live |
 | | ListView query pane | The Query button of `ListView`: the condition pane, the chips above the list, and the filter that the in-memory connector applies ([`Modules/QueryConditions/`](Modules/QueryConditions/)) |

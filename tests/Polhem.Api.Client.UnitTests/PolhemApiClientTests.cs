@@ -140,7 +140,7 @@ namespace Polhem.Api.Client.UnitTests
             var client = Recording(LoginServer(token, "Asia/Tokyo"), tokens);
             var form = client.Form("Employee");
 
-            await client.System.LoginAsync("001", "secret");
+            await client.System.LoginAsync("c001", "001", "secret");
             await form.GetListAsync();
 
             Assert.Equal(token, client.Session.Credentials.AccessToken);
@@ -200,13 +200,27 @@ namespace Polhem.Api.Client.UnitTests
         }
 
         [Fact]
+        [DisplayName("LoginAsync sends the company with the account and the password")]
+        public async Task LoginAsync_SendsCompany()
+        {
+            var transport = LoginServer(Guid.NewGuid(), "Asia/Tokyo");
+            var client = TestClients.Fake(transport);
+
+            await client.System.LoginAsync("c001", "001", "secret");
+
+            var sent = transport.LastCall!.SentValue<LoginRequest>();
+            Assert.Equal("c001", sent.CompanyId);
+            Assert.Equal("001", sent.UserId);
+        }
+
+        [Fact]
         [DisplayName("Signing in one client leaves another client anonymous")]
         public async Task LoginAsync_OneClient_DoesNotSignInAnother()
         {
             var signedIn = TestClients.Fake(LoginServer(Guid.NewGuid(), "Asia/Tokyo"));
             var other = PolhemApiClient.CreateWithTransport(_ => new FakeApiTransport(), payloadOptions: TestClients.PayloadOptions);
 
-            await signedIn.System.LoginAsync("001", "secret");
+            await signedIn.System.LoginAsync("c001", "001", "secret");
 
             Assert.Same(ApiSessionCredentials.Anonymous, other.Session.Credentials);
         }

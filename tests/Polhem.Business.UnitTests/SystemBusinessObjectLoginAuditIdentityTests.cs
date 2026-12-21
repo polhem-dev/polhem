@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Polhem.Business.System;
 using Polhem.Business.UnitTests.Fakes;
+using Polhem.Definition.Identity;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Security;
 using Polhem.Definition.Settings;
@@ -42,9 +43,12 @@ namespace Polhem.Business.UnitTests
                 (typeof(AuditLogOptions), s_loginAuditEnabled));
             var bo = new TestableSystemBusinessObject(ctx, Guid.Empty, _ => (false, string.Empty));
             ((IApiKeyContextAware)bo).ApiKeyValidation = validation;
+            // A company kept only in the process cache, so the failed sign-in needs no database.
+            var companyId = "c" + Guid.NewGuid().ToString("N")[..9];
+            _fx.GetRequiredService<ICompanyInfoService>().Set(new CompanyInfo { CompanyId = companyId, CompanyName = "Cached" });
 
             Assert.Throws<UserMessageException>(
-                () => bo.Login(new LoginArgs { UserId = "user01", Password = "wrong" }));
+                () => bo.Login(new LoginArgs { CompanyId = companyId, UserId = "user01", Password = "wrong" }));
 
             return Assert.IsType<LoginAuditEntry>(Assert.Single(writer.Entries));
         }

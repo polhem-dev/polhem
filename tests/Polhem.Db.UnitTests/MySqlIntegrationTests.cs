@@ -22,7 +22,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("MySQL SchemaProvider reads back the st_user table created by the fixture")]
         public void SchemaProvider_ReadsFixtureTable()
         {
-            var databaseId = TestDbConventions.GetDatabaseId(DatabaseType.MySQL);
+            var databaseId = TestDbConventions.GetDatabaseId(DatabaseType.MySQL, DbCategoryIds.Company);
             var provider = new Polhem.Db.Providers.MySql.MySqlTableSchemaProvider(databaseId, _fx.GetRequiredService<IDbConnectionManager>());
 
             var schema = provider.GetTableSchema("st_user");

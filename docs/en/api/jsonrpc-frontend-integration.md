@@ -203,7 +203,7 @@ production hosts must restrict origins explicitly.
 ## Authentication flow
 
 ```
-1. POST System.Login        →  { accessToken, expiredAt, userId, userName, timeZone, culture, ... }
+1. POST System.Login        →  { accessToken, expiredAt, userId, userName, timeZone, culture, company, ... }
 2. POST <Method> (with token)
    ...
 3. POST System.Logout       →  {}
@@ -217,12 +217,11 @@ The token is a `Guid` string. Tokens expire at the `expiredAt` the login respons
 that the backend answers authenticated calls with `-32001` (`Unauthorized`) and the client must sign
 in again.
 
-Some methods require entering a company first (`System.EnterCompany`) to set
-`SessionInfo.CompanyId` — this routes form CRUD to the company's database and confines it to the
-company's rows, since several companies can share one database. A form whose
-`CategoryId` is `company` called without a company answers `-32002` (`CompanyNotEntered`).
-Business forms belong in `company`, so a client calls `EnterCompany` right after `Login`; the Northwind
-demo's company is `northwind` (company ids are lowercase). An application form takes a progId of its own:
+`System.Login` takes the company with the account and the password (`companyId`, `userId`, `password`), and
+the session it creates belongs to that company: `SessionInfo.CompanyId` routes form CRUD to the company's
+database and confines it to the company's rows, since several companies can share one database. A session
+works in one company; to work in another, sign in again. The Northwind demo's company is `northwind`
+(company ids are stored in lowercase, and `Login` accepts any case). An application form takes a progId of its own:
 the framework reserves names such as `Employee` for its own forms (`st_employee`, see
 [Framework-Reserved Names](../reference/framework-reserved-names.md)).
 
@@ -246,7 +245,7 @@ The `Public` methods, which a Plain client can call:
 | Category | Methods |
 |----------|---------|
 | Anonymous | `System.Ping`, `System.GetCommonConfiguration`, `System.Login`, `<ProgId>.ExecFuncAnonymous` |
-| Authenticated — Session | `System.EnterCompany`, `System.LeaveCompany`, `System.Logout`, `System.GetDepartmentTree` |
+| Authenticated — Session | `System.Logout`, `System.GetDepartmentTree` |
 | Authenticated — Definition | `System.GetDefine`, `System.GetFormSchema`, `System.GetFormLayout`, `System.GetLanguage`, `System.GetCustomizeFormLayout`, `System.GetCustomizeLanguage` |
 | Authenticated — Form | `<ProgId>.GetList`, `GetLookup`, `GetNewData`, `GetData`, `Save`, `Delete`, `FieldValueChange`, `ExecFunc` |
 
@@ -297,7 +296,7 @@ larger than it accepts. Up to 1.1.0 a response also echoed the method name in a 
 | `-32602` | `InvalidParams` | The parameters carry no value to bind (no `params`, no `value`, or a `null` one); a `Plain` body could not be read into the type the method takes; or, while the host requires the wire frame, a signed-in session called a [replay-protected](api-method-reference.md#replay-protection) method with a `Plain` or `Encoded` payload; the message of these is always "Invalid params.". A filter value that cannot be read as the type of its field, or a time of day in a saved record that is not one, answers this code too, with a message naming the field. Other arguments that are readable but invalid answer `-32099` | Fix the `params` shape or the named filter value, or call that method `Encrypted` |
 | `-32603` | `InternalError` | Unhandled server-side exception (`-32000` up to 1.1.0). An `Encrypted` payload that fails authentication lands here too, so a client whose payload version does not match the server's sees it on every `Encrypted` call | Not user-facing. The message is "Internal server error" unless the server runs in debug mode. When every `Encrypted` call fails this way and other formats work, check that the client and the server are on matching versions |
 | `-32001` | `Unauthorized` | The method needs a signed-in caller and the access token is missing, unknown or expired | Sign in again |
-| `-32002` | `CompanyNotEntered` | Method needs company context | Call `System.EnterCompany` first |
+| `-32002` | `CompanyNotEntered` | Method needs company context and the session has none | Sign in again with `System.Login` |
 | `-32003` | `CompanyAccessDenied` | The company does not exist or the user has no rights to it | Display denial, switch company |
 | `-32004` | `PermissionDenied` | Authenticated but no rights for this model/action | Display denial |
 | `-32005` | `ReplayRejected` | The wire frame is missing, unreadable, repeats a sequence number, or its timestamp is outside the accepted window | Retrying the same frame will not help; check the client clock |
@@ -471,10 +470,8 @@ export interface LanguageResource {
 
 export const systemApi = {
   ping: () => rpcCall<unknown>('System.Ping', { clientName: 'app', traceId: crypto.randomUUID() }),
-  login: (userId: string, password: string) =>
-    rpcCall<LoginResponse>('System.Login', { userId, password, clientPublicKey: '' }),
-  enterCompany: (companyId: string) =>
-    rpcCall<unknown>('System.EnterCompany', { companyId }),
+  login: (companyId: string, userId: string, password: string) =>
+    rpcCall<LoginResponse>('System.Login', { companyId, userId, password, clientPublicKey: '' }),
   logout: () => rpcCall<unknown>('System.Logout', {}),
   getFormSchema: async (progId: string) =>
     parseDefineXml((await rpcCall<GetFormSchemaResponse>('System.GetFormSchema', { progId })).xml) as FormSchema | null,

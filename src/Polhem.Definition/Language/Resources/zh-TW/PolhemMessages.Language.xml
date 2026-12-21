@@ -16,8 +16,8 @@
     <LanguageItem Key="Session.Expired" Value="工作階段已過期。" />
     <LanguageItem Key="Func.AuthenticationRequired" Value="功能「{0}」需要登入後才能使用。" />
     <LanguageItem Key="Company.AccessDenied" Value="無權進入此公司。" />
-    <LanguageItem Key="Company.NotEntered" Value="此工作階段尚未進入公司。" />
-    <LanguageItem Key="Company.InfoUnavailable" Value="無法取得公司資訊，請重新進入公司。" />
+    <LanguageItem Key="Company.NotEntered" Value="此工作階段沒有公司。" />
+    <LanguageItem Key="Company.InfoUnavailable" Value="無法取得公司資訊，請重新登入。" />
     <LanguageItem Key="FieldValueChange.RelationNotFound" Value="找不到可選取的「{0}」資料。" />
     <LanguageItem Key="UserQuery.NameRequired" Value="查詢名稱必須填寫。" />
     <LanguageItem Key="UserQuery.NameTooLong" Value="查詢名稱最多 {0} 個字。" />
@@ -60,8 +60,6 @@
     <LanguageItem Key="ApiKey.AlreadyExists" Value="識別碼為「{0}」的 API 金鑰已存在。" />
     <LanguageItem Key="ApiKey.NotFound" Value="找不到識別碼為「{0}」的 API 金鑰。" />
     <LanguageItem Key="ApiKey.ManagementDenied" Value="無權管理 API 金鑰。" />
-    <LanguageItem Key="DeploymentAdmin.UserIdRequired" Value="必須提供使用者帳號。" />
-    <LanguageItem Key="DeploymentAdmin.UserNotFound" Value="找不到帳號為「{0}」的使用者。" />
   </Items>
   <Enums />
 </LanguageResource>

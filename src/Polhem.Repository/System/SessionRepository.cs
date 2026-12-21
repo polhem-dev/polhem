@@ -15,7 +15,7 @@ namespace Polhem.Repository.System
     /// </summary>
     /// <remarks>
     /// Writes are driven by the session lifecycle in <c>SystemBusinessObject</c>: sign-in inserts
-    /// the seed, entering or leaving a company updates it, and sign-out deletes it.
+    /// the seed, and sign-out deletes it.
     /// <para>
     /// IMPORTANT: the token itself is never stored. The <c>access_token</c> column holds
     /// <see cref="AccessTokenHasher.ComputeStorageKey"/> of it, every statement here hashes the token

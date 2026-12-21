@@ -63,15 +63,15 @@ The controls come from a UI package such as [`Polhem.Web.Blazor.Mud`](../Polhem.
 ## Shell
 
 The shell is a ready-made front end for a site, the counterpart of the Avalonia
-[`Polhem.UI.Avalonia.Shell`](../Polhem.UI.Avalonia.Shell/README.md): a sign-in screen that signs in and enters a
+[`Polhem.UI.Avalonia.Shell`](../Polhem.UI.Avalonia.Shell/README.md): a sign-in screen that signs in to a
 company, then a top bar (title, user and company, Sign out), the server's menu and the routed page. A site supplies
 its title and the values the sign-in screen starts with, and keeps only its own pages. The layout, menu and sign-in components come from the UI package (`Polhem.Web.Blazor.Mud.Shell`); `PolhemShellHome` and
 `PolhemShellOptions` are in the shared `Polhem.Web.Blazor.Shell`; the registration and the endpoint are in this package.
 
 | Part | What it does |
 |------|--------------|
-| `PolhemShellLayout` | The router's default layout. Shows `PolhemShellSignIn` until the circuit's user has entered a company, then the top bar, `PolhemShellNavMenu` and the page. The menu button collapses the menu on a wide screen and slides it over the page below 600 CSS pixels, the form page's default compact threshold; picking a form closes it. |
-| `PolhemShellSignIn` | Title, hint, company and a `PolhemLoginPanel`; signs in, then enters the company through `BlazorUserContext.EnterCompanyAsync`. A refusal is shown on the screen and signs the circuit out again. Offers a switch between the configured languages, and lists `PolhemShellOptions.SignInLinks` at the foot, leaving out a link to the site's own base address. |
+| `PolhemShellLayout` | The router's default layout. Shows `PolhemShellSignIn` until the circuit's user has signed in, then the top bar, `PolhemShellNavMenu` and the page. The menu button collapses the menu on a wide screen and slides it over the page below 600 CSS pixels, the form page's default compact threshold; picking a form closes it. |
+| `PolhemShellSignIn` | Title, hint, company and a `PolhemLoginPanel`; signs in to the company in one `Login` and records it on `BlazorUserContext`. A refusal is shown on the screen. The company starts as the last one signed in to in this browser (`localStorage`); `PolhemShellOptions.HideCompanyField` hides it and signs in to `DefaultCompanyId`. Offers a switch between the configured languages, and lists `PolhemShellOptions.SignInLinks` at the foot, leaving out a link to the site's own base address. |
 | `PolhemShellNavMenu` | The server's `MenuSettings` as folder headers and links to `{FormRoute}/{ProgId}`, captions in the circuit's UI culture. |
 | `PolhemShellHome` | Opens the menu's first form, as the Avalonia shell does after sign-in, or says that the menu has no forms yet. Place it on the root page. |
 | `AddPolhemShell` | Registers `PolhemShellOptions`. Every option is described in its XML documentation. |

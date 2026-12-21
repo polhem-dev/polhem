@@ -151,9 +151,9 @@ namespace Polhem.Api.Client.UnitTests.Definitions
         [DisplayName("CompanyAccessor is a delegate: after the company changes, the same loader uses the new company's decimal places")]
         public async Task CompanyAccessor_IsRead_PerCall()
         {
-            // A delegate rather than a value: `EnterCompany` and `LeaveCompany` change the company during the
-            // session's lifetime, and a company captured at construction would keep the loader baking the previous
-            // tenant's decimal places.
+            // A delegate rather than a value: signing out and signing in to another company changes the company
+            // during the loader's lifetime, and a company captured at construction would keep the loader baking the
+            // previous tenant's decimal places.
             CompanyInfo? current = CompanyWithPercentDecimals(2);
             var loader = new FormDefinitionLoader(new ClientDefineAccess(new SchemaConnector()))
             {

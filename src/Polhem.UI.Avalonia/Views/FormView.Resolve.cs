@@ -91,7 +91,7 @@ namespace Polhem.UI.Avalonia.Views
 
         /// <summary>
         /// Resolves the signed-in user's context: the capabilities that degrade the layout and the toolbar, and the
-        /// entered company. Defaults to the <see cref="IUserContext"/> registered in <see cref="UIServices.Provider"/>;
+        /// signed-in company. Defaults to the <see cref="IUserContext"/> registered in <see cref="UIServices.Provider"/>;
         /// <c>null</c> treats the user as unrestricted.
         /// </summary>
         protected virtual IUserContext? ResolveUserContext() => UIServices.Get<IUserContext>();

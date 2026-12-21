@@ -1,4 +1,4 @@
-<!-- source: en/guides/caching.md blob: affbe4a3cc6e714736c0203e859276359b4e5530 -->
+<!-- source: en/guides/caching.md blob: 2da29f7995310e304020dcb7c294d53e5c67757b -->
 # 快取機制
 
 [English](../../en/guides/caching.md) · [← 文件索引](../README.md)
@@ -117,7 +117,7 @@ Provider 的職責刻意壓到最小 —— 沒有 atomic get-or-create、不懂
 其餘等待同一個 `Lazy`，拿到同一個物件。
 
 這不只是效能優化。`SessionInfo` 就放在 `KeyObjectCache` 裡，兩位呼叫者若各持同一個 session 的
-不同實例，透過其中一個做的寫入（例如 `EnterCompany`）在另一個眼中就是不存在的。也有數個消費端
+不同實例，透過其中一個做的寫入（例如替換它的權限快照）在另一個眼中就是不存在的。也有數個消費端
 以**參照比對**快取值來偵測「有沒有重載過」，多出一個實例會被讀成一次從未發生的變更。
 
 > **in-flight 表只裝進行中的建立** —— 每筆都在 `finally` 移除，且用 compare-and-remove
@@ -438,7 +438,7 @@ key 命名空間。正式環境的容器用空字串；測試 fixture 用唯一�
 而不是再發一次 round trip。**失敗**的請求會以 compare-and-remove 移除，因此一次失敗不會毒化快取，
 下次讀取會重試。
 
-由於沒有到期機制，**切換租戶（`EnterCompany` / `LeaveCompany`）後必須呼叫 `ClearCache()`**。
+由於沒有到期機制，**切換租戶（登入另一家公司，或登出）後必須呼叫 `ClearCache()`**。
 用戶端快取的內容有一部分取決於 session 的客製化代碼：FormLayout 與 Language 的租戶層
 （`GetCustomizeFormLayoutAsync`、`GetCustomizeLanguageAsync`，連「沒有覆寫」的答案也會快取），
 以及 `MenuSettings` —— 伺服端會先依 session 的客製化代碼解析好再回傳。這個快取只以 `progId` /

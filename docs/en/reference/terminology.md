@@ -60,7 +60,7 @@ This document provides a standard term reference for technical writing, ensuring
 | `DbCategorySettings` | 資料庫類別設定 | A collection managing all logical database categories (common / company / log) |
 | `DbCategory` | 資料庫類別 | A logical database category node, with `Id` ("common" / "company", etc.) and the list of tables it owns |
 | `PathOptions` | 定義檔案路徑選項 | DI-injected options that provide standardized paths for definition files (FormSchema, TableSchema, etc.) |
-| `SessionInfo` | 連線資訊 | Runtime user session state, including AccessToken, UserId, locale, time zone, and `CompanyId` (nullable; set by `EnterCompany`, cleared by `LeaveCompany` / `Logout`) |
+| `SessionInfo` | 連線資訊 | Runtime user session state, including AccessToken, UserId, locale, time zone, and `CompanyId` (set at sign-in; a session never changes company) |
 | `CompanyInfo` | 公司資訊 | Metadata describing a company the user may enter for a session: `CompanyId`, `CompanyName`, `CompanyDatabaseId` (the `DatabaseSettings` id used for the `company` category during this session) |
 | `DbScope` | 資料庫範疇 | Type-safe enum representing a bo repo's database access intent: `Common` / `Company` / `Log`. Decoupled from `schema.CategoryId` (the string XML attribute) — same three values but the enum is the runtime intent passed to `IRepositoryDatabaseRouter` |
 | `SortField` | 排序欄位 | A single sort field, with field name and direction |
@@ -193,7 +193,7 @@ This document provides a standard term reference for technical writing, ensuring
 | `CacheDefineAccess` | 本機定義存取 | Implementation that accesses definition data via local cache |
 | `FormSchemaCache` | 表單結構定義快取 | Cache container for `FormSchema` objects |
 | `KeyObjectCache<T>` | 鍵值物件快取 | Generic base class for object caches indexed by key. Includes negative caching: `CreateInstance` returning null is recorded as a sentinel for a short TTL (default 5 min absolute), so repeated lookups of unknown keys do not re-invoke the create path |
-| `ISessionInfoService` | Session 資訊服務介面 | Access wrapper around `SessionInfoCache`; populated by `Login`, mutated by `EnterCompany` / `LeaveCompany`, removed by `Logout` |
+| `ISessionInfoService` | Session 資訊服務介面 | Access wrapper around `SessionInfoCache`; populated by `Login`, removed by `Logout` |
 | `ICompanyInfoService` | 公司資訊服務介面 | Access wrapper around `CompanyInfoCache`; consumed by `IRepositoryDatabaseRouter` to resolve `DbScope.Company` |
 
 ---

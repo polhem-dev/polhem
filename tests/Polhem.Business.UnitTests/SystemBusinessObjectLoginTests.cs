@@ -5,7 +5,6 @@ using Polhem.Business.UnitTests.Fakes;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Database;
 using Polhem.Definition.Security;
-using Polhem.Definition.Storage;
 using Polhem.Tests.Shared;
 using Polhem.Core.Exceptions;
 using Polhem.Definition;
@@ -29,13 +28,30 @@ namespace Polhem.Business.UnitTests
             public int FailureCount { get; private set; }
             public int ResetCount { get; private set; }
 
-            public bool IsLockedOut(string userId)
+            public List<(string CompanyId, string UserId)> FailureKeys { get; } = [];
+
+            public bool IsLockedOut(string companyId, string userId)
             {
                 LookupCount++;
                 return LockedOut;
             }
-            public void RecordFailure(string userId) => FailureCount++;
-            public void Reset(string userId) => ResetCount++;
+            public void RecordFailure(string companyId, string userId)
+            {
+                FailureCount++;
+                FailureKeys.Add((companyId, userId));
+            }
+            public void Reset(string companyId, string userId) => ResetCount++;
+        }
+
+        private const string SeedCompanyId = SharedDatabaseState.SeedCompanyId;
+
+        // A company kept only in the process cache, so a test whose authentication fails reaches `AuthenticateUser`
+        // without a database.
+        private string CacheOnlyCompany()
+        {
+            var companyId = "c" + Guid.NewGuid().ToString("N")[..9];
+            _fx.GetRequiredService<ICompanyInfoService>().Set(new CompanyInfo { CompanyId = companyId, CompanyName = "Cached" });
+            return companyId;
         }
 
         [DbFact(DatabaseType.SQLServer)]
@@ -46,16 +62,19 @@ namespace Polhem.Business.UnitTests
             var bo = new TestableSystemBusinessObject(
                 TestBusinessObjectContext.Create(_fx),
                 Guid.Empty,
-                _ => (true, "User One"));
-            var args = new LoginArgs { UserId = "user01", Password = "pwd" };
+                _ => (true, "ignored"));
+            var args = new LoginArgs { CompanyId = SeedCompanyId, UserId = "001", Password = "pwd" };
 
             var result = bo.Login(args);
 
             Assert.NotNull(result);
             Assert.NotEqual(Guid.Empty, result.AccessToken);
             Assert.True(result.ExpiredAt > DateTime.UtcNow);
-            Assert.Equal("user01", result.UserId);
-            Assert.Equal("User One", result.UserName);
+            Assert.Equal("001", result.UserId);
+            // The name comes from the account's row, not from the authentication.
+            Assert.Equal("測試管理員", result.UserName);
+            Assert.Equal(SeedCompanyId, result.Company.CompanyId);
+            Assert.NotEqual(Guid.Empty, result.UserRowId);
             // Without a `ClientPublicKey`, the encrypted API encryption key stays an empty string.
             Assert.Equal(string.Empty, result.ApiEncryptionKey);
 
@@ -63,7 +82,9 @@ namespace Polhem.Business.UnitTests
             try
             {
                 Assert.NotNull(session);
-                Assert.Equal("user01", session!.UserId);
+                Assert.Equal("001", session!.UserId);
+                Assert.Equal(SeedCompanyId, session.CompanyId);
+                Assert.Equal(SeedCompanyId, session.OwnerCompanyId);
                 Assert.NotEmpty(session.ApiEncryptionKey);
             }
             finally
@@ -84,7 +105,8 @@ namespace Polhem.Business.UnitTests
                 _ => (true, "RSA User"));
             var args = new LoginArgs
             {
-                UserId = "rsa_user",
+                CompanyId = SeedCompanyId,
+                UserId = "001",
                 Password = "x",
                 ClientPublicKey = publicKey
             };
@@ -117,7 +139,7 @@ namespace Polhem.Business.UnitTests
                 Guid.Empty,
                 _ => (true, "測試管理員"));
 
-            var result = bo.Login(new LoginArgs { UserId = "001", Password = "x" });
+            var result = bo.Login(new LoginArgs { CompanyId = SeedCompanyId, UserId = "001", Password = "x" });
 
             try
             {
@@ -136,30 +158,56 @@ namespace Polhem.Business.UnitTests
         }
 
         [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("Login falls back to the deployment's default locale and time zone when the user has no st_user row")]
-        public void Login_UserWithoutRow_FallsBackToDeploymentDefaults()
+        [DisplayName("Login refuses an account the company does not have even when the authentication accepts it")]
+        public void Login_AccountNotInCompany_Throws()
         {
-            var sessionService = _fx.GetRequiredService<ISessionInfoService>();
-            var settings = _fx.GetRequiredService<IDefineAccess>().GetSystemSettings();
-            var bo = new TestableSystemBusinessObject(
-                TestBusinessObjectContext.Create(_fx),
-                Guid.Empty,
-                _ => (true, "No Row"));
+            var tracker = new RecordingTracker();
+            var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx, (typeof(ILoginAttemptTracker), tracker));
+            var bo = new TestableSystemBusinessObject(ctx, Guid.Empty, _ => (true, "anything"));
 
-            var result = bo.Login(new LoginArgs { UserId = "no-such-user", Password = "x" });
+            var ex = Assert.Throws<UserMessageException>(
+                () => bo.Login(new LoginArgs { CompanyId = SeedCompanyId, UserId = "no-such-user", Password = "x" }));
 
-            try
+            Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
+            Assert.Equal(1, tracker.FailureCount);
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Login with an unknown company fails with the invalid-credentials message and never authenticates")]
+        public void Login_UnknownCompany_ThrowsInvalidCredentials()
+        {
+            var tracker = new RecordingTracker();
+            var authCalls = 0;
+            var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx, (typeof(ILoginAttemptTracker), tracker));
+            var bo = new TestableSystemBusinessObject(ctx, Guid.Empty, _ =>
             {
-                var session = sessionService.Get(result.AccessToken);
-                Assert.NotNull(session);
-                Assert.Equal(settings.BackendConfiguration.DefaultTimeZone, session!.TimeZone);
-                Assert.Equal(settings.CommonConfiguration.DefaultLanguage, session.Culture);
-                Assert.Equal(session.Culture, result.Culture);
-            }
-            finally
-            {
-                sessionService.Remove(result.AccessToken);
-            }
+                authCalls++;
+                return (true, "anything");
+            });
+
+            var ex = Assert.Throws<UserMessageException>(
+                () => bo.Login(new LoginArgs { CompanyId = "nosuchco", UserId = "001", Password = "x" }));
+
+            Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
+            Assert.Equal(0, authCalls);
+            Assert.Equal(("nosuchco", "001"), Assert.Single(tracker.FailureKeys));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        [DisplayName("Login without a company fails with the invalid-credentials message before the tracker sees it")]
+        public void Login_BlankCompany_RefusedBeforeTracker(string companyId)
+        {
+            var tracker = new RecordingTracker();
+            var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx, (typeof(ILoginAttemptTracker), tracker));
+            var bo = new TestableSystemBusinessObject(ctx, Guid.Empty, _ => (true, "anything"));
+
+            var ex = Assert.Throws<UserMessageException>(
+                () => bo.Login(new LoginArgs { CompanyId = companyId, UserId = "001", Password = "x" }));
+
+            Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
+            Assert.Equal(0, tracker.LookupCount);
         }
 
         [Fact]
@@ -172,10 +220,13 @@ namespace Polhem.Business.UnitTests
                 ctx,
                 Guid.Empty,
                 _ => (false, string.Empty));
-            var args = new LoginArgs { UserId = "bad", Password = "bad" };
+            var companyId = CacheOnlyCompany();
+            var args = new LoginArgs { CompanyId = companyId, UserId = "bad", Password = "bad" };
 
             Assert.Throws<UserMessageException>(() => bo.Login(args));
             Assert.Equal(1, tracker.FailureCount);
+            // The lockout is counted per company: the same login id in another company is another account.
+            Assert.Equal((companyId, "bad"), Assert.Single(tracker.FailureKeys));
             Assert.Equal(0, tracker.ResetCount);
         }
 
@@ -194,7 +245,7 @@ namespace Polhem.Business.UnitTests
                 authCalls++;
                 return (true, "anything");
             });
-            var args = new LoginArgs { UserId = new string('u', userIdLength), Password = new string('p', passwordLength) };
+            var args = new LoginArgs { CompanyId = SeedCompanyId, UserId = new string('u', userIdLength), Password = new string('p', passwordLength) };
 
             var ex = Assert.Throws<UserMessageException>(() => bo.Login(args));
 
@@ -216,7 +267,7 @@ namespace Polhem.Business.UnitTests
                 authCalls++;
                 return (false, string.Empty);
             });
-            var args = new LoginArgs { UserId = new string('u', UserInfo.UserIdMaxLength), Password = "x" };
+            var args = new LoginArgs { CompanyId = CacheOnlyCompany(), UserId = new string('u', UserInfo.UserIdMaxLength), Password = "x" };
 
             Assert.Throws<UserMessageException>(() => bo.Login(args));
 
@@ -237,7 +288,7 @@ namespace Polhem.Business.UnitTests
                 authCalls++;
                 return (false, string.Empty);
             });
-            var args = new LoginArgs { UserId = string.Concat(Enumerable.Repeat("\U0001F600", characters)), Password = "x" };
+            var args = new LoginArgs { CompanyId = CacheOnlyCompany(), UserId = string.Concat(Enumerable.Repeat("\U0001F600", characters)), Password = "x" };
 
             Assert.Throws<UserMessageException>(() => bo.Login(args));
 
@@ -256,7 +307,7 @@ namespace Polhem.Business.UnitTests
                 authCalls++;
                 return (false, string.Empty);
             });
-            var args = new LoginArgs { UserId = "someone@directory.example.com", Password = "x" };
+            var args = new LoginArgs { CompanyId = CacheOnlyCompany(), UserId = "someone@directory.example.com", Password = "x" };
 
             Assert.Throws<UserMessageException>(() => bo.Login(args));
 
@@ -284,7 +335,7 @@ namespace Polhem.Business.UnitTests
                     authCalls++;
                     return (true, "anything");
                 });
-            var args = new LoginArgs { UserId = "locked", Password = "x" };
+            var args = new LoginArgs { CompanyId = SeedCompanyId, UserId = "locked", Password = "x" };
 
             Assert.Throws<UserMessageException>(() => bo.Login(args));
             Assert.Equal(0, authCalls);
@@ -302,7 +353,7 @@ namespace Polhem.Business.UnitTests
                 ctx,
                 Guid.Empty,
                 _ => (true, "ok"));
-            var args = new LoginArgs { UserId = "u", Password = "p" };
+            var args = new LoginArgs { CompanyId = SeedCompanyId, UserId = "001", Password = "p" };
 
             var result = bo.Login(args);
             try

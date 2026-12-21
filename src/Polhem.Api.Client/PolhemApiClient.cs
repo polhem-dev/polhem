@@ -19,8 +19,7 @@ namespace Polhem.Api.Client
     /// </para>
     /// <code>
     /// var client = PolhemApiClient.CreateRemote("https://host/api", apiKey);
-    /// await client.System.LoginAsync(userId, password);
-    /// await client.System.EnterCompanyAsync(companyId);
+    /// await client.System.LoginAsync(companyId, userId, password);
     /// var data = await client.Form("Employee").GetDataAsync(rowId);
     /// </code>
     /// <para>

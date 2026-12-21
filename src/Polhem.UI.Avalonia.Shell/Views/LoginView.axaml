@@ -28,7 +28,7 @@
         <TextBlock Text="{Binding SignInHint}" IsVisible="{Binding HasSignInHint}" TextWrapping="Wrap"
                    Foreground="{DynamicResource SemiColorText2}" />
 
-        <StackPanel Spacing="6">
+        <StackPanel Spacing="6" IsVisible="{Binding ShowCompanyField}">
           <TextBlock Text="{l:ShellText Login_CompanyId}" Foreground="{DynamicResource SemiColorText1}" />
           <TextBox x:Name="CompanyIdBox"
                    Text="{Binding CompanyId, Mode=TwoWay}"

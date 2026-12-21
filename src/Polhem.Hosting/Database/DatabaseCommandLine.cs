@@ -52,9 +52,9 @@ namespace Polhem.Hosting.Database
             "                                Add the company column and company-led unique indexes to the table\n" +
             "                                schemas registered under the company category that lack them.\n" +
             "  db seed-admin --company <id> [--company-name <name>] [--company-database <id>]\n" +
-            "                [--user <id>] [--name <name>] [--currency <code>] [--no-deployment-admin]\n" +
+            "                [--user <id>] [--name <name>] [--currency <code>]\n" +
             "                [--no-admin-role]\n" +
-            "                                Create the first administrator, a company and the access between them,\n" +
+            "                                Create a company and its first administrator account,\n" +
             "                                and give the administrator the Administrator role, holding every action\n" +
             "                                of every permission model. Running it again adds the grants of forms\n" +
             "                                registered since; --no-admin-role leaves roles alone.\n" +
@@ -287,7 +287,6 @@ namespace Polhem.Hosting.Database
         {
             var seed = new AdministratorSeed
             {
-                DeploymentAdmin = !TakeFlag(ref options, "--no-deployment-admin"),
                 AdministratorRole = !TakeFlag(ref options, "--no-admin-role"),
             };
             seed.UserId = TakeValue(ref options, "--user") ?? seed.UserId;
@@ -305,10 +304,9 @@ namespace Polhem.Hosting.Database
             var result = services.GetRequiredService<IDatabaseInitializer>().SeedAdministrator(seed);
             output.WriteLine($"  user {seed.UserId}: " + (result.UserCreated
                 ? CreatedText
-                : "exists, left unchanged (the password and the deployment administrator option were not applied)"));
+                : "exists, left unchanged (the password was not applied)"));
             output.WriteLine($"  company {seed.CompanyId} (database {result.CompanyDatabaseId}): " +
                              (result.CompanyCreated ? CreatedText : "exists, left unchanged"));
-            output.WriteLine($"  access {seed.UserId} -> {seed.CompanyId}: {(result.AccessGranted ? "granted" : "exists")}");
             if (seed.AdministratorRole)
             {
                 output.WriteLine($"  role {AdministratorSeed.AdministratorRoleId}: " +

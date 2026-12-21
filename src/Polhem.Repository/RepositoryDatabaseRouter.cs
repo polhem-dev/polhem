@@ -46,7 +46,7 @@ namespace Polhem.Repository
         {
             ArgumentNullException.ThrowIfNull(companyScope);
             // Common / Log share fixed databaseIds across all sessions and do not
-            // require an access token. This lets pre-EnterCompany methods (Login,
+            // require an access token. This lets methods without a company context (Login,
             // Logout, etc.) write audit logs without resolving a company context.
             switch (scope)
             {
@@ -60,11 +60,11 @@ namespace Polhem.Repository
             var companyId = companyScope.CompanyId;
             if (string.IsNullOrEmpty(companyId))
                 throw new CompanyNotEnteredException(PolhemMessages.CompanyNotEntered,
-                    "No company has been entered for this session.");
+                    "This session has no company.");
 
             var company = _companyService.Get(companyId)
                 ?? throw new UserMessageException(PolhemMessages.CompanyInfoUnavailable,
-                    "Company information unavailable; please re-enter the company.");
+                    "Company information unavailable; please sign in again.");
 
             return company.CompanyDatabaseId;
         }

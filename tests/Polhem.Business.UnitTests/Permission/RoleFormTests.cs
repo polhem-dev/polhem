@@ -34,6 +34,7 @@ namespace Polhem.Business.UnitTests.Permission
         private const string UserTable = "RoleUser";
         private const string GrantableModel = "PermGateModel";
         private const string KnownUser = "role_user";
+        private const string CompanyDatabaseId = "company_roleform";
         private static readonly Guid s_knownUserRowId = Guid.NewGuid();
 
         private readonly PermittedSharedDbFixture _fx;
@@ -80,24 +81,24 @@ namespace Polhem.Business.UnitTests.Permission
             public ComposedPermissionModels? Get(string companyId) => _models;
         }
 
-        /// <summary>Lets only <see cref="KnownUser"/> enter the test company.</summary>
-        private sealed class OneUserCompanyRepository : IUserCompanyRepository
+        /// <summary>
+        /// Knows only <see cref="KnownUser"/>, an account of the test company in <see cref="CompanyDatabaseId"/>, whose
+        /// login id it matches whatever the casing.
+        /// </summary>
+        private sealed class OneUserCompanyRepository : ICompanyUserRepository
         {
-            public bool HasAccess(string userId, string companyId)
-                => string.Equals(userId, KnownUser, StringComparison.OrdinalIgnoreCase) && companyId == CompanyId;
-        }
-
-        /// <summary>Knows only <see cref="KnownUser"/>, whose login id it matches whatever the casing.</summary>
-        private sealed class OneUserRepository : IUserRepository
-        {
-            public Guid GetRowIdBySysId(string userId)
-                => string.Equals(userId, KnownUser, StringComparison.OrdinalIgnoreCase) ? s_knownUserRowId : Guid.Empty;
-            public string GetSysIdByRowId(Guid userRowId) => userRowId == s_knownUserRowId ? KnownUser : string.Empty;
-            public bool VerifyPassword(string userId, string password) => throw new NotSupportedException();
-            public UserLocale GetLocale(string userId) => throw new NotSupportedException();
-            public string? GetName(string userId) => throw new NotSupportedException();
-            public bool IsDeploymentAdmin(string userId) => throw new NotSupportedException();
-            public bool SetDeploymentAdmin(string userId, bool isDeploymentAdmin) => throw new NotSupportedException();
+            private static readonly CompanyUserRow s_known = new(s_knownUserRowId, CompanyId, KnownUser, KnownUser, true);
+            public CompanyUserRow? FindAccount(string databaseId, string companyId, string userId)
+                => databaseId == CompanyDatabaseId && companyId == CompanyId
+                    && string.Equals(userId, KnownUser, StringComparison.OrdinalIgnoreCase) ? s_known : null;
+            public CompanyUserRow? FindAccount(string databaseId, string companyId, Guid userRowId)
+                => databaseId == CompanyDatabaseId && companyId == CompanyId && userRowId == s_knownUserRowId ? s_known : null;
+            public string GetUserId(string databaseId, Guid userRowId)
+                => databaseId == CompanyDatabaseId && userRowId == s_knownUserRowId ? KnownUser : string.Empty;
+            public IReadOnlyList<CompanyUserRow> ListAccessible(string databaseId, string companyId) => throw new NotSupportedException();
+            public IReadOnlyList<CompanyUserRow> ListOwned(string databaseId, string companyId) => throw new NotSupportedException();
+            public bool VerifyPassword(string databaseId, Guid userRowId, string password) => throw new NotSupportedException();
+            public UserLocale GetLocale(string databaseId, Guid userRowId) => throw new NotSupportedException();
         }
 
         private sealed class AllowAllAuthorization : ICompanyAuthorizationService
@@ -143,14 +144,14 @@ namespace Polhem.Business.UnitTests.Permission
                 ApiEncryptionKey = [],
             });
             var factory = new StubFactory(_repository,
-                notifier ?? new RecordingRolePermissionRepository(), new OneUserCompanyRepository(), new OneUserRepository());
+                notifier ?? new RecordingRolePermissionRepository(), new OneUserCompanyRepository());
             var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx,
                 (typeof(IRepositoryFactory), factory),
                 (typeof(IRolePermissionService), service ?? new RecordingRolePermissionService()),
                 (typeof(IPermissionModelService), new DefinitionPermissionModelService(_fx.GetRequiredService<IDefineAccess>())),
                 (typeof(ICompanyAuthorizationService), new AllowAllAuthorization()),
                 (typeof(IScopeResolver), new UnrestrictedScopeResolver()),
-                (typeof(ICompanyInfoService), new StubCompanyInfoService(new CompanyInfo { CompanyId = CompanyId })));
+                (typeof(ICompanyInfoService), new StubCompanyInfoService(new CompanyInfo { CompanyId = CompanyId, CompanyDatabaseId = CompanyDatabaseId })));
             return new RoleBusinessObject(ctx, accessToken, SysProgIds.Role);
         }
 
@@ -304,7 +305,7 @@ namespace Polhem.Business.UnitTests.Permission
         }
 
         [DbFact(DatabaseType.SQLite)]
-        [DisplayName("Saving refuses a user who cannot enter the company")]
+        [DisplayName("Saving refuses a user who cannot sign in to the company")]
         public void Save_UnknownUser_IsRefused()
         {
             var ex = SaveFails(NewRole(Guid.NewGuid(), $"R{RunId()}", s_readGrant, "nobody"));

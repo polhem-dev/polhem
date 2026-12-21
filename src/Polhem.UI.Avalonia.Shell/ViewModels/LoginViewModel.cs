@@ -8,16 +8,15 @@ using Polhem.UI.Avalonia.Shell.Preferences;
 namespace Polhem.UI.Avalonia.Shell.ViewModels
 {
     /// <summary>
-    /// Second step: signs in and enters the company, storing both results on <see cref="ClientInfo"/>, then moves the
-    /// shell on to the forms.
+    /// Second step: signs in to the company, storing the result on <see cref="ClientInfo"/>, then moves the shell on to
+    /// the forms.
     /// </summary>
     /// <remarks>
-    /// Sign-in is two calls even for a single company: <c>Login</c> answers who the caller is, and
-    /// <c>EnterCompany</c> fills the company-scoped half of the session. Without it the token authenticates but
-    /// opens no <c>CategoryId="company"</c> form.
+    /// One <c>Login</c> call both authenticates the account and binds the session to the company for its lifetime.
     /// <para>
-    /// The company starts as the last one entered on this device, else the application's default. A successful
-    /// sign-in remembers it, and makes the account's culture the shell's language.
+    /// The company starts as the last one signed in to on this device, else the application's default. A successful
+    /// sign-in remembers it, and makes the account's culture the shell's language. With
+    /// <see cref="PolhemShellOptions.HideCompanyField"/> the field is hidden and the default is always used.
     /// </para>
     /// </remarks>
     internal sealed partial class LoginViewModel : ViewModelBase
@@ -25,8 +24,10 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         private readonly IShellPreferenceStorage _preferences;
         private readonly Func<string, string, string, Task<SignInResult>> _signIn;
         private readonly Action _onLoggedIn;
+        private readonly bool _hideCompanyField;
+        private readonly string _defaultCompanyId;
 
-        /// <summary>Gets or sets the company id entered after sign-in.</summary>
+        /// <summary>Gets or sets the company id to sign in to.</summary>
         [ObservableProperty]
         public partial string CompanyId { get; set; }
 
@@ -68,15 +69,20 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
             _preferences = preferences;
             _signIn = signIn;
             _onLoggedIn = onLoggedIn;
+            _hideCompanyField = options.HideCompanyField;
+            _defaultCompanyId = options.DefaultCompanyId;
 
             SignInHint = options.SignInHint;
             SignInLinks = [.. options.SignInLinks];
             SignInLinksTitle = options.SignInLinksTitle;
             UserId = options.DefaultUserId;
             Password = options.DefaultPassword;
-            var remembered = preferences.Load(ShellPreferenceKeys.CompanyId);
+            var remembered = _hideCompanyField ? string.Empty : preferences.Load(ShellPreferenceKeys.CompanyId);
             CompanyId = string.IsNullOrWhiteSpace(remembered) ? options.DefaultCompanyId : remembered;
         }
+
+        /// <summary>Gets whether the sign-in screen shows the company field.</summary>
+        public bool ShowCompanyField => !_hideCompanyField;
 
         /// <summary>Gets the line shown under the title; empty shows none.</summary>
         public string SignInHint { get; }
@@ -104,7 +110,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         {
             if (IsBusy) return;
 
-            var companyId = CompanyId?.Trim() ?? string.Empty;
+            var companyId = (_hideCompanyField ? _defaultCompanyId : CompanyId)?.Trim() ?? string.Empty;
             if (companyId.Length == 0)
             {
                 SetStatus("Status_CompanyEmpty", isError: true);
@@ -118,7 +124,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
                 var result = await _signIn(UserId?.Trim() ?? string.Empty, Password ?? string.Empty, companyId)
                     .ConfigureAwait(true);
 
-                _preferences.Save(ShellPreferenceKeys.CompanyId, companyId);
+                if (!_hideCompanyField) { _preferences.Save(ShellPreferenceKeys.CompanyId, companyId); }
                 ApplyAccountLanguage(result.Culture);
                 SetStatus("Status_Welcome", isError: false, result.UserName);
                 _onLoggedIn();
@@ -161,16 +167,11 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 
         private static async Task<SignInResult> SignInAsync(string userId, string password, string companyId)
         {
-            // Both calls go through the same connector: the login signed in the client it belongs to.
-            // ApplyEnterCompanyResult also flushes the definition cache, which is why the company is entered before
-            // any form opens rather than lazily on the first one that needs it. ConfigureAwait(true) keeps the
-            // culture ApplyLoginResult posts on the UI thread.
+            // ApplyLoginResult caches the company context and drops the previous tenant's definitions before any form
+            // opens. ConfigureAwait(true) keeps the culture it posts on the UI thread.
             var connector = ClientInfo.SystemApiConnector;
-            var login = await connector.LoginAsync(userId, password).ConfigureAwait(true);
+            var login = await connector.LoginAsync(companyId, userId, password).ConfigureAwait(true);
             ClientInfo.ApplyLoginResult(login);
-
-            var company = await connector.EnterCompanyAsync(companyId).ConfigureAwait(true);
-            ClientInfo.ApplyEnterCompanyResult(company);
 
             return new SignInResult(login.UserName, ClientInfo.UserInfo?.Culture ?? string.Empty);
         }

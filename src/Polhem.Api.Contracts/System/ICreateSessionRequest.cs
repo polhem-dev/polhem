@@ -6,7 +6,12 @@ namespace Polhem.Api.Contracts.System
     public interface ICreateSessionRequest
     {
         /// <summary>
-        /// Gets the user identifier.
+        /// Gets the id of the company the session is created in.
+        /// </summary>
+        string CompanyId { get; }
+
+        /// <summary>
+        /// Gets the login id of the account the session acts as.
         /// </summary>
         string UserId { get; }
 

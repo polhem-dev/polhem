@@ -25,8 +25,8 @@ namespace Polhem.Db.UnitTests
         [DisplayName("TableSchemaBuilder reports no structural change for a table whose structure matches")]
         public void CompareToDiff_UpToDateTable_ReturnsNoChanges()
         {
-            var builder = NewBuilder("common_sqlserver");
-            var result = builder.CompareToDiff("common", "st_user");
+            var builder = NewBuilder(TestDbConventions.GetDatabaseId(DatabaseType.SQLServer, DbCategoryIds.Company));
+            var result = builder.CompareToDiff(DbCategoryIds.Company, "st_user");
 
             Assert.Empty(result.Changes);
         }
@@ -35,8 +35,8 @@ namespace Polhem.Db.UnitTests
         [DisplayName("TableSchemaBuilder returns an empty command text when the structure is in sync")]
         public void GetCommandText_UpToDateTable_ReturnsEmpty()
         {
-            var builder = NewBuilder("common_sqlserver");
-            string sql = builder.GetCommandText("common", "st_user");
+            var builder = NewBuilder(TestDbConventions.GetDatabaseId(DatabaseType.SQLServer, DbCategoryIds.Company));
+            string sql = builder.GetCommandText(DbCategoryIds.Company, "st_user");
 
             Assert.Equal(string.Empty, sql);
         }
@@ -45,8 +45,8 @@ namespace Polhem.Db.UnitTests
         [DisplayName("TableSchemaBuilder Execute returns false when the structure is in sync")]
         public void Execute_UpToDateTable_ReturnsFalse()
         {
-            var builder = NewBuilder("common_sqlserver");
-            bool upgraded = builder.Execute("common", "st_user");
+            var builder = NewBuilder(TestDbConventions.GetDatabaseId(DatabaseType.SQLServer, DbCategoryIds.Company));
+            bool upgraded = builder.Execute(DbCategoryIds.Company, "st_user");
 
             Assert.False(upgraded);
         }
@@ -76,9 +76,9 @@ namespace Polhem.Db.UnitTests
         public void GetCommandText_OutOfSyncTable_SqlServer_ReturnsNonEmptyAlterSql()
         {
             var cm = _fx.GetRequiredService<IDbConnectionManager>();
-            var builder = new TableSchemaBuilder("common_sqlserver", new ExtraColumnDefineAccess(_fx.GetRequiredService<IDefineAccess>()), cm);
+            var builder = new TableSchemaBuilder(TestDbConventions.GetDatabaseId(DatabaseType.SQLServer, DbCategoryIds.Company), new ExtraColumnDefineAccess(_fx.GetRequiredService<IDefineAccess>()), cm);
 
-            string sql = builder.GetCommandText("common", "st_user");
+            string sql = builder.GetCommandText(DbCategoryIds.Company, "st_user");
 
             Assert.NotEmpty(sql);
             Assert.Contains("zz_test_col", sql, StringComparison.OrdinalIgnoreCase);
@@ -89,9 +89,9 @@ namespace Polhem.Db.UnitTests
         public void GetCommandText_OutOfSyncTable_PostgreSql_ReturnsNonEmptyAlterSql()
         {
             var cm = _fx.GetRequiredService<IDbConnectionManager>();
-            var builder = new TableSchemaBuilder(TestDbConventions.GetDatabaseId(DatabaseType.PostgreSQL), new ExtraColumnDefineAccess(_fx.GetRequiredService<IDefineAccess>()), cm);
+            var builder = new TableSchemaBuilder(TestDbConventions.GetDatabaseId(DatabaseType.PostgreSQL, DbCategoryIds.Company), new ExtraColumnDefineAccess(_fx.GetRequiredService<IDefineAccess>()), cm);
 
-            string sql = builder.GetCommandText("common", "st_user");
+            string sql = builder.GetCommandText(DbCategoryIds.Company, "st_user");
 
             Assert.NotEmpty(sql);
             Assert.Contains("zz_test_col", sql, StringComparison.OrdinalIgnoreCase);

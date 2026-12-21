@@ -4,35 +4,34 @@ using System.Text;
 using Polhem.Core.Security;
 using Polhem.Db.Manager;
 using Polhem.Definition.Database;
+using Polhem.Repository.Abstractions.System;
 using Polhem.Repository.System;
 using Polhem.Tests.Shared;
 
 namespace Polhem.Repository.UnitTests
 {
     /// <summary>
-    /// Per-provider tests of <see cref="UserRepository.VerifyPassword"/>: the framework's built-in credential check
-    /// against the hash stored in <c>st_user.password</c>.
+    /// Per-provider tests of <see cref="CompanyUserRepository.VerifyPassword"/> and
+    /// <see cref="CompanyUserRepository.FindAccount(string, string, string)"/>: the framework's built-in credential
+    /// check against the hash stored in a company database's <c>st_user.password</c>, and the account lookup it runs on.
     /// </summary>
     /// <remarks>
-    /// Each test owns its user row, created in that provider's common database and removed afterwards, and the
-    /// repository is routed to the same database through <see cref="ProviderScopedRouter"/>.
+    /// Each test owns its user row, created in that provider's company database and removed afterwards; the
+    /// repository takes the database id on every call, so no router is involved.
     /// The response-time equality between an unknown account and a wrong password is not asserted: a timing test
     /// would be flaky. What is pinned is that both paths return <c>false</c>.
     /// </remarks>
-    public class UserRepositoryPasswordTests : IClassFixture<SharedDbFixture>
+    public class CompanyUserRepositoryPasswordTests : IClassFixture<SharedDbFixture>
     {
         private const string Password = "correct horse battery staple";
         private readonly SharedDbFixture _fx;
 
-        public UserRepositoryPasswordTests(SharedDbFixture fx) { _fx = fx; }
+        public CompanyUserRepositoryPasswordTests(SharedDbFixture fx) { _fx = fx; }
 
         private IDbConnectionManager ConnectionManager => _fx.GetRequiredService<IDbConnectionManager>();
 
-        private UserRepository CreateRepo(DatabaseType databaseType)
-            => new UserRepository(
-                TestRepositoryContext.Create(ConnectionManager, router: new ProviderScopedRouter(databaseType)),
-                Guid.Empty,
-                string.Empty);
+        private CompanyUserRepository CreateRepo()
+            => new CompanyUserRepository(TestRepositoryContext.Create(ConnectionManager), Guid.Empty, string.Empty);
 
         /// <summary>
         /// Builds a stored value in the current <c>v2.</c> format with the given iteration count, cheaper to make than
@@ -48,14 +47,14 @@ namespace Polhem.Repository.UnitTests
         /// <summary>
         /// Runs <paramref name="test"/> against a fresh user row whose stored hash is <paramref name="storedHash"/>.
         /// </summary>
-        private void WithUser(DatabaseType databaseType, string storedHash, Action<UserRepository, string, string> test)
+        private void WithUser(DatabaseType databaseType, string storedHash, Action<UserAccount, string> test)
         {
-            string databaseId = TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Common);
+            string databaseId = TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Company);
             string userId = TestUsers.Create(ConnectionManager, "pwd", databaseId);
             try
             {
                 TestUsers.SetPasswordHash(ConnectionManager, userId, storedHash, databaseId);
-                test(CreateRepo(databaseType), userId, databaseId);
+                test(new UserAccount(CreateRepo(), databaseId, userId, TestUsers.GetRowId(ConnectionManager, userId, databaseId)), databaseId);
             }
             finally
             {
@@ -63,23 +62,51 @@ namespace Polhem.Repository.UnitTests
             }
         }
 
+        // The account under test and the repository that reads it.
+        private sealed record UserAccount(CompanyUserRepository Repository, string DatabaseId, string UserId, Guid RowId)
+        {
+            public bool Verify(string password) => Repository.VerifyPassword(DatabaseId, RowId, password);
+        }
+
         private void RunCorrectPassword(DatabaseType databaseType)
             => WithUser(databaseType, PasswordHasher.HashPassword(Password),
-                (repo, userId, _) => Assert.True(repo.VerifyPassword(userId, Password)));
+                (account, _) => Assert.True(account.Verify(Password)));
 
         private void RunWrongPassword(DatabaseType databaseType)
             => WithUser(databaseType, WeakV2Hash(Password, 1000),
-                (repo, userId, _) => Assert.False(repo.VerifyPassword(userId, "wrong " + Password)));
+                (account, _) => Assert.False(account.Verify("wrong " + Password)));
 
         private void RunUnknownUser(DatabaseType databaseType)
-            => Assert.False(CreateRepo(databaseType).VerifyPassword($"no-such-{Guid.NewGuid():N}"[..20], Password));
+        {
+            var repo = CreateRepo();
+            string databaseId = TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Company);
+            Assert.False(repo.VerifyPassword(databaseId, Guid.NewGuid(), Password));
+            // An empty row id is what the sign-in passes when no account was found; it still runs the decoy hash.
+            Assert.False(repo.VerifyPassword(databaseId, Guid.Empty, Password));
+        }
 
         private void RunBlankHash(DatabaseType databaseType)
             // A single space is how a blank value is stored where '' would be NULL (Oracle); the repository treats it as blank.
-            => WithUser(databaseType, " ", (repo, userId, _) =>
+            => WithUser(databaseType, " ", (account, _) =>
             {
-                Assert.False(repo.VerifyPassword(userId, string.Empty));
-                Assert.False(repo.VerifyPassword(userId, " "));
+                Assert.False(account.Verify(string.Empty));
+                Assert.False(account.Verify(" "));
+            });
+
+        private void RunFindOwnedAccount(DatabaseType databaseType)
+            => WithUser(databaseType, " ", (account, databaseId) =>
+            {
+                var repo = CreateRepo();
+                var found = repo.FindAccount(databaseId, SharedDatabaseState.SeedCompanyId, account.UserId);
+                Assert.NotNull(found);
+                Assert.Equal(account.RowId, found.RowId);
+                Assert.Equal(SharedDatabaseState.SeedCompanyId, found.OwnerCompanyId);
+                Assert.Equal(account.RowId, repo.FindAccount(databaseId, SharedDatabaseState.SeedCompanyId, account.RowId)?.RowId);
+                Assert.Equal(account.UserId, repo.GetUserId(databaseId, account.RowId));
+                Assert.Equal(new UserLocale("Asia/Taipei", "zh-TW"), repo.GetLocale(databaseId, account.RowId));
+                // A login id is unique only within its owner company: another company does not find it.
+                Assert.Null(repo.FindAccount(databaseId, "other-company", account.UserId));
+                Assert.Null(repo.FindAccount(databaseId, "other-company", account.RowId));
             });
 
         private void RunLegacyHash(DatabaseType databaseType)
@@ -88,15 +115,15 @@ namespace Polhem.Repository.UnitTests
             byte[] hash = Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(Password), salt, 1000, HashAlgorithmName.SHA1, 32);
             string legacy = $"1000.{Convert.ToBase64String(salt)}.{Convert.ToBase64String(hash)}";
 
-            WithUser(databaseType, legacy, (repo, userId, _) => Assert.False(repo.VerifyPassword(userId, Password)));
+            WithUser(databaseType, legacy, (account, _) => Assert.False(account.Verify(Password)));
         }
 
         private void RunRehash(DatabaseType databaseType)
-            => WithUser(databaseType, WeakV2Hash(Password, 1000), (repo, userId, databaseId) =>
+            => WithUser(databaseType, WeakV2Hash(Password, 1000), (account, databaseId) =>
             {
-                Assert.True(repo.VerifyPassword(userId, Password));
+                Assert.True(account.Verify(Password));
 
-                string stored = TestUsers.GetPasswordHash(ConnectionManager, userId, databaseId);
+                string stored = TestUsers.GetPasswordHash(ConnectionManager, account.UserId, databaseId);
                 Assert.StartsWith($"v2.{PasswordHasher.Iterations}.", stored, StringComparison.Ordinal);
                 Assert.False(PasswordHasher.NeedsRehash(stored));
                 Assert.True(PasswordHasher.VerifyPassword(Password, stored));
@@ -105,12 +132,36 @@ namespace Polhem.Repository.UnitTests
         private void RunNoRehashOnFailure(DatabaseType databaseType)
         {
             string weak = WeakV2Hash(Password, 1000);
-            WithUser(databaseType, weak, (repo, userId, databaseId) =>
+            WithUser(databaseType, weak, (account, databaseId) =>
             {
-                Assert.False(repo.VerifyPassword(userId, "wrong " + Password));
-                Assert.Equal(weak, TestUsers.GetPasswordHash(ConnectionManager, userId, databaseId));
+                Assert.False(account.Verify("wrong " + Password));
+                Assert.Equal(weak, TestUsers.GetPasswordHash(ConnectionManager, account.UserId, databaseId));
             });
         }
+
+        #region FindAccount_OwnedAccount
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("FindAccount finds an account its owner company owns, and no other company does (SQL Server)")]
+        public void FindAccount_OwnedAccount_IsFoundByOwnerOnly_SqlServer() => RunFindOwnedAccount(DatabaseType.SQLServer);
+
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("FindAccount finds an account its owner company owns, and no other company does (PostgreSQL)")]
+        public void FindAccount_OwnedAccount_IsFoundByOwnerOnly_PostgreSql() => RunFindOwnedAccount(DatabaseType.PostgreSQL);
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("FindAccount finds an account its owner company owns, and no other company does (SQLite)")]
+        public void FindAccount_OwnedAccount_IsFoundByOwnerOnly_Sqlite() => RunFindOwnedAccount(DatabaseType.SQLite);
+
+        [DbFact(DatabaseType.MySQL)]
+        [DisplayName("FindAccount finds an account its owner company owns, and no other company does (MySQL)")]
+        public void FindAccount_OwnedAccount_IsFoundByOwnerOnly_MySql() => RunFindOwnedAccount(DatabaseType.MySQL);
+
+        [DbFact(DatabaseType.Oracle)]
+        [DisplayName("FindAccount finds an account its owner company owns, and no other company does (Oracle)")]
+        public void FindAccount_OwnedAccount_IsFoundByOwnerOnly_Oracle() => RunFindOwnedAccount(DatabaseType.Oracle);
+
+        #endregion
 
         #region CorrectPassword_ReturnsTrue
 

@@ -39,7 +39,7 @@ namespace Polhem.Definition
         /// <remarks>
         /// Every company-dependent decision of one request (authorization, record scope, the company database, the
         /// company rows are stamped with, the customization) uses this one snapshot, so a concurrent
-        /// <c>EnterCompany</c> on the same token cannot pair one company's roles with another company's data
+        /// sign-out or rebuild on the same token cannot pair one scope's roles with another scope's data
         /// (ADR-063).
         /// </remarks>
         SessionCompanyScope? CompanyScope => null;

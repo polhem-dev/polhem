@@ -44,6 +44,12 @@ namespace Polhem.UI.Avalonia.Shell
         /// </summary>
         public string DefaultCompanyId { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Gets or sets whether the sign-in screen hides the company field. When it is hidden, every sign-in goes to
+        /// <see cref="DefaultCompanyId"/>, for an application that serves one company.
+        /// </summary>
+        public bool HideCompanyField { get; set; }
+
         /// <summary>Gets or sets the user id the sign-in screen starts with.</summary>
         public string DefaultUserId { get; set; } = string.Empty;
 

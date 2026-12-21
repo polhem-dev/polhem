@@ -134,7 +134,7 @@ namespace Polhem.ObjectCaching
         /// <remarks>
         /// Concurrent misses on the same key produce one instance, not one per caller. That matters
         /// beyond the wasted work: <see cref="Polhem.Definition.Identity.SessionInfo"/> is cached here, and two callers holding
-        /// different instances of the same session means a write through one — <c>EnterCompany</c>,
+        /// different instances of the same session means a write through one — <c>Logout</c>,
         /// for example — is invisible to the other.
         /// <para>
         /// A fill that overlaps an invalidation — <see cref="Remove"/>, a notify version bump or a

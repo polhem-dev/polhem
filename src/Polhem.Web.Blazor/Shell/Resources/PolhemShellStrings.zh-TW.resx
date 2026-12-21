@@ -18,9 +18,6 @@
   <data name="CompanyEmpty" xml:space="preserve">
     <value>請輸入公司代號。</value>
   </data>
-  <data name="EnterCompanyFailed" xml:space="preserve">
-    <value>已登入，但進入公司失敗：{0}</value>
-  </data>
   <data name="Language" xml:space="preserve">
     <value>語言</value>
   </data>

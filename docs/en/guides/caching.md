@@ -123,8 +123,8 @@ holds a `ConcurrentDictionary<string, Lazy<T?>>` of *in-flight* creations; the f
 the factory, the rest await the same `Lazy` and receive the same object.
 
 This is not merely an optimization. `SessionInfo` lives in a `KeyObjectCache`, and two callers
-holding two different instances of the same session means a write through one — `EnterCompany`, for
-example — is invisible through the other. Several consumers also compare cached values by reference
+holding two different instances of the same session means a write through one — replacing its permission
+snapshot, for example — is invisible through the other. Several consumers also compare cached values by reference
 to detect a reload; a duplicate instance would read as a change that never happened.
 
 > **The in-flight map holds only in-flight creations** — each entry is removed in a `finally`, with
@@ -475,8 +475,8 @@ Caching the `Task` rather than the result is what deduplicates concurrent misses
 awaits the same in-flight fetch instead of issuing a second round trip. A **failed** fetch is
 evicted with a compare-and-remove so a failure never poisons the cache and the next read retries.
 
-Because there is no expiry, **`ClearCache()` must be called after a tenant switch**
-(`EnterCompany` / `LeaveCompany`). Some of what the client caches depends on the session's
+Because there is no expiry, **`ClearCache()` must be called after a tenant switch** (signing in to
+another company, or signing out). Some of what the client caches depends on the session's
 customization code: the tenant layers of FormLayout and Language (`GetCustomizeFormLayoutAsync`,
 `GetCustomizeLanguageAsync`, which also cache a "no override" answer), and `MenuSettings`, which
 the server resolves for the session's customization code before returning it. This cache keys them

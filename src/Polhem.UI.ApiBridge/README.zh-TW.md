@@ -41,7 +41,7 @@ UIServices.Provider = new ServiceCollection().AddPolhemUIApiBridge().BuildServic
 | `IFormDefinitionSource`（`Polhem.UI.Core.Definitions`） | `Definitions/ApiFormDefinitionSource` | `ClientInfo.DefineAccess`、`ClientInfo.DefinitionLoader` |
 | `IUserContext`（`Polhem.UI.Core`） | `ClientUserContext` | `ClientInfo.UserInfo`、`ProgramCapabilities`、`Capabilities`、`Company` |
 
-每個實作在每次呼叫時才讀 `ClientInfo`，因此這次註冊在連線、登入與進入公司各步驟之間都有效；
+每個實作在每次呼叫時才讀 `ClientInfo`，因此這次註冊在連線與登入各步驟之間都有效；
 endpoint 或使用者改變時不需要重新註冊。[`Polhem.UI.Avalonia.Shell`](../Polhem.UI.Avalonia.Shell/README.zh-TW.md)
 在 `ShellApplication` 就是這樣接線的。
 
@@ -51,8 +51,8 @@ endpoint 或使用者改變時不需要重新註冊。[`Polhem.UI.Avalonia.Shell
 
 - `ClientInfo` -- 用戶端的靜態連線狀態。持有 head 唯一的 `ApiClient`（`PolhemApiClient`；per-process 身分
   模型：重新登入會清掉快取的 `DefineAccess` 與能力快照，換 endpoint 則會替換 client 並登出），公開其
-  `AccessToken`、`ConnectType` 與 `SystemApiConnector`、延遲建立 `DefineAccess`（`ClientDefineAccess`），並套用登入 / EnterCompany 結果
-  （`ApplyLoginResult`、`ApplyEnterCompanyResult`、`ClearCompanyContext`）。`ResetDefineCache` 在切換租戶後
+  `AccessToken`、`ConnectType` 與 `SystemApiConnector`、延遲建立 `DefineAccess`（`ClientDefineAccess`），並套用登入結果
+  （`ApplyLoginResult`、`ClearCompanyContext`）。`ResetDefineCache` 在切換租戶後
   丟棄快取的定義資料。表單與稽核日誌的連接器由 client 提供：`ClientInfo.ApiClient.Form(progId)` 與
   `ClientInfo.ApiClient.AuditLog`。
 - `ClientInfo.InitializeAsync(SupportedConnectTypes)` -- 讀取已儲存的 endpoint 與命令列後連線。endpoint 缺漏、

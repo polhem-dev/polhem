@@ -7,7 +7,7 @@ namespace Polhem.Api.Core.UnitTests
 {
     /// <summary>
     /// Verifies the MessagePack wire round-trip of CompanyInfo (including the CompanyNumberFormats collection).
-    /// CompanyInfo travels over MessagePack through IEnterCompanyResponse.Company, and CompanyNumberFormats has to be
+    /// CompanyInfo travels over MessagePack through ILoginResponse.Company, and CompanyNumberFormats has to be
     /// handled by the CollectionBaseFormatter of the custom FormatterResolver.
     /// </summary>
     public sealed class CompanyInfoMessagePackTests

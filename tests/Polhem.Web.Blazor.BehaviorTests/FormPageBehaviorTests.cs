@@ -118,6 +118,11 @@ namespace Polhem.Web.Blazor.BehaviorTests
             cut.WaitForAssertion(() => Assert.Single(cut.FindAll(Record)));
         }
 
+        // Signs the test's user in to the company, which records the backend's capabilities on the user context.
+        private async Task SignInAsync(string companyId)
+            => Services.GetRequiredService<BlazorUserContext>().ApplyLoginResult(
+                await Services.GetRequiredService<Polhem.Api.Client.PolhemApiClient>().System.LoginAsync(companyId, "demo", "demo"));
+
         [Fact]
         [DisplayName("The list loads with View, Edit and Delete disabled until a row is selected")]
         public void Load_NoSelection_DisablesRowCommands()
@@ -342,7 +347,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             using var culture = new CultureScope("en-US");
             var backend = Register(new FormPageTestBackend(permissionBound: true));
             backend.Capabilities[FormPageTestBackend.EmpModelId] = PermissionActions.Read;
-            await Services.GetRequiredService<BlazorUserContext>().EnterCompanyAsync("ACME");
+            await SignInAsync("ACME");
 
             var cut = RenderList();
 
@@ -421,7 +426,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             using var culture = new CultureScope("en-US");
             var backend = Register(new FormPageTestBackend(permissionBound: true));
             backend.Capabilities[FormPageTestBackend.EmpModelId] = PermissionActions.Read;
-            await Services.GetRequiredService<BlazorUserContext>().EnterCompanyAsync("ACME");
+            await SignInAsync("ACME");
             var cut = RenderList();
             OpenRow(cut, PolhemUIText.View);
 
@@ -646,7 +651,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             using var culture = new CultureScope("en-US");
             var backend = Register(new FormPageTestBackend(permissionBound: true));
             backend.Capabilities[FormPageTestBackend.EmpModelId] = PermissionActions.Read | PermissionActions.Create | PermissionActions.Update;
-            await Services.GetRequiredService<BlazorUserContext>().EnterCompanyAsync("ACME");
+            await SignInAsync("ACME");
             var cut = RenderList();
 
             Assert.NotNull(Button(cut, Toolbar, PolhemUIText.New));
@@ -656,7 +661,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Fact]
-        [DisplayName("Without an entered company the page treats the user as unrestricted")]
+        [DisplayName("Without a signed-in company the page treats the user as unrestricted")]
         public void Capabilities_NoCompany_ShowsEveryCommand()
         {
             using var culture = new CultureScope("en-US");
@@ -679,7 +684,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             backend.Capabilities[FormPageTestBackend.EmpModelId] = PermissionActions.Read | PermissionActions.Update;
             if (granted)
                 backend.Capabilities[SensitiveCategory.Amount.ToPermissionModelId()] = PermissionActions.Read | PermissionActions.Update;
-            await Services.GetRequiredService<BlazorUserContext>().EnterCompanyAsync("ACME");
+            await SignInAsync("ACME");
             var cut = RenderList();
 
             OpenRow(cut, PolhemUIText.View);
@@ -790,7 +795,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             var backend = Register(new FormPageTestBackend(permissionBound: true));
             backend.Capabilities[FormPageTestBackend.EmpModelId] = PermissionActions.Read;
             backend.Capabilities[FormPageTestBackend.DeptModelId] = PermissionActions.Read;
-            await Services.GetRequiredService<BlazorUserContext>().EnterCompanyAsync("ACME");
+            await SignInAsync("ACME");
             var cut = RenderList();
             OpenRow(cut, PolhemUIText.View);
 

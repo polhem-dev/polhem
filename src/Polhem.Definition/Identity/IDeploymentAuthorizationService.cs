@@ -8,7 +8,7 @@ namespace Polhem.Definition.Identity
     /// the two must never fall back to one another. Company authorization answers "may this user do
     /// X inside company C" and returns <c>false</c> without a company context; this one answers "may
     /// this user do X to the installation itself", where no company context exists by definition.
-    /// A deployment administrator gains no data rights in any company, and a company administrator
+    /// Deployment authorization grants no data rights in any company, and a company administrator
     /// gains nothing here.
     /// </remarks>
     public interface IDeploymentAuthorizationService

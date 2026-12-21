@@ -1,1 +1,3 @@
 #nullable enable
+Polhem.UI.Avalonia.Shell.PolhemShellOptions.HideCompanyField.get -> bool
+Polhem.UI.Avalonia.Shell.PolhemShellOptions.HideCompanyField.set -> void

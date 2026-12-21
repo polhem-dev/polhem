@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using Polhem.Definition.Security;
 
 namespace Polhem.Business.Security
@@ -10,7 +11,7 @@ namespace Polhem.Business.Security
     /// Default policy: locks the account for <see cref="LockoutDuration"/> after
     /// <see cref="MaxFailedAttempts"/> failures inside <see cref="LockoutDuration"/>.
     /// <para>
-    /// WARNING: The key is whatever user id the caller supplied, and <c>System.Login</c> is
+    /// WARNING: The key is whatever company and user id the caller supplied, and <c>System.Login</c> is
     /// anonymous — so every entry in this map is attacker-chosen. Two properties follow from that
     /// and must survive any rewrite:
     /// </para>
@@ -122,18 +123,19 @@ namespace Polhem.Business.Security
         }
 
         /// <inheritdoc />
-        public bool IsLockedOut(string userId)
+        public bool IsLockedOut(string companyId, string userId)
         {
             if (string.IsNullOrEmpty(userId))
                 return false;
 
-            if (!_attempts.TryGetValue(userId, out var info))
+            string key = Key(companyId, userId);
+            if (!_attempts.TryGetValue(key, out var info))
                 return false;
 
             var now = _timeProvider.GetUtcNow().UtcDateTime;
             if (info.ExpiresUtc <= now)
             {
-                _attempts.TryRemove(new KeyValuePair<string, AttemptInfo>(userId, info));
+                _attempts.TryRemove(new KeyValuePair<string, AttemptInfo>(key, info));
                 return false;
             }
 
@@ -141,31 +143,40 @@ namespace Polhem.Business.Security
         }
 
         /// <inheritdoc />
-        public void RecordFailure(string userId)
+        public void RecordFailure(string companyId, string userId)
         {
             if (string.IsNullOrEmpty(userId))
                 return;
 
+            string key = Key(companyId, userId);
             var now = _timeProvider.GetUtcNow().UtcDateTime;
             SweepIfDue(now);
 
             // The cap applies to *new* accounts only: an account already being tracked keeps
             // accumulating without displacing anything.
-            if (!_attempts.ContainsKey(userId) && _attempts.Count >= MaxTrackedAccounts)
+            if (!_attempts.ContainsKey(key) && _attempts.Count >= MaxTrackedAccounts)
                 MakeRoom(now);
 
-            _attempts.AddOrUpdate(userId,
+            _attempts.AddOrUpdate(key,
                 _ => CreateFirstFailure(now),
                 (_, existing) => IncrementFailure(existing, now));
         }
 
         /// <inheritdoc />
-        public void Reset(string userId)
+        public void Reset(string companyId, string userId)
         {
             if (string.IsNullOrEmpty(userId))
                 return;
 
-            _attempts.TryRemove(userId, out _);
+            _attempts.TryRemove(Key(companyId, userId), out _);
+        }
+
+        // The company's length leads the key, so no company and user id pair spells another pair's key whatever
+        // characters either holds.
+        private static string Key(string? companyId, string userId)
+        {
+            companyId ??= string.Empty;
+            return string.Create(CultureInfo.InvariantCulture, $"{companyId.Length}:{companyId}{userId}");
         }
 
         /// <summary>

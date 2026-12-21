@@ -10,7 +10,7 @@ namespace Polhem.Business.UnitTests.Contracts
     /// <para>
     /// A default of <c>true</c> means that constructing a BO directly, the only path that bypasses <c>ApiAccessValidator</c>,
     /// is treated as a trusted in-process call by default. The second line of defense of several methods is conditioned on <c>IsLocalCall</c>
-    /// (minting an API key without being a deployment admin, granting deployment admin, writing server-only definitions),
+    /// (minting an API key without deployment authorization, writing server-only definitions),
     /// so those guards would all pass on the default path. **Only callers that deliberately write `isLocalCall: false` would be blocked,
     /// and they are the ones that least need blocking.**
     /// </para>

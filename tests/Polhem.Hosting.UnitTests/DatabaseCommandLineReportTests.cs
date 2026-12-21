@@ -104,7 +104,7 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [Fact]
-        [DisplayName("db seed-admin passes every option and reports existing user, company and access as left unchanged")]
+        [DisplayName("db seed-admin passes every option and reports existing user and company as left unchanged")]
         public void TryRun_SeedAdminAllOptions_ReportsExisting()
         {
             var fake = new FakeInitializer();
@@ -119,11 +119,9 @@ namespace Polhem.Hosting.UnitTests
             Assert.Equal("Acme Ltd", seed.CompanyName);
             Assert.Equal("company", seed.CompanyDatabaseId);
             Assert.Equal("EUR", seed.DefaultCurrency);
-            Assert.True(seed.DeploymentAdmin);
             var text = output.ToString();
             Assert.Contains("user boss: exists, left unchanged", text, StringComparison.Ordinal);
             Assert.Contains("company acme (database company): exists, left unchanged", text, StringComparison.Ordinal);
-            Assert.Contains("access boss -> acme: exists", text, StringComparison.Ordinal);
         }
 
         [Fact]

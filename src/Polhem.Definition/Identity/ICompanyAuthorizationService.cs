@@ -10,8 +10,8 @@ namespace Polhem.Definition.Identity
     /// <remarks>
     /// IMPORTANT: inside a request, call the overload that takes a <see cref="SessionCompanyScope"/> with the
     /// request's one snapshot. The access-token overload reads the session again, and a concurrent
-    /// <c>EnterCompany</c> on the same token can change the company between that read and the request's other
-    /// reads, pairing one company's roles with another company's data (ADR-063).
+    /// sign-out or rebuild on the same token can replace the scope between that read and the request's other
+    /// reads, pairing one scope's roles with another scope's data (ADR-063).
     /// </remarks>
     public interface ICompanyAuthorizationService
     {

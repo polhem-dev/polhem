@@ -1,2 +1,23 @@
 #nullable enable
-Polhem.Api.Contracts.System.IEnterCompanyResponse.ProgramCapabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>?
+*REMOVED*Polhem.Api.Contracts.System.IEnterCompanyRequest
+*REMOVED*Polhem.Api.Contracts.System.IEnterCompanyRequest.CompanyId.get -> string!
+*REMOVED*Polhem.Api.Contracts.System.IEnterCompanyResponse
+*REMOVED*Polhem.Api.Contracts.System.IEnterCompanyResponse.Capabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+*REMOVED*Polhem.Api.Contracts.System.IEnterCompanyResponse.Company.get -> Polhem.Definition.Identity.CompanyInfo!
+*REMOVED*Polhem.Api.Contracts.System.IEnterCompanyResponse.EmployeeRowId.get -> System.Guid
+*REMOVED*Polhem.Api.Contracts.System.IEnterCompanyResponse.UserRowId.get -> System.Guid
+*REMOVED*Polhem.Api.Contracts.System.ILeaveCompanyRequest
+*REMOVED*Polhem.Api.Contracts.System.ILeaveCompanyResponse
+Polhem.Api.Contracts.System.ICreateSessionRequest.CompanyId.get -> string!
+Polhem.Api.Contracts.System.ILoginRequest.CompanyId.get -> string!
+Polhem.Api.Contracts.System.ILoginResponse.Company.get -> Polhem.Definition.Identity.CompanyInfo!
+Polhem.Api.Contracts.System.ILoginResponse.Capabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Api.Contracts.System.ILoginResponse.ProgramCapabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Api.Contracts.System.ILoginResponse.UserRowId.get -> System.Guid
+Polhem.Api.Contracts.System.ILoginResponse.EmployeeRowId.get -> System.Guid
+*REMOVED*Polhem.Api.Contracts.System.ISetDeploymentAdminRequest
+*REMOVED*Polhem.Api.Contracts.System.ISetDeploymentAdminRequest.IsDeploymentAdmin.get -> bool
+*REMOVED*Polhem.Api.Contracts.System.ISetDeploymentAdminRequest.UserId.get -> string!
+*REMOVED*Polhem.Api.Contracts.System.ISetDeploymentAdminResponse
+*REMOVED*Polhem.Api.Contracts.System.ISetDeploymentAdminResponse.IsDeploymentAdmin.get -> bool
+*REMOVED*Polhem.Api.Contracts.System.ISetDeploymentAdminResponse.UserId.get -> string!

@@ -61,8 +61,8 @@ namespace Polhem.Api.Client.Definitions
         /// from. <c>null</c> — the default — bakes the framework defaults.
         /// </summary>
         /// <remarks>
-        /// A delegate rather than a <see cref="CompanyInfo"/> value on purpose: the entered company
-        /// changes over a session's life (<c>EnterCompany</c> / <c>LeaveCompany</c>), and a value
+        /// A delegate rather than a <see cref="CompanyInfo"/> value on purpose: the signed-in company
+        /// changes when the client signs in again, and a value
         /// captured at construction would keep baking the previous tenant's decimals. Heads set
         /// <c>CompanyAccessor = () =&gt; ClientInfo.Company</c>.
         /// </remarks>

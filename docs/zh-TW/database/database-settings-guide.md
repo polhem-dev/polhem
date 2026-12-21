@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: 66e0bb697190e436f5798c220af490f1f1c45987 -->
+<!-- source: en/database/database-settings-guide.md blob: b7934e3a5c185c8d2329beef2bbbca1a9625f591 -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -452,8 +452,8 @@ DatabaseItem item = dbSettingsProvider.GetItem(databaseId);
 | 來源 | databaseId 推導方式 |
 |------|---------------------|
 | `DbScope.Common` | 固定字串 `"common"`（不需 session） |
-| `DbScope.Log` | 固定字串 `"log"`（不需 session；Login / Logout 等 pre-EnterCompany 方法也能寫 audit log） |
-| `DbScope.Company` | `SessionInfo.CompanyId`（由 `EnterCompany` 寫入）→ `CompanyInfo.CompanyDatabaseId`（由 `ICompanyInfoService` 取得） |
+| `DbScope.Log` | 固定字串 `"log"`（不需 session；登入失敗時也能在沒有 session 的情況下寫 audit log） |
+| `DbScope.Company` | `SessionInfo.CompanyId`（登入時寫入）→ `CompanyInfo.CompanyDatabaseId`（由 `ICompanyInfoService` 取得） |
 
 BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-driven CRUD 用）`CreateDataFormRepository(progId)` helper 消費 router；後者依 schema 的 `CategoryId` 自動路由。
 
@@ -473,7 +473,7 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
   同樣會比對公司。
 - repository 裡的手寫 SQL 透過 `CreateDbAccess()` 執行，它綁定公司：語句用 `{@CompanyId}` 指定公司，沒有指定的會被拒絕。
   見[為 ProgId 客製 Repository](../guides/development-cookbook.md#為-progid-客製-repository)。
-- 公司代號以小寫儲存，最多 10 個 ASCII 英文字母或數字；`EnterCompany` 大小寫皆可。
+- 公司代號以小寫儲存，最多 10 個 ASCII 英文字母或數字；`Login` 大小寫皆可。
 
 `sys_company_id` 為空的資料列不屬於任何公司，任何公司都看不到。只有一家公司指向該資料庫時，`db upgrade` 會把這些資料列
 指派給那家公司（§7）。
@@ -599,7 +599,7 @@ dotnet run -- db seed-admin --company ACME
 | `db check` | 逐一連線每個 `DatabaseItem`，回報 `ok` 或資料庫引擎的錯誤。不會建立任何東西；只有 SQLite 在連線字串允許時會建立空白檔案。 |
 | `db upgrade [--dry-run] [--allow-narrowing] [--full-compare] [--table <名稱>]...` | 對 `DbCategorySettings` 的每個分類，在每個 `CategoryId` 為該分類的 `DatabaseItem` 中建立或升級每張表。`--table` 只處理指定的資料表，可重複；沒有任何分類登記的名稱會被列出，指令以失敗結束。`--dry-run` 只列出陳述式、不執行；`--allow-narrowing` 允許縮短欄位的變更。`st_table_upgrade` 的升級紀錄顯示已是目前定義的資料表，不再和資料庫比對；`--full-compare` 會比對每一張表，找得出手動對資料表做的變更。依紀錄判定沒有變更的表，該行顯示 `unchanged (upgrade record)`；上一次升級失敗或沒有完成時，該行也會註明。 |
 | `db add-company-column [--dry-run]` | 對登記在 `company` 分類下、缺少 `sys_company_id` 的每個 table schema，加上這一欄與以它為首欄的唯一索引，並存回定義。`--dry-run` 只列出、不存檔。之後執行 `db upgrade` 套用到資料庫。 |
-| `db seed-admin --company <id> [選項]` | 在 common 資料庫建立第一位使用者、一家公司，以及該使用者進入公司的權限，並在該公司給這位使用者 `Administrator` 角色。公司代號最多 10 個 ASCII 英文字母或數字，一律以小寫儲存（`ACME` 會存成 `acme`）；進入公司時大小寫皆可。選項：`--user`（預設 `admin`）、`--name`、`--company-name`、`--company-database`、`--currency`（預設 `USD`）、`--no-deployment-admin`、`--no-admin-role`。 |
+| `db seed-admin --company <id> [選項]` | 在 common 資料庫建立一家公司，在該公司的資料庫建立它的第一位使用者，並在該公司給這位使用者 `Administrator` 角色。公司代號最多 10 個 ASCII 英文字母或數字，一律以小寫儲存（`ACME` 會存成 `acme`）；登入該公司時大小寫皆可。選項：`--user`（預設 `admin`）、`--name`、`--company-name`、`--company-database`、`--currency`（預設 `USD`）、`--no-admin-role`。 |
 
 **各引擎的 `db create`。** 連線字串中的登入帳號需要建立資料庫的權限；沒有的話，請 DBA 建好資料庫後直接執行
 `db upgrade`。
@@ -624,8 +624,7 @@ dotnet run -- db seed-admin --company ACME
 
 **`db seed-admin`** 不會變更任何已存在的資料列，尤其不會取代既有使用者的密碼。密碼從環境變數
 `POLHEM_ADMIN_PASSWORD` 讀取，或以不回顯的提示輸入；沒有對應的命令列選項。`company` 分類恰有一個 `DatabaseItem`
-時，可以省略 `--company-database`。使用者預設建立為部署管理員（見
-[權限與授權指南 §12](../security/permission-authorization.md#12-指派管理員)），除非指定 `--no-deployment-admin`。
+時，可以省略 `--company-database`。使用者屬於該公司，因此以公司代號、自己的帳號與密碼登入。
 
 對表單的每一次呼叫，都需要一個持有該動作的角色（見
 [權限與授權指南 §3](../security/permission-authorization.md#3-授權角色)），所以這個指令也會在公司的資料庫建立

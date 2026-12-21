@@ -76,13 +76,12 @@ namespace Polhem.Web.Blazor.Wasm.BrowserTests
             return steps;
         }
 
-        /// <summary>Signs <paramref name="client"/> in with the sample account and enters the sample company.</summary>
+        /// <summary>Signs <paramref name="client"/> in to the sample company with the sample account.</summary>
         /// <param name="client">A client of the backend.</param>
         public static async Task SignInAsync(PolhemApiClient client)
         {
             ArgumentNullException.ThrowIfNull(client);
-            await client.System.LoginAsync(WireSample.UserId, WireSample.Password).ConfigureAwait(false);
-            await client.System.EnterCompanyAsync(WireSample.CompanyId).ConfigureAwait(false);
+            await client.System.LoginAsync(WireSample.CompanyId, WireSample.UserId, WireSample.Password).ConfigureAwait(false);
         }
 
         /// <summary>Reads a saved master row back the way the page does, formatting every value it holds.</summary>

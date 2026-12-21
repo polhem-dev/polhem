@@ -37,8 +37,8 @@ namespace Polhem.Definition.Logging
         public string? UserName { get; init; }
 
         /// <summary>
-        /// Gets the tenant code (self-sufficient). Null for pre-company events such as a login
-        /// before <c>EnterCompany</c>.
+        /// Gets the tenant code (self-sufficient). Null for events without a company, such as a
+        /// failed login.
         /// </summary>
         public string? CompanyId { get; init; }
 

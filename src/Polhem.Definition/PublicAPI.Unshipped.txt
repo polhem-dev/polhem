@@ -155,3 +155,23 @@ Polhem.Definition.Identity.UserRoleRow.UserRowId.init -> void
 *REMOVED*Polhem.Definition.Identity.UserRoleRow.UserId.get -> string!
 *REMOVED*Polhem.Definition.Identity.UserRoleRow.UserId.init -> void
 *REMOVED*Polhem.Definition.Identity.UserRoleRow.UserRoleRow(string! UserId, string! RoleId) -> void
+Polhem.Definition.Identity.IEmployeeContextResolver.Resolve(System.Guid userRowId, string! databaseId, string! companyId) -> Polhem.Definition.Identity.EmployeeContext!
+Polhem.Definition.Identity.SessionInfo.OwnerCompanyId.get -> string!
+Polhem.Definition.Identity.SessionInfo.OwnerCompanyId.set -> void
+Polhem.Definition.Identity.SessionUser.OwnerCompanyId.get -> string!
+Polhem.Definition.Identity.SessionUser.OwnerCompanyId.set -> void
+Polhem.Definition.Identity.SessionUser.UserRowId.get -> System.Guid
+Polhem.Definition.Identity.SessionUser.UserRowId.set -> void
+*REMOVED*Polhem.Definition.Security.ILoginAttemptTracker.IsLockedOut(string! userId) -> bool
+*REMOVED*Polhem.Definition.Security.ILoginAttemptTracker.RecordFailure(string! userId) -> void
+*REMOVED*Polhem.Definition.Security.ILoginAttemptTracker.Reset(string! userId) -> void
+*REMOVED*const Polhem.Definition.SystemActions.EnterCompany = "EnterCompany" -> string!
+*REMOVED*const Polhem.Definition.SystemActions.LeaveCompany = "LeaveCompany" -> string!
+*REMOVED*Polhem.Definition.Identity.IEmployeeContextResolver.Resolve(string! userId, string! databaseId, string! companyId) -> Polhem.Definition.Identity.EmployeeContext!
+Polhem.Definition.Security.ILoginAttemptTracker.IsLockedOut(string! companyId, string! userId) -> bool
+Polhem.Definition.Security.ILoginAttemptTracker.RecordFailure(string! companyId, string! userId) -> void
+Polhem.Definition.Security.ILoginAttemptTracker.Reset(string! companyId, string! userId) -> void
+*REMOVED*const Polhem.Definition.Language.PolhemMessages.DeploymentAdminUserIdRequired = "PolhemMessages.DeploymentAdmin.UserIdRequired" -> string!
+*REMOVED*const Polhem.Definition.Language.PolhemMessages.DeploymentAdminUserNotFound = "PolhemMessages.DeploymentAdmin.UserNotFound" -> string!
+*REMOVED*const Polhem.Definition.ProtectedFields.DeploymentAdmin = "deployment_admin" -> string!
+*REMOVED*const Polhem.Definition.SystemActions.SetDeploymentAdmin = "SetDeploymentAdmin" -> string!

@@ -31,9 +31,9 @@ uses the components, not the bases. New field editors are the exception and deri
 
 ## Data objects and the user context
 
-- `BlazorUserContext` -- the signed-in user, entered company and capabilities of one circuit. The host enters the
-  company with `EnterCompanyAsync` and signs out with `SignOut`, which keep the context and the client in step.
-  Entering the company through the client directly leaves the context without capabilities, so the pages treat the
+- `BlazorUserContext` -- the signed-in user, company and capabilities of one circuit. The host records a sign-in
+  with `ApplyLoginResult` and signs out with `SignOut`, which keep the context and the client in step. Signing in
+  through the client without recording the result leaves the context without capabilities, so the pages treat the
   user as unrestricted.
 - `FormDataObject` (`Polhem.UI.Core.DataObjects`) -- the pages construct it with a connector of the circuit's
   client and the circuit's time zone (`Client.Session.Credentials.UserTimeZoneId`), which a new row's dates default

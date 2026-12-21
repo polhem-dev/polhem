@@ -91,31 +91,37 @@ implementations against rows the seeder writes (Part 3). What it does add:
 
 Implementation to compare against: `apps/Polhem.Northwind/Polhem.Northwind.Backend/NorthwindBackend.cs`.
 
-## Part 3 — Company context: even a single company goes through `EnterCompany`
+## Part 3 — Company context: even a single company signs in through the framework's `Login`
 
-⛔ **Do not take the shortcut of "hard-code `ICompanyInfoService` + stamp `SessionInfo.CompanyId` inside the overridden
+`Login` takes the company with the account and the password (`LoginArgs.CompanyId`), and the session belongs to that
+company from the start: the framework checks the company, finds the account in the company's database (owned by the
+company, or granted to it in `st_user_access`), snapshots the roles and the employee context, and writes the company
+into the `st_session` seed. A session never changes company; to work in another, sign in again (ADR-012).
+
+⛔ **Do not take the shortcut of "hard-code `ICompanyInfoService` + stamp `SessionInfo.CompanyId` inside an overridden
 `Login`".** Northwind took it and removed it on 2026-08-28. It cost two silent wrong behaviours:
 
 1. **Every company-keyed lookup stops working.** `CacheDataSourceProvider`'s `GetCompanyRolePermissions` /
    `GetDepartmentTree` / `GetCompanyAuditRules` all call `GetCompanyInfo` first, and that one goes through
    **`ICompanyRepository` (reads `st_company`)**, not the `ICompanyInfoService` you replaced.
    No row in `st_company` → always returns `null` → those mechanisms silently do nothing.
-2. **Session rebuild loses the company, and the application cannot patch it.** Besides writing the cache,
-   `EnterCompany` also calls `SessionRepository.UpdateSession(CreateSeed(...))` to write the company into the
-   `st_session` seed; and `CreateSeed` is `private static`, `SessionRepository` is `private`, so **subclasses cannot
-   reach them**. As soon as the cache is evicted or the server restarts, the rebuilt session has no company, and every
+2. **Session rebuild loses the company, and the application cannot patch it.** The framework's sign-in writes the
+   company into the `st_session` seed through `SessionCompanyBinder`, which an application does not reach. As soon as
+   the cache is evicted or the server restarts, a session stamped by hand is rebuilt without a company, and every
    `CategoryId="company"` form throws `CompanyNotEnteredException`.
 
-The correct approach is to follow the framework's two steps; it costs less than the shortcut:
+The correct approach costs less than the shortcut:
 
-- **Seed three tables**: `st_user`, `st_company` (do not miss `customize_id`; the customization layer depends on it),
-  `st_user_company`. The three XML columns (`number_formats_xml` / `cash_rounding_xml` / `allowed_currencies_xml`) are
+- **Seed two tables**: `st_company` in common (do not miss `customize_id`; the customization layer depends on it), and
+  the accounts in the company database's `st_user`, each with `sys_company_id` set to the company. The three XML
+  columns of `st_company` (`number_formats_xml` / `cash_rounding_xml` / `allowed_currencies_xml`) are
   `DbType="Text"`; hand-written INSERTs must give `''` explicitly (MySQL's TEXT cannot have a DEFAULT).
 - ⛔ **Also register `st_role` / `st_role_grant` / `st_user_role`** (company category; empty tables are fine).
-  `RolePermissionRepository` has **no** schema-probe guard (`AuditRuleRepository` does). Seeding only `st_company`
-  without creating these three upgrades "silently does nothing" to **cannot enter the company after login**.
-- **On the client, call once after login** `SystemApiConnector.EnterCompanyAsync(companyId)` +
-  `ClientInfo.ApplyEnterCompanyResult(...)`. With a single company it is entered automatically; no picker needed.
+  `RolePermissionRepository` has **no** schema-probe guard (`AuditRuleRepository` does). Without them sign-in
+  fails, since it reads the roles.
+- **On the client, sign in once with the company**: `SystemApiConnector.LoginAsync(companyId, userId, password)` +
+  `ClientInfo.ApplyLoginResult(...)`. With a single company, fill the company in (or set the shells'
+  `PolhemShellOptions.HideCompanyField` with `DefaultCompanyId`); no picker needed.
   ⚠️ **Re-fetch the connector**: `ClientInfo.ApplyLoginResult` discards the cached connector
   (it was built with the empty pre-login token). Reusing the local variable from before login gives
   "AccessToken is required or invalid".
@@ -123,19 +129,21 @@ The correct approach is to follow the framework's two steps; it costs less than 
   form no model lists is its own model, id = ProgId), or every call to it is refused.
 
 Implementation to compare against: `apps/Polhem.Northwind/Polhem.Northwind.Backend/NorthwindSchemaSeeder.cs`
-(`SeedCommon`) and `apps/Polhem.Northwind/Polhem.Northwind.UI/ViewModels/LoginViewModel.cs`.
+(`SeedDemoCompany`, `SeedDemoUser`).
 
 ## Part 4 — Authentication: the framework's `st_user` sign-in
 
-Northwind has no authentication code. The seeder writes its demo accounts into `st_user` (password hashed with
+Northwind has no authentication code. The seeder writes its demo accounts into the company database's `st_user`
+(owned by the company in `sys_company_id`, password hashed with
 `PasswordHasher.HashPassword`, plus `time_zone` / `culture`, which the session reads), and `Login` runs the framework's
 own `st_user` check. The reserved progId `System` is listed in `ProgramSettings.xml` without a `BusinessObject`, so it
 resolves to the framework's `SystemBusinessObject`. Compare against `NorthwindCredentials.cs` and `SeedDemoUser` in
 `NorthwindSchemaSeeder.cs`.
 
-Only when accounts live somewhere else: subclass `SystemBusinessObject`, override `AuthenticateUser`, and bind the
-subclass to `System` with `ProgramItem.BusinessObject`. The company still comes from
-`EnterCompany` (Part 3); do not stamp it inside the login override.
+Only when accounts live somewhere else: subclass `SystemBusinessObject`, override
+`AuthenticateUser(LoginArgs, CompanyInfo)` to return the account's `st_user` row id in that company, and bind the
+subclass to `System` with `ProgramItem.BusinessObject`. `Login` still binds the session to the company (Part 3); do
+not stamp it inside the override.
 
 ## Part 5 — Seeder (create tables + seed data)
 
@@ -189,7 +197,7 @@ The full description is `docs/en/definitions/definition-files-overview.md` § 4 
 4. **The slnx does not list `Define/` files**: they are runtime data and go stale; the server reads the whole directory
    via `PathOptions.DefinePath`.
 5. **If you do override a service, register it after `AddPolhemFramework`** (the later registration wins). Northwind
-   overrides none; do not replace `ICompanyInfoService` to skip `EnterCompany` (Part 3).
+   overrides none; do not replace `ICompanyInfoService` to skip the company check of `Login` (Part 3).
 6. **Mark computed / server-derived fields `FormField.ReadOnly="true"`** (e.g. an amount computed by the BO) — when the
    FormLayout is generated this carries over to `LayoutField.ReadOnly`, so there is no need to mark it again in the
    layout. **The FormLayout itself must still be written to a file** (it is not generated automatically at runtime).

@@ -76,9 +76,9 @@ namespace Polhem.Business
         /// </summary>
         /// <remarks>
         /// IMPORTANT: every company-dependent decision of one call goes through this one snapshot, not through
-        /// <see cref="SessionInfoService"/>. A concurrent <c>EnterCompany</c> on the same token replaces the session's
-        /// scope at any moment, and reading it twice could authorize with one company's roles and then route to
-        /// another company's data (ADR-063). The factory takes the snapshot when it creates the business object; a
+        /// <see cref="SessionInfoService"/>. A concurrent sign-out or rebuild on the same token replaces the
+        /// session's scope at any moment, and reading it twice could authorize with one scope and then route with
+        /// another (ADR-063). The factory takes the snapshot when it creates the business object; a
         /// business object constructed without one reads the session the first time this is used.
         /// <c>SessionCompanyScopeReadGateTests</c> (tests/Polhem.Business.UnitTests) fails when framework code reads
         /// the session's company members anywhere else.

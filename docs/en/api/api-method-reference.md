@@ -38,9 +38,7 @@ The XML doc on `ApiReplayProtection` explains why the other formats cannot be pr
 
 - `CreateApiKey`
 - `Delete`
-- `EnterCompany`
 - `ExecFunc`
-- `LeaveCompany`
 - `Save`
 - `SetApiKeyEnabled`
 - `SetApiKeyExpiry`
@@ -93,23 +91,20 @@ Singleton system-level BO, accessed as `System.<action>` over the wire.
 |--------|------------|------|---------|
 | `Ping` | Public | Anonymous | Liveness probe; round-trips a server timestamp. |
 | `GetCommonConfiguration` | Public | Anonymous | Returns the server's `CommonConfiguration` as XML (payload options, debug flag, default language …). |
-| `Login` | Public | Anonymous | Authenticates user; returns the access token, the RSA-encrypted session encryption key, and the user's time zone and culture. |
-| `CreateSession` | LocalOnly | Anonymous | Issues a session token for a given user id **without checking credentials** — that is what separates it from `Login`. Trusted-caller operation, so remote calls are rejected. |
-| `EnterCompany` | Public | Authenticated | Switches the session to the specified company (multi-tenant scope). |
-| `LeaveCompany` | Public | Authenticated | Clears the company context, keeping the session alive. |
-| `Logout` | Public | Authenticated | Destroys the current session (also clears company context). |
+| `Login` | Public | Anonymous | Signs an account in to one company and binds the session to it; returns the access token, the RSA-encrypted session encryption key, the user's time zone and culture, the company, and the capability snapshot of section 6 of [Permission Authorization](../security/permission-authorization.md). The account must belong to the company or hold an enabled grant to it; an unknown or disabled company answers with the same error as a wrong password. To work in another company, sign in again. |
+| `CreateSession` | LocalOnly | Anonymous | Issues a session in a company for a given user id **without checking credentials** — that is what separates it from `Login`. Trusted-caller operation, so remote calls are rejected. |
+| `Logout` | Public | Authenticated | Destroys the current session. |
 | `GetDefine` | Public | Authenticated | Returns any definition type as XML, as stored (the menu with the session tenant's overlay applied). A remote caller may read only the types clients need to render forms and menus — `FormSchema`, `FormLayout`, `Language`, `MenuSettings`, `CurrencySettings`, `UnitSettings`; every other type is refused remotely. A local call may read any type. |
 | `SaveDefine` | LocalOnly | Authenticated | Persists definition data via XML envelope; invalidates the matching cache slot. Writing definitions is a deployment-time operation, so remote callers are rejected outright — read them with `GetDefine`. |
 | `GetCustomizePluginSettings` | LocalOnly | Authenticated | Reads one tenant's business plugin bindings as XML; an empty string when the tenant declares none. Local-only for the same reason as `SaveCustomizePluginSettings`. |
 | `SaveCustomizePluginSettings` | LocalOnly | Authenticated | Stores one tenant's business plugin bindings, replacing them outright. Every bound type is validated before anything is written — it must load, derive from `FormBusinessPlugin`, and override exactly the stage its binding declares — and one bad entry rejects the whole definition. These bindings decide which code runs inside the save and delete pipelines, so remote callers are rejected outright. |
-| `CreateApiKey` | Encrypted | Authenticated | Issues an API key and returns the complete plaintext key **once** — only a hash is stored, so it cannot be shown again. A key belongs to the installation, not to a company, so a remote caller must be a deployment administrator (`st_user.deployment_admin`); being merely authenticated is not enough. Local calls pass without one, so a deployment with no administrator yet can still mint its first key on the host. |
+| `CreateApiKey` | Encrypted | Authenticated | Issues an API key and returns the complete plaintext key **once** — only a hash is stored, so it cannot be shown again. A key belongs to the installation, not to a company, so a remote caller needs deployment authorization (`IDeploymentAuthorizationService`); an account of a company never holds it, and being merely authenticated is not enough. The framework currently grants it to no session, so keys are managed through local calls on the host, which pass without it. |
 | `ListApiKeys` | Encrypted | Authenticated | Lists the issued API keys, enabled and disabled alike, as summaries carrying **no credential material** — the stored hash never leaves the server. Same gate as `CreateApiKey`. |
 | `SetApiKeyEnabled` | Encrypted | Authenticated | Enables or disables an issued key. Disabling is the revocation path and takes effect **immediately** across every server process, not when a cache lapses. Same gate as `CreateApiKey`. |
 | `SetApiKeyExpiry` | Encrypted | Authenticated | Sets or clears a key's expiry. A past time is accepted here (retiring a live key), unlike on `CreateApiKey`. Same gate as `CreateApiKey`. |
-| `SetDeploymentAdmin` | LocalOnly | Authenticated | Grants or revokes a user's deployment administrator flag (`st_user.deployment_admin`), which governs installation-wide assets rather than any company's data. Appointing an administrator is a deployment-time operation, so remote callers are rejected; this is also the only write path to the column. |
 | `GetFormSchema` | Public | Authenticated | Returns one `FormSchema` as XML, as stored — no localization, no customization overlay. |
 | `GetFormLayout` | Public | Authenticated | Returns the base-layer `FormLayout` as XML, as stored; an empty string when none is stored. |
-| `GetDepartmentTree` | Public | Authenticated | Returns the current company's department tree (per-company org hierarchy) as a typed object (JSON / MessagePack); `null` when no company is entered. |
+| `GetDepartmentTree` | Public | Authenticated | Returns the current company's department tree (per-company org hierarchy) as a typed object (JSON / MessagePack); `null` when the session has no company. |
 | `GetLanguage` | Public | Authenticated | Returns the `LanguageResource` for one `(Lang, Namespace)` pair as XML, as stored; an empty string when none is stored. |
 | `GetCustomizeFormLayout` | Public | Authenticated | Returns the session tenant's `FormLayout` override as XML, or an empty string when the tenant declares none. The customize code comes from the session, never from the caller. |
 | `GetCustomizeLanguage` | Public | Authenticated | Returns the session tenant's `LanguageResource` override as XML, or an empty string when the tenant declares none. |
@@ -143,7 +138,7 @@ Per-program BO instance, accessed as `<progId>.<action>` over the wire
 
 ## Axis: Audit Log (`AuditLogBusinessObject`)
 
-Read-only queries over the `st_log_*` audit tables (the *read* side of the audit trail; the write side is the side-effects below). Dispatched as `AuditLog.<action>`. The company-scoped actions are gated behind the `AuditLog` permission model (a `Read` grant is required) so a general user cannot read another's trail, and results are scoped to the caller's current company. The two database anomaly actions carry no company and require a deployment administrator (`st_user.deployment_admin`) instead, for local calls too.
+Read-only queries over the `st_log_*` audit tables (the *read* side of the audit trail; the write side is the side-effects below). Dispatched as `AuditLog.<action>`. The company-scoped actions are gated behind the `AuditLog` permission model (a `Read` grant is required) so a general user cannot read another's trail, and results are scoped to the caller's current company. The two database anomaly actions carry no company and require deployment authorization (`IDeploymentAuthorizationService`) instead, for local calls too; the framework currently grants it to no session.
 
 The change axis uses a **list / detail** split: `GetChangeLog` returns lightweight event *headers* (paged `DataTable`, no DiffGram); the DiffGram is restored on demand per event via `GetChangeDetail`.
 
@@ -154,9 +149,9 @@ The change axis uses a **list / detail** split: `GetChangeLog` returns lightweig
 | `GetLoginLog` | Encrypted | Authenticated | Filtered, paged list of `st_log_login` event headers (time / user / event). Returns a header `DataTable` + `PagingInfo`. |
 | `GetAccessLog` | Encrypted | Authenticated | Filtered, paged list of `st_log_access` record-view headers (time / user / progId / rowKey). Returns a header `DataTable` + `PagingInfo`. |
 | `GetApiAnomalyLog` | Encrypted | Authenticated | Filtered, paged list of `st_log_anomaly_api` headers (time / user / method / anomaly-kind). Returns a header `DataTable` + `PagingInfo`. |
-| `GetDbAnomalyLog` | Encrypted | Authenticated | Filtered, paged list of `st_log_anomaly_db` headers (time / databaseId / anomaly-kind). A cross-company infrastructure view (`st_log_anomaly_db` has no company), so it requires a deployment administrator. Returns a header `DataTable` + `PagingInfo`. |
+| `GetDbAnomalyLog` | Encrypted | Authenticated | Filtered, paged list of `st_log_anomaly_db` headers (time / databaseId / anomaly-kind). A cross-company infrastructure view (`st_log_anomaly_db` has no company), so it requires deployment authorization. Returns a header `DataTable` + `PagingInfo`. |
 | `GetApiAnomalySummary` | Encrypted | Authenticated | API-anomaly counts grouped by `anomaly_kind` over an optional time window (monitoring summary). Returns an aggregate `DataTable` (`anomaly_kind` / `event_count`), unpaged. |
-| `GetDbAnomalySummary` | Encrypted | Authenticated | DB-anomaly counts grouped by `anomaly_kind` over an optional time window. Cross-company infrastructure summary; requires a deployment administrator. Returns an aggregate `DataTable` (`anomaly_kind` / `event_count`), unpaged. |
+| `GetDbAnomalySummary` | Encrypted | Authenticated | DB-anomaly counts grouped by `anomaly_kind` over an optional time window. Cross-company infrastructure summary; requires deployment authorization. Returns an aggregate `DataTable` (`anomaly_kind` / `event_count`), unpaged. |
 | `GetTopApiMethods` | Encrypted | Authenticated | Busiest API methods by anomaly count over an optional time window (monitoring hot-spots). Returns an aggregate `DataTable` (`method` / `event_count` / `max_elapsed_ms`), top-N. |
 
 ## Audit side-effects

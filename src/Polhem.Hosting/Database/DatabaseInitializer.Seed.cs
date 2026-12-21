@@ -8,7 +8,7 @@ using Polhem.Definition.Storage;
 namespace Polhem.Hosting.Database
 {
     /// <content>
-    /// Seeding the first administrator, company and access grant, and the administrator role.
+    /// Seeding the first administrator and the company that owns it, and the administrator role.
     /// </content>
     internal sealed partial class DatabaseInitializer
     {
@@ -20,12 +20,6 @@ namespace Polhem.Hosting.Database
         private const int MinPasswordLength = 8;
 
         /// <inheritdoc/>
-        /// <remarks>
-        /// The deployment administrator flag is written here, in the insert that creates the user.
-        /// <see cref="Polhem.Business.System.SystemBusinessObject.SetDeploymentAdmin"/> is how an existing deployment appoints one;
-        /// a deployment with no user at all has nobody to make that call, which is what this seed is
-        /// for. An existing user's flag is never changed here.
-        /// </remarks>
         public AdministratorSeedResult SeedAdministrator(AdministratorSeed seed)
         {
             ArgumentNullException.ThrowIfNull(seed);
@@ -42,7 +36,6 @@ namespace Polhem.Hosting.Database
                     UserId = seed.UserId,
                     UserName = userName,
                     PasswordHash = PasswordHasher.HashPassword(seed.Password),
-                    DeploymentAdmin = seed.DeploymentAdmin,
                     CompanyId = companyId,
                     CompanyName = companyName,
                     CompanyDatabaseId = companyDatabaseId,
@@ -57,7 +50,6 @@ namespace Polhem.Hosting.Database
             {
                 UserCreated = outcome.UserCreated,
                 CompanyCreated = outcome.CompanyCreated,
-                AccessGranted = outcome.AccessGranted,
                 CompanyDatabaseId = companyDatabaseId,
                 AdministratorRoleCreated = role.RoleCreated,
                 AdministratorRoleAssigned = role.RoleAssigned,

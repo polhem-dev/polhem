@@ -20,6 +20,7 @@ namespace Polhem.Business.UnitTests
             var business = new SystemBusinessObject(TestBusinessObjectContext.Create(_fx), Guid.Empty, SysProgIds.System, isLocalCall: true);
             var args = new CreateSessionArgs
             {
+                CompanyId = SharedDatabaseState.SeedCompanyId,
                 UserId = "001",
                 ExpiresIn = 600
             };

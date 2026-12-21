@@ -26,5 +26,5 @@ INSERT INTO st_role_grant (sys_company_id, role_id, model_id, action, scope) VAL
 -- #region assignments
 INSERT INTO st_user_role (sys_company_id, user_rowid, role_id)
   SELECT 'northwind', sys_rowid, CASE sys_id WHEN 'clerk' THEN 'Clerk' ELSE 'Viewer' END
-  FROM st_user WHERE sys_id IN ('clerk', 'viewer');
+  FROM st_user WHERE sys_company_id = 'northwind' AND sys_id IN ('clerk', 'viewer');
 -- #endregion

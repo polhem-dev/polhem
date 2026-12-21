@@ -7,8 +7,8 @@ namespace Polhem.ObjectCaching.UnitTests
     /// </summary>
     /// <remarks>
     /// The assertions deliberately check for <b>the same instance</b> rather than "none is null". The consequence to
-    /// prevent is two callers each getting their own object for the same key; for <c>SessionInfo</c>, an
-    /// <c>EnterCompany</c> done through one copy is then invisible to the other. Asserting only non-null would also
+    /// prevent is two callers each getting their own object for the same key; for <c>SessionInfo</c>, a
+    /// <c>Logout</c> done through one copy is then invisible to the other. Asserting only non-null would also
     /// pass before the fix.
     /// </remarks>
     public class CacheSingleFlightTests

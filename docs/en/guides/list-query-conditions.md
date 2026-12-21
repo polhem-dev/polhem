@@ -96,9 +96,9 @@ the signed-in user's time zone, and the week starts on the day the user's cultur
 A relation to employees (`RelationProgId="Employee"`, the framework's `st_employee` form) and a field marked as the
 owner column (`ScopeRole="Owner"`) also offer **Me**, beside **Pick…**: the signed-in user, alone or with picked
 records. Me stays relative as well. Each time the query runs it becomes the user's row id and the row id of the employee
-linked to the user in the entered company (`st_employee.user_rowid`), the same pair the `Own` record scope compares an
+linked to the user in the session's company (`st_employee.user_rowid`), the same pair the `Own` record scope compares an
 owner column with, so "my orders" means the orders of whoever applies the query. A user with neither id known matches
-no record. The front end gets the two ids from the `EnterCompany` response (`IUserContext.Identity`).
+no record. The front end gets the two ids from the `Login` response (`IUserContext.Identity`).
 
 ## 4. How conditions combine
 

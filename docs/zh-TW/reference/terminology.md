@@ -1,4 +1,4 @@
-<!-- source: en/reference/terminology.md blob: 40520bf9c40c5459ffc4d72ca07027e05a91c309 -->
+<!-- source: en/reference/terminology.md blob: 1729e541900a8c1f1c5756f8dade482ffefc085a -->
 # Polhem 框架專有名詞中英文對照表
 
 [English](../../en/reference/terminology.md) · [← 文件索引](../README.md)
@@ -61,7 +61,7 @@
 | `DbCategorySettings` | 資料庫類別設定 | 管理所有邏輯資料庫類別（common / company / log）的設定集合 |
 | `DbCategory` | 資料庫類別 | 邏輯資料庫類別節點，含 `Id`（"common" / "company" 等）與所屬資料表清單 |
 | `PathOptions` | 定義檔案路徑選項 | DI 注入的 options，提供各類定義檔（FormSchema、TableSchema 等）的標準路徑 |
-| `SessionInfo` | 連線資訊 | 執行期用戶連線狀態，含 AccessToken、UserId、語系、時區，以及 `CompanyId`（nullable；由 `EnterCompany` 寫入、由 `LeaveCompany` / `Logout` 清除） |
+| `SessionInfo` | 連線資訊 | 執行期用戶連線狀態，含 AccessToken、UserId、語系、時區，以及 `CompanyId`（登入時寫入；session 不會更換公司） |
 | `CompanyInfo` | 公司資訊 | 描述使用者可進入之公司的中繼資料：`CompanyId`、`CompanyName`、`CompanyDatabaseId`（該公司 session 期間使用的 `company` 類 `DatabaseSettings` id） |
 | `DbScope` | 資料庫範疇 | 型別安全 enum，表達 bo repo 的資料庫存取意圖：`Common` / `Company` / `Log`。與 `schema.CategoryId`（XML 字串屬性）**概念脫勾**——值對應一致，但 enum 是傳給 `IRepositoryDatabaseRouter` 的執行時意圖 |
 | `SortField` | 排序欄位 | 單一排序欄位，含欄位名稱與方向 |
@@ -194,7 +194,7 @@
 | `CacheDefineAccess` | 本機定義存取 | 透過本機快取存取定義資料的實作 |
 | `FormSchemaCache` | 表單結構定義快取 | `FormSchema` 物件的快取容器 |
 | `KeyObjectCache<T>` | 鍵值物件快取 | 以鍵值為索引的泛型物件快取基礎類別。內含負向快取：`CreateInstance` 回 null 時記入哨兵值並設短 TTL（預設 5 分鐘絕對過期），避免重複查詢同一無效 key 反覆觸發 create 路徑 |
-| `ISessionInfoService` | Session 資訊服務介面 | `SessionInfoCache` 的存取包裝；由 `Login` 寫入、`EnterCompany` / `LeaveCompany` 變動、`Logout` 移除 |
+| `ISessionInfoService` | Session 資訊服務介面 | `SessionInfoCache` 的存取包裝；由 `Login` 寫入、`Logout` 移除 |
 | `ICompanyInfoService` | 公司資訊服務介面 | `CompanyInfoCache` 的存取包裝；由 `IRepositoryDatabaseRouter` 消費以解析 `DbScope.Company` |
 
 ---

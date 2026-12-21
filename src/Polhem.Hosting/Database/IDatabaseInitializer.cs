@@ -42,14 +42,15 @@ namespace Polhem.Hosting.Database
         TableUpgradeReport UpgradeTables(TableUpgradeRequest request);
 
         /// <summary>
-        /// Creates the first administrator, a company, and the administrator's access to it, in the
-        /// common database.
+        /// Creates a company in the common database and its first administrator account in the company's own
+        /// database.
         /// </summary>
         /// <param name="seed">What to create.</param>
-        /// <returns>Which of the three rows were created.</returns>
+        /// <returns>Which rows were created.</returns>
         /// <remarks>
         /// A row that already exists is left unchanged; in particular an existing user's password is
-        /// not replaced (checked by <c>DatabaseInitializerDbTests</c>). The three inserts run in one transaction.
+        /// not replaced (checked by <c>DatabaseInitializerDbTests</c>). The company is written first, so a failure
+        /// writing the account leaves a company without an account, which running the seed again completes.
         /// </remarks>
         /// <exception cref="ArgumentException">A value in <paramref name="seed"/> is missing or invalid.</exception>
         AdministratorSeedResult SeedAdministrator(AdministratorSeed seed);

@@ -111,11 +111,8 @@ namespace Polhem.LoadTests.Scenarios
             var userId = ResolveUserId(virtualUserIndex);
 
             var client = (_createClient ?? throw new InvalidOperationException("Signing in needs a client factory."))();
-            await client.System.LoginAsync(userId, _auth.Password).ConfigureAwait(false);
-
-            // Entering a company is a separate step the framework requires before form data is
-            // reachable; a session that skipped it has no company to route category "company" to.
-            await client.System.EnterCompanyAsync(_auth.CompanyId).ConfigureAwait(false);
+            // The session is bound to the company at sign-in, which is what routes category "company" to its database.
+            await client.System.LoginAsync(_auth.CompanyId, userId, _auth.Password).ConfigureAwait(false);
 
             return new VirtualUser(client);
         }

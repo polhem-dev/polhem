@@ -55,7 +55,7 @@ namespace Polhem.Db.UnitTests
         private void RunRoundTrip(DatabaseType databaseType)
         {
             var schema = BuildUserSchema();
-            var databaseId = TestDbConventions.GetDatabaseId(databaseType);
+            var databaseId = TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Company);
             var dbAccess = _fx.NewDbAccess(databaseId);
 
             var rowId = Guid.NewGuid();

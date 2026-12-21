@@ -23,7 +23,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("SQLite SchemaProvider reads back the st_user table created by the fixture")]
         public void SchemaProvider_ReadsFixtureTable()
         {
-            var databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLite);
+            var databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLite, DbCategoryIds.Company);
             var provider = new Polhem.Db.Providers.Sqlite.SqliteTableSchemaProvider(databaseId, _fx.GetRequiredService<IDbConnectionManager>());
 
             var schema = provider.GetTableSchema("st_user");

@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/01-backend-and-first-form.md blob: 21994123cf72218a4dae64915a2cdb1ed0e61990 -->
+<!-- source: en/tutorials/01-backend-and-first-form.md blob: c24b6efa78e1169f8c28ea42c6b42cd01e27d6b9 -->
 # 後端與第一個表單：類別
 
 [English](../../en/tutorials/01-backend-and-first-form.md)
@@ -180,7 +180,7 @@ dotnet run
 
 ## 7. 透過 JSON-RPC 呼叫同一個表單
 
-網站也在 `/api` 提供後端。這個指令稿登入、進入公司並列出類別，和畫面做的是同樣的呼叫：
+網站也在 `/api` 提供後端。這個指令稿登入公司並列出類別，和畫面做的是同樣的呼叫：
 
 [call-api.sh](../../../samples/Tutorial/Step01/call-api.sh "snippet")
 

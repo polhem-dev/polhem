@@ -17,11 +17,6 @@ namespace Polhem.Hosting.Database
         public bool CompanyCreated { get; init; }
 
         /// <summary>
-        /// Gets whether the user's access to the company was granted.
-        /// </summary>
-        public bool AccessGranted { get; init; }
-
-        /// <summary>
         /// Gets the id of the database item the company's data lives in.
         /// </summary>
         public string CompanyDatabaseId { get; init; } = string.Empty;

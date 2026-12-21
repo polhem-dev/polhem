@@ -49,7 +49,7 @@ namespace Polhem.Web.Blazor.BrowserTests
 
             await SignInAsync(page);
 
-            Assert.Equal(("typed-user", "secret"), _shellBackend.LastLogin);
+            Assert.Equal((ShellTestBackend.Company, "typed-user", "secret"), _shellBackend.LastLogin);
         }
 
         [BrowserFact]

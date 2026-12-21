@@ -8,7 +8,12 @@ namespace Polhem.Business.System
     public sealed class LoginArgs : BusinessArgs, ILoginRequest
     {
         /// <summary>
-        /// Gets or sets the user account identifier.
+        /// Gets or sets the id of the company to sign in to.
+        /// </summary>
+        public string CompanyId { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the login id, unique within the company that owns the account.
         /// </summary>
         public string UserId { get; set; } = string.Empty;
 

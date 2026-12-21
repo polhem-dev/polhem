@@ -18,10 +18,9 @@
 
 ### Authentication Contracts
 
-- `ILoginRequest` / `ILoginResponse` -- RSA key-exchange login flow (client sends `ClientPublicKey`, server returns `ApiEncryptionKey`)
-- `ICreateSessionRequest` / `ICreateSessionResponse` -- session creation for a user id, accepted from in-process (local) calls only
+- `ILoginRequest` / `ILoginResponse` -- sign-in to one company with RSA key exchange (client sends the company, the account and `ClientPublicKey`; server returns `ApiEncryptionKey`, the company and the capability snapshot)
+- `ICreateSessionRequest` / `ICreateSessionResponse` -- session creation in a company for a user id, accepted from in-process (local) calls only
 - `ILogoutRequest` / `ILogoutResponse` -- ends the caller's session
-- `IEnterCompanyRequest` / `ILeaveCompanyRequest` (and their responses) -- company scope of the session
 
 ### Health Check
 
@@ -46,10 +45,9 @@
 - `IGetCustomizePluginSettingsRequest` / `ISaveCustomizePluginSettingsRequest` (and their responses) -- a tenant's plugin settings
 - `IGetDepartmentTreeRequest` / `IGetDepartmentTreeResponse` -- the company's department tree
 
-### API Keys and Deployment Administration
+### API Keys
 
 - `ICreateApiKeyRequest`, `IListApiKeysRequest`, `ISetApiKeyEnabledRequest`, `ISetApiKeyExpiryRequest` (and their responses) -- API key management
-- `ISetDeploymentAdminRequest` / `ISetDeploymentAdminResponse` -- grants or revokes the deployment administrator flag
 
 ### Forms and Audit Logs
 

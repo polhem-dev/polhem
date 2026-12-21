@@ -456,8 +456,8 @@ For bo repos (the BO-layer Repositories) the framework provides `IRepositoryData
 | Source | How the databaseId is derived |
 |--------|------------------------------|
 | `DbScope.Common` | Fixed string `"common"` (no session required) |
-| `DbScope.Log` | Fixed string `"log"` (no session required; `Login` / `Logout` etc. can write audit log pre-EnterCompany) |
-| `DbScope.Company` | `SessionInfo.CompanyId` (set by `EnterCompany`) → `CompanyInfo.CompanyDatabaseId` (looked up from `ICompanyInfoService`) |
+| `DbScope.Log` | Fixed string `"log"` (no session required; a failed `Login` can write the audit log without a session) |
+| `DbScope.Company` | `SessionInfo.CompanyId` (set at sign-in) → `CompanyInfo.CompanyDatabaseId` (looked up from `ICompanyInfoService`) |
 
 BO methods consume the router via `BusinessObject.ResolveDatabaseId(DbScope)` or, for FormSchema-driven CRUD, the `CreateDataFormRepository(progId)` helper which routes automatically based on the schema's `CategoryId`.
 
@@ -481,7 +481,7 @@ of its own keeps a company apart by itself; in a shared one, the rows say which 
 - Hand-written SQL in a repository runs through `CreateDbAccess()`, which is bound to the company: the statement names
   it with `{@CompanyId}`, and one that does not is refused. See
   [Customising the Repository for a ProgId](../guides/development-cookbook.md#customising-the-repository-for-a-progid).
-- Company ids are stored in lowercase, up to 10 ASCII letters and digits; `EnterCompany` accepts any case.
+- Company ids are stored in lowercase, up to 10 ASCII letters and digits; `Login` accepts any case.
 
 A row whose `sys_company_id` is empty belongs to no company, and no company sees it. `db upgrade` gives such rows the
 company of their database when only one company points at it (§7).
@@ -608,7 +608,7 @@ already exists is left as it is.
 | `db check` | Opens a connection to each `DatabaseItem` and reports `ok` or the engine's error. Nothing is created, except that SQLite creates an empty file when its connection string allows it. |
 | `db upgrade [--dry-run] [--allow-narrowing] [--full-compare] [--table <name>]...` | For each category in `DbCategorySettings`, builds or upgrades every table in every `DatabaseItem` whose `CategoryId` is that category. `--table` limits it to the named tables and can be repeated; a name no category registers is reported and fails the command. `--dry-run` prints the statements without running them; `--allow-narrowing` permits changes that shorten a column. A table whose upgrade record in `st_table_upgrade` says it already has its current definition is not compared with the database; `--full-compare` compares every table, which finds a change made to a table by hand. Each table's line says `unchanged (upgrade record)` when its record was trusted, and notes when the previous upgrade of the table failed or did not finish. |
 | `db add-company-column [--dry-run]` | Adds `sys_company_id` and company-led unique indexes to every table schema registered under the `company` category that lacks them, and saves the definitions. `--dry-run` lists them without saving. Run `db upgrade` afterwards to apply them to the databases. |
-| `db seed-admin --company <id> [options]` | Creates the first user, a company and the user's access to it in the common database, and gives the user the `Administrator` role in the company. The company id is up to 10 ASCII letters and digits and is stored in lowercase (`ACME` becomes `acme`); signing in to the company accepts it in any case. Options: `--user` (default `admin`), `--name`, `--company-name`, `--company-database`, `--currency` (default `USD`), `--no-deployment-admin`, `--no-admin-role`. |
+| `db seed-admin --company <id> [options]` | Creates a company in the common database and its first user in the company's database, and gives the user the `Administrator` role in the company. The company id is up to 10 ASCII letters and digits and is stored in lowercase (`ACME` becomes `acme`); signing in to the company accepts it in any case. Options: `--user` (default `admin`), `--name`, `--company-name`, `--company-database`, `--currency` (default `USD`), `--no-admin-role`. |
 
 **`db create` per engine.** The login in the connection string needs permission to create databases. When it has
 none, have a DBA create them and continue with `db upgrade`.
@@ -638,9 +638,8 @@ problem and left for you to assign; a database no company names is left alone.
 **`db seed-admin`** never changes a row that already exists; in particular it never replaces an existing user's
 password. The password is read from the `POLHEM_ADMIN_PASSWORD` environment variable, or prompted for without echoing;
 there is no command-line option for it. `--company-database` may be omitted when exactly one `DatabaseItem` belongs to
-the `company` category. The user is created as a deployment administrator (see
-[Permission & Authorization §12](../security/permission-authorization.md#12-appointing-an-administrator)) unless
-`--no-deployment-admin` is given.
+the `company` category. The user belongs to the company, so it signs in with the company id, its user id and the
+password.
 
 Every call on a form needs a role that holds the action (see
 [Permission & Authorization §3](../security/permission-authorization.md#3-grant-roles)), so the command also creates

@@ -29,8 +29,8 @@ namespace Polhem.Repository.Abstractions
         /// cannot be found in the cache or has expired.
         /// </exception>
         /// <exception cref="Polhem.Core.Exceptions.CompanyNotEnteredException">
-        /// <paramref name="scope"/> is <see cref="DbScope.Company"/> but the session has not
-        /// entered a company. This is the single choke point for that condition: a company-scoped
+        /// <paramref name="scope"/> is <see cref="DbScope.Company"/> but the session has no
+        /// company. This is the single choke point for that condition: a company-scoped
         /// database cannot be resolved without one, so no business method needs its own guard.
         /// </exception>
         /// <exception cref="Polhem.Core.Exceptions.UserMessageException">

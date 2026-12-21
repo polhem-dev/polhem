@@ -6,15 +6,16 @@ using Polhem.Repository.Abstractions.System;
 namespace Polhem.Business.Session
 {
     /// <summary>
-    /// Applies a company context onto a session: checks the user's access, then snapshots the
+    /// Applies a company context onto a session: checks that the account may work in the company, then snapshots the
     /// customization code, roles and record-scope row ids onto the session.
     /// </summary>
     /// <remarks>
-    /// Shared by <see cref="Polhem.Business.System.SystemBusinessObject.EnterCompany"/> and by session rebuild, which must
+    /// Shared by sign-in (<see cref="Polhem.Business.System.SystemBusinessObject.Login"/> and
+    /// <see cref="Polhem.Business.System.SystemBusinessObject.CreateSession"/>) and by session rebuild, which must
     /// arrive at exactly the same session state — a rebuild that derived company context
     /// differently would silently hand the user a different set of permissions than the one they
-    /// signed in with. Re-running the access check on rebuild is also what makes a revoked company
-    /// permission take effect: the session fails to come back rather than living on as a snapshot.
+    /// signed in with. Re-running the access check on rebuild is also what makes a disabled account or a revoked
+    /// grant take effect: the session fails to come back rather than living on as a snapshot.
     /// </remarks>
     public sealed class SessionCompanyBinder
     {
@@ -28,7 +29,7 @@ namespace Polhem.Business.Session
         /// Initializes a new <see cref="SessionCompanyBinder"/>.
         /// </summary>
         /// <param name="companyInfoService">Company record lookup.</param>
-        /// <param name="repositoryFactory">Factory for the user-company grant repository.</param>
+        /// <param name="repositoryFactory">Factory for the company account repository.</param>
         /// <param name="rolePermissionService">Per-company role permission snapshot.</param>
         /// <param name="employeeContextResolver">Record-scope identity resolver.</param>
         /// <param name="permissionModelService">The permission models each company runs on, which map a function to
@@ -48,17 +49,23 @@ namespace Polhem.Business.Session
         }
 
         /// <summary>
-        /// Binds <paramref name="sessionInfo"/> to the given company, or returns <c>null</c> when
-        /// the company is unknown, disabled, or the user has no access to it.
+        /// Binds <paramref name="sessionInfo"/> to the given company as the given account, or returns <c>null</c> when
+        /// the company is unknown or disabled, or the account may not work in it.
         /// </summary>
         /// <param name="sessionInfo">The session to mutate.</param>
-        /// <param name="companyId">The target company id.</param>
+        /// <param name="companyId">The company the session signs in to.</param>
+        /// <param name="userRowId">The account's row id in the company database's <c>st_user</c>.</param>
         /// <returns>The binding, or <c>null</c> when access is denied.</returns>
         /// <remarks>
-        /// The three failure modes collapse into a single <c>null</c> on purpose: distinguishing
-        /// them would let a caller enumerate companies by probing which error comes back.
+        /// The account may work in the company when it is enabled and the company owns it or has an enabled grant for
+        /// it (<see cref="ICompanyUserRepository.FindAccount(string, string, Guid)"/>). The failure modes collapse into
+        /// a single <c>null</c> on purpose: distinguishing them would let a caller enumerate companies by probing which
+        /// error comes back.
+        /// <para>
+        /// The account's login id and owner company are written onto the session from the row read here.
+        /// </para>
         /// </remarks>
-        public SessionCompanyBinding? Bind(SessionInfo sessionInfo, string companyId)
+        public SessionCompanyBinding? Bind(SessionInfo sessionInfo, string companyId, Guid userRowId)
         {
             ArgumentNullException.ThrowIfNull(sessionInfo);
             ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
@@ -67,8 +74,11 @@ namespace Polhem.Business.Session
             var companyInfo = _companyInfoService.Get(companyId);
             if (companyInfo == null) { return null; }
 
-            var userCompanyRepository = _repositoryFactory.Create<IUserCompanyRepository>();
-            if (!userCompanyRepository.HasAccess(sessionInfo.UserId, companyId)) { return null; }
+            var account = _repositoryFactory.Create<ICompanyUserRepository>()
+                .FindAccount(companyInfo.CompanyDatabaseId, companyId, userRowId);
+            if (account is not { Enabled: true }) { return null; }
+            sessionInfo.UserId = account.UserId;
+            sessionInfo.OwnerCompanyId = account.OwnerCompanyId;
 
             // WARNING: Everything is resolved into locals first and published at the end as one
             // `SessionCompanyScope`. The same `SessionInfo` instance is shared by every concurrent
@@ -82,7 +92,7 @@ namespace Polhem.Business.Session
             // Snapshot the user's record-scope identity (user/employee/department row ids) so
             // layer-2 scope filtering runs from the session without re-hitting the database. The
             // user row id also picks the user's roles: company tables name users by row id (ADR-071).
-            var employeeContext = _employeeContextResolver.Resolve(sessionInfo.UserId, companyInfo.CompanyDatabaseId, companyId);
+            var employeeContext = _employeeContextResolver.Resolve(account.RowId, companyInfo.CompanyDatabaseId, companyId);
             var roles = snapshot?.GetUserRoleIds(employeeContext.UserRowId).ToList() ?? [];
             // Compute the per-model capability snapshot once, here, where the roles and the
             // permission snapshot are both in hand — the client caches it to degrade UI elements
@@ -104,6 +114,7 @@ namespace Polhem.Business.Session
 
             return new SessionCompanyBinding(companyInfo, capabilities)
             {
+                Account = account,
                 UserRowId = employeeContext.UserRowId,
                 EmployeeRowId = employeeContext.EmployeeRowId,
                 ProgramCapabilities = programCapabilities,

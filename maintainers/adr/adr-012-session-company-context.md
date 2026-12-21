@@ -6,8 +6,12 @@ Accepted (2026-05-15), partially superseded
 
 [ADR-071](adr-071-user-accounts-owned-by-a-company.md) replaces the two-phase lifecycle: user accounts move into the
 company database, so `Login` takes the company and binds the session to it, and `EnterCompany` and `LeaveCompany` are
-removed. A session belongs to one company for its lifetime. The single immutable company scope of the session, and
-`CompanyAccessDenied` merging "no permission" with "does not exist", still hold.
+removed. A session belongs to one company for its lifetime: the company scope is written once, when `SessionCompanyBinder`
+binds the session at sign-in (or rebuilds it), and replaced only by `SessionCompanyScope.None` at `Logout`. The single
+immutable company scope of the session still holds. The merging of "no permission" with "does not exist" moves to
+sign-in: an unknown or disabled company, an account the company does not own and has not granted, and a wrong password
+all return the error of wrong credentials, so sign-in no longer raises `CompanyAccessDenied`. Implemented in 1.17.0
+([#771](https://github.com/polhem-dev/polhem/issues/771)).
 
 ## Context
 

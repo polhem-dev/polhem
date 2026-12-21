@@ -8,7 +8,7 @@ namespace Polhem.Definition.Identity
     /// Metadata describing a company that a user may enter for a session.
     /// </summary>
     /// <remarks>
-    /// Returned by <c>EnterCompany</c> and resolved by company-aware repositories
+    /// Returned by <c>Login</c> and resolved by company-aware repositories
     /// via the cached <see cref="ICompanyInfoService"/>. <c>CompanyDatabaseId</c> references
     /// a logical <see cref="DatabaseSettings"/> entry. Multiple companies may point at the
     /// same id, and then share that database's tables. The company tables carry
@@ -99,7 +99,7 @@ namespace Polhem.Definition.Identity
         /// <remarks>
         /// Empty means the standard (non-customized) deployment. Companies map many-to-one onto a
         /// customization code (a group can share one customization set). Loaded from the
-        /// <c>customize_id</c> column by <c>CompanyRepository</c>; <c>EnterCompany</c> copies it
+        /// <c>customize_id</c> column by <c>CompanyRepository</c>; sign-in copies it
         /// into <see cref="SessionInfo.CustomizeId"/> for the session's customization overlay.
         /// </remarks>
         public string CustomizeId { get; init; } = string.Empty;

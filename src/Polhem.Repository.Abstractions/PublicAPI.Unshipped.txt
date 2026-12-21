@@ -53,7 +53,6 @@ Polhem.Repository.Abstractions.Form.UserQueryOwner.Deconstruct(out string! ProgI
 Polhem.Repository.Abstractions.Form.UserQueryOwner.UserQueryOwner(string! ProgId, System.Guid UserRowId, bool IsShared) -> void
 Polhem.Repository.Abstractions.Form.UserQueryOwner.UserRowId.get -> System.Guid
 Polhem.Repository.Abstractions.Form.UserQueryOwner.UserRowId.init -> void
-Polhem.Repository.Abstractions.System.IUserRepository.GetSysIdByRowId(System.Guid userRowId) -> string!
 *REMOVED*Polhem.Repository.Abstractions.Form.IUserQueryRepository.GetQueries(string! progId, string! userId) -> Polhem.Repository.Abstractions.Form.UserQueryList!
 *REMOVED*Polhem.Repository.Abstractions.Form.IUserQueryRepository.Insert(System.Guid rowId, string! progId, string! userId, string! name, bool isShared, string! criteria) -> void
 *REMOVED*Polhem.Repository.Abstractions.Form.IUserQueryRepository.SetDefault(string! progId, string! userId, System.Guid rowId) -> void
@@ -61,3 +60,25 @@ Polhem.Repository.Abstractions.System.IUserRepository.GetSysIdByRowId(System.Gui
 *REMOVED*Polhem.Repository.Abstractions.Form.UserQueryOwner.UserId.get -> string!
 *REMOVED*Polhem.Repository.Abstractions.Form.UserQueryOwner.UserId.init -> void
 *REMOVED*Polhem.Repository.Abstractions.Form.UserQueryOwner.UserQueryOwner(string! ProgId, string! UserId, bool IsShared) -> void
+*REMOVED*Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.AccessGranted.get -> bool
+*REMOVED*Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.AccessGranted.init -> void
+*REMOVED*Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.AdministratorSeedOutcome(bool UserCreated, bool CompanyCreated, bool AccessGranted) -> void
+*REMOVED*Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.Deconstruct(out bool UserCreated, out bool CompanyCreated, out bool AccessGranted) -> void
+*REMOVED*Polhem.Repository.Abstractions.System.AdministratorSeedRecord.DeploymentAdmin.get -> bool
+*REMOVED*Polhem.Repository.Abstractions.System.AdministratorSeedRecord.DeploymentAdmin.init -> void
+*REMOVED*Polhem.Repository.Abstractions.System.IUserCompanyRepository
+*REMOVED*Polhem.Repository.Abstractions.System.IUserCompanyRepository.HasAccess(string! userId, string! companyId) -> bool
+*REMOVED*Polhem.Repository.Abstractions.System.IUserRepository
+*REMOVED*Polhem.Repository.Abstractions.System.IUserRepository.GetLocale(string! userId) -> Polhem.Repository.Abstractions.System.UserLocale
+*REMOVED*Polhem.Repository.Abstractions.System.IUserRepository.GetName(string! userId) -> string?
+*REMOVED*Polhem.Repository.Abstractions.System.IUserRepository.GetRowIdBySysId(string! userId) -> System.Guid
+*REMOVED*Polhem.Repository.Abstractions.System.IUserRepository.IsDeploymentAdmin(string! userId) -> bool
+*REMOVED*Polhem.Repository.Abstractions.System.IUserRepository.SetDeploymentAdmin(string! userId, bool isDeploymentAdmin) -> bool
+*REMOVED*Polhem.Repository.Abstractions.System.IUserRepository.VerifyPassword(string! userId, string! password) -> bool
+Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.AdministratorSeedOutcome(bool UserCreated, bool CompanyCreated) -> void
+Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.Deconstruct(out bool UserCreated, out bool CompanyCreated) -> void
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.GetUserId(string! databaseId, System.Guid userRowId) -> string!
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.FindAccount(string! databaseId, string! companyId, string! userId) -> Polhem.Repository.Abstractions.System.CompanyUserRow?
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.FindAccount(string! databaseId, string! companyId, System.Guid userRowId) -> Polhem.Repository.Abstractions.System.CompanyUserRow?
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.VerifyPassword(string! databaseId, System.Guid userRowId, string! password) -> bool
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.GetLocale(string! databaseId, System.Guid userRowId) -> Polhem.Repository.Abstractions.System.UserLocale

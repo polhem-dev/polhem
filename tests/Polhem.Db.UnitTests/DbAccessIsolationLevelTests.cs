@@ -26,7 +26,7 @@ namespace Polhem.Db.UnitTests
             batch.Commands.Add(new DbCommandSpec(DbCommandKind.Scalar,
                 "SELECT COUNT(*) FROM st_user WHERE sys_id = {0}", "001"));
 
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = dbAccess.ExecuteBatch(batch);
 
             Assert.NotNull(result);
@@ -45,7 +45,7 @@ namespace Polhem.Db.UnitTests
             batch.Commands.Add(new DbCommandSpec(DbCommandKind.Scalar,
                 "SELECT COUNT(*) FROM st_user WHERE sys_id = {0}", "001"));
 
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = await dbAccess.ExecuteBatchAsync(batch);
 
             Assert.NotNull(result);
@@ -60,7 +60,7 @@ namespace Polhem.Db.UnitTests
             batch.Commands.Add(new DbCommandSpec(DbCommandKind.DataTable,
                 "SELECT sys_id FROM st_user WHERE sys_id = {0}", "001"));
 
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = dbAccess.ExecuteBatch(batch);
 
             Assert.NotNull(result);
@@ -76,7 +76,7 @@ namespace Polhem.Db.UnitTests
             batch.Commands.Add(new DbCommandSpec(DbCommandKind.DataTable,
                 "SELECT sys_id FROM st_user WHERE sys_id = {0}", "001"));
 
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = await dbAccess.ExecuteBatchAsync(batch);
 
             Assert.NotNull(result);
@@ -88,7 +88,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("UpdateDataTable updates with the given IsolationLevel")]
         public void UpdateDataTable_WithIsolationLevel_Succeeds()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
 
             var cmd = new DbCommandSpec(DbCommandKind.DataTable,
                 "SELECT * FROM st_user WHERE sys_id = {0}", "001");
@@ -99,7 +99,7 @@ namespace Polhem.Db.UnitTests
             int rnd = RandomNumberGenerator.GetInt32(0, 100);
             table.Rows[0]["note"] = rnd.ToString(CultureInfo.InvariantCulture);
 
-            var tableSchema = _fx.GetRequiredService<IDefineAccess>().GetTableSchema("common", "st_user");
+            var tableSchema = _fx.GetRequiredService<IDefineAccess>().GetTableSchema("company", "st_user");
             var builder = new TableSchemaCommandBuilder(dbAccess.DatabaseType, tableSchema);
             var updateSpec = builder.BuildUpdateSpec(table);
             updateSpec.UseTransaction = true;

@@ -112,7 +112,8 @@ namespace Polhem.Hosting.UnitTests
             var first = initializer.UpgradeTables(new TableUpgradeRequest());
             Assert.True(first.Succeeded, string.Join(Environment.NewLine,
                 first.Problems.Concat(first.Tables.Where(t => t.Error is not null).Select(t => $"{t.TableName}: {t.Error}"))));
-            Assert.Contains(first.Tables, t => t.DatabaseId == DbCategoryIds.Common && t.TableName == "st_user");
+            Assert.Contains(first.Tables, t => t.DatabaseId == DbCategoryIds.Common && t.TableName == "st_company");
+            Assert.Contains(first.Tables, t => t.DatabaseId == DbCategoryIds.Company && t.TableName == "st_user");
             Assert.Contains(first.Tables, t => t.DatabaseId == DbCategoryIds.Company && t.TableName == "st_role");
             Assert.Contains(first.Tables, t => t.DatabaseId == DbCategoryIds.Log && t.TableName == "st_log_login");
             if (databaseType != DatabaseType.Oracle)
@@ -132,16 +133,16 @@ namespace Polhem.Hosting.UnitTests
             var first = initializer.SeedAdministrator(seed);
             Assert.True(first.UserCreated);
             Assert.True(first.CompanyCreated);
-            Assert.True(first.AccessGranted);
             Assert.Equal(DbCategoryIds.Company, first.CompanyDatabaseId);
             Assert.True(first.AdministratorRoleCreated);
             Assert.True(first.AdministratorRoleAssigned);
             Assert.True(first.AdministratorRoleGrantsAdded > 0);
 
             var dbAccess = new DbAccess(DbCategoryIds.Common, connectionManager);
-            var user = ReadRow(databaseType, dbAccess, "st_user", seed.UserId);
+            // The account lives in the company database and belongs to the seeded company (ADR-071).
+            var user = ReadRow(databaseType, new DbAccess(DbCategoryIds.Company, connectionManager), "st_user", seed.UserId);
             Assert.True(PasswordHasher.VerifyPassword(Password, ValueUtilities.CStr(user["password"])));
-            Assert.True(ValueUtilities.CBool(user["deployment_admin"]));
+            Assert.Equal(seed.CompanyId.ToLowerInvariant(), ValueUtilities.CStr(user["sys_company_id"]));
 
             var company = ReadRow(databaseType, dbAccess, "st_company", seed.CompanyId);
             Assert.Equal(DbCategoryIds.Company, ValueUtilities.CStr(company["company_database_id"]));
@@ -158,7 +159,6 @@ namespace Polhem.Hosting.UnitTests
             });
             Assert.False(again.UserCreated);
             Assert.False(again.CompanyCreated);
-            Assert.False(again.AccessGranted);
             Assert.False(again.AdministratorRoleCreated);
             Assert.False(again.AdministratorRoleAssigned);
             Assert.Equal(0, again.AdministratorRoleGrantsAdded);
@@ -168,7 +168,7 @@ namespace Polhem.Hosting.UnitTests
                 $"WHERE {databaseType.QuoteIdentifier("role_id")} = {{0}} AND {databaseType.QuoteIdentifier("sys_company_id")} = {{1}}",
                 AdministratorSeed.AdministratorRoleId, seed.CompanyId.ToLowerInvariant())).Scalar;
             Assert.Equal(first.AdministratorRoleGrantsAdded, ValueUtilities.CInt(grantCount!));
-            user = ReadRow(databaseType, dbAccess, "st_user", seed.UserId);
+            user = ReadRow(databaseType, companyAccess, "st_user", seed.UserId);
             Assert.True(PasswordHasher.VerifyPassword(Password, ValueUtilities.CStr(user["password"])));
         }
 
@@ -246,15 +246,10 @@ namespace Polhem.Hosting.UnitTests
             string Q(string identifier) => oracle.QuoteIdentifier(identifier);
 
             dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
-                $"DELETE FROM {Q("st_user_company")} WHERE {Q("user_rowid")} IN " +
-                $"(SELECT {Q("sys_rowid")} FROM {Q("st_user")} WHERE {Q("sys_id")} = {{0}})", seed.UserId));
-            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
-                $"DELETE FROM {Q("st_user")} WHERE {Q("sys_id")} = {{0}}", seed.UserId));
-            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
                 $"DELETE FROM {Q("st_company")} WHERE {Q("sys_id")} = {{0}}", seed.CompanyId));
 
             var companyAccess = new DbAccess(DbCategoryIds.Company, connectionManager);
-            foreach (var table in new[] { "st_role_grant", "st_user_role", "st_role" })
+            foreach (var table in new[] { "st_role_grant", "st_user_role", "st_role", "st_user" })
             {
                 companyAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
                     $"DELETE FROM {Q(table)} WHERE {Q("sys_company_id")} = {{0}}", seed.CompanyId.ToLowerInvariant()));

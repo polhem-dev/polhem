@@ -50,16 +50,15 @@ no form uses them any more.
 
 ## 2. Add the users
 
-`db seed-admin` also creates other users. Turn off what makes a user an administrator:
+`db seed-admin` also creates other users. Keep them out of the administrator role:
 
 ```bash
-dotnet run -- db seed-admin --company northwind --user clerk --name Clerk --no-admin-role --no-deployment-admin
-dotnet run -- db seed-admin --company northwind --user viewer --name Viewer --no-admin-role --no-deployment-admin
+dotnet run -- db seed-admin --company northwind --user clerk --name Clerk --no-admin-role
+dotnet run -- db seed-admin --company northwind --user viewer --name Viewer --no-admin-role
 ```
 
-Each command creates the user, with the password it asks for, and lets the user into the company `northwind`.
-`--no-admin-role` keeps the user out of the `Administrator` role, and `--no-deployment-admin` keeps them from managing
-the deployment. They can sign in, but hold no role yet, so every form refuses them.
+Each command creates the user in the company `northwind`, with the password it asks for. `--no-admin-role` keeps the
+user out of the `Administrator` role. They can sign in, but hold no role yet, so every form refuses them.
 
 ## 3. Give them roles
 

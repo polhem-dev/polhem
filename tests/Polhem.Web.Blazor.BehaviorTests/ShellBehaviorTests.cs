@@ -44,6 +44,13 @@ namespace Polhem.Web.Blazor.BehaviorTests
         /// <returns>Whether it is toggled.</returns>
         protected abstract bool IsMenuToggled(IRenderedComponent<ContainerFragment> cut);
 
+        /// <summary>
+        /// Initializes a new instance of <see cref="ShellBehaviorTests"/>. The sign-in screen reads and writes the last
+        /// company in <c>localStorage</c>; unplanned script calls answer with nothing, as a browser without a stored
+        /// company does.
+        /// </summary>
+        protected ShellBehaviorTests() => JSInterop.Mode = JSRuntimeMode.Loose;
+
         private IRenderedComponent<ContainerFragment> RenderLayout(Action<PolhemShellOptions>? configure = null, bool withSwitcher = true)
         {
             _backend.Register(Services, configure, withSwitcher);
@@ -81,14 +88,15 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Fact]
-        [DisplayName("Signing in sends the inputs, enters the company and shows the top bar, the menu and the page")]
+        [DisplayName("Signing in sends the company with the inputs and shows the top bar, the menu and the page")]
         public void SignIn_ShowsShell()
         {
             var cut = RenderLayout();
 
             SignInToMenu(cut);
 
-            Assert.Equal(("demo", "secret"), _backend.LastLogin);
+            Assert.Equal((ShellTestBackend.Company, "demo", "secret"), _backend.LastLogin);
+            Assert.Equal(1, _backend.LoginCount);
             Assert.Equal("Acme App", cut.Find(".polhem-shell__title").TextContent.Trim());
             Assert.Equal("Demo User · Acme Corp", cut.Find(".polhem-shell__user").TextContent.Trim());
             Assert.Equal("Sales", cut.Find(".polhem-shell-nav__header").TextContent.Trim());
@@ -98,15 +106,15 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Fact]
-        [DisplayName("A company the server refuses shows the error and signs out")]
-        public void SignIn_Refused_ShowsErrorAndSignsOut()
+        [DisplayName("A company the server refuses shows the error and stays signed out")]
+        public void SignIn_Refused_ShowsErrorAndStaysSignedOut()
         {
             var cut = RenderLayout();
 
             SignIn(cut, "OTHER");
 
-            cut.WaitForAssertion(() => Assert.Contains("Company access denied",
-                cut.Find(".polhem-shell-signin__error").TextContent, StringComparison.Ordinal));
+            cut.WaitForAssertion(() => Assert.Contains("Invalid username or password.",
+                cut.Find(".polhem-login-panel__error").TextContent, StringComparison.Ordinal));
             Assert.Null(Services.GetRequiredService<BlazorUserContext>().User);
             Assert.Empty(cut.FindAll(".polhem-shell__header"));
         }
@@ -120,8 +128,48 @@ namespace Polhem.Web.Blazor.BehaviorTests
             SignIn(cut, "  ");
 
             cut.WaitForAssertion(() => Assert.Contains("Enter a company ID.",
-                cut.Find(".polhem-shell-signin__error").TextContent, StringComparison.Ordinal));
-            Assert.Equal(0, _backend.EnterCompanyCount);
+                cut.Find(".polhem-login-panel__error").TextContent, StringComparison.Ordinal));
+            Assert.Equal(0, _backend.LoginCount);
+        }
+
+        [Fact]
+        [DisplayName("The company field starts with the last company signed in to in this browser")]
+        public void CompanyField_RemembersLastCompany()
+        {
+            JSInterop.Setup<string?>("localStorage.getItem", "polhem.shell.companyId").SetResult(ShellTestBackend.OtherCompany);
+            var cut = RenderLayout();
+
+            cut.WaitForAssertion(() => Assert.Equal(ShellTestBackend.OtherCompany, cut.Find(Company).GetAttribute("value")));
+            SignInToMenu(cut);
+
+            Assert.Equal(ShellTestBackend.OtherCompany, _backend.LastLogin?.CompanyId);
+        }
+
+        [Fact]
+        [DisplayName("Signing in stores the company the session is bound to as the last company")]
+        public void SignIn_StoresCompany()
+        {
+            var cut = RenderLayout();
+
+            SignInToMenu(cut);
+
+            var stored = JSInterop.VerifyInvoke("localStorage.setItem");
+            Assert.Equal(["polhem.shell.companyId", ShellTestBackend.Company], stored.Arguments);
+        }
+
+        [Fact]
+        [DisplayName("A hidden company field signs in to the default company and neither reads nor stores the last one")]
+        public void HideCompanyField_SignsInToDefault()
+        {
+            JSInterop.Setup<string?>("localStorage.getItem", "polhem.shell.companyId").SetResult(ShellTestBackend.OtherCompany);
+            var cut = RenderLayout(options => options.HideCompanyField = true);
+
+            Assert.Empty(cut.FindAll(Company));
+            SignInToMenu(cut);
+
+            Assert.Equal(ShellTestBackend.Company, _backend.LastLogin?.CompanyId);
+            JSInterop.VerifyNotInvoke("localStorage.getItem");
+            JSInterop.VerifyNotInvoke("localStorage.setItem");
         }
 
         [Fact]

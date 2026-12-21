@@ -137,17 +137,17 @@ namespace Polhem.Db.UnitTests
             {
                 var access = _fx.GetRequiredService<IDefineAccess>();
                 var connectionManager = _fx.GetRequiredService<IDbConnectionManager>();
-                var databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLite, "common");
+                var databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLite, DbCategoryIds.Company);
                 TableSchemaBuilder NewBuilder() => new(databaseId, access, connectionManager) { RecordTableName = RecordTable };
-                var define = access.GetTableSchema("common", "st_user");
+                var define = access.GetTableSchema(DbCategoryIds.Company, "st_user");
                 var records = new TableUpgradeRecordStore(databaseId, connectionManager, RecordTable);
                 Drop(_fx.NewDbAccess(databaseId), DatabaseType.SQLite, RecordTable);
                 try
                 {
-                    Assert.False(NewBuilder().Execute("common", "st_user", new UpgradeOptions { CompareMode = UpgradeCompareMode.Full }));
+                    Assert.False(NewBuilder().Execute(DbCategoryIds.Company, "st_user", new UpgradeOptions { CompareMode = UpgradeCompareMode.Full }));
                     Assert.True(records.IsRecordedAsCurrent(define));
 
-                    Assert.False(NewBuilder().Execute("common", "st_user"));
+                    Assert.False(NewBuilder().Execute(DbCategoryIds.Company, "st_user"));
                     Assert.Equal(TableUpgradeStatus.Verified, records.GetRecord("st_user")?.Status);
                 }
                 finally

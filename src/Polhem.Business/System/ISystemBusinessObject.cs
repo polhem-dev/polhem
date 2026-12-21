@@ -31,31 +31,19 @@ namespace Polhem.Business.System
     public interface ISystemBusinessObject : IBusinessObject
     {
         /// <summary>
-        /// Performs the login operation.
+        /// Signs in to a company and binds the new session to it.
         /// </summary>
         /// <param name="args">The input arguments.</param>
         LoginResult Login(LoginArgs args);
 
         /// <summary>
-        /// Creates a new user session.
+        /// Creates a new user session in a company.
         /// </summary>
         /// <param name="args">The input arguments.</param>
         CreateSessionResult CreateSession(CreateSessionArgs args);
 
         /// <summary>
-        /// Enters the specified company for the current session.
-        /// </summary>
-        /// <param name="args">The input arguments carrying the target company id.</param>
-        EnterCompanyResult EnterCompany(EnterCompanyArgs args);
-
-        /// <summary>
-        /// Clears the company context from the current session while keeping the session alive.
-        /// </summary>
-        /// <param name="args">The input arguments (currently carries no fields).</param>
-        LeaveCompanyResult LeaveCompany(LeaveCompanyArgs args);
-
-        /// <summary>
-        /// Destroys the current session, clearing any company context first.
+        /// Destroys the current session.
         /// </summary>
         /// <param name="args">The input arguments (currently carries no fields).</param>
         LogoutResult Logout(LogoutArgs args);

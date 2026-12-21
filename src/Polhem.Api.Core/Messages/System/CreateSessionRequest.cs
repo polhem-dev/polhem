@@ -9,7 +9,12 @@ namespace Polhem.Api.Core.Messages.System
     public sealed class CreateSessionRequest : ApiRequest, ICreateSessionRequest
     {
         /// <summary>
-        /// Gets or sets the user identifier.
+        /// Gets or sets the id of the company the session is created in.
+        /// </summary>
+        public string CompanyId { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the login id of the account the session acts as.
         /// </summary>
         public string UserId { get; set; } = string.Empty;
 

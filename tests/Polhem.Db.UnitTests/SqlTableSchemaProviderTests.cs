@@ -15,7 +15,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("SqlTableSchemaProvider gets the table schema")]
         public void GetTableSchema_ValidTableName_ReturnsSchema()
         {
-            var helper = new SqlTableSchemaProvider("common_sqlserver", _fx.GetRequiredService<IDbConnectionManager>());
+            var helper = new SqlTableSchemaProvider("company_sqlserver", _fx.GetRequiredService<IDbConnectionManager>());
             var dbTable = helper.GetTableSchema("st_user");
             Assert.Equal("st_user", dbTable!.TableName, ignoreCase: true);
             Assert.True(dbTable.Fields!.Contains("sys_id"));

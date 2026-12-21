@@ -224,7 +224,7 @@ namespace Polhem.Business.UnitTests.AuditLog
         }
 
         [Fact]
-        [DisplayName("The DB anomaly methods refuse a company audit reader who is not a deployment administrator")]
+        [DisplayName("The DB anomaly methods refuse a company audit reader without deployment authorization")]
         public void DbAnomalyMethods_CompanyAuditReaderWithoutDeploymentAdmin_Throw()
         {
             // The company permission alone used to be enough, and `st_log_anomaly_db` carries every tenant's rows.
@@ -235,7 +235,7 @@ namespace Polhem.Business.UnitTests.AuditLog
         }
 
         [Fact]
-        [DisplayName("The DB anomaly methods serve a deployment administrator who has no company audit permission")]
+        [DisplayName("The DB anomaly methods serve a caller with deployment authorization and no company audit permission")]
         public void DbAnomalyMethods_DeploymentAdminWithoutCompanyPermission_Succeed()
         {
             var repo = new StubAuditLogRepository(HeaderPage(1));

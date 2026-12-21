@@ -15,7 +15,7 @@ namespace Avalonia.DemoCenter.Modules.Permissions
 {
     /// <summary>
     /// Interactive front-end permission (capability) simulator over a master-detail form. The left
-    /// panel fakes the role grants that <c>EnterCompany</c> would normally return; the right panel is
+    /// panel fakes the role grants that sign-in would normally return; the right panel is
     /// a mock purchase order (master fields + a real detail <see cref="GridControl"/>) whose toolbar
     /// commands and sensitive fields degrade live through the <em>real</em>
     /// <see cref="ElementCapabilityResolver"/> — no back end involved.
@@ -38,7 +38,7 @@ namespace Avalonia.DemoCenter.Modules.Permissions
 
         /// <inheritdoc/>
         public override string Description =>
-            "Tick the boxes on the left to simulate role grants (the same as the capability snapshot EnterCompany returns); the Purchase Order master and detail on the right degrade live: "
+            "Tick the boxes on the left to simulate role grants (the same as the capability snapshot sign-in returns); the Purchase Order master and detail on the right degrade live: "
             + "toolbar commands without permission are hidden; the sensitive master field (Handler ID number = PersonalData) is hidden, read-only or editable according to Read/Update; "
             + "the sensitive detail grid column (Unit price = Cost) is hidden entirely without Read. Everything is granted by default (the full form); "
             + "untick a box to watch the matching element degrade live. Turning off Enable capability makes the snapshot null, which allows everything.";

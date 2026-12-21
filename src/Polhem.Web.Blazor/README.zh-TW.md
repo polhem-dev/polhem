@@ -28,8 +28,8 @@
 
 ## 資料物件與使用者脈絡
 
-- `BlazorUserContext` -- 單一 circuit 的登入使用者、進入的公司與能力。host 以 `EnterCompanyAsync` 進入公司、以 `SignOut`
-  登出，讓 context 與 client 保持一致。直接透過 client 進入公司的話，context 沒有能力快照，頁面會把使用者視為不受限。
+- `BlazorUserContext` -- 單一 circuit 的登入使用者、公司與能力。host 以 `ApplyLoginResult` 記錄登入、以 `SignOut`
+  登出，讓 context 與 client 保持一致。透過 client 登入卻沒有記錄結果的話，context 沒有能力快照，頁面會把使用者視為不受限。
 - `FormDataObject`（`Polhem.UI.Core.DataObjects`）-- 頁面以 circuit 的 client 所建立的連接器，以及 circuit 自己的時區
   （`Client.Session.Credentials.UserTimeZoneId`）建構它，新資料列的日期預設值依此決定。自訂頁面也照做；不可傳整個
   process 共用的時區。

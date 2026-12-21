@@ -13,7 +13,7 @@ namespace Polhem.Hosting.UnitTests
         private static readonly string[] s_notDb = ["--urls", "http://localhost:5000"];
         private static readonly string[] s_create = ["db", "create"];
         private static readonly string[] s_upgradeDryRun = ["db", "upgrade", "--dry-run", "--allow-narrowing"];
-        private static readonly string[] s_seed = ["db", "seed-admin", "--company", "ACME", "--user", "boss", "--no-deployment-admin"];
+        private static readonly string[] s_seed = ["db", "seed-admin", "--company", "ACME", "--user", "boss"];
         private static readonly string[] s_seedNoAdminRole = ["db", "seed-admin", "--company", "ACME", "--no-admin-role"];
         private static readonly string[] s_seedNoCompany = ["db", "seed-admin"];
         private static readonly string[] s_seedWithPassword = ["db", "seed-admin", "--company", "ACME", "--password", Secret];
@@ -204,7 +204,6 @@ namespace Polhem.Hosting.UnitTests
             Assert.Equal(Secret, fake.LastSeed?.Password);
             Assert.Equal("boss", fake.LastSeed?.UserId);
             Assert.Equal("ACME", fake.LastSeed?.CompanyId);
-            Assert.False(fake.LastSeed?.DeploymentAdmin);
             Assert.DoesNotContain(Secret, output.ToString(), StringComparison.Ordinal);
         }
 
@@ -478,7 +477,6 @@ namespace Polhem.Hosting.UnitTests
                 {
                     UserCreated = true,
                     CompanyCreated = true,
-                    AccessGranted = true,
                     CompanyDatabaseId = "company",
                     AdministratorRoleCreated = seed.AdministratorRole,
                     AdministratorRoleAssigned = seed.AdministratorRole,

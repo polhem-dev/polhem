@@ -48,7 +48,7 @@ namespace Polhem.Business.Providers
         /// <inheritdoc/>
         /// <remarks>
         /// Rebuilding re-runs the derivations sign-in performed rather than restoring a snapshot:
-        /// the seed carries only the token, user, expiry and company, and roles, customization code
+        /// the seed carries only the token, the account, the expiry and the company, and roles, customization code
         /// and record-scope identity are recomputed here. That is what keeps a permission revoked
         /// after sign-in from surviving in the rebuilt session.
         /// </remarks>
@@ -71,9 +71,9 @@ namespace Polhem.Business.Providers
             if (!HasCommonDatabase()) { return null; }
 
             var seed = _repositoryFactory.Create<ISessionRepository>().GetSession(accessToken);
-            // A seed that names no user cannot say whose session it is. A row written before the
-            // seed's `UserID` element became `UserId` reads back that way.
-            if (seed == null || StringUtilities.IsEmpty(seed.UserId)) { return null; }
+            // A seed that names no company or no account row cannot say whose session it is. A row written before
+            // sign-in chose the company (ADR-071) reads back that way.
+            if (seed == null || StringUtilities.IsEmpty(seed.CompanyId) || seed.UserRowId == Guid.Empty) { return null; }
 
             var sessionInfo = new SessionInfo
             {
@@ -84,18 +84,16 @@ namespace Polhem.Business.Providers
                 ApiEncryptionKey = keyProvider.GetKey(seed.AccessToken),
             };
 
-            var locale = _repositoryFactory.Create<IUserRepository>().GetLocale(seed.UserId);
+            // Access is re-checked here, so an account disabled or a grant revoked after sign-in does not come back
+            // into the company on the next rebuild.
+            var binding = _services.GetRequiredService<SessionCompanyBinder>().Bind(sessionInfo, seed.CompanyId!, seed.UserRowId);
+            if (binding == null) { return null; }
+
+            var locale = _repositoryFactory.Create<ICompanyUserRepository>()
+                .GetLocale(binding.Company.CompanyDatabaseId, seed.UserRowId);
             var settings = _services.GetRequiredService<IDefineAccess>().GetSystemSettings();
             sessionInfo.TimeZone = StringUtilities.IsNotEmpty(locale.TimeZone) ? locale.TimeZone : settings.BackendConfiguration.DefaultTimeZone;
             sessionInfo.Culture = StringUtilities.IsNotEmpty(locale.Culture) ? locale.Culture : settings.CommonConfiguration.DefaultLanguage;
-
-            if (StringUtilities.IsNotEmpty(seed.CompanyId))
-            {
-                // Access is re-checked here, so a user whose company permission was revoked does
-                // not come back into that company on the next rebuild.
-                var binding = _services.GetRequiredService<SessionCompanyBinder>().Bind(sessionInfo, seed.CompanyId!);
-                if (binding == null) { return null; }
-            }
 
             return sessionInfo;
         }

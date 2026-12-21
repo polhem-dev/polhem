@@ -12,10 +12,10 @@ namespace Polhem.Business.UnitTests.Form
 {
     /// <summary>
     /// One call of a business object authorizes, scopes and reaches its data for the same company, even when the
-    /// session enters another company in the middle of the call.
+    /// session's company scope is replaced in the middle of the call.
     /// </summary>
     /// <remarks>
-    /// A concurrent <c>EnterCompany</c> on the same token replaces the session's company scope at any moment. These
+    /// A concurrent sign-out or rebuild on the same token replaces the session's company scope at any moment. These
     /// tests do it from inside the authorization check, the moment after the call has been authorized for company A,
     /// and then look at what the record scope and the repository were handed (ADR-063).
     /// </remarks>

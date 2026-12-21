@@ -20,12 +20,6 @@ namespace Polhem.Definition
     public static class ProtectedFields
     {
         /// <summary>
-        /// The deployment administrator flag on <c>st_user</c>. Written only by
-        /// <c>SystemBusinessObject.SetDeploymentAdmin</c>, which is restricted to local calls.
-        /// </summary>
-        public const string DeploymentAdmin = "deployment_admin";
-
-        /// <summary>
         /// The password hash on <c>st_user</c>. Written only by the dedicated password operations,
         /// which hash what they store.
         /// </summary>
@@ -40,7 +34,6 @@ namespace Polhem.Definition
 
         private static readonly HashSet<string> s_protected = new(StringComparer.OrdinalIgnoreCase)
         {
-            $"st_user.{DeploymentAdmin}",
             $"st_user.{Password}",
         };
 

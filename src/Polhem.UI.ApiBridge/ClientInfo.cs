@@ -13,7 +13,7 @@ namespace Polhem.UI.ApiBridge
     /// <remarks>
     /// <para>
     /// WARNING: this holds <b>one signed-in user's</b> state in process-wide statics — the access
-    /// token, the capability snapshot, the entered company, and a definition cache carrying that
+    /// token, the capability snapshot, the signed-in company, and a definition cache carrying that
     /// user's tenant customization. That is correct for a desktop head, where one process serves one
     /// user, and <b>wrong for a host that serves several users from one process</b>: every session
     /// would write the same fields, so the last sign-in wins and earlier users would read someone
@@ -223,8 +223,8 @@ namespace Polhem.UI.ApiBridge
         /// Discards the locally cached definition data.
         /// </summary>
         /// <remarks>
-        /// Called automatically by <see cref="ApplyEnterCompanyResult"/> and
-        /// <see cref="ClearCompanyContext"/>, which is where a tenant switch actually happens —
+        /// Called automatically by <see cref="ClearCompanyContext"/>; <see cref="ApplyLoginResult"/> discards the
+        /// accessor itself. Those are where a tenant switch actually happens —
         /// hosts do not need to remember it. Exposed for the rare case of discarding the cache
         /// without a tenant change. No-op when the accessor has not been created yet.
         /// <para>

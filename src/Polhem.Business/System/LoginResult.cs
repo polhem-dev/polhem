@@ -1,4 +1,6 @@
 using Polhem.Api.Contracts.System;
+using Polhem.Definition.Identity;
+using Polhem.Definition.Settings;
 
 namespace Polhem.Business.System
 {
@@ -51,5 +53,39 @@ namespace Polhem.Business.System
         /// device's; the server resolves its own messages for this session in the same culture.
         /// </remarks>
         public string Culture { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the company the session is bound to.
+        /// </summary>
+        public CompanyInfo Company { get; set; } = new CompanyInfo();
+
+        /// <summary>
+        /// Gets or sets the per-model allowed action mask (capability snapshot) for the session's roles in the
+        /// company. Copied to the wire response by <c>ApiOutputConverter</c>.
+        /// </summary>
+        public Dictionary<string, PermissionActions> Capabilities { get; set; } = [];
+
+        /// <summary>
+        /// Gets or sets the actions each function (ProgId) can be used for by the session's roles in the company. A
+        /// front end degrades a form's commands from it; a ProgId absent from the map has no action.
+        /// </summary>
+        public Dictionary<string, PermissionActions> ProgramCapabilities { get; set; } = [];
+
+        /// <summary>
+        /// Gets or sets the signed-in account's row id (<c>st_user.sys_rowid</c>).
+        /// </summary>
+        public Guid UserRowId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the row id of the employee linked to the account in the company; <see cref="Guid.Empty"/>
+        /// when it has none there.
+        /// </summary>
+        public Guid EmployeeRowId { get; set; }
+
+        /// <inheritdoc />
+        IReadOnlyDictionary<string, PermissionActions> ILoginResponse.Capabilities => Capabilities;
+
+        /// <inheritdoc />
+        IReadOnlyDictionary<string, PermissionActions> ILoginResponse.ProgramCapabilities => ProgramCapabilities;
     }
 }

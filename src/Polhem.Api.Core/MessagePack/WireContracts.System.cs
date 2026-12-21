@@ -24,6 +24,7 @@ namespace Polhem.Api.Core.MessagePack
                 .Build());
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.CreateSessionRequest>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.CreateSessionRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.CreateSessionRequest.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.CreateSessionRequest.UserId), static x => x.UserId, static (x, v) => x.UserId = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.CreateSessionRequest.ExpiresIn), static x => x.ExpiresIn, static (x, v) => x.ExpiresIn = v)
                 .Build());
@@ -31,18 +32,6 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Api.Core.Messages.System.CreateSessionResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.CreateSessionResponse.AccessToken), static x => x.AccessToken, static (x, v) => x.AccessToken = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.CreateSessionResponse.ExpiredAt), static x => x.ExpiredAt, static (x, v) => x.ExpiredAt = v)
-                .Build());
-            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.EnterCompanyRequest>()
-                .Member(nameof(Polhem.Api.Core.Messages.System.EnterCompanyRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.EnterCompanyRequest.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
-                .Build());
-            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.EnterCompanyResponse>()
-                .Member(nameof(Polhem.Api.Core.Messages.System.EnterCompanyResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.EnterCompanyResponse.Company), static x => x.Company, static (x, v) => x.Company = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.EnterCompanyResponse.Capabilities), static x => x.Capabilities, static (x, v) => x.Capabilities = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.EnterCompanyResponse.ProgramCapabilities), static x => x.ProgramCapabilities, static (x, v) => x.ProgramCapabilities = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.EnterCompanyResponse.UserRowId), static x => x.UserRowId, static (x, v) => x.UserRowId = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.EnterCompanyResponse.EmployeeRowId), static x => x.EmployeeRowId, static (x, v) => x.EmployeeRowId = v)
                 .Build());
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.GetCommonConfigurationRequest>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.GetCommonConfigurationRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
@@ -101,12 +90,6 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Api.Core.Messages.System.GetLanguageResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.GetLanguageResponse.Xml), static x => x.Xml, static (x, v) => x.Xml = v)
                 .Build());
-            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.LeaveCompanyRequest>()
-                .Member(nameof(Polhem.Api.Core.Messages.System.LeaveCompanyRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
-                .Build());
-            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.LeaveCompanyResponse>()
-                .Member(nameof(Polhem.Api.Core.Messages.System.LeaveCompanyResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
-                .Build());
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ListApiKeysRequest>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.ListApiKeysRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Build());
@@ -116,6 +99,7 @@ namespace Polhem.Api.Core.MessagePack
                 .Build());
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.LoginRequest>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.LoginRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.LoginRequest.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.LoginRequest.UserId), static x => x.UserId, static (x, v) => x.UserId = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.LoginRequest.Password), static x => x.Password, static (x, v) => x.Password = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.LoginRequest.ClientPublicKey), static x => x.ClientPublicKey, static (x, v) => x.ClientPublicKey = v)
@@ -129,6 +113,11 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Api.Core.Messages.System.LoginResponse.UserName), static x => x.UserName, static (x, v) => x.UserName = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.LoginResponse.TimeZone), static x => x.TimeZone, static (x, v) => x.TimeZone = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.LoginResponse.Culture), static x => x.Culture, static (x, v) => x.Culture = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.LoginResponse.Company), static x => x.Company, static (x, v) => x.Company = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.LoginResponse.Capabilities), static x => x.Capabilities, static (x, v) => x.Capabilities = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.LoginResponse.ProgramCapabilities), static x => x.ProgramCapabilities, static (x, v) => x.ProgramCapabilities = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.LoginResponse.UserRowId), static x => x.UserRowId, static (x, v) => x.UserRowId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.LoginResponse.EmployeeRowId), static x => x.EmployeeRowId, static (x, v) => x.EmployeeRowId = v)
                 .Build());
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.LogoutRequest>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.LogoutRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
@@ -186,16 +175,6 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Api.Core.Messages.System.SetApiKeyExpiryResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.SetApiKeyExpiryResponse.SysId), static x => x.SysId, static (x, v) => x.SysId = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.SetApiKeyExpiryResponse.ExpiredAt), static x => x.ExpiredAt, static (x, v) => x.ExpiredAt = v)
-                .Build());
-            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest>()
-                .Member(nameof(Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.UserId), static x => x.UserId, static (x, v) => x.UserId = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.IsDeploymentAdmin), static x => x.IsDeploymentAdmin, static (x, v) => x.IsDeploymentAdmin = v)
-                .Build());
-            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse>()
-                .Member(nameof(Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.UserId), static x => x.UserId, static (x, v) => x.UserId = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.IsDeploymentAdmin), static x => x.IsDeploymentAdmin, static (x, v) => x.IsDeploymentAdmin = v)
                 .Build());
         }
     }

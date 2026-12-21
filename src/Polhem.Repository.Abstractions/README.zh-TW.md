@@ -31,9 +31,8 @@
 - `ISessionRepository` -- session 種子的持久化：`GetSession`、`InsertSession`、`UpdateSession`、
   `DeleteSession`、`DeleteExpiredSessions`
 - `IDatabaseRepository` -- 連線測試（`TestConnection`）與結構描述遷移（`UpgradeTableSchema`）
-- `IUserRepository`、`IUserCompanyRepository`、`ICompanyRepository`、`IDepartmentRepository`、
-  `IEmployeeRepository`、`IRolePermissionRepository`、`IApiKeyRepository` -- 框架的使用者、公司、組織、權限與
-  API 金鑰資料表
+- `ICompanyUserRepository`、`ICompanyRepository`、`IDepartmentRepository`、`IEmployeeRepository`、
+  `IRolePermissionRepository`、`IApiKeyRepository` -- 框架的使用者、公司、組織、權限與 API 金鑰資料表
 - `IAdministratorSeedRepository` -- 在一個交易中寫入新部署的第一位管理員、公司與存取權（`AdministratorSeedRecord`、
   `AdministratorSeedOutcome`）
 - `ICompanyRowAssignmentRepository` -- 計算公司資料表中不屬於任何公司的列，並把它們指派給公司，

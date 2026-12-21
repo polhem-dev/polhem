@@ -17,8 +17,8 @@ namespace Polhem.Business.AuditLog
     /// Audit-log business object (<c>AuditLog</c> axis): read-only queries over the <c>st_log_*</c>
     /// audit tables in the log database. The company-scoped actions are gated behind the <c>AuditLog</c>
     /// permission model so a general user cannot read another's trail, and their results are scoped to
-    /// the caller's current company; the database anomaly actions, which carry no company, require a
-    /// deployment administrator instead. No action mutates the append-only log.
+    /// the caller's current company; the database anomaly actions, which carry no company, require
+    /// deployment authorization instead. No action mutates the append-only log.
     /// </summary>
     /// <remarks>
     /// The change axis follows a list / detail split: <see cref="GetChangeLog"/> returns lightweight

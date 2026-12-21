@@ -21,8 +21,8 @@ namespace Polhem.Api.Client
     /// repeated reads of the same definition avoid a round-trip. Concurrent reads of the same key
     /// share a single in-flight request, and a failed request is evicted so the next read retries.
     /// The accessors are asynchronous end-to-end, so they are safe on single-threaded runtimes such
-    /// as browser WASM. Call <see cref="ClearCache"/> after a tenant switch (<c>EnterCompany</c> /
-    /// <c>LeaveCompany</c>) to drop the previous tenant's overlaid results.
+    /// as browser WASM. Call <see cref="ClearCache"/> when the client signs in to another company
+    /// to drop the previous tenant's overlaid results.
     /// <para>
     /// A cancellation token passed to a <c>Get*Async</c> accessor cancels only that caller's wait.
     /// The fetch itself is shared by every concurrent caller of the same key, so it runs to
@@ -170,14 +170,14 @@ namespace Polhem.Api.Client
         /// Clears the local definition cache.
         /// </summary>
         /// <remarks>
-        /// Must be called after switching tenant context (<c>EnterCompany</c> / <c>LeaveCompany</c>
-        /// changes the session's customization code). The server resolves the menu against the
+        /// Must be called when the client signs in to another company (the session's customization code changes
+        /// with it). The server resolves the menu against the
         /// session's customization code, and serves the customization layers of FormLayout and
         /// Language for that code, but this cache keys them only by progId / layoutId / language and
         /// namespace — without a flush, a tenant switch would keep serving the previous tenant's
         /// result. The other definitions are tenant-agnostic, so clearing them too is merely a
         /// harmless re-fetch on next access. The UI client's <c>ClientInfo</c> calls this itself when
-        /// it applies an <c>EnterCompany</c> result or clears the company context.
+        /// it applies a sign-in result or clears the company context.
         /// </remarks>
         public void ClearCache()
         {

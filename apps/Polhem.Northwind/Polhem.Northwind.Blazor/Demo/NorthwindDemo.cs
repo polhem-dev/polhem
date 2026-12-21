@@ -254,8 +254,6 @@ public static class NorthwindDemo
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        EnsureNoDeploymentAdministrator(app.Services.GetRequiredService<IDbAccessFactory>());
-
         app.UseForwardedHeaders();
         app.UseRateLimiter();
 
@@ -265,24 +263,5 @@ public static class NorthwindDemo
         app.UseBrowserBundle(NorthwindDemoSite.FluentWasmPath,
             app.Services.GetRequiredKeyedService<IFileProvider>(FluentWasmBundleKey), hasClientRoutes: true);
         app.MapJsonRpc(ApiPath);
-    }
-
-    /// <summary>
-    /// Refuses to start the public site while any account is a deployment administrator.
-    /// </summary>
-    /// <param name="dbAccessFactory">Opens the common database, which holds <c>st_user</c>.</param>
-    /// <remarks>
-    /// IMPORTANT: every account of this site has a published password. A deployment administrator may manage the
-    /// installation's API keys from <c>/api</c>, so one seeded by mistake would hand that to every visitor.
-    /// </remarks>
-    private static void EnsureNoDeploymentAdministrator(IDbAccessFactory dbAccessFactory)
-    {
-        var count = dbAccessFactory.Create(DbCategoryIds.Common)
-            .ExecuteScalar("SELECT COUNT(*) FROM st_user WHERE deployment_admin = {0}", true);
-        if (ValueUtilities.CInt(count ?? 0) != 0)
-        {
-            throw new InvalidOperationException(
-                "The demo site publishes the password of every account, so no account may be a deployment administrator.");
-        }
     }
 }

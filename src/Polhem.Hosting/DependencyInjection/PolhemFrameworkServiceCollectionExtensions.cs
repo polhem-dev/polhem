@@ -269,7 +269,7 @@ namespace Polhem.Hosting.DependencyInjection
                 CreateConfigurableService<ICacheDataSourceProvider>(sp, nameof(BackendComponents.CacheDataSourceProvider),
                     components.CacheDataSourceProvider, BackendDefaultTypes.CacheDataSourceProvider));
 
-            // Company binding shared by EnterCompany and session rebuild — both must land on the
+            // Company binding shared by sign-in and session rebuild — both must land on the
             // same session state, so the derivation lives in one place.
             services.AddSingleton<SessionCompanyBinder>();
 
@@ -350,10 +350,7 @@ namespace Polhem.Hosting.DependencyInjection
                     sp.GetRequiredService<IRolePermissionService>()));
             // Deployment-level authorization: a separate axis from the company-scoped service above.
             // The two never fall back to one another — see IDeploymentAuthorizationService.
-            services.AddSingleton<IDeploymentAuthorizationService>(sp =>
-                new DeploymentAuthorizationService(
-                    sp.GetRequiredService<ISessionInfoService>(),
-                    sp.GetRequiredService<IRepositoryFactory>()));
+            services.AddSingleton<IDeploymentAuthorizationService, DeploymentAuthorizationService>();
 
             // API key validation (application identity). Registered plainly rather than through the
             // configurable-component path: a host that wants different key storage replaces it with
@@ -375,7 +372,7 @@ namespace Polhem.Hosting.DependencyInjection
             // Organization: per-company department-tree snapshot cache (record-scope source).
             services.AddSingleton<IDepartmentTreeService>(sp =>
                 new DepartmentTreeService(sp.GetRequiredService<ICacheContainer>()));
-            // Record-scope identity: resolves the current user's employee/department (EnterCompany
+            // Record-scope identity: resolves the current user's employee/department (sign-in
             // snapshots the result onto SessionInfo for zero-DB scope filtering).
             services.AddSingleton<IEmployeeContextResolver>(sp =>
                 new EmployeeContextResolver(sp.GetRequiredService<IRepositoryFactory>()));

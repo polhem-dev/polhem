@@ -133,7 +133,7 @@ namespace Polhem.Business.UnitTests
             var args = new ExecFuncArgs("UpgradeTableSchema");
             args.Parameters.Add("DatabaseId", "common_sqlserver");
             args.Parameters.Add("CategoryId", "common");
-            args.Parameters.Add("TableName", "st_user");
+            args.Parameters.Add("TableName", "st_session");
 
             var result = bo.ExecFunc(args);
 

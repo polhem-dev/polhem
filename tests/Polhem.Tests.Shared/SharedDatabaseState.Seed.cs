@@ -1,5 +1,4 @@
 using System.Data.Common;
-using Polhem.Core;
 using Polhem.Db;
 using Polhem.Db.Manager;
 using Polhem.Definition.Database;
@@ -7,8 +6,8 @@ using Polhem.Definition.Database;
 namespace Polhem.Tests.Shared
 {
     /// <content>
-    /// The seed rows every fixture depends on (user <c>001</c>, company <c>C001</c> and the link
-    /// between them) and the dialect-specific expressions they are written with.
+    /// The seed rows every fixture depends on (company <c>c001</c> in the common database, and user <c>001</c>, which
+    /// it owns, in the company database) and the dialect-specific expressions they are written with.
     /// </content>
     public static partial class SharedDatabaseState
     {
@@ -19,11 +18,11 @@ namespace Polhem.Tests.Shared
 
         private static void EnsureSeedData(DatabaseType dbType, string databaseId, IDbConnectionManager connectionManager)
         {
-            var dbAccess = new DbAccess(databaseId, connectionManager);
+            EnsureSeedCompany(dbType, databaseId, new DbAccess(databaseId, connectionManager));
 
-            var userRowId = EnsureSeedUser(dbType, databaseId, dbAccess);
-            var companyRowId = EnsureSeedCompany(dbType, databaseId, dbAccess);
-            EnsureSeedUserCompany(dbType, databaseId, dbAccess, userRowId, companyRowId);
+            // The account belongs to the company, so it lives in the company's database.
+            var companyDatabaseId = TestDbConventions.GetDatabaseId(dbType, "company");
+            EnsureSeedUser(dbType, companyDatabaseId, new DbAccess(companyDatabaseId, connectionManager));
         }
 
         // Each seed row is written as probe-then-insert, so the insert can lose a race with a
@@ -62,6 +61,7 @@ namespace Polhem.Tests.Shared
             string colTimeZone = dbType.QuoteIdentifier("time_zone");
             string colCulture = dbType.QuoteIdentifier("culture");
             string colInsTime = dbType.QuoteIdentifier("sys_insert_time");
+            string colCompany = dbType.QuoteIdentifier("sys_company_id");
 
             var existing = LookupRowId(dbType, dbAccess, tbl, colRowId, colId, "001");
             if (existing != Guid.Empty)
@@ -91,9 +91,9 @@ namespace Polhem.Tests.Shared
             // The password, email and note columns get a single space rather than an empty string. Oracle treats an
             // empty string as NULL, which violates the NOT NULL constraint; elsewhere it stays a one-character string.
             var insert = new DbCommandSpec(DbCommandKind.NonQuery,
-                $"INSERT INTO {tbl} ({colRowId}, {colId}, {colName}, {colPwd}, {colEmail}, {colNote}, {colTimeZone}, {colCulture}, {colInsTime}) " +
-                $"VALUES ({{0}}, {{1}}, {{2}}, ' ', ' ', ' ', 'Asia/Taipei', 'zh-TW', {now})",
-                newRowId, "001", "測試管理員");
+                $"INSERT INTO {tbl} ({colRowId}, {colCompany}, {colId}, {colName}, {colPwd}, {colEmail}, {colNote}, {colTimeZone}, {colCulture}, {colInsTime}) " +
+                $"VALUES ({{0}}, {{1}}, {{2}}, {{3}}, ' ', ' ', ' ', 'Asia/Taipei', 'zh-TW', {now})",
+                newRowId, SeedCompanyId, "001", "測試管理員");
             return InsertOrAdopt(databaseId, "seed user '001'",
                 () =>
                 {
@@ -143,8 +143,8 @@ namespace Polhem.Tests.Shared
             var (_, now) = GetSeedExpressions(dbType);
             var newRowId = Guid.NewGuid();
             // `company_database_id` points to the company's database (the company-category `DatabaseItem.Id`), where
-            // the permission tables `st_role_grant` and `st_user_role` live. `EnterCompany` loads the role permission
-            // snapshot from it. In tests that is `company_sqlserver`, `company_postgresql` and so on.
+            // the accounts and the permission tables `st_role_grant` and `st_user_role` live. Sign-in reads the
+            // account and loads the role permission snapshot from it. In tests that is `company_sqlserver`, `company_postgresql` and so on.
             var companyDbId = TestDbConventions.GetDatabaseId(dbType, "company");
             // PostgreSQL needs `TRUE` as the boolean literal; the other dialects accept `1`.
             string enabledLiteral = dbType == DatabaseType.PostgreSQL ? "TRUE" : "1";
@@ -164,44 +164,6 @@ namespace Polhem.Tests.Shared
                     return newRowId;
                 },
                 () => LookupRowId(dbType, dbAccess, tbl, colRowId, colId, SeedCompanyId));
-        }
-
-        private static void EnsureSeedUserCompany(
-            DatabaseType dbType, string databaseId, DbAccess dbAccess, Guid userRowId, Guid companyRowId)
-        {
-            string tbl = dbType.QuoteIdentifier("st_user_company");
-            string colRowId = dbType.QuoteIdentifier("sys_rowid");
-            string colUserRowId = dbType.QuoteIdentifier("user_rowid");
-            string colCompanyRowId = dbType.QuoteIdentifier("company_rowid");
-            string colInsTime = dbType.QuoteIdentifier("sys_insert_time");
-
-            var check = new DbCommandSpec(DbCommandKind.Scalar,
-                $"SELECT COUNT(*) FROM {tbl} WHERE {colUserRowId} = {{0}} AND {colCompanyRowId} = {{1}}",
-                userRowId, companyRowId);
-            var result = dbAccess.Execute(check);
-            if (ValueUtilities.CInt(result.Scalar!) > 0)
-            {
-                Console.WriteLine($"SharedDatabaseState: {databaseId} seed user-company link already exists");
-                return;
-            }
-
-            var (_, now) = GetSeedExpressions(dbType);
-            var insert = new DbCommandSpec(DbCommandKind.NonQuery,
-                $"INSERT INTO {tbl} ({colRowId}, {colUserRowId}, {colCompanyRowId}, {colInsTime}) " +
-                $"VALUES ({{0}}, {{1}}, {{2}}, {now})",
-                Guid.NewGuid(), userRowId, companyRowId);
-            try
-            {
-                dbAccess.Execute(insert);
-                Console.WriteLine($"SharedDatabaseState: {databaseId} seed user-company link inserted ('001' ↔ 'C001')");
-            }
-            catch (DbException ex)
-            {
-                // Same probe-then-insert race as the rows above, re-checked the same way.
-                var recheck = dbAccess.Execute(check);
-                if (ValueUtilities.CInt(recheck.Scalar!) == 0) throw;
-                Console.WriteLine($"SharedDatabaseState: {databaseId} seed user-company link — created by a concurrent test process ({ex.GetType().Name} ignored)");
-            }
         }
 
         // SELECT sys_rowid by business key; returns Guid.Empty if not found.

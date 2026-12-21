@@ -16,7 +16,7 @@ namespace Polhem.ObjectCaching.UnitTests.Services
 
         /// <summary>
         /// Returns the permission snapshot and, while doing so, switches the session to another company,
-        /// which is the point where a concurrent <c>EnterCompany</c> would land.
+        /// which is the point where a concurrent replacement of the scope would land.
         /// </summary>
         private sealed class SwitchingRolePermissionService(SessionInfo session, CompanyRolePermissions perms)
             : IRolePermissionService

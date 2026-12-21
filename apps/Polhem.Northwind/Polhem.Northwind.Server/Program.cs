@@ -9,8 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Polhem backend (in-process JSON-RPC dispatch). AddNorthwindBackend handles PathOptions,
 // SQLite registration and AddPolhemFramework, and registers nothing beyond it. The demo accounts
-// sign in through the framework's own st_user check, then enter the seeded company through
-// EnterCompany.
+// sign in to the seeded company through the framework's own Login, which checks the company's st_user.
 builder.AddNorthwindBackend();
 
 // The JSON-RPC endpoint, on the options AddPolhemFramework registered, and the startup log while no API key has

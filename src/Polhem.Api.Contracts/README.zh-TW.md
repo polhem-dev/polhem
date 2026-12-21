@@ -18,10 +18,9 @@
 
 ### 驗證契約
 
-- `ILoginRequest` / `ILoginResponse` -- RSA 金鑰交換登入流程（用戶端傳送 `ClientPublicKey`，伺服器回傳 `ApiEncryptionKey`）
-- `ICreateSessionRequest` / `ICreateSessionResponse` -- 為指定使用者 id 建立 Session，只接受行程內（本機）呼叫
+- `ILoginRequest` / `ILoginResponse` -- 以 RSA 金鑰交換登入一家公司（用戶端傳送公司、帳號與 `ClientPublicKey`；伺服器回傳 `ApiEncryptionKey`、公司與能力快照）
+- `ICreateSessionRequest` / `ICreateSessionResponse` -- 在某家公司為指定使用者 id 建立 Session，只接受行程內（本機）呼叫
 - `ILogoutRequest` / `ILogoutResponse` -- 結束呼叫端的 Session
-- `IEnterCompanyRequest` / `ILeaveCompanyRequest`（及其回應）-- Session 的公司範圍
 
 ### 健康檢查
 
@@ -46,10 +45,9 @@
 - `IGetCustomizePluginSettingsRequest` / `ISaveCustomizePluginSettingsRequest`（及其回應）-- 租戶的外掛設定
 - `IGetDepartmentTreeRequest` / `IGetDepartmentTreeResponse` -- 公司的部門樹
 
-### API 金鑰與部署管理
+### API 金鑰
 
 - `ICreateApiKeyRequest`、`IListApiKeysRequest`、`ISetApiKeyEnabledRequest`、`ISetApiKeyExpiryRequest`（及其回應）-- API 金鑰管理
-- `ISetDeploymentAdminRequest` / `ISetDeploymentAdminResponse` -- 授予或撤銷部署管理員旗標
 
 ### 表單與稽核紀錄
 

@@ -7,7 +7,7 @@ using Polhem.UI.Core;
 namespace Polhem.Web.Blazor.Identity
 {
     /// <summary>
-    /// The signed-in user's context for one circuit: who signed in, the company they entered and their capabilities.
+    /// The signed-in user's context for one circuit: who signed in, the company they signed in to and their capabilities.
     /// <c>FormPage</c> reads it to hide the commands the user may not run,
     /// to degrade sensitive fields, and to preview numbers with the company's decimals.
     /// </summary>
@@ -17,11 +17,11 @@ namespace Polhem.Web.Blazor.Identity
     /// of the desktop client's process-wide context: each circuit has its own, so one user's capabilities never reach
     /// another user's page.
     /// <para>
-    /// <c>PolhemLoginPanel</c> applies the sign-in itself. A host enters the
-    /// company through <see cref="EnterCompanyAsync"/> and signs out through <see cref="SignOut"/>, which keep the
-    /// context and the client in step. A company entered by calling the client's <c>System.EnterCompanyAsync</c>
-    /// directly leaves the context without capabilities, and the pages then treat the user as unrestricted. The
-    /// capabilities only shape the UI; the backend still checks every call.
+    /// <c>PolhemLoginPanel</c> applies the sign-in itself, the company context included. A host signs out through
+    /// <see cref="SignOut"/>, which keeps the context and the client in step. A sign-in made by calling the client's
+    /// <c>System.LoginAsync</c> directly is recorded only once its response is passed to <see cref="ApplyLoginResult"/>;
+    /// until then the pages treat the user as unrestricted. The capabilities only shape the UI; the backend still
+    /// checks every call.
     /// </para>
     /// </remarks>
     public sealed class BlazorUserContext : IUserContext
@@ -74,8 +74,8 @@ namespace Polhem.Web.Blazor.Identity
         public UserIdentity? Identity { get; private set; }
 
         /// <summary>
-        /// Records the user a sign-in returned. A new sign-in drops the company and the capabilities of the previous
-        /// one until <see cref="EnterCompanyAsync"/> runs again.
+        /// Records the user a sign-in returned, the company the session is bound to, the capabilities the server
+        /// returned and the row ids that stand for the user there. They replace whatever a previous sign-in recorded.
         /// </summary>
         /// <param name="response">The response of the sign-in.</param>
         public void ApplyLoginResult(LoginResponse response)
@@ -88,30 +88,10 @@ namespace Polhem.Web.Blazor.Identity
                 TimeZone = response.TimeZone ?? string.Empty,
                 Culture = response.Culture ?? string.Empty,
             };
-            Company = null;
-            Capabilities = null;
-            ProgramCapabilities = null;
-            Identity = null;
-        }
-
-        /// <summary>
-        /// Enters <paramref name="companyId"/> through the circuit's client and records the company and the
-        /// capabilities the server returned, and the row ids that stand for the user there.
-        /// </summary>
-        /// <param name="companyId">The company to enter.</param>
-        /// <param name="cancellationToken">A token that cancels the call.</param>
-        /// <returns>The server's response.</returns>
-        public async Task<EnterCompanyResponse> EnterCompanyAsync(string companyId, CancellationToken cancellationToken = default)
-        {
-            // Back on the circuit's dispatcher, so a render never sees the new company with the old capabilities.
-            var response = await _client.System.EnterCompanyAsync(companyId, cancellationToken).ConfigureAwait(true);
             Company = response.Company;
             Capabilities = new Dictionary<string, PermissionActions>(response.Capabilities, StringComparer.Ordinal);
-            ProgramCapabilities = response.ProgramCapabilities is null
-                ? null
-                : new Dictionary<string, PermissionActions>(response.ProgramCapabilities, StringComparer.Ordinal);
+            ProgramCapabilities = new Dictionary<string, PermissionActions>(response.ProgramCapabilities, StringComparer.Ordinal);
             Identity = new UserIdentity(response.UserRowId, response.EmployeeRowId);
-            return response;
         }
 
         /// <summary>
