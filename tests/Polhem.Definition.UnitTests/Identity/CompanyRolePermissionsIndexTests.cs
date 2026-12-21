@@ -13,6 +13,9 @@ namespace Polhem.Definition.UnitTests.Identity
     /// </remarks>
     public class CompanyRolePermissionsIndexTests
     {
+        private static readonly Guid s_u1 = Guid.NewGuid();
+        private static readonly Guid s_u2 = Guid.NewGuid();
+
         private static CompanyRolePermissions Build()
         {
             var grants = new List<RoleGrantRow>
@@ -25,9 +28,9 @@ namespace Polhem.Definition.UnitTests.Identity
             };
             var userRoles = new List<UserRoleRow>
             {
-                new("u1", "admin"),
-                new("u1", "clerk"),
-                new("u2", "other"),
+                new(s_u1, "admin"),
+                new(s_u1, "clerk"),
+                new(s_u2, "other"),
             };
             return new CompanyRolePermissions("C1", grants, userRoles);
         }
@@ -87,7 +90,7 @@ namespace Polhem.Definition.UnitTests.Identity
         [DisplayName("GetUserRoleIds returns all of the user's roles without mixing in other users' roles")]
         public void GetUserRoleIds_ReturnsOnlyThatUsersRoles()
         {
-            var roles = Build().GetUserRoleIds("u1");
+            var roles = Build().GetUserRoleIds(s_u1);
 
             Assert.Equal(2, roles.Count);
             Assert.Contains("admin", roles);
@@ -99,7 +102,7 @@ namespace Polhem.Definition.UnitTests.Identity
         [DisplayName("GetUserRoleIds returns an empty collection instead of throwing for an unknown user")]
         public void GetUserRoleIds_UnknownUser_ReturnsEmpty()
         {
-            Assert.Empty(Build().GetUserRoleIds("nobody"));
+            Assert.Empty(Build().GetUserRoleIds(Guid.NewGuid()));
         }
 
         [Fact]

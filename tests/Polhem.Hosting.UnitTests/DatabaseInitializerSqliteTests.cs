@@ -126,7 +126,7 @@ namespace Polhem.Hosting.UnitTests
             // each with Create, Read, Update and Delete.
             Assert.Equal(20, result.AdministratorRoleGrantsAdded);
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_role WHERE sys_id = 'Administrator' AND sys_company_id = 'acme'"));
-            Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_user_role WHERE user_id = 'admin' AND role_id = 'Administrator'"));
+            Assert.Equal(1, CompanyCount($"SELECT COUNT(*) FROM st_user_role WHERE lower(user_rowid) = '{AdminRowId()}' AND role_id = 'Administrator'"));
             Assert.Equal(20, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator' AND scope = 1"));
             Assert.Equal(4, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE model_id = 'Employee'"));
         }
@@ -181,8 +181,8 @@ namespace Polhem.Hosting.UnitTests
             Sql(DbCategoryIds.Company, $"UPDATE st_role_grant SET sys_master_rowid = {empty}");
             Sql(DbCategoryIds.Company, $"UPDATE st_user_role SET sys_master_rowid = {empty}");
             Sql(DbCategoryIds.Company,
-                "INSERT INTO st_user_role (sys_rowid, sys_master_rowid, sys_company_id, user_id, role_id) " +
-                $"VALUES ('{Guid.NewGuid()}', {empty}, 'acme', 'admin', 'Ghost')");
+                "INSERT INTO st_user_role (sys_rowid, sys_master_rowid, sys_company_id, user_rowid, role_id) " +
+                $"VALUES ('{Guid.NewGuid()}', {empty}, 'acme', '{AdminRowId()}', 'Ghost')");
 
             var report = _initializer.UpgradeTables(new TableUpgradeRequest());
 
@@ -394,6 +394,16 @@ namespace Polhem.Hosting.UnitTests
             using var command = connection.CreateCommand();
             command.CommandText = sql;
             command.ExecuteNonQuery();
+        }
+
+        // The row id of the account the seed writes; user roles name it by row id. SQLite stores a Guid as text.
+        private Guid AdminRowId()
+        {
+            using var connection = _connectionManager.CreateConnection(DbCategoryIds.Common);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT sys_rowid FROM st_user WHERE sys_id = 'admin'";
+            return Guid.Parse(Convert.ToString(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture)!);
         }
 
         private int CompanyCount(string sql)

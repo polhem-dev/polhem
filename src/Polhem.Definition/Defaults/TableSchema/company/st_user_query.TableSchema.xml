@@ -9,7 +9,7 @@
     <DbField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" />
     <DbField FieldName="sys_company_id" Caption="Company Id" DbType="String" Length="10" />
     <DbField FieldName="prog_id" Caption="Program Id" DbType="String" Length="50" />
-    <DbField FieldName="user_id" Caption="User Id" DbType="String" Length="20" />
+    <DbField FieldName="user_rowid" Caption="User Row Id" DbType="Guid" />
     <DbField FieldName="sys_name" Caption="Query Name" DbType="String" Length="100" />
     <DbField FieldName="is_shared" Caption="Shared" DbType="Boolean" DefaultValue="0" />
     <DbField FieldName="criteria" Caption="Criteria" DbType="Text" />
@@ -31,7 +31,7 @@
       <IndexFields>
         <IndexField FieldName="sys_company_id" />
         <IndexField FieldName="prog_id" />
-        <IndexField FieldName="user_id" />
+        <IndexField FieldName="user_rowid" />
       </IndexFields>
     </DbTableIndex>
   </Indexes>

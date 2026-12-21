@@ -15,6 +15,7 @@
     <LanguageItem Key="Field.action.Caption" Value="動作" />
     <LanguageItem Key="Field.scope.Caption" Value="資料範圍" />
     <LanguageItem Key="Field.user_id.Caption" Value="使用者代碼" />
+    <LanguageItem Key="Field.user_rowid.Caption" Value="使用者唯一識別" />
     <LanguageItem Key="Field.sys_insert_time.Caption" Value="寫入時間" />
   </Items>
   <Enums>

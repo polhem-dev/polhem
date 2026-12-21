@@ -20,6 +20,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 每張表單都經由所屬的權限模型把關：沒有模型的表單在其隱含模型被授權前一律拒絕；`ProgramSettings` 沒有連同 `Actions` 登記的 ProgId 一律拒絕；`ScopeResolver` 改接收 `IPermissionModelService`；移除 POLHEM1008。
 - **破壞性：** 移除 `FormSchema.PermissionModelId`：表單改以 `PermissionModels.xml` 中模型的 `Members` 加入模型，仍帶有這個屬性的定義會落到表單的隱含模型。
 - **破壞性：** 前端改以 `ProgramCapabilities`（`EnterCompany` 新回傳的每個功能的動作）決定表單命令：`IElementCapabilityResolver.Can` 改為 `CanPerform`，`SessionCompanyBinder` 改接收 `IPermissionModelService`。
+- **破壞性：** `st_user_role`、`st_user_query` 與 `st_user_query_default` 改以 row id（`user_rowid`）指向使用者，不再用登入帳號；`UserRoleRow`、`UserQueryOwner`、`CompanyRolePermissions.GetUserRoleIds` 與 `IUserQueryRepository` 隨之調整，既有資料列要在升級前刪除。
 - `db seed-admin` 會給管理員 `Administrator` 角色，持有每個權限模型的每個動作；再執行一次會補上之後登記的表單。
 - 權限模型以成員列出它的功能，公司可以在自己的資料庫保存自己的模型，`ProgramItem.Actions` 宣告每個功能提供的動作。
 - 公司在框架的 `PermissionModel` 表單維護自己的權限模型，每次儲存都會檢查，並清除該公司的權限快照。

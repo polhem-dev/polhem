@@ -14,6 +14,13 @@ namespace Polhem.Repository.Abstractions.System
         Guid GetRowIdBySysId(string userId);
 
         /// <summary>
+        /// Resolves a user's business id (<c>sys_id</c>) from its row id (<c>sys_rowid</c>).
+        /// Returns an empty string when no such user exists.
+        /// </summary>
+        /// <param name="userRowId">The user's row id (<c>st_user.sys_rowid</c>).</param>
+        string GetSysIdByRowId(Guid userRowId);
+
+        /// <summary>
         /// Verifies a password against the hash stored in <c>st_user.password</c>.
         /// </summary>
         /// <param name="userId">The user business id (<c>st_user.sys_id</c>).</param>

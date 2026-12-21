@@ -9,7 +9,7 @@ namespace Polhem.Definition.UnitTests.Identity
     /// </summary>
     public class CompanyRolePermissionsTests
     {
-        private static readonly string s_user = "U001";
+        private static readonly Guid s_user = Guid.NewGuid();
         private static readonly string[] s_buyer = { "Buyer" };
         private static readonly string[] s_buyerManager = { "Buyer", "Manager" };
 
@@ -182,9 +182,20 @@ namespace Polhem.Definition.UnitTests.Identity
         {
             var perms = Build();
 
-            var roles = perms.GetUserRoleIds("UNKNOWN");
+            var roles = perms.GetUserRoleIds(Guid.NewGuid());
 
             Assert.Empty(roles);
+        }
+
+        [Fact]
+        [DisplayName("GetUserRoleIds does not hand the roles of an assignment without a user to the empty row id")]
+        public void GetUserRoleIds_EmptyRowIdAssignment_IsIgnored()
+        {
+            var perms = new CompanyRolePermissions(
+                "C001", [], [new UserRoleRow(Guid.Empty, "Administrator"), new UserRoleRow(s_user, "Buyer")]);
+
+            Assert.Empty(perms.GetUserRoleIds(Guid.Empty));
+            Assert.Equal(["Buyer"], perms.GetUserRoleIds(s_user));
         }
     }
 }

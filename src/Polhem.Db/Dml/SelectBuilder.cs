@@ -45,6 +45,8 @@ namespace Polhem.Db.Dml
                 // rather than refused, so a form that declares one still loads. Naming it is refused.
                 if (allFields)
                 {
+                    // A virtual field has no column to read; the business object fills it after the read.
+                    if (field.Type == FieldType.VirtualField) { continue; }
                     if (SelectFieldGuard.IsProtected(formTable, field, selectContext)) { continue; }
                 }
                 else

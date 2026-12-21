@@ -17,7 +17,8 @@ namespace Polhem.Tests.Shared
         /// <param name="fixture">The fixture that holds the target session service.</param>
         /// <param name="userId">The user account; defaults to "test".</param>
         /// <param name="expiresIn">How long the session is valid; defaults to one hour.</param>
-        /// <param name="companyId">The company the session has entered; empty leaves it outside any company.</param>
+        /// <param name="companyId">The company the session has entered; empty leaves it outside any company. A session in a
+        /// company carries <see cref="UserRowIdOf"/> of the user as its user row id.</param>
         /// <returns>A valid access token.</returns>
         public static Guid CreateAccessToken(PolhemTestFixture fixture, string userId = "test", TimeSpan? expiresIn = null,
             string companyId = "")
@@ -34,9 +35,21 @@ namespace Polhem.Tests.Shared
                 ApiEncryptionKey = Array.Empty<byte>()
             };
             if (companyId.Length > 0)
-                session.CompanyScope = new SessionCompanyScope(companyId, string.Empty, [], Guid.Empty, Guid.Empty, Guid.Empty);
+                session.CompanyScope = new SessionCompanyScope(companyId, string.Empty, [], UserRowIdOf(userId), Guid.Empty, Guid.Empty);
             sessionService.Set(session);
             return accessToken;
+        }
+
+        /// <summary>
+        /// Gets the user row id a test session in a company carries for the user: the same for the same user id, so a
+        /// test can name the user by row id without seeding an account.
+        /// </summary>
+        /// <param name="userId">The user account.</param>
+        public static Guid UserRowIdOf(string userId)
+        {
+            ArgumentNullException.ThrowIfNull(userId);
+            var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(userId));
+            return new Guid(hash.AsSpan(0, 16));
         }
     }
 }

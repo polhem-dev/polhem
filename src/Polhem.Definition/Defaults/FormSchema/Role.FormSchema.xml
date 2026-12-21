@@ -14,6 +14,10 @@
   live in the common database, out of the form engine's look-ups. The business object checks each value when
   it is entered and again on save.
 
+  A user role stores the user's row id (`user_rowid`), since a login id is unique only within its owner
+  company (ADR-071). The login id the operator types is the virtual `user_id`: the business object fills it
+  when the record is read and resolves it to the row id when it is entered and on save.
+
   The action and scope drop-downs take their options from the language enums of the same name; the static
   English ListItems are the base the localizer falls back to, as in PermissionModel.FormSchema.xml. The codes
   are the persisted `PermissionActions` and `ScopeStrategy` values; DefaultsTests pins them.
@@ -63,7 +67,8 @@
         <FormField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" Visible="false" />
         <FormField FieldName="sys_master_rowid" Caption="Role Row Id" DbType="Guid" Visible="false" />
         <FormField FieldName="role_id" Caption="Role Id" DbType="String" MaxLength="20" Visible="false" />
-        <FormField FieldName="user_id" Caption="User Id" DbType="String" MaxLength="20" ValueChangeCallback="true" Required="true" />
+        <FormField FieldName="user_rowid" Caption="User Row Id" DbType="Guid" Visible="false" />
+        <FormField FieldName="user_id" Caption="User Id" DbType="String" Type="VirtualField" MaxLength="20" ValueChangeCallback="true" Required="true" />
       </Fields>
     </FormTable>
   </Tables>

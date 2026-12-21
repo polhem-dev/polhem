@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Playwright;
+using Polhem.Core;
 using Polhem.Core.Data;
 using Polhem.Core.Serialization;
 using Polhem.Db;
@@ -233,13 +234,16 @@ namespace Polhem.Web.Blazor.Wasm.BrowserTests
             const string role = "wire";
             var db = new DbAccess(DbCategoryIds.Company, connectionManager);
             var now = DateTime.UtcNow;
+            // The user role names the account by row id, so it is read from the account the seed wrote.
+            var userRowId = ValueUtilities.CGuid(new DbAccess(DbCategoryIds.Common, connectionManager).Execute(
+                new DbCommandSpec(DbCommandKind.Scalar, "SELECT sys_rowid FROM st_user WHERE sys_id = {0}", WireSample.UserId)).Scalar!);
             var roleRowId = Guid.NewGuid();
             db.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
                 "INSERT INTO st_role (sys_rowid, sys_company_id, sys_id, sys_name, sys_insert_time) VALUES ({0}, {1}, {2}, {3}, {4})",
                 roleRowId, WireSample.CompanyId, role, role, now));
             db.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
-                "INSERT INTO st_user_role (sys_rowid, sys_master_rowid, sys_company_id, user_id, role_id, sys_insert_time) VALUES ({0}, {1}, {2}, {3}, {4}, {5})",
-                Guid.NewGuid(), roleRowId, WireSample.CompanyId, WireSample.UserId, role, now));
+                "INSERT INTO st_user_role (sys_rowid, sys_master_rowid, sys_company_id, user_rowid, role_id, sys_insert_time) VALUES ({0}, {1}, {2}, {3}, {4}, {5})",
+                Guid.NewGuid(), roleRowId, WireSample.CompanyId, userRowId, role, now));
             foreach (var action in Enum.GetValues<PermissionActions>().Where(a => a != PermissionActions.None && SampleActions.HasFlag(a)))
             {
                 db.Execute(new DbCommandSpec(DbCommandKind.NonQuery,

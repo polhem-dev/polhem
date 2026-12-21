@@ -46,3 +46,18 @@ Polhem.Repository.Abstractions.System.CompanyUserRow.UserName.get -> string!
 Polhem.Repository.Abstractions.System.ICompanyUserRepository
 Polhem.Repository.Abstractions.System.ICompanyUserRepository.ListAccessible(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Repository.Abstractions.System.CompanyUserRow!>!
 Polhem.Repository.Abstractions.System.ICompanyUserRepository.ListOwned(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Repository.Abstractions.System.CompanyUserRow!>!
+Polhem.Repository.Abstractions.Form.IUserQueryRepository.GetQueries(string! progId, System.Guid userRowId) -> Polhem.Repository.Abstractions.Form.UserQueryList!
+Polhem.Repository.Abstractions.Form.IUserQueryRepository.Insert(System.Guid rowId, string! progId, System.Guid userRowId, string! name, bool isShared, string! criteria) -> void
+Polhem.Repository.Abstractions.Form.IUserQueryRepository.SetDefault(string! progId, System.Guid userRowId, System.Guid rowId) -> void
+Polhem.Repository.Abstractions.Form.UserQueryOwner.Deconstruct(out string! ProgId, out System.Guid UserRowId, out bool IsShared) -> void
+Polhem.Repository.Abstractions.Form.UserQueryOwner.UserQueryOwner(string! ProgId, System.Guid UserRowId, bool IsShared) -> void
+Polhem.Repository.Abstractions.Form.UserQueryOwner.UserRowId.get -> System.Guid
+Polhem.Repository.Abstractions.Form.UserQueryOwner.UserRowId.init -> void
+Polhem.Repository.Abstractions.System.IUserRepository.GetSysIdByRowId(System.Guid userRowId) -> string!
+*REMOVED*Polhem.Repository.Abstractions.Form.IUserQueryRepository.GetQueries(string! progId, string! userId) -> Polhem.Repository.Abstractions.Form.UserQueryList!
+*REMOVED*Polhem.Repository.Abstractions.Form.IUserQueryRepository.Insert(System.Guid rowId, string! progId, string! userId, string! name, bool isShared, string! criteria) -> void
+*REMOVED*Polhem.Repository.Abstractions.Form.IUserQueryRepository.SetDefault(string! progId, string! userId, System.Guid rowId) -> void
+*REMOVED*Polhem.Repository.Abstractions.Form.UserQueryOwner.Deconstruct(out string! ProgId, out string! UserId, out bool IsShared) -> void
+*REMOVED*Polhem.Repository.Abstractions.Form.UserQueryOwner.UserId.get -> string!
+*REMOVED*Polhem.Repository.Abstractions.Form.UserQueryOwner.UserId.init -> void
+*REMOVED*Polhem.Repository.Abstractions.Form.UserQueryOwner.UserQueryOwner(string! ProgId, string! UserId, bool IsShared) -> void

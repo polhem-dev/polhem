@@ -15,8 +15,8 @@ namespace Polhem.Repository.UnitTests
     public class UserQueryRepositoryTests : IClassFixture<SharedDbFixture>
     {
         private const string OtherCompanyId = "c002";
-        private const string Me = "uq-alice";
-        private const string Other = "uq-bob";
+        private static readonly Guid s_me = Guid.NewGuid();
+        private static readonly Guid s_other = Guid.NewGuid();
 
         private readonly SharedDbFixture _fx;
 
@@ -56,39 +56,39 @@ namespace Polhem.Repository.UnitTests
 
             try
             {
-                mine.Insert(minePersonal, progId, Me, "Zeta", false, criteria);
-                mine.Insert(mineShared, progId, Me, "Alpha", true, string.Empty);
-                mine.Insert(othersShared, progId, Other, "Beta", true, string.Empty);
-                mine.Insert(othersPersonal, progId, Other, "Gamma", false, string.Empty);
-                otherCompany.Insert(otherCompanyShared, progId, Other, "Elsewhere", true, string.Empty);
+                mine.Insert(minePersonal, progId, s_me, "Zeta", false, criteria);
+                mine.Insert(mineShared, progId, s_me, "Alpha", true, string.Empty);
+                mine.Insert(othersShared, progId, s_other, "Beta", true, string.Empty);
+                mine.Insert(othersPersonal, progId, s_other, "Gamma", false, string.Empty);
+                otherCompany.Insert(otherCompanyShared, progId, s_other, "Elsewhere", true, string.Empty);
 
-                var list = mine.GetQueries(progId, Me);
+                var list = mine.GetQueries(progId, s_me);
                 var rows = list.Table.Rows.Cast<DataRow>().ToList();
                 Assert.Equal([mineShared, minePersonal, othersShared], rows.Select(r => (Guid)r["sys_rowid"]));
                 Assert.Equal([true, true, false], rows.Select(r => (bool)r["is_own"]));
                 Assert.Equal(criteria, rows[1]["criteria"]);
                 Assert.Equal(Guid.Empty, list.DefaultRowId);
 
-                Assert.Equal(new Polhem.Repository.Abstractions.Form.UserQueryOwner(progId, Other, true), mine.GetOwner(othersShared));
+                Assert.Equal(new Polhem.Repository.Abstractions.Form.UserQueryOwner(progId, s_other, true), mine.GetOwner(othersShared));
                 Assert.Null(otherCompany.GetOwner(minePersonal));
 
                 Assert.Equal(1, mine.Update(minePersonal, "Renamed", true, "<UserQuery version=\"1\" />"));
                 Assert.Equal(0, otherCompany.Update(minePersonal, "Hijacked", true, string.Empty));
-                var renamed = mine.GetQueries(progId, Other).Table.Rows.Cast<DataRow>().Single(r => (Guid)r["sys_rowid"] == minePersonal);
+                var renamed = mine.GetQueries(progId, s_other).Table.Rows.Cast<DataRow>().Single(r => (Guid)r["sys_rowid"] == minePersonal);
                 Assert.Equal(("Renamed", true, "<UserQuery version=\"1\" />"), ((string)renamed["sys_name"], (bool)renamed["is_shared"], (string)renamed["criteria"]));
 
-                mine.SetDefault(progId, Me, othersShared);
-                mine.SetDefault(progId, Other, othersShared);
-                mine.SetDefault(progId, Me, mineShared);
-                Assert.Equal(mineShared, mine.GetQueries(progId, Me).DefaultRowId);
+                mine.SetDefault(progId, s_me, othersShared);
+                mine.SetDefault(progId, s_other, othersShared);
+                mine.SetDefault(progId, s_me, mineShared);
+                Assert.Equal(mineShared, mine.GetQueries(progId, s_me).DefaultRowId);
 
                 Assert.Equal(0, otherCompany.Delete(othersShared));
                 Assert.Equal(1, mine.Delete(othersShared));
-                Assert.Equal(Guid.Empty, mine.GetQueries(progId, Other).DefaultRowId);
-                Assert.Equal(mineShared, mine.GetQueries(progId, Me).DefaultRowId);
+                Assert.Equal(Guid.Empty, mine.GetQueries(progId, s_other).DefaultRowId);
+                Assert.Equal(mineShared, mine.GetQueries(progId, s_me).DefaultRowId);
 
-                mine.SetDefault(progId, Me, Guid.Empty);
-                Assert.Equal(Guid.Empty, mine.GetQueries(progId, Me).DefaultRowId);
+                mine.SetDefault(progId, s_me, Guid.Empty);
+                Assert.Equal(Guid.Empty, mine.GetQueries(progId, s_me).DefaultRowId);
             }
             finally
             {

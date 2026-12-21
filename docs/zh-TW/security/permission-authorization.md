@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: fa7ba17e0b2fdf0c4e010a61c2c8cab170609166 -->
+<!-- source: en/security/permission-authorization.md blob: eb14fbcca2c42184b6a0dac3a915524e2e1303df -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -116,7 +116,7 @@ FormSchema 標記**主表**哪個欄是擁有者 / 部門：
 |----|------|------|
 | `st_role` | `sys_company_id`, `sys_id`, `sys_name` | 角色（指派的打包單位） |
 | `st_role_grant` | `sys_company_id`, `role_id`, `model_id`, `action`, `scope` | 角色對某 model 某 action 的授權 + 其 record scope |
-| `st_user_role` | `sys_company_id`, `user_id`, `role_id` | user ↔ role 指派（`user_id` 即 `st_user.sys_id`） |
+| `st_user_role` | `sys_company_id`, `user_rowid`, `role_id` | user ↔ role 指派（`user_rowid` 即 `st_user.sys_rowid`） |
 
 寫入時沒有 `sys_company_id` 的資料列不屬於任何公司，框架不會讀取它：該授權不會生效，也沒有錯誤訊息告訴你。之後執行
 `db upgrade` 會找出這類資料列：只有一家公司使用的資料庫，會把它們指派給那家公司，授權從此生效；多家公司共用的資料庫，
@@ -133,8 +133,9 @@ INSERT INTO st_role_grant (sys_company_id, role_id, model_id, action, scope) VAL
 -- scope = ScopeStrategy：Inherit=0, All=1, Own=2, Dept=3, DeptAndSub=4
 -- action = PermissionActions（flags）：Create=1, Read=2, Update=4, Delete=8, Print=16, Export=32
 
--- 把角色指派給同一家公司的使用者：
-INSERT INTO st_user_role (sys_company_id, user_id, role_id) VALUES ('acme', 'alice', 'Buyer');
+-- 把角色指派給同一家公司的使用者。登入帳號只在擁有該帳號的公司內唯一，所以指派以 row id 指向使用者；
+-- 這裡以 '<alice 的 st_user.sys_rowid>' 代表它。
+INSERT INTO st_user_role (sys_company_id, user_rowid, role_id) VALUES ('acme', '<alice 的 st_user.sys_rowid>', 'Buyer');
 ```
 
 `scope = Inherit (0)` → 取 model 該 action 的預設（第 1 節）。
@@ -144,7 +145,7 @@ model 的每個動作，範圍一律為 `All`（見[初始化新部署](../datab
 
 公司在框架的 `Role` 表單（`RoleBusinessObject`）維護角色，不必手寫這些資料列：角色本身、它的授權與它的使用者。權限模型與使用者
 都是直接輸入，輸入當下與儲存時各檢查一次：模型必須是公司的模型且能授與該動作，同一模型的同一動作只出現一次，每位使用者都必須存在
-且能進入這家公司。已儲存的角色不能變更代碼，因為授權與指派都以代碼指向它。變更立即生效，本程序如此，其他程序則透過 cache-notify
+且能進入這家公司。使用者以登入帳號輸入、以 row id 儲存：表單讀取角色時會補上登入帳號，找不到對應使用者的帳號則拒絕。已儲存的角色不能變更代碼，因為授權與指派都以代碼指向它。變更立即生效，本程序如此，其他程序則透過 cache-notify
 資料表跟進。這張表單是它自己的 `Role` 模型唯一的成員，`db seed-admin` 會把這個模型授予 `Administrator`。
 
 沒有任何機制阻止管理員移除自己開啟這張表單所需的授權。對同一位使用者與公司再執行一次 `db seed-admin`，就會把 `Administrator`

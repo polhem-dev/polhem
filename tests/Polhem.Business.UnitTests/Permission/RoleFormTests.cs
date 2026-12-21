@@ -3,6 +3,7 @@ using System.Data;
 using Polhem.Business.Form;
 using Polhem.Business.Permission;
 using Polhem.Business.UnitTests.Fakes;
+using Polhem.Core;
 using Polhem.Core.Exceptions;
 using Polhem.Db;
 using Polhem.Db.Manager;
@@ -33,6 +34,7 @@ namespace Polhem.Business.UnitTests.Permission
         private const string UserTable = "RoleUser";
         private const string GrantableModel = "PermGateModel";
         private const string KnownUser = "role_user";
+        private static readonly Guid s_knownUserRowId = Guid.NewGuid();
 
         private readonly PermittedSharedDbFixture _fx;
         private readonly DataFormRepository _repository;
@@ -85,6 +87,19 @@ namespace Polhem.Business.UnitTests.Permission
                 => string.Equals(userId, KnownUser, StringComparison.OrdinalIgnoreCase) && companyId == CompanyId;
         }
 
+        /// <summary>Knows only <see cref="KnownUser"/>, whose login id it matches whatever the casing.</summary>
+        private sealed class OneUserRepository : IUserRepository
+        {
+            public Guid GetRowIdBySysId(string userId)
+                => string.Equals(userId, KnownUser, StringComparison.OrdinalIgnoreCase) ? s_knownUserRowId : Guid.Empty;
+            public string GetSysIdByRowId(Guid userRowId) => userRowId == s_knownUserRowId ? KnownUser : string.Empty;
+            public bool VerifyPassword(string userId, string password) => throw new NotSupportedException();
+            public UserLocale GetLocale(string userId) => throw new NotSupportedException();
+            public string? GetName(string userId) => throw new NotSupportedException();
+            public bool IsDeploymentAdmin(string userId) => throw new NotSupportedException();
+            public bool SetDeploymentAdmin(string userId, bool isDeploymentAdmin) => throw new NotSupportedException();
+        }
+
         private sealed class AllowAllAuthorization : ICompanyAuthorizationService
         {
             public bool Can(SessionCompanyScope companyScope, string modelId, PermissionActions action) => true;
@@ -128,7 +143,7 @@ namespace Polhem.Business.UnitTests.Permission
                 ApiEncryptionKey = [],
             });
             var factory = new StubFactory(_repository,
-                notifier ?? new RecordingRolePermissionRepository(), new OneUserCompanyRepository());
+                notifier ?? new RecordingRolePermissionRepository(), new OneUserCompanyRepository(), new OneUserRepository());
             var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx,
                 (typeof(IRepositoryFactory), factory),
                 (typeof(IRolePermissionService), service ?? new RecordingRolePermissionService()),
@@ -141,7 +156,8 @@ namespace Polhem.Business.UnitTests.Permission
 
         private DataSet NewRole(Guid rowId, string roleId, (string Model, PermissionActions Action)[] grants, params string[] users)
         {
-            var dataSet = _repository.GetNewData();
+            // Through the business object, which adds the login id column the framework leaves out of a virtual field.
+            var dataSet = CreateBo().GetNewData(new GetNewDataArgs()).DataSet!;
             var master = dataSet.Tables[SysProgIds.Role]!.Rows[0];
             master[SysFields.RowId] = rowId;
             master[SysFields.Id] = roleId;
@@ -182,6 +198,28 @@ namespace Polhem.Business.UnitTests.Permission
             => Assert.Throws<UserMessageException>(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
 
         [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Save returns the users with their login ids, so the record can be edited again without a reload")]
+        public void Save_ReturnedRecord_CarriesLoginIds()
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                var result = CreateBo().Save(new SaveArgs
+                {
+                    DataSet = NewRole(rowId, $"R{RunId()}", [(GrantableModel, PermissionActions.Read)], KnownUser),
+                });
+
+                var user = Assert.Single(result.DataSet!.Tables[UserTable]!.Rows.Cast<DataRow>());
+                Assert.Equal(KnownUser, user["user_id"]);
+                Assert.Equal(DataRowState.Unchanged, user.RowState);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
         [DisplayName("Saving a role stamps its id on every grant and user, writes each model id as declared, and clears the company's permission snapshot")]
         public void Save_NewRole_StampsRoleIdAndInvalidatesSnapshot()
         {
@@ -204,7 +242,7 @@ namespace Polhem.Business.UnitTests.Permission
                 });
                 var user = Assert.Single(stored.Tables[UserTable]!.Rows.Cast<DataRow>());
                 Assert.Equal(roleId, user["role_id"]);
-                Assert.Equal(KnownUser, user["user_id"]);
+                Assert.Equal(s_knownUserRowId, ValueUtilities.CGuid(user["user_rowid"]));
                 Assert.Equal([CompanyId], service.Removed);
                 Assert.Equal([CompanyId], notifier.Notified);
             }
@@ -362,8 +400,58 @@ namespace Polhem.Business.UnitTests.Permission
             Assert.True(unknownModel.Errors.ContainsKey("model_id"));
             Assert.Empty(knownModel.Errors);
             Assert.True(unknownUser.Errors.ContainsKey("user_id"));
+            Assert.Null(unknownUser.Values);
             Assert.Empty(knownUser.Errors);
+            Assert.Equal(s_knownUserRowId, knownUser.Values!.Rows[0]["user_rowid"]);
             Assert.Empty(empty.Errors);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Reading a role fills each user's login id from the stored user row id and leaves the record unchanged")]
+        public void GetData_FillsLoginIdsFromRowIds()
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewRole(rowId, $"R{RunId()}", s_readGrant, KnownUser) });
+
+                var dataSet = CreateBo().GetData(new GetDataArgs { RowId = rowId }).DataSet!;
+
+                var user = Assert.Single(dataSet.Tables[UserTable]!.Rows.Cast<DataRow>());
+                Assert.Equal(KnownUser, user["user_id"]);
+                Assert.Equal(s_knownUserRowId, ValueUtilities.CGuid(user["user_rowid"]));
+                Assert.Null(dataSet.Tables[UserTable]!.GetChanges());
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("A user row that carries only its row id is checked by the login id it names, and an unknown row id is refused")]
+        public void Save_RowIdOnlyUser_IsCheckedByItsLoginId()
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                var known = NewRole(rowId, $"R{RunId()}", s_readGrant, string.Empty);
+                known.Tables[UserTable]!.Rows[0]["user_rowid"] = s_knownUserRowId;
+                CreateBo().Save(new SaveArgs { DataSet = known });
+                var stored = Assert.Single(_repository.GetData(rowId)!.Tables[UserTable]!.Rows.Cast<DataRow>());
+                Assert.Equal(s_knownUserRowId, ValueUtilities.CGuid(stored["user_rowid"]));
+
+                var unknown = NewRole(Guid.NewGuid(), $"R{RunId()}", s_readGrant, string.Empty);
+                unknown.Tables[UserTable]!.Rows[0]["user_rowid"] = Guid.NewGuid();
+                Assert.Equal(PolhemMessages.RoleUserUnknown, SaveFails(unknown).MessageKey);
+
+                var empty = NewRole(Guid.NewGuid(), $"R{RunId()}", s_readGrant, string.Empty);
+                Assert.Equal(PolhemMessages.RoleUserUnknown, SaveFails(empty).MessageKey);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
         }
 
         [DbFact(DatabaseType.SQLite)]

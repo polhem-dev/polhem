@@ -45,6 +45,18 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
+        public string GetSysIdByRowId(Guid userRowId)
+        {
+            if (userRowId == Guid.Empty) { return string.Empty; }
+
+            var dbType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
+            string sql = $"SELECT {dbType.QuoteIdentifier(SysIdColumn)} FROM {dbType.QuoteIdentifier(TableName)} " +
+                         $"WHERE {dbType.QuoteIdentifier("sys_rowid")} = {{0}}";
+            var result = CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, userRowId));
+            return result.Scalar is null or DBNull ? string.Empty : ValueUtilities.CStr(result.Scalar);
+        }
+
+        /// <inheritdoc/>
         /// <remarks>
         /// An unknown account, and an account with a blank stored hash, are still run through a full
         /// PBKDF2 verification against <see cref="s_timingDecoyHash"/>, so their response time matches a

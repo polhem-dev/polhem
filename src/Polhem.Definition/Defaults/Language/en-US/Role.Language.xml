@@ -15,6 +15,7 @@
     <LanguageItem Key="Field.action.Caption" Value="Action" />
     <LanguageItem Key="Field.scope.Caption" Value="Record Scope" />
     <LanguageItem Key="Field.user_id.Caption" Value="User Id" />
+    <LanguageItem Key="Field.user_rowid.Caption" Value="User Row Id" />
     <LanguageItem Key="Field.sys_insert_time.Caption" Value="Created At" />
   </Items>
   <Enums>

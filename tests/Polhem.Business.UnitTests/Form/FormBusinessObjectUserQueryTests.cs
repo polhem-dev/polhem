@@ -261,8 +261,13 @@ namespace Polhem.Business.UnitTests.Form
 
         private sealed record StoredQuery(string ProgId, string UserId, string Name, bool IsShared, string Criteria);
 
+        // Stores queries by login id so the tests read naturally; the business object names users by the row id its
+        // session carries, which `TestSessionFactory.UserRowIdOf` derives from the login id.
         private sealed class MemoryRepo : IUserQueryRepository
         {
+            private static string UserOf(Guid userRowId)
+                => new[] { Me, Other }.FirstOrDefault(id => TestSessionFactory.UserRowIdOf(id) == userRowId) ?? userRowId.ToString();
+
             public Dictionary<Guid, StoredQuery> Queries { get; } = [];
 
             public Dictionary<(string ProgId, string UserId), Guid> Defaults { get; } = [];
@@ -274,8 +279,9 @@ namespace Polhem.Business.UnitTests.Form
                 return rowId;
             }
 
-            public UserQueryList GetQueries(string progId, string userId)
+            public UserQueryList GetQueries(string progId, Guid userRowId)
             {
+                string userId = UserOf(userRowId);
                 var table = new DataTable();
                 table.Columns.Add("sys_rowid", typeof(Guid));
                 foreach (var (rowId, query) in Queries)
@@ -287,10 +293,10 @@ namespace Polhem.Business.UnitTests.Form
             }
 
             public UserQueryOwner? GetOwner(Guid rowId)
-                => Queries.TryGetValue(rowId, out var q) ? new UserQueryOwner(q.ProgId, q.UserId, q.IsShared) : null;
+                => Queries.TryGetValue(rowId, out var q) ? new UserQueryOwner(q.ProgId, TestSessionFactory.UserRowIdOf(q.UserId), q.IsShared) : null;
 
-            public void Insert(Guid rowId, string progId, string userId, string name, bool isShared, string criteria)
-                => Queries[rowId] = new StoredQuery(progId, userId, name, isShared, criteria);
+            public void Insert(Guid rowId, string progId, Guid userRowId, string name, bool isShared, string criteria)
+                => Queries[rowId] = new StoredQuery(progId, UserOf(userRowId), name, isShared, criteria);
 
             public int Update(Guid rowId, string name, bool isShared, string criteria)
             {
@@ -305,8 +311,9 @@ namespace Polhem.Business.UnitTests.Form
                 return Queries.Remove(rowId) ? 1 : 0;
             }
 
-            public void SetDefault(string progId, string userId, Guid rowId)
+            public void SetDefault(string progId, Guid userRowId, Guid rowId)
             {
+                string userId = UserOf(userRowId);
                 if (rowId == Guid.Empty)
                     Defaults.Remove((progId, userId));
                 else

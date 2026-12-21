@@ -116,7 +116,7 @@ id in its stored lowercase form; the framework reads only the rows of the sessio
 |-------|---------|---------|
 | `st_role` | `sys_company_id`, `sys_id`, `sys_name` | a role (a unit you assign) |
 | `st_role_grant` | `sys_company_id`, `role_id`, `model_id`, `action`, `scope` | one (role, model, action) the role is granted, plus its record scope |
-| `st_user_role` | `sys_company_id`, `user_id`, `role_id` | user ↔ role assignment (`user_id` is `st_user.sys_id`) |
+| `st_user_role` | `sys_company_id`, `user_rowid`, `role_id` | user ↔ role assignment (`user_rowid` is `st_user.sys_rowid`) |
 
 A row written without `sys_company_id` belongs to no company, and the framework does not read it: the grant has no
 effect, and no error says so. `db upgrade` later finds such rows. In a database only one company uses, it gives them to
@@ -134,8 +134,9 @@ INSERT INTO st_role_grant (sys_company_id, role_id, model_id, action, scope) VAL
 -- scope = ScopeStrategy: Inherit=0, All=1, Own=2, Dept=3, DeptAndSub=4
 -- action = PermissionActions (flags): Create=1, Read=2, Update=4, Delete=8, Print=16, Export=32
 
--- Assign the role to a user of the same company:
-INSERT INTO st_user_role (sys_company_id, user_id, role_id) VALUES ('acme', 'alice', 'Buyer');
+-- Assign the role to a user of the same company. The assignment names the user by row id, since a login id is
+-- unique only within the company that owns the account; '<alice's st_user.sys_rowid>' stands for it here.
+INSERT INTO st_user_role (sys_company_id, user_rowid, role_id) VALUES ('acme', '<alice''s st_user.sys_rowid>', 'Buyer');
 ```
 
 `scope = Inherit (0)` defers to the model's per-action default (section 1).
@@ -148,8 +149,9 @@ role is yours to create.
 A company maintains its roles in the framework's `Role` form (`RoleBusinessObject`) instead of writing these rows by
 hand: the role, its grants and its users. The permission model and the user are typed in and checked as they are
 entered, and again on save: the model must be one of the company's models and grant the action, a model and action
-appear once, and each user must exist and be able to enter the company. A saved role keeps its id, since grants and
-assignments name it. The change takes effect at once, in this process and, through the cache-notify table, in the
+appear once, and each user must exist and be able to enter the company. The user is typed in by login id and stored by
+row id: the form fills the login id in when it reads a role, and refuses one that names no such user. A saved role
+keeps its id, since grants and assignments name it. The change takes effect at once, in this process and, through the cache-notify table, in the
 others. The form is the only member of its own `Role` model, which `db seed-admin` grants to `Administrator`.
 
 Nothing stops an administrator from removing the grants that let them open the form. Running `db seed-admin` again for
