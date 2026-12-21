@@ -74,6 +74,8 @@ writes them with SQL. Create `roles.sql` in the project folder:
 [roles.sql](../../../samples/Tutorial/Step05/roles.sql#assignments "snippet")
 
 - Every row names its company in `sys_company_id`. A row without it belongs to no company and is ignored.
+- A user role names the account by its row id, `st_user.sys_rowid`, so the assignment reads it from `st_user`. The
+  tutorial keeps the common and company tables in one database, so one statement can do that.
 - A grant is one action on one model. The clerk reads the master data, and creates, reads and updates orders; the
   viewer reads both. Nobody but `admin` deletes.
 - `scope` says which records the action reaches. `1` is every record of the company; the

@@ -24,10 +24,7 @@ INSERT INTO st_role_grant (sys_company_id, role_id, model_id, action, scope) VAL
 -- #endregion
 
 -- #region assignments
--- A user role names the account by its row id. The tutorial keeps every database in northwind.db, so the
--- accounts can be read from the same file.
 INSERT INTO st_user_role (sys_company_id, user_rowid, role_id)
-  SELECT 'northwind', sys_rowid, 'Clerk' FROM st_user WHERE sys_id = 'clerk';
-INSERT INTO st_user_role (sys_company_id, user_rowid, role_id)
-  SELECT 'northwind', sys_rowid, 'Viewer' FROM st_user WHERE sys_id = 'viewer';
+  SELECT 'northwind', sys_rowid, CASE sys_id WHEN 'clerk' THEN 'Clerk' ELSE 'Viewer' END
+  FROM st_user WHERE sys_id IN ('clerk', 'viewer');
 -- #endregion
