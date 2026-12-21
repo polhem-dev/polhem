@@ -15,7 +15,7 @@ namespace Polhem.ObjectCaching.UnitTests
     /// </summary>
     public class CacheDefineAccessTests : IClassFixture<PolhemTestFixture>
     {
-        private static readonly string[] s_tableSchemaKeys = { "common", "st_user" };
+        private static readonly string[] s_tableSchemaKeys = { "company", "st_user" };
         private static readonly string[] s_formSchemaKeys = { "Department" };
 
         private readonly IDefineAccess _access;
@@ -118,7 +118,7 @@ namespace Polhem.ObjectCaching.UnitTests
         [DisplayName("GetTableSchema returns an instance")]
         public void GetTableSchema_ReturnsInstance()
         {
-            var schema = _access.GetTableSchema("common", "st_user");
+            var schema = _access.GetTableSchema("company", "st_user");
             Assert.NotNull(schema);
             Assert.Equal("st_user", schema.TableName, ignoreCase: true);
         }

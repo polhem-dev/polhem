@@ -148,6 +148,7 @@ export interface CreateApiKeyResponse {
 }
 
 export interface CreateSessionRequest {
+  companyId?: string;
   expiresIn: number;
   parameters?: Parameter[];
   userId?: string;
@@ -190,20 +191,6 @@ export interface DepartmentNode {
 export interface DepartmentTree {
   companyId?: string;
   roots?: DepartmentNode[];
-}
-
-export interface EnterCompanyRequest {
-  companyId?: string;
-  parameters?: Parameter[];
-}
-
-export interface EnterCompanyResponse {
-  capabilities?: Record<string, PermissionActions>;
-  company?: CompanyInfo;
-  employeeRowId?: string;
-  parameters?: Parameter[];
-  programCapabilities?: Record<string, PermissionActions>;
-  userRowId?: string;
 }
 
 export interface ExecFuncRequest {
@@ -461,14 +448,6 @@ export interface GetUserQueriesResponse {
   table?: DataTable;
 }
 
-export interface LeaveCompanyRequest {
-  parameters?: Parameter[];
-}
-
-export interface LeaveCompanyResponse {
-  parameters?: Parameter[];
-}
-
 export interface ListApiKeysRequest {
   parameters?: Parameter[];
 }
@@ -480,6 +459,7 @@ export interface ListApiKeysResponse {
 
 export interface LoginRequest {
   clientPublicKey?: string;
+  companyId?: string;
   parameters?: Parameter[];
   password?: string;
   userId?: string;
@@ -488,12 +468,17 @@ export interface LoginRequest {
 export interface LoginResponse {
   accessToken?: string;
   apiEncryptionKey?: string;
+  capabilities?: Record<string, PermissionActions>;
+  company?: CompanyInfo;
   culture?: string;
+  employeeRowId?: string;
   expiredAt?: string;
   parameters?: Parameter[];
+  programCapabilities?: Record<string, PermissionActions>;
   timeZone?: string;
   userId?: string;
   userName?: string;
+  userRowId?: string;
 }
 
 export interface LogoutRequest {
@@ -629,18 +614,6 @@ export interface SetDefaultUserQueryRequest {
 export interface SetDefaultUserQueryResponse {
   defaultRowId?: string;
   parameters?: Parameter[];
-}
-
-export interface SetDeploymentAdminRequest {
-  isDeploymentAdmin?: boolean;
-  parameters?: Parameter[];
-  userId?: string;
-}
-
-export interface SetDeploymentAdminResponse {
-  isDeploymentAdmin?: boolean;
-  parameters?: Parameter[];
-  userId?: string;
 }
 
 export interface SortField {

@@ -46,23 +46,41 @@ namespace Polhem.Definition.Identity
         public DateTime EndTime { get; set; } = DateTime.MinValue;
 
         /// <summary>
-        /// Gets or sets the company the session is currently working in, or <c>null</c> when it
-        /// has not entered one.
+        /// Gets or sets the company the session signed in to, or <c>null</c> in a seed that names none.
         /// </summary>
         /// <remarks>
-        /// The only company-scoped value in the seed, because it is the only one that cannot be
-        /// derived: nothing in the database records which company the user picked. Everything else
-        /// <c>EnterCompany</c> snapshots onto the session (roles, customization code, record-scope
-        /// row ids) is recomputed on rebuild, which is also what keeps a revoked permission from
-        /// surviving in a stale snapshot.
-        ///
-        /// A seed written before this property existed deserializes to <c>null</c>, rebuilding as
-        /// a signed-in session that has not entered a company — the same state
-        /// <c>LeaveCompany</c> leaves behind.
+        /// One of the company-scoped values in the seed, because it cannot be derived: nothing in the database records
+        /// which company the user signed in to. Everything else sign-in snapshots onto the session (roles,
+        /// customization code, record-scope row ids) is recomputed on rebuild, which is also what keeps a revoked
+        /// permission from surviving in a stale snapshot. A session never changes company (ADR-012), so the value is
+        /// written once, when the session is created.
         /// </remarks>
         [Category("Session")]
-        [Description("Company the session is working in; empty until it enters one.")]
+        [Description("Company the session signed in to.")]
         public string? CompanyId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the company that owns the account (<c>st_user.sys_company_id</c>).
+        /// </summary>
+        /// <remarks>
+        /// The same as <see cref="CompanyId"/> unless a group account signed in to another company of its group
+        /// through a grant. A login id is unique only within its owner company, so the owner company and
+        /// <see cref="UserRowId"/> are what name the account.
+        /// </remarks>
+        [Category("Session")]
+        [Description("Company that owns the account.")]
+        public string OwnerCompanyId { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the account's row id (<c>st_user.sys_rowid</c>).
+        /// </summary>
+        /// <remarks>
+        /// A rebuild reads the account by this row id rather than by <see cref="UserId"/>, and a seed without one does
+        /// not rebuild.
+        /// </remarks>
+        [Category("Session")]
+        [Description("Row id of the account.")]
+        public Guid UserRowId { get; set; } = Guid.Empty;
 
         /// <summary>
         /// Returns a string representation of this object.

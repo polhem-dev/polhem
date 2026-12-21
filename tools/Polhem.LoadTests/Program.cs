@@ -150,9 +150,10 @@ namespace Polhem.LoadTests
             {
                 var dbAccessFactory = host.Services.GetRequiredService<IDbAccessFactory>();
 
-                // Accounts live in the common category; the business tables do not.
+                // The company row lives in the common category; its accounts live in the company's own database.
                 var accounts = AccountSeeder.EnsureAccounts(
-                    dbAccessFactory.Create("common"), options.Auth, options.Database.CategoryId);
+                    dbAccessFactory.Create("common"), dbAccessFactory.Create(options.Database.CategoryId),
+                    options.Auth, options.Database.CategoryId);
                 Console.WriteLine(accounts == 0
                     ? $"Accounts     : {options.Auth.UserPoolSize} already present"
                     : $"Accounts     : +{accounts} of {options.Auth.UserPoolSize}");

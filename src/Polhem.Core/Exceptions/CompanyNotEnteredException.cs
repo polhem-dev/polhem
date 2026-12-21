@@ -1,8 +1,8 @@
 namespace Polhem.Core.Exceptions
 {
     /// <summary>
-    /// Thrown when an operation needs a company context but the session has none — either
-    /// <c>EnterCompany</c> was never called, or <c>LeaveCompany</c> has cleared it.
+    /// Thrown when an operation needs a company context but the session has none — it was created
+    /// without a company, or signing out has cleared it.
     /// </summary>
     /// <remarks>
     /// <para>

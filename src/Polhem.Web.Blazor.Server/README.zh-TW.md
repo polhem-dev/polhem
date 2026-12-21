@@ -58,14 +58,14 @@ circuit 在自己的 client 上登入，所以一位使用者的身分不會進�
 ## 外殼（Shell）
 
 外殼是網站現成的前端，對應 Avalonia 的
-[`Polhem.UI.Avalonia.Shell`](../Polhem.UI.Avalonia.Shell/README.zh-TW.md)：先是登入並進入公司的登入畫面，接著是頂端列
+[`Polhem.UI.Avalonia.Shell`](../Polhem.UI.Avalonia.Shell/README.zh-TW.md)：先是登入公司的登入畫面，接著是頂端列
 （標題、使用者與公司、登出）、伺服器的選單與路由到的頁面。網站只要提供標題與登入畫面的預設值，自己只留下自己的頁面。
 版面、選單與登入元件來自 UI 套件（`Polhem.Web.Blazor.Mud.Shell`）；`PolhemShellHome` 與 `PolhemShellOptions` 在共用的 `Polhem.Web.Blazor.Shell`；註冊與端點在本套件。
 
 | 部分 | 作用 |
 |------|------|
-| `PolhemShellLayout` | 路由器的預設版面。circuit 的使用者進入公司之前顯示 `PolhemShellSignIn`，之後顯示頂端列、`PolhemShellNavMenu` 與頁面。選單按鈕在寬螢幕上收合選單；寬度小於 600 CSS 像素（表單頁預設的精簡門檻）時改為從側邊滑出蓋在頁面上，選了表單就關閉。 |
-| `PolhemShellSignIn` | 標題、提示、公司與 `PolhemLoginPanel`；登入後經由 `BlazorUserContext.EnterCompanyAsync` 進入公司。被拒絕時把錯誤顯示在畫面上，並讓 circuit 再次登出。提供設定的語言之間的切換，並在下方列出 `PolhemShellOptions.SignInLinks`，指向網站本身基底位址的連結不顯示。 |
+| `PolhemShellLayout` | 路由器的預設版面。circuit 的使用者登入之前顯示 `PolhemShellSignIn`，之後顯示頂端列、`PolhemShellNavMenu` 與頁面。選單按鈕在寬螢幕上收合選單；寬度小於 600 CSS 像素（表單頁預設的精簡門檻）時改為從側邊滑出蓋在頁面上，選了表單就關閉。 |
+| `PolhemShellSignIn` | 標題、提示、公司與 `PolhemLoginPanel`；以一次 `Login` 登入公司，並把結果記錄在 `BlazorUserContext` 上。被拒絕時把錯誤顯示在畫面上。公司預設為這個瀏覽器上次登入的公司（`localStorage`）；`PolhemShellOptions.HideCompanyField` 會隱藏它，並一律登入 `DefaultCompanyId`。提供設定的語言之間的切換，並在下方列出 `PolhemShellOptions.SignInLinks`，指向網站本身基底位址的連結不顯示。 |
 | `PolhemShellNavMenu` | 把伺服器的 `MenuSettings` 呈現為資料夾標題與連到 `{FormRoute}/{ProgId}` 的連結，標題依 circuit 的 UI culture 呈現。 |
 | `PolhemShellHome` | 開啟選單的第一個表單，與 Avalonia 外殼登入後的行為相同；選單中還沒有表單時則說明這一點。放在根頁面上。 |
 | `AddPolhemShell` | 註冊 `PolhemShellOptions`。每個選項都寫在它的 XML 文件中。 |

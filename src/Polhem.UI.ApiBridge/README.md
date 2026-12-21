@@ -42,8 +42,8 @@ UIServices.Provider = new ServiceCollection().AddPolhemUIApiBridge().BuildServic
 | `IFormDefinitionSource` (`Polhem.UI.Core.Definitions`) | `Definitions/ApiFormDefinitionSource` | `ClientInfo.DefineAccess`, `ClientInfo.DefinitionLoader` |
 | `IUserContext` (`Polhem.UI.Core`) | `ClientUserContext` | `ClientInfo.UserInfo`, `ProgramCapabilities`, `Capabilities`, `Company` |
 
-Each implementation reads `ClientInfo` on every call, so the registration holds across the connection, sign-in and
-company steps; nothing has to be re-registered when the endpoint or the user changes.
+Each implementation reads `ClientInfo` on every call, so the registration holds across the connection and sign-in
+steps; nothing has to be re-registered when the endpoint or the user changes.
 [`Polhem.UI.Avalonia.Shell`](../Polhem.UI.Avalonia.Shell/README.md) wires it this way in `ShellApplication`.
 
 ## Key Types
@@ -53,8 +53,8 @@ company steps; nothing has to be re-registered when the endpoint or the user cha
 - `ClientInfo` -- static client-side connection state. Owns the head's one `ApiClient` (`PolhemApiClient`;
   per-process identity model: a new sign-in clears the cached `DefineAccess` and capability snapshot, and a new
   endpoint replaces the client and signs out), exposes its `AccessToken`, `ConnectType` and `SystemApiConnector`,
-  lazily creates `DefineAccess` (`ClientDefineAccess`), and applies login / EnterCompany results (`ApplyLoginResult`,
-  `ApplyEnterCompanyResult`, `ClearCompanyContext`). `ResetDefineCache` discards the cached definition data after a
+  lazily creates `DefineAccess` (`ClientDefineAccess`), and applies sign-in results (`ApplyLoginResult`,
+  `ClearCompanyContext`). `ResetDefineCache` discards the cached definition data after a
   tenant switch. Form and audit-log connectors come from the client: `ClientInfo.ApiClient.Form(progId)` and
   `ClientInfo.ApiClient.AuditLog`.
 - `ClientInfo.InitializeAsync(SupportedConnectTypes)` -- reads the stored endpoint and the command line and connects.

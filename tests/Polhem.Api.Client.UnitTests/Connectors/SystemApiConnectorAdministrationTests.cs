@@ -7,8 +7,7 @@ using Polhem.Definition.Security;
 namespace Polhem.Api.Client.UnitTests.Connectors
 {
     /// <summary>
-    /// The administration calls of <see cref="SystemApiConnector"/>: API keys, the deployment administrator flag and
-    /// the customization plug-in settings. Each test pins the method sent, the request fields and the response read.
+    /// The administration calls of <see cref="SystemApiConnector"/>: API keys and the customization plug-in settings. Each test pins the method sent, the request fields and the response read.
     /// </summary>
     public class SystemApiConnectorAdministrationTests
     {
@@ -82,21 +81,6 @@ namespace Polhem.Api.Client.UnitTests.Connectors
             Assert.Equal("erp-sync", sent.SysId);
             Assert.Equal(expiry, sent.ExpiredAt);
             Assert.Equal(expiry, response.ExpiredAt);
-        }
-
-        [Fact]
-        [DisplayName("SetDeploymentAdminAsync sends SetDeploymentAdmin with the user id and the flag")]
-        public async Task SetDeploymentAdminAsync_SendsUserAndFlag()
-        {
-            var (connector, transport) = Create(new SetDeploymentAdminResponse { UserId = "admin", IsDeploymentAdmin = true });
-
-            var response = await connector.SetDeploymentAdminAsync("admin", true);
-
-            Assert.Equal(MethodOf(SystemActions.SetDeploymentAdmin), transport.LastCall!.Method);
-            var sent = transport.LastCall!.SentValue<SetDeploymentAdminRequest>();
-            Assert.Equal("admin", sent.UserId);
-            Assert.True(sent.IsDeploymentAdmin);
-            Assert.True(response.IsDeploymentAdmin);
         }
 
         [Fact]

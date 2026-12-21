@@ -1,4 +1,4 @@
-<!-- source: en/reference/framework-reserved-names.md blob: d5075fca52c1060eb40ff09e834205c5b8381032 -->
+<!-- source: en/reference/framework-reserved-names.md blob: 8f2233e8fa23b300f7a2d898dd5faa9913bf48cf -->
 # 框架保留命名
 
 [English](../../en/reference/framework-reserved-names.md) · [← 文件索引](../README.md)
@@ -21,9 +21,7 @@
 
 | 表名 | 用途 |
 |------|------|
-| `st_user` | 全域使用者主檔（登入帳號、密碼雜湊、個資）。 |
 | `st_company` | 公司清單（per-tenant 根目錄）。 |
-| `st_user_company` | 哪些使用者可進入哪些公司。 |
 | `st_group_user` | 公司分散在不同公司資料庫的集團帳號，記錄擁有者公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)）。登入改讀它之前尚未使用。 |
 | `st_group_user_access` | 讓 `st_group_user` 的帳號進入集團內其他公司的授權。登入改讀它之前尚未使用。 |
 | `st_operator` | 部署的維運帳號，不屬於任何公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 10）。維運登入改讀它之前尚未使用。 |
@@ -39,6 +37,7 @@
 
 | 表名 | 用途 |
 |------|------|
+| `st_user` | 使用者帳號（登入帳號、密碼雜湊、個資），各自由 `sys_company_id` 所記錄的公司擁有（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)）。 |
 | `st_role` | 角色定義（[ADR-019](../../../maintainers/adr/adr-019-permission-authorization-model.md)）。 |
 | `st_role_grant` | 角色↔資源授權（per model / action）。 |
 | `st_user_role` | 使用者↔角色綁定。 |
@@ -46,15 +45,11 @@
 | `st_permission_model_rule` | 公司權限模型可授權的動作，以及各動作的預設資料範圍。 |
 | `st_permission_model_member` | 在該公司中，功能（ProgId）屬於哪個權限模型。 |
 | `st_department` | 組織部門。 |
-| `st_employee` | 員工（連結 common DB 的 `st_user` 至 per-company 的組織位置）。 |
+| `st_employee` | 員工（連結 `st_user` 帳號至 per-company 的組織位置）。 |
 | `st_audit_rule` | per-form 稽核規則（哪些表單要記異動／檢視，見 [ADR-027](../../../maintainers/adr/adr-027-audit-trail.md)）。 |
 | `st_user_query` | 使用者查詢：使用者為某張表單以名稱儲存的查詢條件，個人或與公司共用。 |
 | `st_user_query_default` | 每位使用者在每張表單的預設使用者查詢，開啟清單時套用。 |
 | `st_user_access` | 讓某公司擁有的集團帳號進入集團內其他公司的授權（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)）。 |
-
-> **`st_user` 正從 common 資料庫移到公司資料庫**（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)）。
-> 公司版的資料表定義已隨 `TableSchema/company/` 發佈，以 `sys_company_id` 記錄擁有者公司，但尚未註冊到資料庫類別：
-> 等登入改用它、並移除 common 的 `st_user` 與 `st_user_company` 時才註冊。在那之前兩份定義同名；除此之外，框架的表名不會在不同資料庫之間重複。
 
 > `st_department` / `st_employee` 雖位於公司資料庫，但仍是 **框架所有**（record-scope 與組織樹功能所需），不是業務資料。Per-company 業務表請使用 `ft_` 前綴。
 

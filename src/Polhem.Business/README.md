@@ -25,7 +25,7 @@
 
 ### System Operations
 
-- `ISystemBusinessObject` -- the cross-BO contract: `Login`, `CreateSession`, `EnterCompany`, `LeaveCompany`, `Logout`. API-only methods (`Ping`, `GetFormSchema`, `GetFormLayout`, `GetLanguage`, …) are public on the concrete `SystemBusinessObject` with `[ApiAccessControl]` and deliberately stay off this interface
+- `ISystemBusinessObject` -- the cross-BO contract: `Login`, `CreateSession`, `Logout`. API-only methods (`Ping`, `GetFormSchema`, `GetFormLayout`, `GetLanguage`, …) are public on the concrete `SystemBusinessObject` with `[ApiAccessControl]` and deliberately stay off this interface
 - Each operation has an argument/result pair in `System/` (`LoginArgs` / `LoginResult`, `GetDefineArgs` / `GetDefineResult`, …)
 
 ### Form Operations
@@ -46,12 +46,12 @@
   `DefaultMaxFailedAttempts` and `DefaultLockoutMinutes`
 - `AccessTokenValidator` -- validates access tokens for authenticated API calls
 - `DerivedApiEncryptionKeyProvider` (the default), `DynamicApiEncryptionKeyProvider`, `StaticApiEncryptionKeyProvider` -- encryption key strategies for API payload protection
-- `DeploymentAuthorizationService` -- answers whether the session's user is a deployment administrator
+- `DeploymentAuthorizationService` -- answers whether a session may act on the installation; for now it grants that to no session
 
 ### Data, Sessions & Caching
 
 - `CacheDataSourceProvider` -- loads the database-dependent cache objects
-- `SessionCompanyBinder` / `EmployeeContextResolver` -- company entry and the employee context of a session
+- `SessionCompanyBinder` / `EmployeeContextResolver` -- the company binding and the employee context of a session, set at sign-in
 - `BusinessArgs` / `BusinessResult` -- base input/output types shared across business operations
 
 ## Key Public APIs

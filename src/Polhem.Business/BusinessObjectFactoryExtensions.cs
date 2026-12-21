@@ -50,7 +50,7 @@ namespace Polhem.Business
         /// <param name="companyScope">The calling business object's <c>CompanyScope</c>.</param>
         /// <remarks>
         /// A business object calling another passes its own snapshot, so both act for the same company even when
-        /// the session enters another company meanwhile (ADR-063).
+        /// the session's scope is replaced meanwhile (ADR-063).
         /// </remarks>
         public static IFormBusinessObject CreateFormBO(
             this IBusinessObjectFactory factory,

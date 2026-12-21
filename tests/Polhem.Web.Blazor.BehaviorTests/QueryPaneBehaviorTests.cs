@@ -128,6 +128,11 @@ namespace Polhem.Web.Blazor.BehaviorTests
             _ => [],
         };
 
+        // Signs the test's user in to the company, which records the backend's capabilities on the user context.
+        private async Task SignInAsync(string companyId)
+            => Services.GetRequiredService<BlazorUserContext>().ApplyLoginResult(
+                await Services.GetRequiredService<Polhem.Api.Client.PolhemApiClient>().System.LoginAsync(companyId, "demo", "demo"));
+
         [Fact]
         [DisplayName("The list offers Query, which opens the pane beside the list with no conditions")]
         public void Query_Click_OpensPaneWithNoRows()
@@ -241,7 +246,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         {
             using var culture = new CultureScope("en-US");
             var backend = Register();
-            await Services.GetRequiredService<BlazorUserContext>().EnterCompanyAsync("C1");
+            await SignInAsync("C1");
             var cut = OpenPane(RenderList());
 
             AddCondition(cut, "Manager");

@@ -1,4 +1,4 @@
-<!-- source: en/definitions/customization.md blob: 398e6dd135e15c869c0625d00cd4144c54b115c0 -->
+<!-- source: en/definitions/customization.md blob: 263e68318e3e727ca12f5931502c7564394ab23f -->
 # 租戶客製化
 
 [English](../../en/definitions/customization.md) · [← 文件索引](../README.md)
@@ -12,7 +12,7 @@
 資料夾，裡面**只放差異的部分**。執行時框架同時讀兩層，逐次查找決定誰勝出。沒有資料夾的租戶
 就解析到套裝層，與這個功能不存在時完全相同——那是預設值，成本為零。
 
-租戶絕不由呼叫端指定。它來自 session：session 進入公司時，`st_company.customize_id` 會被複製到
+租戶絕不由呼叫端指定。它來自 session：session 登入公司時，`st_company.customize_id` 會被複製到
 `SessionInfo.CustomizeId`，伺服端的消費端從那裡讀取。唯一的例外是僅限本機的 plugin 維護 API
 （[見下文](#除了-plugin-之外都是唯讀)），它會指名要維護的租戶。
 

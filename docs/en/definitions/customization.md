@@ -15,7 +15,7 @@ against the base layer, bit for bit as if the feature were not there — which i
 costs nothing.
 
 The tenant is never chosen by the caller. It comes from the session: `st_company.customize_id` is
-copied onto `SessionInfo.CustomizeId` when the session enters a company, and the server-side
+copied onto `SessionInfo.CustomizeId` when the session signs in to a company, and the server-side
 consumers read it from there. The one exception is the local-only plugin maintenance API
 ([below](#read-only-except-for-plugins)), which names the tenant it maintains.
 

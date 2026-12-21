@@ -8,12 +8,26 @@ namespace Polhem.Business.UnitTests
     /// </summary>
     public class LoginAttemptTrackerTests
     {
+        private const string Company = "c001";
+
+        [Fact]
+        [DisplayName("The same login id in another company is a separate account with its own failure count")]
+        public void RecordFailure_SameUserIdInOtherCompany_IsCountedSeparately()
+        {
+            var tracker = new LoginAttemptTracker(5, TimeSpan.FromMinutes(15));
+            for (int i = 0; i < 5; i++)
+                tracker.RecordFailure(Company, "admin");
+
+            Assert.True(tracker.IsLockedOut(Company, "admin"));
+            Assert.False(tracker.IsLockedOut("c002", "admin"));
+        }
+
         [Fact]
         [DisplayName("A new account is not locked out")]
         public void IsLockedOut_NewUser_ReturnsFalse()
         {
             var tracker = new LoginAttemptTracker();
-            Assert.False(tracker.IsLockedOut("user01"));
+            Assert.False(tracker.IsLockedOut(Company, "user01"));
         }
 
         [Fact]
@@ -23,9 +37,9 @@ namespace Polhem.Business.UnitTests
             var tracker = new LoginAttemptTracker(5, TimeSpan.FromMinutes(15));
 
             for (int i = 0; i < 4; i++)
-                tracker.RecordFailure("user01");
+                tracker.RecordFailure(Company, "user01");
 
-            Assert.False(tracker.IsLockedOut("user01"));
+            Assert.False(tracker.IsLockedOut(Company, "user01"));
         }
 
         [Fact]
@@ -35,9 +49,9 @@ namespace Polhem.Business.UnitTests
             var tracker = new LoginAttemptTracker(5, TimeSpan.FromMinutes(15));
 
             for (int i = 0; i < 5; i++)
-                tracker.RecordFailure("user01");
+                tracker.RecordFailure(Company, "user01");
 
-            Assert.True(tracker.IsLockedOut("user01"));
+            Assert.True(tracker.IsLockedOut(Company, "user01"));
         }
 
         [Fact]
@@ -50,13 +64,13 @@ namespace Polhem.Business.UnitTests
             var tracker = new LoginAttemptTracker(3, TimeSpan.FromMinutes(15), clock);
 
             for (int i = 0; i < 3; i++)
-                tracker.RecordFailure("user01");
+                tracker.RecordFailure(Company, "user01");
 
-            Assert.True(tracker.IsLockedOut("user01"));
+            Assert.True(tracker.IsLockedOut(Company, "user01"));
 
             clock.Advance(TimeSpan.FromMinutes(16));
 
-            Assert.False(tracker.IsLockedOut("user01"));
+            Assert.False(tracker.IsLockedOut(Company, "user01"));
         }
 
         /// <summary>
@@ -80,12 +94,12 @@ namespace Polhem.Business.UnitTests
             var tracker = new LoginAttemptTracker(3, TimeSpan.FromMinutes(15));
 
             for (int i = 0; i < 3; i++)
-                tracker.RecordFailure("user01");
+                tracker.RecordFailure(Company, "user01");
 
-            Assert.True(tracker.IsLockedOut("user01"));
+            Assert.True(tracker.IsLockedOut(Company, "user01"));
 
-            tracker.Reset("user01");
-            Assert.False(tracker.IsLockedOut("user01"));
+            tracker.Reset(Company, "user01");
+            Assert.False(tracker.IsLockedOut(Company, "user01"));
         }
 
         [Fact]
@@ -95,12 +109,12 @@ namespace Polhem.Business.UnitTests
             var tracker = new LoginAttemptTracker(3, TimeSpan.FromMinutes(15));
 
             for (int i = 0; i < 3; i++)
-                tracker.RecordFailure("user01");
+                tracker.RecordFailure(Company, "user01");
 
-            tracker.RecordFailure("user02");
+            tracker.RecordFailure(Company, "user02");
 
-            Assert.True(tracker.IsLockedOut("user01"));
-            Assert.False(tracker.IsLockedOut("user02"));
+            Assert.True(tracker.IsLockedOut(Company, "user01"));
+            Assert.False(tracker.IsLockedOut(Company, "user02"));
         }
 
         [Fact]
@@ -110,18 +124,18 @@ namespace Polhem.Business.UnitTests
             var tracker = new LoginAttemptTracker(3, TimeSpan.FromMinutes(15));
 
             // Fail 2 times, then reset
-            tracker.RecordFailure("user01");
-            tracker.RecordFailure("user01");
-            tracker.Reset("user01");
+            tracker.RecordFailure(Company, "user01");
+            tracker.RecordFailure(Company, "user01");
+            tracker.Reset(Company, "user01");
 
             // Fail 2 more times — should NOT be locked (count was reset)
-            tracker.RecordFailure("user01");
-            tracker.RecordFailure("user01");
-            Assert.False(tracker.IsLockedOut("user01"));
+            tracker.RecordFailure(Company, "user01");
+            tracker.RecordFailure(Company, "user01");
+            Assert.False(tracker.IsLockedOut(Company, "user01"));
 
             // Third failure triggers lockout again
-            tracker.RecordFailure("user01");
-            Assert.True(tracker.IsLockedOut("user01"));
+            tracker.RecordFailure(Company, "user01");
+            Assert.True(tracker.IsLockedOut(Company, "user01"));
         }
 
         [Fact]
@@ -130,11 +144,11 @@ namespace Polhem.Business.UnitTests
         {
             var tracker = new LoginAttemptTracker(3, TimeSpan.FromMinutes(15));
 
-            tracker.RecordFailure("User01");
-            tracker.RecordFailure("USER01");
-            tracker.RecordFailure("user01");
+            tracker.RecordFailure(Company, "User01");
+            tracker.RecordFailure(Company, "USER01");
+            tracker.RecordFailure(Company, "user01");
 
-            Assert.True(tracker.IsLockedOut("user01"));
+            Assert.True(tracker.IsLockedOut(Company, "user01"));
         }
 
         [Fact]
@@ -143,10 +157,10 @@ namespace Polhem.Business.UnitTests
         {
             var tracker = new LoginAttemptTracker();
 
-            tracker.RecordFailure(null!);
-            tracker.RecordFailure(string.Empty);
-            Assert.False(tracker.IsLockedOut(null!));
-            Assert.False(tracker.IsLockedOut(string.Empty));
+            tracker.RecordFailure(Company, null!);
+            tracker.RecordFailure(Company, string.Empty);
+            Assert.False(tracker.IsLockedOut(Company, null!));
+            Assert.False(tracker.IsLockedOut(Company, string.Empty));
         }
 
         [Theory]
@@ -175,14 +189,14 @@ namespace Polhem.Business.UnitTests
             var tracker = new LoginAttemptTracker(3, TimeSpan.FromMinutes(10));
 
             for (int i = 0; i < 3; i++)
-                tracker.RecordFailure("user01");
-            Assert.True(tracker.IsLockedOut("user01"));
+                tracker.RecordFailure(Company, "user01");
+            Assert.True(tracker.IsLockedOut(Company, "user01"));
 
             // Triggers the early-return branch in `IncrementFailure` where `LockedUntilUtc` is still valid.
-            tracker.RecordFailure("user01");
-            tracker.RecordFailure("user01");
+            tracker.RecordFailure(Company, "user01");
+            tracker.RecordFailure(Company, "user01");
 
-            Assert.True(tracker.IsLockedOut("user01"));
+            Assert.True(tracker.IsLockedOut(Company, "user01"));
         }
         [Fact]
         [DisplayName("Failed accounts that never repeat do not accumulate without bound, and are cleared after they expire")]
@@ -197,16 +211,16 @@ namespace Polhem.Business.UnitTests
             };
 
             for (int i = 0; i < 100; i++)
-                tracker.RecordFailure($"attacker-{i}");
+                tracker.RecordFailure(Company, $"attacker-{i}");
 
             // One more attempt after the window: the sweep must clear all 100 earlier entries, otherwise the capacity cap would block the entry below.
             clock.Advance(TimeSpan.FromMinutes(16));
-            tracker.RecordFailure("victim");
+            tracker.RecordFailure(Company, "victim");
 
             for (int i = 0; i < 5; i++)
-                tracker.RecordFailure("victim");
+                tracker.RecordFailure(Company, "victim");
 
-            Assert.True(tracker.IsLockedOut("victim"));
+            Assert.True(tracker.IsLockedOut(Company, "victim"));
         }
 
         [Fact]
@@ -223,14 +237,14 @@ namespace Polhem.Business.UnitTests
 
             for (int i = 0; i < 10; i++)
             {
-                tracker.RecordFailure($"filler-{i}");
+                tracker.RecordFailure(Company, $"filler-{i}");
                 clock.Advance(TimeSpan.FromSeconds(1));
             }
 
             for (int i = 0; i < 3; i++)
-                tracker.RecordFailure("late-comer");
+                tracker.RecordFailure(Company, "late-comer");
 
-            Assert.True(tracker.IsLockedOut("late-comer"));
+            Assert.True(tracker.IsLockedOut(Company, "late-comer"));
         }
 
         [Fact]
@@ -245,16 +259,16 @@ namespace Polhem.Business.UnitTests
 
             // The locked account is the oldest entry, so an eviction by age alone would free it first.
             for (int i = 0; i < 3; i++)
-                tracker.RecordFailure("locked");
+                tracker.RecordFailure(Company, "locked");
             clock.Advance(TimeSpan.FromSeconds(1));
 
             for (int i = 0; i < 20; i++)
             {
-                tracker.RecordFailure($"decoy-{i}");
+                tracker.RecordFailure(Company, $"decoy-{i}");
                 clock.Advance(TimeSpan.FromSeconds(1));
             }
 
-            Assert.True(tracker.IsLockedOut("locked"));
+            Assert.True(tracker.IsLockedOut(Company, "locked"));
         }
 
         [Fact]
@@ -268,14 +282,14 @@ namespace Polhem.Business.UnitTests
                 MaxTrackedAccounts = 10
             };
 
-            tracker.RecordFailure("victim");
+            tracker.RecordFailure(Company, "victim");
             for (int i = 0; i < 9; i++)
-                tracker.RecordFailure($"filler-{i}");
+                tracker.RecordFailure(Company, $"filler-{i}");
 
-            tracker.RecordFailure("victim");
-            tracker.RecordFailure("victim");
+            tracker.RecordFailure(Company, "victim");
+            tracker.RecordFailure(Company, "victim");
 
-            Assert.True(tracker.IsLockedOut("victim"));
+            Assert.True(tracker.IsLockedOut(Company, "victim"));
         }
 
         [Fact]
@@ -287,8 +301,8 @@ namespace Polhem.Business.UnitTests
 
             for (int i = 0; i < 5; i++)
             {
-                tracker.RecordFailure("typo-user");
-                Assert.False(tracker.IsLockedOut("typo-user"));
+                tracker.RecordFailure(Company, "typo-user");
+                Assert.False(tracker.IsLockedOut(Company, "typo-user"));
                 clock.Advance(TimeSpan.FromMinutes(16));
             }
         }
@@ -301,15 +315,15 @@ namespace Polhem.Business.UnitTests
             var tracker = new LoginAttemptTracker(3, TimeSpan.FromMinutes(15), clock);
 
             for (int i = 0; i < 3; i++)
-                tracker.RecordFailure("user01");
-            Assert.True(tracker.IsLockedOut("user01"));
+                tracker.RecordFailure(Company, "user01");
+            Assert.True(tracker.IsLockedOut(Company, "user01"));
 
             // If failures during the lockout extended it, an attacker could keep an account locked forever.
             clock.Advance(TimeSpan.FromMinutes(14));
-            tracker.RecordFailure("user01");
+            tracker.RecordFailure(Company, "user01");
 
             clock.Advance(TimeSpan.FromMinutes(2));
-            Assert.False(tracker.IsLockedOut("user01"));
+            Assert.False(tracker.IsLockedOut(Company, "user01"));
         }
 
     }

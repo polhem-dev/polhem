@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/05-permissions.md blob: bcbffaa4ac00f9f4ba8ed437628837b709afc6e7 -->
+<!-- source: en/tutorials/05-permissions.md blob: f408c5dd769b33eaa1e06861775f9ae0f958b0e4 -->
 # 權限：助理與唯讀帳號
 
 [English](../../en/tutorials/05-permissions.md)
@@ -42,14 +42,14 @@ dotnet run -- db seed-admin --company northwind
 
 ## 2. 加入使用者
 
-`db seed-admin` 也能建立其他使用者。把讓使用者成為管理員的部分關掉：
+`db seed-admin` 也能建立其他使用者。讓他們不擁有管理員角色：
 
 ```bash
-dotnet run -- db seed-admin --company northwind --user clerk --name Clerk --no-admin-role --no-deployment-admin
-dotnet run -- db seed-admin --company northwind --user viewer --name Viewer --no-admin-role --no-deployment-admin
+dotnet run -- db seed-admin --company northwind --user clerk --name Clerk --no-admin-role
+dotnet run -- db seed-admin --company northwind --user viewer --name Viewer --no-admin-role
 ```
 
-每個指令都會以它詢問的密碼建立使用者，並讓使用者進入公司 `northwind`。`--no-admin-role` 讓使用者不擁有 `Administrator` 角色，`--no-deployment-admin` 則讓使用者無法管理部署。他們可以登入，但還沒有任何角色，所以每張表單都會拒絕他們。
+每個指令都會以它詢問的密碼，在公司 `northwind` 建立使用者。`--no-admin-role` 讓使用者不擁有 `Administrator` 角色。他們可以登入，但還沒有任何角色，所以每張表單都會拒絕他們。
 
 ## 3. 給他們角色
 

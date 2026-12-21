@@ -7,7 +7,6 @@ using Polhem.Definition.Logging;
 using Polhem.Definition.Organization;
 using Polhem.Definition.Security;
 using Polhem.Definition.Settings;
-using Polhem.Definition.Storage;
 using Polhem.Repository.Abstractions.AuditLog;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Repository.Abstractions.Form;
@@ -69,42 +68,33 @@ namespace Polhem.Business.UnitTests
         }
 
         [Fact]
-        [DisplayName("GetSessionInfo rebuilds a session outside any company with the user's own time zone and culture")]
-        public void GetSessionInfo_SeedWithLocale_UsesUserLocale()
+        [DisplayName("GetSessionInfo returns null for a seed that names no company, as one written before sign-in chose the company does")]
+        public void GetSessionInfo_SeedWithoutCompany_ReturnsNull()
         {
             var token = Guid.NewGuid();
-            var end = DateTime.UtcNow.AddMinutes(30);
             var factory = new StubFactory();
-            factory.Sessions.Seed = new SessionUser { AccessToken = token, UserId = "u1", UserName = "User One", EndTime = end };
-            factory.Users.Locale = new UserLocale("Asia/Taipei", "zh-TW");
+            factory.Sessions.Seed = new SessionUser
+            {
+                AccessToken = token, UserId = "u1", UserName = "User One", UserRowId = Guid.NewGuid(),
+                EndTime = DateTime.UtcNow.AddMinutes(30),
+            };
 
-            var session = Create(factory).GetSessionInfo(token);
-
-            Assert.NotNull(session);
-            Assert.Equal(token, session.AccessToken);
-            Assert.Equal("u1", session.UserId);
-            Assert.Equal("User One", session.UserName);
-            Assert.Equal(end, session.ExpiredAt);
-            Assert.Equal("Asia/Taipei", session.TimeZone);
-            Assert.Equal("zh-TW", session.Culture);
-            Assert.Equal(StubKeyProvider.Key, session.ApiEncryptionKey);
+            Assert.Null(Create(factory).GetSessionInfo(token));
         }
 
         [Fact]
-        [DisplayName("GetSessionInfo falls back to the system default time zone and language when the user has none")]
-        public void GetSessionInfo_SeedWithoutLocale_UsesSystemDefaults()
+        [DisplayName("GetSessionInfo returns null for a seed that names no account row")]
+        public void GetSessionInfo_SeedWithoutUserRowId_ReturnsNull()
         {
             var token = Guid.NewGuid();
             var factory = new StubFactory();
-            factory.Sessions.Seed = new SessionUser { AccessToken = token, UserId = "u1", UserName = "User One" };
-            factory.Users.Locale = UserLocale.Empty;
-            var settings = _fx.GetRequiredService<IDefineAccess>().GetSystemSettings();
+            factory.Sessions.Seed = new SessionUser
+            {
+                AccessToken = token, UserId = "u1", UserName = "User One", CompanyId = CompanyId,
+                EndTime = DateTime.UtcNow.AddMinutes(30),
+            };
 
-            var session = Create(factory).GetSessionInfo(token);
-
-            Assert.NotNull(session);
-            Assert.Equal(settings.BackendConfiguration.DefaultTimeZone, session.TimeZone);
-            Assert.Equal(settings.CommonConfiguration.DefaultLanguage, session.Culture);
+            Assert.Null(Create(factory).GetSessionInfo(token));
         }
 
         [Fact]
@@ -228,7 +218,6 @@ namespace Polhem.Business.UnitTests
         private sealed class StubFactory : IRepositoryFactory
         {
             public StubSessions Sessions { get; } = new();
-            public StubUsers Users { get; } = new();
             public StubCompanies Companies { get; } = new();
             public StubRoles Roles { get; } = new();
             public StubDepartments Departments { get; } = new();
@@ -240,7 +229,6 @@ namespace Polhem.Business.UnitTests
                 object repo = typeof(T) switch
                 {
                     var t when t == typeof(ISessionRepository) => Sessions,
-                    var t when t == typeof(IUserRepository) => Users,
                     var t when t == typeof(ICompanyRepository) => Companies,
                     var t when t == typeof(IRolePermissionRepository) => Roles,
                     var t when t == typeof(IDepartmentRepository) => Departments,
@@ -270,18 +258,6 @@ namespace Polhem.Business.UnitTests
             public void UpdateSession(SessionUser sessionUser) => throw new NotSupportedException();
             public void DeleteSession(Guid accessToken) => throw new NotSupportedException();
             public int DeleteExpiredSessions() => throw new NotSupportedException();
-        }
-
-        private sealed class StubUsers : IUserRepository
-        {
-            public UserLocale Locale { get; set; } = UserLocale.Empty;
-            public UserLocale GetLocale(string userId) => Locale;
-            public Guid GetRowIdBySysId(string userId) => throw new NotSupportedException();
-            public string GetSysIdByRowId(Guid userRowId) => throw new NotSupportedException();
-            public bool VerifyPassword(string userId, string password) => throw new NotSupportedException();
-            public string? GetName(string userId) => throw new NotSupportedException();
-            public bool IsDeploymentAdmin(string userId) => throw new NotSupportedException();
-            public bool SetDeploymentAdmin(string userId, bool isDeploymentAdmin) => throw new NotSupportedException();
         }
 
         private sealed class StubCompanies : ICompanyRepository

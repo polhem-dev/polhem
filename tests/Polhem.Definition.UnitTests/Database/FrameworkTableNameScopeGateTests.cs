@@ -18,10 +18,6 @@ namespace Polhem.Definition.UnitTests.Database
         private const string TableSchemaFolder = "TableSchema/";
         private const string TableSchemaSuffix = ".TableSchema.xml";
 
-        // TODO: remove `st_user` when the sign-in phase of #755 deletes the common `st_user` and registers the
-        // company one. Until then the company table schema ships unregistered next to the common table.
-        private static readonly string[] s_temporaryFolderOverlaps = ["st_user"];
-
         [Fact]
         [DisplayName("Every table registered in the shipped database categories belongs to exactly one category")]
         public void RegisteredTables_BelongToOneCategory()
@@ -40,7 +36,7 @@ namespace Polhem.Definition.UnitTests.Database
         }
 
         [Fact]
-        [DisplayName("Every shipped table schema name sits under one category folder, apart from the listed temporary overlaps")]
+        [DisplayName("Every shipped table schema name sits under one category folder")]
         public void TableSchemaFolders_HoldEachNameOnce()
         {
             var files = Defaults.ListEmbedded()
@@ -52,7 +48,7 @@ namespace Polhem.Definition.UnitTests.Database
             var repeated = Repeated(files);
 
             Assert.NotEmpty(files);
-            Assert.Equal(s_temporaryFolderOverlaps.Order(StringComparer.Ordinal), repeated.Order(StringComparer.Ordinal));
+            Assert.Empty(repeated);
         }
 
         private static List<string> Repeated(IEnumerable<(string TableName, string Category)> entries)

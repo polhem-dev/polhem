@@ -58,7 +58,8 @@ The whole application is a class that derives from the shell and gives it its op
 
 - `DefaultEndpoint` is the site's JSON-RPC address, and `DefaultApiKey` the value of the `X-Api-Key` header, as in
   `call-api.sh`.
-- `DefaultCompanyId` and `DefaultUserId` fill in the sign-in screen.
+- `DefaultCompanyId` and `DefaultUserId` fill in the sign-in screen. A deployment with one company can set
+  `HideCompanyField`, and the screen then always signs in to `DefaultCompanyId`.
 
 The endpoint and the API key are defaults for the first run. The application remembers what was used last, in a
 folder of the user's profile named after the application, and offers that the next time.

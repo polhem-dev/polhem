@@ -266,14 +266,14 @@ Owning it whole cuts both ways: a field added to the base `FormSchema` later **d
 
 ### Where `customizeId` comes from
 
-`CompanyInfo.CustomizeId` (column `st_company.customize_id`) is copied onto `SessionInfo.CustomizeId` when the session enters a company, and cleared on leave / logout. Server-side consumers read it from `SessionInfo`; the local-only plugin maintenance API, which names the tenant it maintains, is the one exception.
+`CompanyInfo.CustomizeId` (column `st_company.customize_id`) is copied onto `SessionInfo.CustomizeId` when the session signs in to the company, and goes with the session at logout. Server-side consumers read it from `SessionInfo`; the local-only plugin maintenance API, which names the tenant it maintains, is the one exception.
 
 Two consequences worth planning around:
 
-- **Nothing is customized before `EnterCompany`.** The login screen, the company picker, and every message on the way there resolve against the base layer, because there is no `CustomizeId` yet.
-- **`SessionInfo.CustomizeId` is a snapshot, not a live value.** It is copied at the moment the session enters the company, the same as roles and the employee context. Editing `st_company.customize_id` afterwards does not move existing sessions — they pick the new value up on the next `EnterCompany`.
+- **Nothing is customized before sign-in.** The login screen and every message on the way there resolve against the base layer, because there is no `CustomizeId` yet.
+- **`SessionInfo.CustomizeId` is a snapshot, not a live value.** It is copied at sign-in, the same as roles and the employee context. Editing `st_company.customize_id` afterwards does not move existing sessions — they pick the new value up on the next sign-in.
 
-> **Security boundary:** no API a remote caller can reach accepts a `customizeId` from the client as the lookup key — doing so would let a caller choose which tenant's customization to read. The plugin maintenance calls that do take one are `LocalOnly`. Clients receive their own `CustomizeId` from `EnterCompany` for their own UI localization only; the server always reads `SessionInfo.CustomizeId`.
+> **Security boundary:** no API a remote caller can reach accepts a `customizeId` from the client as the lookup key — doing so would let a caller choose which tenant's customization to read. The plugin maintenance calls that do take one are `LocalOnly`. Clients receive their own `CustomizeId` from `Login` for their own UI localization only; the server always reads `SessionInfo.CustomizeId`.
 
 ---
 

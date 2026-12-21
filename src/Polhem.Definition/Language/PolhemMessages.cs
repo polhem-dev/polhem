@@ -44,7 +44,7 @@ namespace Polhem.Definition.Language
         public const string CompanyAccessDenied = Namespace + ".Company.AccessDenied";
         /// <summary>The call needs a company and the session has not entered one.</summary>
         public const string CompanyNotEntered = Namespace + ".Company.NotEntered";
-        /// <summary>The entered company's information cannot be read.</summary>
+        /// <summary>The session's company information cannot be read.</summary>
         public const string CompanyInfoUnavailable = Namespace + ".Company.InfoUnavailable";
 
         /// <summary>The action is not granted; arguments are the action and the permission model.</summary>
@@ -125,7 +125,7 @@ namespace Polhem.Definition.Language
         public const string RoleGrantActionNotGranted = Namespace + ".Role.GrantActionNotGranted";
         /// <summary>A role grants the same action of a permission model twice; arguments are the model id and the action.</summary>
         public const string RoleGrantDuplicated = Namespace + ".Role.GrantDuplicated";
-        /// <summary>A user of a role does not exist or cannot enter the company; the argument is the user id.</summary>
+        /// <summary>A user of a role does not exist or cannot sign in to the company; the argument is the user id.</summary>
         public const string RoleUserUnknown = Namespace + ".Role.UserUnknown";
         /// <summary>A role lists a user twice; the argument is the user id.</summary>
         public const string RoleUserDuplicated = Namespace + ".Role.UserDuplicated";
@@ -142,11 +142,6 @@ namespace Polhem.Definition.Language
         public const string ApiKeyNotFound = Namespace + ".ApiKey.NotFound";
         /// <summary>The caller may not manage API keys.</summary>
         public const string ApiKeyManagementDenied = Namespace + ".ApiKey.ManagementDenied";
-
-        /// <summary>A deployment administrator operation needs a user id.</summary>
-        public const string DeploymentAdminUserIdRequired = Namespace + ".DeploymentAdmin.UserIdRequired";
-        /// <summary>No user has the id; argument 0 is the id.</summary>
-        public const string DeploymentAdminUserNotFound = Namespace + ".DeploymentAdmin.UserNotFound";
 
         /// <summary>A related value names no row the caller could pick; argument 0 is the related form's display name.</summary>
         public const string FieldValueChangeRelationNotFound = Namespace + ".FieldValueChange.RelationNotFound";

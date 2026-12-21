@@ -12,7 +12,7 @@ Polhem permissions span **three dimensions**, applied at **two enforcement point
 
 The **Action** dimension applies at *both* points: the back end enforces it at the method layer (the real boundary), and the front end mirrors it as command/button state so users are not offered actions they cannot perform. **Record** is back-end only. **Field** is front-end only — a UX affordance, not a data boundary (see the caveat in [section 10](#10-enabling-capability-in-a-host-app-opt-in)).
 
-The permission data both back-end dimensions consult — roles, grants, the department tree and the session's identity — comes from in-memory snapshots at request time (the database is read for it only when loading the caches, at login, on `EnterCompany`, or when configuration changes). The record-scope checks on writes still query the rows themselves, as described in section 5. Authorization is **orthogonal** to `ApiAccessControlAttribute` (which governs encryption level and whether login is required). See [ADR-019](../../../maintainers/adr/adr-019-permission-authorization-model.md) for the design rationale.
+The permission data both back-end dimensions consult — roles, grants, the department tree and the session's identity — comes from in-memory snapshots at request time (the database is read for it only when loading the caches, at sign-in, or when configuration changes). The record-scope checks on writes still query the rows themselves, as described in section 5. Authorization is **orthogonal** to `ApiAccessControlAttribute` (which governs encryption level and whether login is required). See [ADR-019](../../../maintainers/adr/adr-019-permission-authorization-model.md) for the design rationale.
 
 All three dimensions are **company-scoped**. Assets that belong to the installation rather than to any company — API keys, and whatever a deployment adds later — are governed by a separate, parallel decision described in **Part 3**.
 
@@ -149,7 +149,7 @@ role is yours to create.
 A company maintains its roles in the framework's `Role` form (`RoleBusinessObject`) instead of writing these rows by
 hand: the role, its grants and its users. The permission model and the user are typed in and checked as they are
 entered, and again on save: the model must be one of the company's models and grant the action, a model and action
-appear once, and each user must exist and be able to enter the company. The user is typed in by login id and stored by
+appear once, and each user must exist and be able to sign in to the company: an account of the company, or one with an enabled grant to it. The user is typed in by login id and stored by
 row id: the form fills the login id in when it reads a role, and refuses one that names no such user. A saved role
 keeps its id, since grants and assignments name it. The change takes effect at once, in this process and, through the cache-notify table, in the
 others. The form is the only member of its own `Role` model, which `db seed-admin` grants to `Administrator`.
@@ -169,7 +169,7 @@ Department / owner scope needs to resolve **the current user → their departmen
 st_user.sys_rowid  ──(st_employee.user_rowid)──▶  st_employee  ──(dept_rowid)──▶  st_department
 ```
 
-On `EnterCompany`, the framework resolves `user → employee → department` once and snapshots `UserRowId`, `EmployeeRowId`, `DeptRowId` onto the session. Scope filtering then runs zero-DB. A user without a linked employee gets empty employee/department — `Own` still matches their `UserRowId`, while `Dept`/`DeptAndSub` match nothing (fail-closed).
+At sign-in, the framework resolves `user → employee → department` once and snapshots `UserRowId`, `EmployeeRowId`, `DeptRowId` onto the session. Scope filtering then runs zero-DB. A user without a linked employee gets empty employee/department — `Own` still matches their `UserRowId`, while `Dept`/`DeptAndSub` match nothing (fail-closed).
 
 Because these rows decide scope, the framework's `Department` and `Employee` forms belong to the `Department` and
 `Employee` permission models, which ship in its `PermissionModels.xml`; its `ProgramSettings.xml` registers the two
@@ -262,16 +262,16 @@ The category gate is **company-wide and orthogonal to the form's own model**: se
 
 ## 8. How the capability snapshot reaches the client
 
-On `EnterCompany`, the back end computes two maps for the session's roles and returns them on the existing `EnterCompany` round-trip, so there is **no extra request**:
+At sign-in, the back end computes two maps for the session's roles and returns them on the `Login` response, so there is **no extra request**:
 
-- **`EnterCompanyResponse.ProgramCapabilities`** — a `Dictionary<progId, PermissionActions>` with the actions each function can actually be used for: what the function offers, that its model can grant, and that the roles hold on the model (`ComposedPermissionModels.GetAllowedByProgId`). This is the decision the back end makes on each call (section 2), so the front end never has to know which model a function belongs to. Only functions with at least one action appear.
-- **`EnterCompanyResponse.Capabilities`** — a `Dictionary<modelId, PermissionActions>` with the action mask per model (`CompanyRolePermissions.GetAllowedByModel`). The front end reads it for the category models of sensitive fields. Only models the user holds a grant on appear.
+- **`LoginResponse.ProgramCapabilities`** — a `Dictionary<progId, PermissionActions>` with the actions each function can actually be used for: what the function offers, that its model can grant, and that the roles hold on the model (`ComposedPermissionModels.GetAllowedByProgId`). This is the decision the back end makes on each call (section 2), so the front end never has to know which model a function belongs to. Only functions with at least one action appear.
+- **`LoginResponse.Capabilities`** — a `Dictionary<modelId, PermissionActions>` with the action mask per model (`CompanyRolePermissions.GetAllowedByModel`). The front end reads it for the category models of sensitive fields. Only models the user holds a grant on appear.
 
 ## 9. How the client degrades
 
 `ClientInfo.ProgramCapabilities` and `ClientInfo.Capabilities` (`Polhem.UI.ApiBridge`) cache the two snapshots (nullable), and the views read them through `IUserContext.ProgramCapabilities` and `IUserContext.Capabilities`, which `AddPolhemUIApiBridge` registers over `ClientInfo`. `Polhem.UI.Core.Permissions.ElementCapabilityResolver` (a pure, UI-agnostic resolver) evaluates it. The Avalonia views (`FormView`, `ListView`) and the Blazor `FormPage` apply it, the layout half through `LayoutCapabilityApplier`; a view with no `IUserContext` registered sees no snapshot and degrades nothing. A Blazor head keeps the snapshots on `BlazorUserContext` (`Polhem.Web.Blazor`), one per scope, instead of `ClientInfo`: a Blazor Server site serves several users from one process, so the scope is the circuit; a Blazor WebAssembly app has one scope per browser tab.
 
-- **`null` → capability inactive → nothing is degraded.** An app that never enters a company, or does not use permissions, renders exactly as before.
+- **`null` → capability inactive → nothing is degraded.** An app whose sessions have no company, or that does not use permissions, renders exactly as before.
 - **Non-null → active.** A function or model absent from its map means *no permission* on it.
 
 Two element kinds consume the resolver:
@@ -297,21 +297,22 @@ Capability is **inert until wired**, so existing apps are unaffected. To turn it
 
 1. Register the bridge so the views can read the snapshot: `UIServices.Provider = new ServiceCollection().AddPolhemUIApiBridge().BuildServiceProvider();` (see [Development Cookbook § Polhem.UI.* heads](../guides/development-cookbook.md#polhemui-heads-clientinfo)).
 2. Declare the well-known category models (`Amount` / `Cost` / `PersonalData`) in `PermissionModels` and grant them (section 7).
-3. After `SystemApiConnector.EnterCompanyAsync`, hand the response to the client cache:
+3. After `SystemApiConnector.LoginAsync`, hand the response to the client cache:
    ```csharp
-   var response = await ClientInfo.SystemApiConnector.EnterCompanyAsync(companyId);
-   ClientInfo.ApplyEnterCompanyResult(response);   // caches the capability snapshot and drops the previous tenant's definitions
+   var response = await ClientInfo.SystemApiConnector.LoginAsync(companyId, userId, password);
+   ClientInfo.ApplyLoginResult(response);   // caches the company and the capability snapshot, and drops the previous tenant's definitions
    ```
-4. On `LeaveCompany` or logout, clear it: `ClientInfo.ClearCompanyContext();` (which drops the cached definitions too).
+4. On logout, clear it: `ClientInfo.ClearCompanyContext();` (which drops the cached definitions too).
 
 A Blazor host, Server or WebAssembly, replaces steps 1, 3 and 4: `AddPolhemBlazor` registers the scope's
-`BlazorUserContext` as its `IUserContext`, so the host enters the company through it and signs out through it:
+`BlazorUserContext` as its `IUserContext`, so the host records the sign-in on it and signs out through it:
 
 ```csharp
 @inject BlazorUserContext UserContext
+@inject PolhemApiClient Client
 
-await UserContext.EnterCompanyAsync(companyId);   // records the company and the capability snapshot for this circuit
-UserContext.SignOut();                            // signs the circuit's client out and clears the snapshot
+UserContext.ApplyLoginResult(await Client.System.LoginAsync(companyId, userId, password));   // records the company and the capability snapshot for this circuit
+UserContext.SignOut();                                                                         // signs the circuit's client out and clears the snapshot
 ```
 
 > **Caveat — the Field dimension is UX, not a data boundary.** `GetList` / `GetData` still return the sensitive column's value; the client merely hides or locks it. A client that bypasses the standard UI could still receive the raw value over the API. Treat field permission as *presentation*. Anything that must never leave the server belongs behind an **Action** or **Record** boundary (Part 1), or its own permission model — not solely a `SensitiveCategory`. Server-side column masking is a separate future concern (see Non-goals).
@@ -320,20 +321,22 @@ UserContext.SignOut();                            // signs the circuit's client 
 
 # Part 3 — Deployment-level administration (outside the company model)
 
-Everything above is scoped to a company: roles, grants and the department tree are **the company's own rows** in its company database (a database of its own, or one it shares, told apart by `sys_company_id`), and `ICompanyAuthorizationService.Can` returns `false` when the session has entered no company.
+Everything above is scoped to a company: roles, grants and the department tree are **the company's own rows** in its company database (a database of its own, or one it shares, told apart by `sys_company_id`), and `ICompanyAuthorizationService.Can` returns `false` when the session has no company.
 
-Within one request, the company is read from the session once. A business object keeps that read as its `CompanyScope` and hands it to the authorization check, the record scope and its repositories, so all of them act for the same company even when the same token enters another company while the request runs ([ADR-063](../../../maintainers/adr/adr-063-one-company-scope-per-request.md)). The access-token overloads of these services read the session themselves; call them only from code that has no `CompanyScope`.
+Within one request, the company is read from the session once. A business object keeps that read as its `CompanyScope` and hands it to the authorization check, the record scope and its repositories, so all of them act for the same company ([ADR-063](../../../maintainers/adr/adr-063-one-company-scope-per-request.md)). The access-token overloads of these services read the session themselves; call them only from code that has no `CompanyScope`.
 
 Some assets belong to the **installation** rather than to any company — an API key identifies a calling *application*, not a tenant. Guarding those with company permissions would mean one tenant's administrator could act for all of them. They are therefore governed by a separate, parallel decision.
 
 | | Company authorization | Deployment authorization |
 |---|---|---|
 | Interface | `ICompanyAuthorizationService.Can(companyScope, modelId, action)`; a business object passes its `CompanyScope` | `IDeploymentAuthorizationService.Can(token, action)` |
-| Question | May this user do X **inside company C**? | May this user do X **to the installation**? |
-| Identity source | the company's rows of `st_role` / `st_role_grant` / `st_user_role` in its company database | `st_user.deployment_admin` in the common database |
+| Question | May this user do X **inside company C**? | May this caller do X **to the installation**? |
+| Identity source | the company's rows of `st_role` / `st_role_grant` / `st_user_role` in its company database | none yet: no session holds it (see below) |
 | Requires a company | Yes — no company context, no permission | No — by definition there is none |
 
-> **The two never grant each other anything.** A deployment administrator gains **no data rights in any company**: reading or writing a company's records still runs the Action and Record gates of Part 1, which consult that company's roles and know nothing about the flag. A company administrator gains nothing here. Neither check falls back to the other.
+> **The two never grant each other anything.** Reading or writing a company's records runs the Action and Record gates of Part 1, which consult that company's roles only. A company administrator gains nothing here. Neither check falls back to the other.
+
+An account belongs to a company ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)), and an account of a company says nothing about the installation, so no customer session holds deployment authorization. The framework's `DeploymentAuthorizationService` currently answers `false` for every session; the API key methods stay usable through in-process calls on the host, as section 11 describes.
 
 ## 11. What deployment authorization covers
 
@@ -344,38 +347,26 @@ Some assets belong to the **installation** rather than to any company — an API
 | `ManageApiKey` | `SystemBusinessObject.CreateApiKey`, `ListApiKeys`, `SetApiKeyEnabled`, `SetApiKeyExpiry` — issuing, listing, enabling or disabling, and expiring API keys |
 | `ReadDbAnomalyLog` | `AuditLogBusinessObject.GetDbAnomalyLog` — the database anomaly log (`st_log_anomaly_db`), which carries no company and records every tenant's database ids and SQL command templates |
 
-The API key methods run the check only for **remote** callers. An in-process call passes without an administrator, which is what keeps a fresh deployment able to mint its first key on the host before any administrator exists. The database anomaly log has no such bootstrap need, so a local call is held to the same check.
+The API key methods run the check only for **remote** callers. An in-process call passes without it, which is what keeps a deployment able to mint its keys on the host. The database anomaly log has no such need, so a local call is held to the same check.
 
-The check reads the flag from the database **on every call**, deliberately unlike the company path (which answers from cache and touches no database). Deployment operations are rare, and revoking an administrator has to take effect immediately — any cached form of the flag would delay it.
+## 12. Protected columns of `st_user`
 
-## 12. Appointing an administrator
+`st_user.password` is kept away from the FormSchema-driven data path at runtime, not by convention: `ProtectedFields` lists it, and the write path (`DataFormRepository.Save`) strips it from every INSERT and UPDATE **even if a form declares it**. The column grants the privilege of *being* the user, and its contents are load-bearing — `PasswordHasher.VerifyPassword` parses the iteration count, salt and hash out of the stored string, so a form writing that column would be storing values the verifier never produced. Reads are guarded too, because a column that can be filtered or sorted on can be read one comparison at a time: a query that names a protected column in its select list, filter or sort is refused, and a query that asks for every field leaves it out. The framework itself writes the column only to replace a weaker stored hash after a successful sign-in; it has no password-change operation.
 
-`SystemBusinessObject.SetDeploymentAdmin` (`SystemApiConnector.SetDeploymentAdminAsync(userId, isDeploymentAdmin)` from a client) is how an existing user is appointed or revoked, and it is `LocalOnly`: appointments are made on the host, after which they can be made through whatever administration surface the deployment builds on top of it. The only other write is the seed of a brand-new deployment (below), which sets the flag on the user it creates.
+> **Upgrading:** a deployment that set passwords through its own maintenance form over `st_user` will find that column silently dropped from the save. Move it to a dedicated operation that hashes what it stores; a form has no way to produce a value `VerifyPassword` will accept.
 
-The framework keeps the FormSchema-driven data path away from the column at runtime, not by convention: `ProtectedFields` lists it, and the write path (`DataFormRepository.Save`) strips it from every INSERT and UPDATE **even if a form declares it**. Without that, a deployment that built its own user-maintenance form over `st_user` would have handed its ordinary users a route to promote themselves. Reads are guarded too, because a column that can be filtered or sorted on can be read one comparison at a time: a query that names a protected column in its select list, filter or sort is refused, and a query that asks for every field leaves it out.
-
-`st_user.password` is protected the same way, and for a sharper reason: the column grants the privilege of *being* the user, and its contents are load-bearing — `PasswordHasher.VerifyPassword` parses the iteration count, salt and hash out of the stored string. A form writing that column would be storing values the verifier never produced. The framework itself writes the column only to replace a weaker stored hash after a successful sign-in; it has no password-change operation.
-
-> **Upgrading:** a deployment that set passwords through its own maintenance form over `st_user` will find that column silently dropped from the save after this change. Move it to a dedicated operation that hashes what it stores; a form has no way to produce a value `VerifyPassword` will accept.
-
-The framework ships no `st_user` rows. A brand-new deployment gets its first user from the host's `db seed-admin` command (see [Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)), which creates that user as a deployment administrator unless `--no-deployment-admin` is given, and gives it the `Administrator` role of section 3 unless `--no-admin-role` is given. It never changes an existing user, and it writes no audit entry, because it runs without a session. Any other user's column defaults to "not an administrator".
+The framework ships no `st_user` rows. A brand-new deployment gets its first user from the host's `db seed-admin` command (see [Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)), which creates that user in the company it names and gives it the `Administrator` role of section 3 unless `--no-admin-role` is given. It never changes an existing user, and it writes no audit entry, because it runs without a session.
 
 ## 13. Audit trail
 
-Deployment operations are recorded on the change axis (`st_log_change`) under the `System` prog id, with `source` naming the operation (for example `System.SetDeploymentAdmin`, `System.CreateApiKey`, `System.SetApiKeyEnabled`, `System.SetApiKeyExpiry`) and the acting user denormalised into `user_id` / `user_name` as with any other audit row. The `changes_xml` payload carries before/after values, so the trail distinguishes a **grant** from a **revoke** — both are an `Update` and would otherwise be indistinguishable.
+Deployment operations are recorded on the change axis (`st_log_change`) under the `System` prog id, with `source` naming the operation (for example `System.CreateApiKey`, `System.SetApiKeyEnabled`, `System.SetApiKeyExpiry`) and the acting user denormalised into `user_id` / `user_name` as with any other audit row. The `changes_xml` payload carries before/after values, so the trail distinguishes enabling a key from disabling it — both are an `Update` and would otherwise be indistinguishable.
 
 Two properties are worth knowing:
 
 - **Always marked sensitive** (`is_sensitive`), so a log filtered down to what matters still shows them.
-- **Not subject to `AuditLogOptions.ChangeEnabled`.** That switch exists so a deployment can opt out of the volume of ordinary business-data history; appointing an administrator is neither ordinary nor voluminous. Turning it off leaves these entries in place — only turning off `AuditLogOptions.Enabled` entirely stops them.
+- **Not subject to `AuditLogOptions.ChangeEnabled`.** That switch exists so a deployment can opt out of the volume of ordinary business-data history; managing the installation's keys is neither ordinary nor voluminous. Turning it off leaves these entries in place — only turning off `AuditLogOptions.Enabled` entirely stops them.
 
 An API key audit entry records the key's id, name, type, contact and expiry. It **never** records the secret or its hash: the log database is a separate store with its own, usually wider, readership.
-
-## 14. Upgrading an existing deployment
-
-1. **The column arrives automatically.** `st_user.deployment_admin` is added by the framework's schema upgrade (an `ALTER … ADD`); existing rows take the default and are *not* administrators. No manual DDL.
-2. **Unless you have overridden the table's definition.** The framework reads table definitions only from your `DefinePath` at runtime. If your deployment ships its own `st_user.TableSchema.xml`, add the column there — the framework's embedded default is not consulted. (See [Framework-Reserved Names §3](../reference/framework-reserved-names.md#3-consumer-guidelines).)
-3. **Appoint the first administrator on the host**, through an in-process call to `SetDeploymentAdmin`. Until then no remote caller can mint an API key, while local calls continue to work exactly as before the upgrade.
 
 ---
 
@@ -412,9 +403,9 @@ if (errors.Count > 0)
 ## Caching & invalidation
 
 - Role/grant/user-role tables and the company's permission models load into a per-company `CompanyRolePermissions` cache; the department tree into a per-company `DepartmentTree` cache. Both are DB-sourced and evicted via the common cache-notify poller.
-- `SessionInfo.CompanyScope` (a `SessionCompanyScope`) holds the request-time snapshot (`Roles`, `UserRowId`, `EmployeeRowId`, `DeptRowId`), populated at `EnterCompany`, cleared at `LeaveCompany` / `Logout`. It is replaced as a whole, so a check never sees roles from one company and row ids from another.
-- The client capability snapshots (`ClientInfo.ProgramCapabilities`, `ClientInfo.Capabilities`) are also point-in-time: populated at `EnterCompany`, cleared on `LeaveCompany` / token change. Re-enter the company to refresh it after a grant change.
-- Snapshots are point-in-time: configuration changed mid-session is reflected for cache-backed checks (`Can` reads the live cache) but role/employee/department snapshots on an already-entered session update on the next `EnterCompany`.
+- `SessionInfo.CompanyScope` (a `SessionCompanyScope`) holds the request-time snapshot (`Roles`, `UserRowId`, `EmployeeRowId`, `DeptRowId`), populated at sign-in, removed with the session at `Logout`. A session never changes company, so a check never sees roles from one company and row ids from another.
+- The client capability snapshots (`ClientInfo.ProgramCapabilities`, `ClientInfo.Capabilities`) are also point-in-time: populated at sign-in, cleared on logout / token change. Sign in again to refresh it after a grant change.
+- Snapshots are point-in-time: configuration changed mid-session is reflected for cache-backed checks (`Can` reads the live cache) but role/employee/department snapshots on an existing session update on the next sign-in.
 
 ## Transport & credential hardening (production)
 

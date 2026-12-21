@@ -1,4 +1,4 @@
-<!-- source: en/architecture/architecture-overview.md blob: 16a788861ca872812c848945b1151795ca27762a -->
+<!-- source: en/architecture/architecture-overview.md blob: e3a4746e3e93b5e6de3b95f41d90dc9183c43b72 -->
 # Polhem 框架架構總覽
 
 [English](../../en/architecture/architecture-overview.md) · [← 文件索引](../README.md)
@@ -118,7 +118,7 @@ FormLayout 與 TableSchema 在設計階段由 FormSchema 推導產生並存成�
 
 ### 多租戶客製化覆蓋層
 
-針對多租戶部署，Polhem 在 base 定義之上加一層 **per-租戶客製化覆蓋**。`CustomizeId`（由 `SessionInfo.CustomizeId` 取得，於 `EnterCompany` 時自公司記錄載入）驅動覆蓋層，**僅服務 Language / FormLayout / ProgramSettings / MenuSettings / PluginSettings**——`FormSchema` / `TableSchema` 維持全租戶共用，使資料庫結構不會逐租戶分歧。
+針對多租戶部署，Polhem 在 base 定義之上加一層 **per-租戶客製化覆蓋**。`CustomizeId`（由 `SessionInfo.CustomizeId` 取得，於登入時自公司記錄載入）驅動覆蓋層，**僅服務 Language / FormLayout / ProgramSettings / MenuSettings / PluginSettings**——`FormSchema` / `TableSchema` 維持全租戶共用，使資料庫結構不會逐租戶分歧。
 
 此覆蓋為**兩層獨立**：base 定義快取絕不異動，由消費端逐次查找（以 key、progId 或整檔為粒度）決定哪一層勝出。外掛綁定是唯一兩層都生效的項目：先跑 base 的外掛鏈，再跑租戶的。覆蓋層在執行期為唯讀，唯一例外是 `PluginSettings`，由僅限本機的維護 API 寫入。`CustomizeId` 為空時只依 base 層解析，與單租戶部署相同。見[租戶客製化](../definitions/customization.md)與 [ADR-016](../../../maintainers/adr/adr-016-multitenant-customization-overlay.md)。
 
@@ -242,16 +242,16 @@ BO 上接受單一參數的 public instance 方法都可作為 JSON-RPC action �
 
 ### Session 生命週期與資料庫範疇
 
-BO 方法的執行被兩階段 session lifecycle 框住（見 [ADR-012](../../../maintainers/adr/adr-012-session-company-context.md)）：
+BO 方法在屬於某一家公司的 session 中執行（見 [ADR-012](../../../maintainers/adr/adr-012-session-company-context.md)）：
 
 ```
-Login(account, password)   ──→  已登入（SessionInfo.CompanyId = null）
-EnterCompany(companyId)    ──→  進公司（SessionInfo.CompanyId = ...）
-LeaveCompany()             ──→  回到已登入
-Logout()                   ──→  Session 銷毀（隱含清掉 CompanyId）
+Login(company, account, password)  ──→  登入該公司（SessionInfo.CompanyId = company）
+Logout()                           ──→  Session 銷毀
 ```
 
-三類邏輯資料庫範疇（`DbScope.Common` / `DbScope.Log` / `DbScope.Company`）透過 `IRepositoryDatabaseRouter` 對映到實體資料庫。`Common` 與 `Log` 走固定 databaseId、未進公司也能用；`Company` 必須先 `EnterCompany`，並對映到該公司的資料庫。各公司可以各有一個資料庫，也可以共用一個；共用時以 `sys_company_id` 區分各公司的資料（[資料庫設定 §5.5](../database/database-settings-guide.md#55-多家公司共用公司資料庫)）。
+要在另一家公司工作，使用者需重新登入；session 不會更換公司。
+
+三類邏輯資料庫範疇（`DbScope.Common` / `DbScope.Log` / `DbScope.Company`）透過 `IRepositoryDatabaseRouter` 對映到實體資料庫。`Common` 與 `Log` 走固定 databaseId、沒有 session 也能用；`Company` 需要 session 的公司，並對映到該公司的資料庫。各公司可以各有一個資料庫，也可以共用一個；共用時以 `sys_company_id` 區分各公司的資料（[資料庫設定 §5.5](../database/database-settings-guide.md#55-多家公司共用公司資料庫)）。
 
 ---
 

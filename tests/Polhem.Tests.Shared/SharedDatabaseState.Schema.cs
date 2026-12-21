@@ -89,7 +89,7 @@ namespace Polhem.Tests.Shared
         private static void VerifySetupUsable(
             DatabaseType dbType, string commonDatabaseId, IDbConnectionManager connectionManager, List<SetupStepFailure> failures)
         {
-            var dbAccess = new DbAccess(commonDatabaseId, connectionManager);
+            var dbAccess = new DbAccess(TestDbConventions.GetDatabaseId(dbType, "company"), connectionManager);
             try
             {
                 var seedUser = LookupRowId(

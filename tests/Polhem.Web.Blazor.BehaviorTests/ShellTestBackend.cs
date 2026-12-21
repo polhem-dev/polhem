@@ -20,6 +20,9 @@ namespace Polhem.Web.Blazor.BehaviorTests
     {
         public const string Company = "ACME";
 
+        /// <summary>A second company the account can sign in to.</summary>
+        public const string OtherCompany = "GLOBEX";
+
         /// <summary>
         /// Initializes a new instance of <see cref="ShellTestBackend"/>.
         /// </summary>
@@ -28,15 +31,22 @@ namespace Polhem.Web.Blazor.BehaviorTests
             Server = new FakeApiServer()
                 .On<LoginRequest>($"{SysProgIds.System}.{SystemActions.Login}", request =>
                 {
-                    LastLogin = (request.UserId, request.Password);
-                    return new LoginResponse { AccessToken = Guid.NewGuid(), UserId = request.UserId, UserName = "Demo User" };
-                })
-                .On<EnterCompanyRequest>($"{SysProgIds.System}.{SystemActions.EnterCompany}", request =>
-                {
-                    EnterCompanyCount++;
-                    return request.CompanyId == Company
-                        ? new EnterCompanyResponse { Company = new CompanyInfo { CompanyId = Company, CompanyName = "Acme Corp" } }
-                        : throw new UserMessageException("Company access denied");
+                    LastLogin = (request.CompanyId, request.UserId, request.Password);
+                    LoginCount++;
+                    return string.Equals(request.CompanyId, Company, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(request.CompanyId, OtherCompany, StringComparison.OrdinalIgnoreCase)
+                        ? new LoginResponse
+                        {
+                            AccessToken = Guid.NewGuid(),
+                            UserId = request.UserId,
+                            UserName = "Demo User",
+                            Company = new CompanyInfo
+                            {
+                                CompanyId = request.CompanyId,
+                                CompanyName = request.CompanyId == OtherCompany ? "Globex" : "Acme Corp",
+                            },
+                        }
+                        : throw new UserMessageException("Invalid username or password.");
                 })
                 .On<GetDefineRequest>($"{SysProgIds.System}.{SystemActions.GetDefine}",
                     _ => MenuFailure is not null
@@ -46,9 +56,9 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
         public FakeApiServer Server { get; }
 
-        public (string UserId, string Password)? LastLogin { get; private set; }
+        public (string CompanyId, string UserId, string Password)? LastLogin { get; private set; }
 
-        public int EnterCompanyCount { get; private set; }
+        public int LoginCount { get; private set; }
 
         public MenuSettings? Menu { get; set; }
 

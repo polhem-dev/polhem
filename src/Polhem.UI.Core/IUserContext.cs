@@ -23,7 +23,7 @@ namespace Polhem.UI.Core
         IReadOnlyDictionary<string, PermissionActions>? Capabilities { get; }
 
         /// <summary>
-        /// Gets the actions each function (ProgId) can be used for in the entered company, or <c>null</c> when
+        /// Gets the actions each function (ProgId) can be used for in the signed-in company, or <c>null</c> when
         /// enforcement is inactive. A form's commands are degraded from it; a ProgId absent from a non-null map has no
         /// action.
         /// </summary>
@@ -44,7 +44,7 @@ namespace Polhem.UI.Core
         string DefaultLanguage { get; }
 
         /// <summary>
-        /// Gets the row ids that stand for the user in the entered company, or <c>null</c> when no company is entered.
+        /// Gets the row ids that stand for the user in the signed-in company, or <c>null</c> when no one is signed in.
         /// </summary>
         /// <remarks>
         /// Has a default body, <c>null</c>, so an implementation written before the member existed keeps compiling;

@@ -66,7 +66,7 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Desktop
 | `demo-tw` | `demo` | `zh-TW` | 繁體中文標題（含租戶客製過的那兩個）與格式 |
 | `demo-ro` | `demo` | `en-US` | 同一份資料，但全部唯讀（New、Save、Delete 都隱藏），也不能開啟產品與稽核規則 |
 
-每個帳號都進入同一間公司、看到同一份資料；session 的語言取自帳號（`st_user.culture`），不看作業系統。[Blazor Server](#網頁前端blazor-server) 與 [Blazor WebAssembly](#網頁前端blazor-webassembly) head 是例外：它們的畫面跟隨登入畫面的語言切換。`demo` 與 `demo-tw` 擁有 `OrderClerk` 角色，可對每張表單做任何操作；`demo-ro` 擁有 `OrderViewer`，只能讀取訂單、類別、供應商、客戶、貨運商、部門與員工，其他都不行（`Define/PermissionModels.xml`，種子寫入 `st_role`、`st_role_grant`、`st_user_role`）。這三張表每次啟動都會補上缺少的資料列，所以後續版本新增的授權也會寫進既有的 `northwind.db`。每個帳號也各自連到一位員工（`st_employee.user_rowid`）：`demo` 連到 Nancy Davolio、`demo-tw` 連到 Andrew Fuller、`demo-ro` 連到 Janet Leverling，所以在查詢窗格對訂單的業務員選**我**，會列出該帳號自己的訂單。種子只在帳號還沒有連結、而且該員工沒有連到既有使用者時才寫入。
+每個帳號都屬於同一間公司 `northwind`、看到同一份資料；session 的語言取自帳號（`st_user.culture`），不看作業系統。[Blazor Server](#網頁前端blazor-server) 與 [Blazor WebAssembly](#網頁前端blazor-webassembly) head 是例外：它們的畫面跟隨登入畫面的語言切換。`demo` 與 `demo-tw` 擁有 `OrderClerk` 角色，可對每張表單做任何操作；`demo-ro` 擁有 `OrderViewer`，只能讀取訂單、類別、供應商、客戶、貨運商、部門與員工，其他都不行（`Define/PermissionModels.xml`，種子寫入 `st_role`、`st_role_grant`、`st_user_role`）。這三張表每次啟動都會補上缺少的資料列，所以後續版本新增的授權也會寫進既有的 `northwind.db`。每個帳號也各自連到一位員工（`st_employee.user_rowid`）：`demo` 連到 Nancy Davolio、`demo-tw` 連到 Andrew Fuller、`demo-ro` 連到 Janet Leverling，所以在查詢窗格對訂單的業務員選**我**，會列出該帳號自己的訂單。種子只在帳號還沒有連結、而且該員工沒有連到既有使用者時才寫入。
 
 ### 網頁前端（Avalonia WASM）
 
@@ -150,8 +150,7 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor --launch-prof
 `Northwind:BrowserBundle`、`Northwind:BlazorWasmBundle` 與 `Northwind:FluentWasmBundle` 指定 bundle 資料夾（各發佈輸出的
 `wwwroot`）；`Demo` launch profile 已指向上面指令的輸出，任一資料夾裡沒有 `index.html` 時 host 會拒絕啟動。
 
-因為所有帳號的密碼都是公開的，Demo 環境也照公開網站的方式運作：任何帳號都不能是部署管理者（否則 host 拒絕啟動）、
-登入失敗不會鎖住帳號、錯誤回應只帶固定訊息而不帶例外內容、`/api` 與 Blazor 連線的建立（兩個 Blazor Server head 都算）依用戶端位址限速（位址取自
+因為所有帳號的密碼都是公開的，Demo 環境也照公開網站的方式運作：登入失敗不會鎖住帳號、錯誤回應只帶固定訊息而不帶例外內容、`/api` 與 Blazor 連線的建立（兩個 Blazor Server head 都算）依用戶端位址限速（位址取自
 主機前方 Cloudflare 節點的 `CF-Connecting-IP` 標頭），`/api` 不接受批次請求與超過 1 MB 的內容。細節在 `Demo/NorthwindDemo.cs`。
 
 同一個網站也能以單一容器執行，在 repo 根目錄用 [`Dockerfile`](Dockerfile) 建置。資料庫放在容器裡、啟動時灌種子，
@@ -240,18 +239,18 @@ manifest 已開 dev 明文 HTTP。在 **iOS 模擬器**則用 `http://localhost:
 
 本 demo 是單公司，所以三個資料庫都指向同一個 `northwind.db` 檔。**分類是框架路由的依據，所以日後要把稽核或某家公司拆到獨立資料庫，改的只有 `DatabaseSettings.xml` 一個檔，一份表單定義都不必動。**
 
-### 登入是兩步，而本示範兩步都走
+### 登入時指定公司
 
-登入要回答兩個問題，框架把它們分開問。`Login` 回答**你是誰**；`EnterCompany` 回答**你在哪一家公司**，並填上那半個必須先知道公司才推導得出來的 session —— 客製化代碼、角色、以及 record-scope 的列識別。本示範只有一家公司，所以登入成功後直接自動進入；有好幾家的部署在兩次呼叫之間插一個選單，其餘一律不變。
+帳號屬於某一家公司，所以 `Login` 同時接收公司、帳號與密碼，它建立的 session 就屬於那家公司：客製化代碼、角色、以及 record-scope 的列識別都在登入時讀取。本示範只有一家公司，所以登入畫面一開始就填好 `northwind`；有好幾家的部署讓使用者輸入其他公司，其餘一律不變。
 
-**兩步都跑在框架程式碼上。** 應用沒有替換任何服務，也沒有覆寫任何方法：
+**登入完全跑在框架程式碼上。** 應用沒有替換任何服務，也沒有覆寫任何方法：
 
-- **認證**走框架自己的 `st_user` 檢查。seeder 在首次啟動時把 `demo`、`demo-tw` 與 `demo-ro` 帳號寫進 `st_user`（既有的 `northwind.db` 缺哪個就補哪個），密碼以 `PasswordHasher` 現算雜湊存入（不是寫死的雜湊值，否則換一次雜湊參數就對不上）。比對帳號密碼在每個部署都一樣，所以那件事屬於框架。
-- **進公司**走框架自己的 `EnterCompany`。seeder 寫入對應的 `st_company` 與 `st_user_company` 兩列，該呼叫接著驗公司存在且啟用、查使用者的存取權，再把角色與員工脈絡快照到 session 上。
+- **認證**走框架自己在公司資料庫中的 `st_user` 檢查。seeder 在首次啟動時把公司 `northwind` 的 `demo`、`demo-tw` 與 `demo-ro` 帳號寫進 `st_user`（既有的 `northwind.db` 缺哪個就補哪個），密碼以 `PasswordHasher` 現算雜湊存入（不是寫死的雜湊值，否則換一次雜湊參數就對不上）。比對帳號密碼在每個部署都一樣，所以那件事屬於框架。
+- **公司**是框架自己的 `st_company` 資料列，同樣由 seeder 寫入。`Login` 檢查公司存在且啟用、帳號屬於這家公司，再把角色與員工脈絡快照到 session 上。
 
 `st_user` 那一列同時帶著 `time_zone` 與 `culture`，於是 session 的時區、以及 client 的語言，都取自**使用者**而不是伺服器或部署預設值。Blazor Server head 的畫面是唯一的例外，[說明在該 head 的段落](#網頁前端blazor-server)。
 
-> **只有一家公司不是跳過第二步的理由。** 本示範早期版本走過那條捷徑 —— 在覆寫的 `Login` 裡直接蓋上 `SessionInfo.CompanyId`，不呼叫 `EnterCompany` —— 而它付出的比省下的多，且兩筆代價都是無聲的。其一，以公司為鍵的查找（例如下面的 per-form 稽核規則）是透過 `st_company` 解出公司的，那張表沒有列就一律回「沒有規則」，每一條規則因此都不生效。其二，`EnterCompany` 會把公司寫進 `st_session` 的種子，而**應用自己做不到這件事**；少了它，公司只活在快取裡，伺服器一重啟，客戶端拿回的就是一個認證得過、卻連一張公司分類表單都打不開的 session。
+> **只有一家公司不是自己蓋上公司的理由。** 本示範早期版本在覆寫的 `Login` 裡直接蓋上 `SessionInfo.CompanyId`，而它付出的比省下的多，且兩筆代價都是無聲的。其一，以公司為鍵的查找（例如下面的 per-form 稽核規則）是透過 `st_company` 解出公司的，那張表沒有列就一律回「沒有規則」，每一條規則因此都不生效。其二，框架的登入會把公司寫進 `st_session` 的種子，而**應用自己做不到這件事**；少了它，公司只活在快取裡，伺服器一重啟，客戶端拿回的就是一個認證得過、卻連一張公司分類表單都打不開的 session。
 
 ### 稽核：零應用程式碼
 

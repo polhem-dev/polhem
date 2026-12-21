@@ -89,11 +89,11 @@ namespace Polhem.Hosting.UnitTests
 
         private sealed class FakeLoginAttemptTracker : ILoginAttemptTracker
         {
-            public bool IsLockedOut(string userId) => false;
+            public bool IsLockedOut(string companyId, string userId) => false;
 
-            public void RecordFailure(string userId) { }
+            public void RecordFailure(string companyId, string userId) { }
 
-            public void Reset(string userId) { }
+            public void Reset(string companyId, string userId) { }
         }
 
         [Fact]
@@ -258,7 +258,7 @@ namespace Polhem.Hosting.UnitTests
                 // Individual repositories are not DI-registered by design — consumers go
                 // through the factory, so resolving one from it is what this asserts.
                 Assert.NotNull(sp.GetRequiredService<IRepositoryFactory>().Create<ICompanyRepository>());
-                Assert.NotNull(sp.GetRequiredService<IRepositoryFactory>().Create<IUserCompanyRepository>());
+                Assert.NotNull(sp.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>());
                 Assert.NotNull(sp.GetRequiredService<JsonRpcDispatcher>());
             }
             finally

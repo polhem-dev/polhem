@@ -9,8 +9,8 @@ using Polhem.Web.Blazor.Identity;
 namespace Polhem.Web.Blazor.Components
 {
     /// <summary>
-    /// The state of a minimal user-id / password panel, which a UI package draws. It calls
-    /// <see cref="SystemApiConnector.LoginAsync"/> and raises <see cref="OnLoggedIn"/> with the resulting
+    /// The state of a minimal user-id / password panel, which a UI package draws. It signs in to
+    /// <see cref="CompanyId"/> through <see cref="SystemApiConnector.LoginAsync"/> and raises <see cref="OnLoggedIn"/> with the resulting
     /// <see cref="LoginResponse"/>.
     /// </summary>
     /// <remarks>
@@ -23,15 +23,28 @@ namespace Polhem.Web.Blazor.Components
     /// request-localization cookie) and reloads.
     /// </para>
     /// <para>
-    /// A successful sign-in is also recorded on the <see cref="BlazorUserContext"/>, before
-    /// <see cref="OnLoggedIn"/> runs, so the host only has to enter the company through
-    /// <see cref="BlazorUserContext.EnterCompanyAsync"/>.
+    /// A successful sign-in is also recorded on the <see cref="BlazorUserContext"/>, company and capabilities included,
+    /// before <see cref="OnLoggedIn"/> runs.
     /// </para>
     /// </remarks>
     public abstract class LoginPanelBase : ComponentBase
     {
         private bool _isBusy;
         private string? _error;
+
+        /// <summary>
+        /// Gets or sets the id of the company to sign in to. The panel draws no input for it: the host supplies it,
+        /// from its own input or a fixed value.
+        /// </summary>
+        [Parameter]
+        public string? CompanyId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the message shown when <see cref="CompanyId"/> is empty at sign-in. <c>null</c>, the default,
+        /// sends the empty id, which the server refuses like any wrong credential.
+        /// </summary>
+        [Parameter]
+        public string? CompanyRequiredMessage { get; set; }
 
         /// <summary>
         /// Gets or sets the label rendered above the user-id input. <c>null</c>, the default,
@@ -116,11 +129,17 @@ namespace Polhem.Web.Blazor.Components
         internal async Task OnSubmitAsync(CancellationToken cancellationToken = default)
         {
             if (_isBusy) return;
+            string companyId = CompanyId?.Trim() ?? string.Empty;
+            if (companyId.Length == 0 && CompanyRequiredMessage is not null)
+            {
+                _error = CompanyRequiredMessage;
+                return;
+            }
             _isBusy = true;
             _error = null;
             try
             {
-                var response = await Client.System.LoginAsync(UserId, Password, cancellationToken).ConfigureAwait(true);
+                var response = await Client.System.LoginAsync(companyId, UserId, Password, cancellationToken).ConfigureAwait(true);
 
                 if (response.AccessToken == Guid.Empty)
                 {

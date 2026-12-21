@@ -1,8 +1,8 @@
 namespace Polhem.Northwind.Backend;
 
 /// <summary>
-/// The demo accounts the seeder writes into <c>st_user</c>, and the single company the session
-/// enters at login. The login screen the heads share surfaces the credentials so a fresh visitor
+/// The demo accounts the seeder writes into the company's <c>st_user</c>, and the single company they sign in
+/// to. The login screen the heads share surfaces the credentials so a fresh visitor
 /// knows what to type.
 /// </summary>
 /// <remarks>

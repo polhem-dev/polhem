@@ -57,7 +57,7 @@ namespace Polhem.Repository.UnitTests
         }
 
         [Fact]
-        [DisplayName("Resolve(Log) returns the fixed \"log\" without a session (so logs can be written before EnterCompany)")]
+        [DisplayName("Resolve(Log) returns the fixed \"log\" without a session (so logs can be written without a company)")]
         public void Resolve_Log_ReturnsLog()
         {
             var (router, _, _) = NewRouter();

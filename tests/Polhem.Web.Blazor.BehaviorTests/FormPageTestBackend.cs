@@ -90,8 +90,11 @@ namespace Polhem.Web.Blazor.BehaviorTests
                 .On<GetDefineRequest>($"{SysProgIds.System}.{SystemActions.GetDefine}", GetDefine)
                 .On<GetFormLayoutRequest>($"{SysProgIds.System}.{SystemActions.GetCustomizeFormLayout}", _ => new GetFormLayoutResponse())
                 .On<GetLanguageRequest>($"{SysProgIds.System}.{SystemActions.GetCustomizeLanguage}", _ => new GetLanguageResponse())
-                .On<EnterCompanyRequest>($"{SysProgIds.System}.{SystemActions.EnterCompany}", request => new EnterCompanyResponse
+                .On<LoginRequest>($"{SysProgIds.System}.{SystemActions.Login}", request => new LoginResponse
                 {
+                    AccessToken = Guid.NewGuid(),
+                    UserId = request.UserId,
+                    UserName = request.UserId,
                     Company = new CompanyInfo { CompanyId = request.CompanyId },
                     Capabilities = new Dictionary<string, PermissionActions>(Capabilities, StringComparer.Ordinal),
                     ProgramCapabilities = ProgramCapabilities(),

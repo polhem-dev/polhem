@@ -53,7 +53,7 @@ namespace Polhem.Api.Core.JsonRpc
         Unauthorized = -32001,
 
         /// <summary>
-        /// The session has no company context (EnterCompany was not called or LeaveCompany has cleared it),
+        /// The session has no company context (it was created without a company or has signed out),
         /// but the requested operation requires one (-32002).
         /// </summary>
         CompanyNotEntered = -32002,

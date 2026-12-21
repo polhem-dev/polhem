@@ -23,14 +23,13 @@
 
 ```csharp
 var client = PolhemApiClient.CreateRemote("https://host/api", apiKey);
-await client.System.LoginAsync(userId, password);
-await client.System.EnterCompanyAsync(companyId);
+await client.System.LoginAsync(companyId, userId, password);
 var data = await client.Form("Employee").GetDataAsync(rowId);
 ```
 
 ### 連接器
 
-- `SystemApiConnector` -- 系統操作：登入與登出、建立 session、進入公司、`InitializeAsync`（環境初始化）、
+- `SystemApiConnector` -- 系統操作：登入公司與登出、建立 session、`InitializeAsync`（環境初始化）、
   定義讀寫（`GetDefineAsync` / `SaveDefineAsync` 以及 `GetFormSchemaAsync` 等具型別版本）、API 金鑰管理與
   `ExecFuncAsync`。完整清單以類別本身為準。
 - `FormApiConnector` -- 綁定單一 `ProgId`：`GetListAsync`、`GetDataAsync`、`GetNewDataAsync`、`SaveAsync`、

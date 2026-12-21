@@ -16,7 +16,7 @@ namespace Polhem.Business.UnitTests
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A concurrent <c>EnterCompany</c> on the same token replaces the session's company scope at any moment. Two
+    /// A concurrent sign-out or rebuild on the same token replaces the session's company scope at any moment. Two
     /// reads in one request can see two companies, which once let a request be authorized with one company's roles
     /// and then reach another company's data (ADR-063). Each listed exception below is a place that takes the
     /// snapshot, writes the scope, or keeps a public access-token entry point that reads it exactly once.
@@ -64,10 +64,12 @@ namespace Polhem.Business.UnitTests
             // A repository built without the request's snapshot, by code outside a business object, reads the
             // session once and takes both its database and its company from that read.
             "RepositoryBase.ReadSessionCompanyScope(IRepositoryContext, Guid)",
-            // The write side: leaving and signing out change the scope, and the seed persists it.
-            "SystemBusinessObject.LeaveCompany(LeaveCompanyArgs)",
+            // The write side: signing out clears the scope, and the seed persists it.
             "SystemBusinessObject.Logout(LogoutArgs)",
             "SystemBusinessObject.CreateSeed(SessionInfo)",
+            // Sign-in reads the account's row id from the session it is still building, before any request can see
+            // that session.
+            "SystemBusinessObject.ApplyUserLocale(SessionInfo, CompanyInfo)",
         };
 
         // "Type.Method(parameter types)" entries allowed to call an access-token entry point.

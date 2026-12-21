@@ -18,9 +18,8 @@ namespace Polhem.Repository.UnitTests
     /// own built from the shipped company <c>st_user</c> and <c>st_user_access</c> table schemas.
     /// </summary>
     /// <remarks>
-    /// The company <c>st_user</c> is not registered in the shipped database categories yet, because the common
-    /// table of the same name still exists and a deployment may keep both categories in one physical database.
-    /// The database here therefore holds only the two company tables.
+    /// The database holds only the two company tables, so several companies can share it without the rest of a
+    /// company database.
     /// </remarks>
     public sealed class CompanyUserRepositoryTests : IClassFixture<SharedDbFixture>, IDisposable
     {
@@ -151,6 +150,63 @@ namespace Polhem.Repository.UnitTests
 
             Assert.Equal(xAdmin, Assert.Single(_repository.ListOwned(DatabaseId, CustomerX)).RowId);
             Assert.Equal(yAdmin, Assert.Single(_repository.ListOwned(DatabaseId, CustomerY)).RowId);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("FindAccount finds a group account by login id in a company the account has an enabled grant to")]
+        public void FindAccount_EnabledGrant_FindsGroupAccount()
+        {
+            var shared = InsertUser(Hq, "alice", "Alice");
+            InsertAccess(BranchA, shared, enabled: true);
+
+            var found = _repository.FindAccount(DatabaseId, BranchA, "alice");
+
+            Assert.Equal(shared, found?.RowId);
+            Assert.Equal(Hq, found?.OwnerCompanyId);
+            Assert.Equal(shared, _repository.FindAccount(DatabaseId, BranchA, shared)?.RowId);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("FindAccount does not find a group account whose grant to the company is disabled")]
+        public void FindAccount_DisabledGrant_ReturnsNull()
+        {
+            var shared = InsertUser(Hq, "alice", "Alice");
+            InsertAccess(BranchA, shared, enabled: false);
+
+            Assert.Null(_repository.FindAccount(DatabaseId, BranchA, "alice"));
+            Assert.Null(_repository.FindAccount(DatabaseId, BranchA, shared));
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("FindAccount returns a disabled account it owns, so the caller decides to refuse it")]
+        public void FindAccount_DisabledAccount_IsReturnedAsDisabled()
+        {
+            InsertUser(CustomerX, "clerk", "Clerk", enabled: false);
+
+            var found = _repository.FindAccount(DatabaseId, CustomerX, "clerk");
+
+            Assert.NotNull(found);
+            Assert.False(found.Enabled);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("FindAccount returns null when a login id names both an owned account and a granted one")]
+        public void FindAccount_AmbiguousLoginId_ReturnsNull()
+        {
+            var shared = InsertUser(Hq, "alice", "HQ Alice");
+            InsertUser(BranchA, "alice", "Branch Alice");
+            InsertAccess(BranchA, shared, enabled: true);
+
+            Assert.Null(_repository.FindAccount(DatabaseId, BranchA, "alice"));
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("FindAccount does not find another company's account by row id without a grant")]
+        public void FindAccount_OtherCompanysRowId_ReturnsNull()
+        {
+            var other = InsertUser(CustomerY, "admin", "Y admin");
+
+            Assert.Null(_repository.FindAccount(DatabaseId, CustomerX, other));
         }
 
         private static string[] Names(IReadOnlyList<CompanyUserRow> accounts) => accounts.Select(a => a.UserName).ToArray();

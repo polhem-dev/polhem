@@ -104,7 +104,7 @@ verifies the connection, builds the schema and writes the seed. A failure in one
 
 `RepositoryDatabaseRouter` resolves `DbScope.Common` / `DbScope.Log` to the fixed `common` / `log`,
 and the fixture binds `common` to **SQL Server**. So for repositories that declare Common scope, such as
-`SessionRepository`, `UserRepository`, `CompanyRepository`, `UserCompanyRepository`,
+`SessionRepository`, `CompanyRepository`,
 `ApiKeyRepository` and `DatabaseRepository`,
 **just adding `[DbFact(DatabaseType.Oracle)]` still runs against SQL Server**. The attribute is left acting only as the
 env var gate.
@@ -112,8 +112,8 @@ env var gate.
 The fix: when creating the repository, swap the router for `ProviderScopedRouter` (`tests/Polhem.Tests.Shared/`).
 
 ```csharp
-private UserRepository CreateRepo(DatabaseType databaseType)
-    => new UserRepository(
+private ApiKeyRepository CreateRepo(DatabaseType databaseType)
+    => new ApiKeyRepository(
         TestRepositoryContext.Create(
             _fx.GetRequiredService<IDbConnectionManager>(),
             router: new ProviderScopedRouter(databaseType)),

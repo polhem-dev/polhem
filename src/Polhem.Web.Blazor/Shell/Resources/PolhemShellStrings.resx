@@ -18,9 +18,6 @@
   <data name="CompanyEmpty" xml:space="preserve">
     <value>Enter a company ID.</value>
   </data>
-  <data name="EnterCompanyFailed" xml:space="preserve">
-    <value>Signed in, but entering the company failed: {0}</value>
-  </data>
   <data name="Language" xml:space="preserve">
     <value>Language</value>
   </data>

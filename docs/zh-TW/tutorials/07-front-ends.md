@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/07-front-ends.md blob: ef84fcaa66fe96c3f60eef0736b96af0229fe87d -->
+<!-- source: en/tutorials/07-front-ends.md blob: c110e58635b200add288f3e78176fc54cc0f1b10 -->
 # 一個後端，兩個前端
 
 [English](../../en/tutorials/07-front-ends.md)
@@ -51,7 +51,8 @@ dotnet add package Avalonia.Fonts.Inter
 [NorthwindApp.cs](../../../samples/Tutorial/Step07.Desktop/NorthwindApp.cs#app "snippet")
 
 - `DefaultEndpoint` 是網站的 JSON-RPC 位址，`DefaultApiKey` 是 `X-Api-Key` 標頭的值，和 `call-api.sh` 一樣。
-- `DefaultCompanyId` 與 `DefaultUserId` 會填入登入畫面。
+- `DefaultCompanyId` 與 `DefaultUserId` 會填入登入畫面。只有一家公司的部署可以設定
+  `HideCompanyField`，登入畫面就一律登入 `DefaultCompanyId`。
 
 端點與 API 金鑰只是第一次執行時的預設值。應用程式會記住上次使用的值，存放在使用者設定檔裡以應用程式命名的資料夾，下次執行時提供這些值。
 

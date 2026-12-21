@@ -339,8 +339,8 @@ var companyDbId = ResolveDatabaseId(DbScope.Company); // routes via session.Comp
 | `DbScope` | Resolved `databaseId` | Requires session? |
 |-----------|----------------------|-------------------|
 | `Common` | Fixed `"common"` | No |
-| `Log` | Fixed `"log"` | No (Login / Logout etc. can write audit log pre-EnterCompany) |
-| `Company` | `SessionInfo.CompanyId` → `CompanyInfo.CompanyDatabaseId` | Yes — throws `AuthenticationRequiredException` without a session and `CompanyNotEnteredException` before `EnterCompany` |
+| `Log` | Fixed `"log"` | No (a failed Login can write the audit log without a session) |
+| `Company` | `SessionInfo.CompanyId` → `CompanyInfo.CompanyDatabaseId` | Yes — throws `AuthenticationRequiredException` without a session and `CompanyNotEnteredException` for a session without a company |
 
 See [ADR-010 § "Later extension: runtime routing"](../../../maintainers/adr/adr-010-logical-database-category.md) for the routing design and [ADR-012](../../../maintainers/adr/adr-012-session-company-context.md) for the session lifecycle that drives `DbScope.Company`.
 
@@ -716,7 +716,7 @@ Because the format is resolved from the session company's decimals, the same sch
 
 `Amount` decimals follow the **currency**, not the company (JPY = 0, USD = 2, BHD = 3 — like SAP TCURX). The currency master is the system-level define **`CurrencySettings`** (`DefineType.CurrencySettings`, curated ISO 4217 table; each `CurrencyItem` carries a `Rounding` natural minor unit from which decimals are derived). It ships to the client through the ordinary `GetDefine` channel; a missing master is fine — amounts then fall back to the framework default of 2.
 
-Each amount field binds a **currency key field** (SAP CUKY) via `FormField.CurrencyField`; the master document currency lives on `FormSchema.CurrencyField` (by convention `sys_currency`). The resolution priority for an amount's currency is: **explicit `CurrencyField` → master `sys_currency` → company `DefaultCurrency`**. The company default currency is required — a company without one makes the resolver throw `InvalidOperationException` rather than guess; only with no company context at all (for example before a company is entered) does an amount fall back to the framework default of 2. Detail amount fields read the master row's currency. At delivery, `Bake` **does not bake** `Amount` formats (their decimals depend on the runtime currency value — the UI resolves them per row); it instead stamps the effective currency-reference field onto each amount field so the UI knows what to watch.
+Each amount field binds a **currency key field** (SAP CUKY) via `FormField.CurrencyField`; the master document currency lives on `FormSchema.CurrencyField` (by convention `sys_currency`). The resolution priority for an amount's currency is: **explicit `CurrencyField` → master `sys_currency` → company `DefaultCurrency`**. The company default currency is required — a company without one makes the resolver throw `InvalidOperationException` rather than guess; only with no company context at all (for example a session without a company) does an amount fall back to the framework default of 2. Detail amount fields read the master row's currency. At delivery, `Bake` **does not bake** `Amount` formats (their decimals depend on the runtime currency value — the UI resolves them per row); it instead stamps the effective currency-reference field onto each amount field so the UI knows what to watch.
 
 Server-side rounding uses the currency-aware overloads with a `RoundingContext` (`Company` + `CurrencySettings`):
 
@@ -859,19 +859,15 @@ if (!await ClientInfo.InitializeAsync(supportedConnectTypes))
 
 `InitializeAsync(SupportedConnectTypes)` reads the stored endpoint from `ClientInfo.EndpointStorage`, validates it and initializes the system connector. It returns `false` when the endpoint is missing, malformed or unreachable; the framework shows no connection screen of its own, so the head shows its setup and then calls `InitializeAsync(endpoint)` (or `SetEndpointAsync(endpoint)`) with what the user entered. The default storage is `FileEndpointStorage` (`Polhem.UI.ApiBridge`), which keeps the endpoint and the API key in a folder named after the entry assembly under the per-user local application data directory. An `Endpoint=<url>` or `ApiKey=<key>` command-line argument overrides the stored value for that run. A browser head replaces both `ClientInfo.EndpointStorage` and `ClientInfo.ApiKeyStorage`, because WebAssembly has no persistent file system. `ServiceCollection` comes from the `Microsoft.Extensions.DependencyInjection` package, which the head references itself.
 
-**2. Sign in, apply the result, enter a company**:
+**2. Sign in to a company and apply the result**:
 
 ```csharp
-var loginResponse = await ClientInfo.SystemApiConnector.LoginAsync(userId, password);
+var loginResponse = await ClientInfo.SystemApiConnector.LoginAsync(companyId, userId, password);
 ClientInfo.ApplyLoginResult(loginResponse);
-// ClientInfo.AccessToken / UserInfo are now populated
-
-var enterResponse = await ClientInfo.SystemApiConnector.EnterCompanyAsync(companyId);
-ClientInfo.ApplyEnterCompanyResult(enterResponse);
-// ClientInfo.Company / Capabilities are now populated
+// ClientInfo.AccessToken / UserInfo / Company / Capabilities are now populated
 ```
 
-`ApplyLoginResult` also makes the culture the server returns — the user's `st_user.culture`, or the deployment's `CommonConfiguration.DefaultLanguage` — the process's current and default culture. The framework's own UI text, localized definition captions and the display and input of numbers and dates all read it, so a user whose account says `en-US` gets English on a Chinese operating system. Forms whose `CategoryId` is `company` need `EnterCompany` first; before it, their calls fail with `CompanyNotEnteredException`.
+`ApplyLoginResult` also makes the culture the server returns — the user's `st_user.culture`, or the deployment's `CommonConfiguration.DefaultLanguage` — the process's current and default culture. The framework's own UI text, localized definition captions and the display and input of numbers and dates all read it, so a user whose account says `en-US` gets English on a Chinese operating system. The session belongs to the company it signed in to; to work in another company, sign in again.
 
 **3. Use connectors via `ClientInfo`**:
 

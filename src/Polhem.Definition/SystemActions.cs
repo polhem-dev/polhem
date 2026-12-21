@@ -14,22 +14,13 @@ namespace Polhem.Definition
         /// </summary>
         public const string GetCommonConfiguration = "GetCommonConfiguration";
         /// <summary>
-        /// Performs the login operation. Encryption is not enabled for this method.
+        /// Signs in to a company and binds the new session to it. Encryption is not enabled for this method.
         /// </summary>
         public const string Login = "Login";
         /// <summary>
-        /// Destroys the current session, clearing any company context first.
+        /// Destroys the current session.
         /// </summary>
         public const string Logout = "Logout";
-        /// <summary>
-        /// Enters the specified company for the current session. Also used to switch
-        /// between companies (the previous CompanyId is overwritten).
-        /// </summary>
-        public const string EnterCompany = "EnterCompany";
-        /// <summary>
-        /// Clears the company context from the current session while keeping the session alive.
-        /// </summary>
-        public const string LeaveCompany = "LeaveCompany";
         /// <summary>
         /// Creates a session. Data encoding is not enabled for this method.
         /// </summary>
@@ -93,10 +84,6 @@ namespace Polhem.Definition
         /// Sets or clears an issued API key's expiry.
         /// </summary>
         public const string SetApiKeyExpiry = "SetApiKeyExpiry";
-        /// <summary>
-        /// Grants or revokes a user's deployment administrator flag.
-        /// </summary>
-        public const string SetDeploymentAdmin = "SetDeploymentAdmin";
 
         /// <summary>Reads one tenant's business plugin bindings.</summary>
         public const string GetCustomizePluginSettings = "GetCustomizePluginSettings";

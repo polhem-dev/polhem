@@ -1,4 +1,46 @@
 #nullable enable
 const Polhem.Api.Core.Messages.ApiHeaders.AcceptLanguage = "Accept-Language" -> string!
-Polhem.Api.Core.Messages.System.EnterCompanyResponse.ProgramCapabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>?
-Polhem.Api.Core.Messages.System.EnterCompanyResponse.ProgramCapabilities.set -> void
+Polhem.Api.Core.Messages.System.CreateSessionRequest.CompanyId.get -> string!
+Polhem.Api.Core.Messages.System.CreateSessionRequest.CompanyId.set -> void
+Polhem.Api.Core.Messages.System.LoginRequest.CompanyId.get -> string!
+Polhem.Api.Core.Messages.System.LoginRequest.CompanyId.set -> void
+Polhem.Api.Core.Messages.System.LoginResponse.Company.get -> Polhem.Definition.Identity.CompanyInfo!
+Polhem.Api.Core.Messages.System.LoginResponse.Company.set -> void
+Polhem.Api.Core.Messages.System.LoginResponse.Capabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Api.Core.Messages.System.LoginResponse.Capabilities.set -> void
+Polhem.Api.Core.Messages.System.LoginResponse.ProgramCapabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Api.Core.Messages.System.LoginResponse.ProgramCapabilities.set -> void
+Polhem.Api.Core.Messages.System.LoginResponse.UserRowId.get -> System.Guid
+Polhem.Api.Core.Messages.System.LoginResponse.UserRowId.set -> void
+Polhem.Api.Core.Messages.System.LoginResponse.EmployeeRowId.get -> System.Guid
+Polhem.Api.Core.Messages.System.LoginResponse.EmployeeRowId.set -> void
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyRequest
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyRequest.CompanyId.get -> string!
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyRequest.CompanyId.set -> void
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyRequest.EnterCompanyRequest() -> void
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyResponse
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyResponse.Capabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyResponse.Capabilities.set -> void
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyResponse.Company.get -> Polhem.Definition.Identity.CompanyInfo!
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyResponse.Company.set -> void
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyResponse.EmployeeRowId.get -> System.Guid
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyResponse.EmployeeRowId.set -> void
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyResponse.EnterCompanyResponse() -> void
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyResponse.UserRowId.get -> System.Guid
+*REMOVED*Polhem.Api.Core.Messages.System.EnterCompanyResponse.UserRowId.set -> void
+*REMOVED*Polhem.Api.Core.Messages.System.LeaveCompanyRequest
+*REMOVED*Polhem.Api.Core.Messages.System.LeaveCompanyRequest.LeaveCompanyRequest() -> void
+*REMOVED*Polhem.Api.Core.Messages.System.LeaveCompanyResponse
+*REMOVED*Polhem.Api.Core.Messages.System.LeaveCompanyResponse.LeaveCompanyResponse() -> void
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.IsDeploymentAdmin.get -> bool
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.IsDeploymentAdmin.set -> void
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.SetDeploymentAdminRequest() -> void
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.UserId.get -> string!
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.UserId.set -> void
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.IsDeploymentAdmin.get -> bool
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.IsDeploymentAdmin.set -> void
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.SetDeploymentAdminResponse() -> void
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.UserId.get -> string!
+*REMOVED*Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.UserId.set -> void

@@ -67,7 +67,7 @@ Then in the app: **Connect** (the endpoint is pre-filled) → **Sign in** with o
 | `demo-tw` | `demo` | `zh-TW` | Traditional Chinese captions (including the tenant's customized ones) and formats |
 | `demo-ro` | `demo` | `en-US` | the same data, but read-only (New, Save and Delete are hidden), and products and audit rules may not be opened |
 
-Every account enters the same company and sees the same data; the session takes its language from the account (`st_user.culture`), not from the operating system. The [Blazor Server](#web-client-blazor-server) and [Blazor WebAssembly](#web-client-blazor-webassembly) heads are the exception: their screens follow the sign-in screen's language switch. `demo` and `demo-tw` hold the `OrderClerk` role, which may do everything on every form, and `demo-ro` holds `OrderViewer`, which may read orders, categories, suppliers, customers, shippers, departments and employees, and nothing else (`Define/PermissionModels.xml`, seeded into `st_role`, `st_role_grant` and `st_user_role`). Those three tables are topped up on every start, so a grant added in a later version reaches an existing `northwind.db`. Each account is also linked to an employee (`st_employee.user_rowid`): `demo` to Nancy Davolio, `demo-tw` to Andrew Fuller and `demo-ro` to Janet Leverling, so **Me** on an order's salesperson in the query pane lists that account's own orders. The seeder writes a link only when the account has none and the employee is not linked to an existing user.
+Every account belongs to the same company, `northwind`, and sees the same data; the session takes its language from the account (`st_user.culture`), not from the operating system. The [Blazor Server](#web-client-blazor-server) and [Blazor WebAssembly](#web-client-blazor-webassembly) heads are the exception: their screens follow the sign-in screen's language switch. `demo` and `demo-tw` hold the `OrderClerk` role, which may do everything on every form, and `demo-ro` holds `OrderViewer`, which may read orders, categories, suppliers, customers, shippers, departments and employees, and nothing else (`Define/PermissionModels.xml`, seeded into `st_role`, `st_role_grant` and `st_user_role`). Those three tables are topped up on every start, so a grant added in a later version reaches an existing `northwind.db`. Each account is also linked to an employee (`st_employee.user_rowid`): `demo` to Nancy Davolio, `demo-tw` to Andrew Fuller and `demo-ro` to Janet Leverling, so **Me** on an order's salesperson in the query pane lists that account's own orders. The seeder writes a link only when the account has none and the employee is not linked to an existing user.
 
 ### Web client (Avalonia WASM)
 
@@ -163,8 +163,7 @@ pre-fills the same-origin `/api` endpoint when it is served under `/web/`. `Nort
 output); the `Demo` launch profile points them at the commands above, and the host refuses to start when a folder has
 no `index.html`.
 
-Because every account's password is public there, the Demo environment also behaves like a public site: no account
-may be a deployment administrator (the host refuses to start otherwise), failed sign-ins never lock an account,
+Because every account's password is public there, the Demo environment also behaves like a public site: failed sign-ins never lock an account,
 error responses carry the fixed messages rather than exception text, `/api` and the opening of a Blazor connection (on either Blazor Server head) are
 rate-limited per client address (read from the `CF-Connecting-IP` header of the Cloudflare edge in front of the host), and `/api` refuses
 batches and bodies over 1 MB. `Demo/NorthwindDemo.cs` has the details.
@@ -259,18 +258,18 @@ All three categories are registered in `Define/DbCategorySettings.xml`, and the 
 
 This demo is single-company, so all three databases point at the same `northwind.db` file. **The category is what the framework routes on, so moving the audit trail (or one company) to its own database later is a change to `DatabaseSettings.xml` alone — not one form definition has to move.**
 
-### Sign-in is two steps, and the demo takes both
+### Sign-in names the company
 
-Signing in answers two questions, and the framework asks them separately. `Login` answers *who you are*; `EnterCompany` answers *which company you are in*, and fills the half of the session that cannot be derived without that answer — the customization code, the roles, and the record-scope row ids. The demo has one company, so it enters it automatically right after sign-in; a deployment with several puts a chooser between the two calls and changes nothing else.
+An account belongs to a company, so `Login` takes the company with the user id and the password, and the session it creates belongs to that company: the customization code, the roles and the record-scope row ids are read at sign-in. The demo has one company, so the sign-in screens start with `northwind` filled in; a deployment with several lets the user type another, and changes nothing else.
 
-**Both steps run entirely on framework code.** The application substitutes no service and overrides no method:
+**Sign-in runs entirely on framework code.** The application substitutes no service and overrides no method:
 
-- **Authentication** is the framework's own `st_user` check. The seeder writes the `demo`, `demo-tw` and `demo-ro` accounts on first start (and adds any of them to an existing `northwind.db` that lacks it), with the password hashed through `PasswordHasher` at seed time (not a literal hash, which would silently stop matching the first time the hashing parameters change). Comparing an account and a password is the same operation in every deployment, so it belongs to the framework.
-- **Company entry** is the framework's own `EnterCompany`. The seeder writes the matching `st_company` and `st_user_company` rows, and the call then validates the company exists and is enabled, checks the user's access, and snapshots roles and the employee context onto the session.
+- **Authentication** is the framework's own `st_user` check in the company's database. The seeder writes the `demo`, `demo-tw` and `demo-ro` accounts of the company `northwind` on first start (and adds any of them to an existing `northwind.db` that lacks it), with the password hashed through `PasswordHasher` at seed time (not a literal hash, which would silently stop matching the first time the hashing parameters change). Comparing an account and a password is the same operation in every deployment, so it belongs to the framework.
+- **The company** is the framework's own `st_company` row, which the seeder writes too. `Login` checks that the company exists and is enabled and that the account belongs to it, and snapshots roles and the employee context onto the session.
 
 That `st_user` row also carries `time_zone` and `culture`, so the session takes its zone, and the client its language, from the **user** rather than from the server or a deployment default. The Blazor Server head's screens are the one exception, [described with that head](#web-client-blazor-server).
 
-> **A single company is not a reason to skip the second step.** An earlier version of this demo took that shortcut — it stamped `SessionInfo.CompanyId` in an overridden `Login` instead of calling `EnterCompany` — and it cost more than it saved, in two ways that were both silent. Company-keyed lookups such as the per-form audit rules below resolve the company through `st_company`, so with no row there they returned "no rules" and every rule was ignored. And `EnterCompany` persists the company onto the `st_session` seed, which an application cannot do for itself; without it the company survived only in the cache, so a server restart handed the client back a session that authenticated but could not open a single company-scoped form.
+> **A single company is not a reason to stamp the company yourself.** An earlier version of this demo stamped `SessionInfo.CompanyId` in an overridden `Login`, and it cost more than it saved, in two ways that were both silent. Company-keyed lookups such as the per-form audit rules below resolve the company through `st_company`, so with no row there they returned "no rules" and every rule was ignored. And the framework's sign-in persists the company onto the `st_session` seed, which an application cannot do for itself; without it the company survived only in the cache, so a server restart handed the client back a session that authenticated but could not open a single company-scoped form.
 
 ### The audit trail, with zero application code
 

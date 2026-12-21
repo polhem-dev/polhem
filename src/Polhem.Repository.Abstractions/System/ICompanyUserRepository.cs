@@ -32,5 +32,71 @@ namespace Polhem.Repository.Abstractions.System
         /// <param name="companyId">The current company.</param>
         /// <returns>The accounts, ordered by login id.</returns>
         IReadOnlyList<CompanyUserRow> ListOwned(string databaseId, string companyId);
+
+        /// <summary>
+        /// Finds the account that signs in to the company with a login id: an account the company owns, or the
+        /// account of another company with an enabled grant to it in <c>st_user_access</c>.
+        /// </summary>
+        /// <param name="databaseId">The company database id.</param>
+        /// <param name="companyId">The company being signed in to.</param>
+        /// <param name="userId">The login id (<c>sys_id</c>).</param>
+        /// <returns>
+        /// The account, or <c>null</c> when no account matches or when more than one does.
+        /// </returns>
+        /// <remarks>
+        /// A login id names one account per owner company, so a company could see two accounts with the same id: its
+        /// own and a group account granted to it. Group accounts are kept unique within a group by the write paths
+        /// that create accounts and grants (ADR-071), not by an index; when two accounts match anyway, the lookup
+        /// answers none rather than picking one.
+        /// <para>
+        /// A disabled account is returned with <see cref="CompanyUserRow.Enabled"/> false; the caller decides what a
+        /// disabled account may still do.
+        /// </para>
+        /// </remarks>
+        CompanyUserRow? FindAccount(string databaseId, string companyId, string userId);
+
+        /// <summary>
+        /// Finds an account by row id, confined like <see cref="FindAccount(string, string, string)"/> to the
+        /// accounts the company owns and the accounts with an enabled grant to it.
+        /// </summary>
+        /// <param name="databaseId">The company database id.</param>
+        /// <param name="companyId">The company the account works in.</param>
+        /// <param name="userRowId">The account's row id (<c>sys_rowid</c>).</param>
+        /// <returns>The account, or <c>null</c> when the company cannot see it.</returns>
+        CompanyUserRow? FindAccount(string databaseId, string companyId, Guid userRowId);
+
+        /// <summary>
+        /// Verifies a password against an account's stored hash, and rehashes it when the stored hash is weaker than
+        /// the current settings.
+        /// </summary>
+        /// <param name="databaseId">The company database id.</param>
+        /// <param name="userRowId">The account's row id; <see cref="Guid.Empty"/> stands for an unknown account.</param>
+        /// <param name="password">The password to verify.</param>
+        /// <returns><c>true</c> when the password matches.</returns>
+        /// <remarks>
+        /// An unknown account, or one with no password set, still runs a key derivation at the current iteration
+        /// count, so the two failures take about as long as a wrong password.
+        /// </remarks>
+        bool VerifyPassword(string databaseId, Guid userRowId, string password);
+
+        /// <summary>
+        /// Reads an account's time zone and culture.
+        /// </summary>
+        /// <param name="databaseId">The company database id.</param>
+        /// <param name="userRowId">The account's row id.</param>
+        /// <returns>The values, empty where the account sets none or does not exist.</returns>
+        UserLocale GetLocale(string databaseId, Guid userRowId);
+
+        /// <summary>
+        /// Reads an account's login id by row id, for showing a stored row id to a person.
+        /// </summary>
+        /// <param name="databaseId">The company database id.</param>
+        /// <param name="userRowId">The account's row id.</param>
+        /// <returns>The login id, or an empty string when there is no such account.</returns>
+        /// <remarks>
+        /// The read is not confined to a company: it only names the account a row id the company already stores
+        /// points to.
+        /// </remarks>
+        string GetUserId(string databaseId, Guid userRowId);
     }
 }

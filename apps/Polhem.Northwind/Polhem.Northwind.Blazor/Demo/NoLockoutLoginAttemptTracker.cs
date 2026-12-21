@@ -14,14 +14,14 @@ namespace Polhem.Northwind.Blazor.Demo;
 /// </remarks>
 internal sealed class NoLockoutLoginAttemptTracker : ILoginAttemptTracker
 {
-    public bool IsLockedOut(string userId) => false;
+    public bool IsLockedOut(string companyId, string userId) => false;
 
-    public void RecordFailure(string userId)
+    public void RecordFailure(string companyId, string userId)
     {
         // Nothing to count: no number of failures locks an account on the demo site.
     }
 
-    public void Reset(string userId)
+    public void Reset(string companyId, string userId)
     {
         // Nothing was counted, so there is nothing to clear.
     }

@@ -39,8 +39,7 @@ namespace Polhem.Hosting.UnitTests
         {
             var methods = CreateService(new ListLogger()).FindReplayProtectedMethods();
 
-            Assert.Contains($"{SysProgIds.System}.EnterCompany", methods);
-            Assert.Contains($"{SysProgIds.System}.LeaveCompany", methods);
+            Assert.Contains($"{SysProgIds.System}.CreateApiKey", methods);
             Assert.Contains($"{SysProgIds.System}.ExecFunc", methods);
             Assert.Contains($"{SysProgIds.AuditRule}.Save", methods);
             Assert.DoesNotContain($"{SysProgIds.System}.Login", methods);
@@ -58,7 +57,7 @@ namespace Polhem.Hosting.UnitTests
             var warning = Assert.Single(logger.Entries);
             Assert.Equal(LogLevel.Warning, warning.Level);
             Assert.Contains("RequireFrame", warning.Message, StringComparison.Ordinal);
-            Assert.Contains($"{SysProgIds.System}.EnterCompany", warning.Message, StringComparison.Ordinal);
+            Assert.Contains($"{SysProgIds.System}.CreateApiKey", warning.Message, StringComparison.Ordinal);
         }
 
         private ReplayProtectionWarningService CreateService(ILogger<ReplayProtectionWarningService> logger)

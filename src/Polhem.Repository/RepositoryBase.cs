@@ -41,7 +41,7 @@ namespace Polhem.Repository
         /// </param>
         /// <exception cref="Polhem.Core.Exceptions.AuthenticationRequiredException">Thrown when the scope is company-bound and the session is missing or expired.</exception>
         /// <exception cref="Polhem.Core.Exceptions.UserMessageException">Thrown when the scope is company-bound and the session's company is unavailable.</exception>
-        /// <exception cref="Polhem.Core.Exceptions.CompanyNotEnteredException">Thrown when the scope is company-bound and the session has not entered a company.</exception>
+        /// <exception cref="Polhem.Core.Exceptions.CompanyNotEnteredException">Thrown when the scope is company-bound and the session has no company.</exception>
         /// <exception cref="InvalidOperationException">Thrown when the scope is company-bound, the context carries no company scope snapshot, and no <see cref="ISessionInfoService"/> is registered.</exception>
         /// <remarks>
         /// The resolution is eager so a bad route fails while the repository is being built, before
@@ -65,8 +65,8 @@ namespace Polhem.Repository
             }
 
             // WARNING: The database and the company come from one snapshot of the session's
-            // company scope. Reading the session once for each would let an EnterCompany on the same token in
-            // between pair one company's database with another company's id (ADR-063). The request's snapshot,
+            // company scope. Reading the session once for each would let a sign-out on the same token in
+            // between pair one scope's database with another scope's id (ADR-063). The request's snapshot,
             // when the context carries one, also keeps them in step with the request's authorization.
             var companyScope = ctx.CompanyScope ?? ReadSessionCompanyScope(ctx, accessToken);
             DatabaseId = ctx.Router.Resolve(DbScope.Company, companyScope);
@@ -76,7 +76,7 @@ namespace Polhem.Repository
             if (CompanyId.Length == 0)
             {
                 throw new InvalidOperationException(
-                    "A company-bound repository needs a session that has entered a company.");
+                    "A company-bound repository needs a session with a company.");
             }
         }
 

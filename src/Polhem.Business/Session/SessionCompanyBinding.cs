@@ -1,5 +1,6 @@
 using Polhem.Definition.Identity;
 using Polhem.Definition.Settings;
+using Polhem.Repository.Abstractions.System;
 
 namespace Polhem.Business.Session
 {
@@ -15,6 +16,9 @@ namespace Polhem.Business.Session
         CompanyInfo Company,
         IReadOnlyDictionary<string, PermissionActions> Capabilities)
     {
+        /// <summary>Gets the account the session was bound as, read from the company database's <c>st_user</c>.</summary>
+        public CompanyUserRow? Account { get; init; }
+
         /// <summary>Gets the user's row id the binding resolved (<c>st_user.sys_rowid</c>).</summary>
         public Guid UserRowId { get; init; }
 

@@ -21,7 +21,7 @@ namespace Polhem.ObjectCaching.UnitTests
         [DisplayName("TableSchema.Get(categoryId, tableName) returns the matching schema")]
         public void TableSchema_GetWithCategoryId_ReturnsSchema()
         {
-            var schema = Cache.TableSchema.Get("common", "st_user");
+            var schema = Cache.TableSchema.Get(DbCategoryIds.Company, "st_user");
 
             Assert.NotNull(schema);
             Assert.Equal("st_user", schema!.TableName, ignoreCase: true);
@@ -32,10 +32,10 @@ namespace Polhem.ObjectCaching.UnitTests
         public void TableSchema_GetWithCommonDatabase_ReturnsSchema()
         {
             // By framework convention, the `DatabaseItem` whose CategoryId is "common" also has the Id "common".
-            var schema = Cache.TableSchema.Get(DbCategoryIds.Common, "st_user");
+            var schema = Cache.TableSchema.Get(DbCategoryIds.Common, "st_session");
 
             Assert.NotNull(schema);
-            Assert.Equal("st_user", schema!.TableName, ignoreCase: true);
+            Assert.Equal("st_session", schema!.TableName, ignoreCase: true);
         }
 
         [Fact]

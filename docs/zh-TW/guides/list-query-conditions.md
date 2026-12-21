@@ -1,4 +1,4 @@
-<!-- source: en/guides/list-query-conditions.md blob: af99b72d4bf4125563dd85e4f7fd236b6d12b18f -->
+<!-- source: en/guides/list-query-conditions.md blob: 9670d446d9aa0c9d15506a754ac731056a922af0 -->
 # 清單查詢條件
 
 [English](../../en/guides/list-query-conditions.md) · [← 文件索引](../README.md)
@@ -88,8 +88,8 @@ DefineEditor 用與 `ListFields` 相同的欄位挑選器編輯這個屬性，Ex
 
 關聯到員工的欄位（`RelationProgId="Employee"`，框架的 `st_employee` 表單），以及標成擁有者欄位的欄位（`ScopeRole="Owner"`），
 在**選取…**旁還有**我**：代表登入的使用者，可以單獨使用，也可以和挑選的資料並存。「我」同樣保持相對：每次執行查詢時，
-才換算成使用者的 row id，以及在目前公司裡連到這位使用者的員工 row id（`st_employee.user_rowid`），和 `Own` 記錄範圍比對擁有者
-欄位用的是同一組，所以「我的訂單」指的是套用查詢的那個人的訂單。兩個 id 都不知道時，查不到任何資料。前端從 `EnterCompany` 的
+才換算成使用者的 row id，以及在 session 所屬公司裡連到這位使用者的員工 row id（`st_employee.user_rowid`），和 `Own` 記錄範圍比對擁有者
+欄位用的是同一組，所以「我的訂單」指的是套用查詢的那個人的訂單。兩個 id 都不知道時，查不到任何資料。前端從 `Login` 的
 回應取得這兩個 id（`IUserContext.Identity`）。
 
 ## 4. 條件如何組合

@@ -6,12 +6,10 @@
          loop as everything else. -->
     <DbCategory Id="common" DisplayName="Northwind Shared Database">
       <Tables>
-        <TableItem TableName="st_user" DisplayName="User" />
         <TableItem TableName="st_session" DisplayName="Session" />
         <TableItem TableName="st_cache_notify" DisplayName="Cache Notification" />
         <TableItem TableName="st_define" DisplayName="Definition Storage" />
         <TableItem TableName="st_company" DisplayName="Company" />
-        <TableItem TableName="st_user_company" DisplayName="User Company Access" />
         <TableItem TableName="st_group_user" DisplayName="Group User" />
         <TableItem TableName="st_group_user_access" DisplayName="Group User Access" />
         <TableItem TableName="st_operator" DisplayName="Operator" />
@@ -29,10 +27,11 @@
         <TableItem TableName="ft_order_detail" DisplayName="Order Details" />
         <TableItem TableName="st_department" DisplayName="Department" />
         <TableItem TableName="st_employee" DisplayName="Employee" />
+        <TableItem TableName="st_user" DisplayName="User" />
         <TableItem TableName="st_audit_rule" DisplayName="Audit Rule" />
         <TableItem TableName="st_user_query" DisplayName="User Query" />
         <TableItem TableName="st_user_query_default" DisplayName="Default User Query" />
-        <!-- The permission tables. EnterCompany snapshots roles for the session it is building,
+        <!-- The permission tables. Sign-in snapshots roles for the session it is building,
              and the repository behind that read has no "table missing" fallback, so the tables
              must be registered even where nothing is granted. The demo grants one model: Order
              (Define/PermissionModels.xml), through the roles the seeder writes. -->

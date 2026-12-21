@@ -36,7 +36,7 @@ namespace Polhem.Business.UnitTests
         /// </summary>
         private SystemBusinessObject CreateBo()
             // `isLocalCall: true` is the point here, not boilerplate: these tests verify exactly the path where a local call can mint a key
-            // without being a deployment admin. Since the default changed to false it must be written out.
+            // without deployment authorization. Since the default changed to false it must be written out.
             => new SystemBusinessObject(TestBusinessObjectContext.Create(_fx), Guid.Empty, SysProgIds.System, isLocalCall: true);
 
         private static string NewSysId() => "bo-" + Guid.NewGuid().ToString("N");
@@ -177,14 +177,13 @@ namespace Polhem.Business.UnitTests
             Guid token = Guid.Empty;
             try
             {
-                CreateBo().SetDeploymentAdmin(new SetDeploymentAdminArgs
-                {
-                    UserId = userId,
-                    IsDeploymentAdmin = true,
-                });
                 token = NewSession(userId);
+                // No account can be a deployment administrator until operators sign in (#772), so the decision is
+                // supplied here; the path after it is what this test covers.
+                var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx,
+                    (typeof(IDeploymentAuthorizationService), new FakeDeploymentAuthorization(allowed: true)));
 
-                var result = RemoteBo(token).CreateApiKey(new CreateApiKeyArgs
+                var result = new SystemBusinessObject(ctx, token, SysProgIds.System, isLocalCall: false).CreateApiKey(new CreateApiKeyArgs
                 {
                     SysId = sysId,
                     SysName = "Remotely issued",
@@ -208,7 +207,7 @@ namespace Polhem.Business.UnitTests
             Guid token = Guid.Empty;
             try
             {
-                // A valid session with the flag at its default of false: exactly the case that must still be blocked after the upgrade.
+                // A valid company session, which must never reach a deployment-level operation remotely.
                 token = NewSession(userId);
 
                 Assert.Throws<UserMessageException>(() =>
@@ -250,7 +249,7 @@ namespace Polhem.Business.UnitTests
             => new SystemBusinessObject(TestBusinessObjectContext.Create(_fx), accessToken, SysProgIds.System, isLocalCall: false);
 
         private Guid NewSession(string userId)
-            => CreateBo().CreateSession(new CreateSessionArgs { UserId = userId, ExpiresIn = 600 }).AccessToken;
+            => CreateBo().CreateSession(new CreateSessionArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, ExpiresIn = 600 }).AccessToken;
 
         private void Cleanup(Guid token, string userId, string sysId)
         {

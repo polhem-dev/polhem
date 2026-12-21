@@ -20,9 +20,7 @@ The `st_` prefix means "framework-owned table". It is **orthogonal to which data
 
 | Table | Purpose |
 |-------|---------|
-| `st_user` | Global user master (login id, password hash, profile). |
 | `st_company` | Company list (per-tenant root). |
-| `st_user_company` | Which users can enter which companies. |
 | `st_group_user` | Accounts of a company group whose companies sit in different company databases, with their owner company ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)). Unused until sign-in reads it. |
 | `st_group_user_access` | Grants that let an `st_group_user` account enter another company of its group. Unused until sign-in reads it. |
 | `st_operator` | Operator accounts of the deployment, which belong to no company ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) decision 10). Unused until operator sign-in reads it. |
@@ -38,6 +36,7 @@ which keeps the companies of a shared database apart ([Database Settings §5.5](
 
 | Table | Purpose |
 |-------|---------|
+| `st_user` | User accounts (login id, password hash, profile), each owned by the company in `sys_company_id` ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)). |
 | `st_role` | Role definitions ([ADR-019](../../../maintainers/adr/adr-019-permission-authorization-model.md)). |
 | `st_role_grant` | Role-to-resource grants (per model / action). |
 | `st_user_role` | User-to-role bindings. |
@@ -45,17 +44,11 @@ which keeps the companies of a shared database apart ([Database Settings §5.5](
 | `st_permission_model_rule` | The actions of a company's permission model and their default record scopes. |
 | `st_permission_model_member` | Which permission model a function (ProgId) belongs to in a company. |
 | `st_department` | Organisational departments. |
-| `st_employee` | Employees (links a common-DB `st_user` to a per-company organisational position). |
+| `st_employee` | Employees (links an `st_user` account to a per-company organisational position). |
 | `st_audit_rule` | Per-form audit rules (which forms record changes / views, see [ADR-027](../../../maintainers/adr/adr-027-audit-trail.md)). |
 | `st_user_query` | User queries: query criteria a user saved under a name for one form, personal or shared with the company. |
 | `st_user_query_default` | Each user's default user query per form, applied when the list opens. |
 | `st_user_access` | Grants that let a group account owned by one company enter another company of the group ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)). |
-
-> **`st_user` is moving from the common database to the company database** ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)).
-> The company table schema already ships under `TableSchema/company/`, with the owner company in `sys_company_id`,
-> but it is not registered in the database categories yet: it is registered when sign-in moves to it and the common
-> `st_user` and `st_user_company` are removed. Until then the two definitions share the name, which a framework
-> table name otherwise never does across databases.
 
 > `st_department` / `st_employee` live in the company database despite their `st_` prefix — they are **framework-owned** (the record-scope and organisation tree features need them), not business data. Per-company business tables should use the `ft_` prefix.
 

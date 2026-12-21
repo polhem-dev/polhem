@@ -32,9 +32,9 @@ namespace Polhem.Definition.UnitTests
             // defaults materialized from the resources embedded in Polhem.Definition.dll.
             Assert.Equal(TestProcessBootstrap.SharedDefinePath, _fx.DefinePath);
             Assert.True(File.Exists(_fx.PathOptions.GetSystemSettingsFilePath()));
-            // After the merge, that path resolves both framework files (such as st_user.TableSchema.xml) and the tests' own
+            // After the merge, that path resolves both framework files (such as st_session.TableSchema.xml) and the tests' own
             // files (such as ft_project.TableSchema.xml).
-            Assert.True(File.Exists(Path.Combine(_fx.DefinePath, "TableSchema", "common", "st_user.TableSchema.xml")));
+            Assert.True(File.Exists(Path.Combine(_fx.DefinePath, "TableSchema", "common", "st_session.TableSchema.xml")));
             Assert.True(File.Exists(Path.Combine(_fx.DefinePath, "TableSchema", "company", "ft_project.TableSchema.xml")));
         }
 

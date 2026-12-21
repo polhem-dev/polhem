@@ -1,23 +1,27 @@
 namespace Polhem.Repository.Abstractions.System
 {
     /// <summary>
-    /// Writes a new deployment's first administrator, company and access to the common database, and the administrator
-    /// role to the company's database.
+    /// Writes a new deployment's first company to the common database, and its administrator account and role to the
+    /// company's database.
     /// </summary>
     /// <remarks>
     /// A framework repository: obtained through <see cref="Polhem.Repository.Abstractions.Factories.IRepositoryFactory.Create{T}(Guid)"/>. The columns it writes are the
-    /// framework's own <c>st_user</c>, <c>st_company</c>, <c>st_user_company</c>, <c>st_role</c>, <c>st_user_role</c> and
+    /// framework's own <c>st_company</c>, <c>st_user</c>, <c>st_role</c>, <c>st_user_role</c> and
     /// <c>st_role_grant</c> definitions, so a column added
     /// to one of them is written here, next to the other statements on the same tables.
     /// </remarks>
     public interface IAdministratorSeedRepository
     {
         /// <summary>
-        /// Writes whichever of the user, the company and the access between them is missing, in one transaction,
-        /// and leaves what exists as it is.
+        /// Writes whichever of the company and its account is missing, and leaves what exists as it is.
         /// </summary>
-        /// <param name="record">The administrator, company and access to write.</param>
-        /// <returns>Which of the three were written.</returns>
+        /// <param name="record">The administrator and the company to write.</param>
+        /// <returns>Which of the two were written.</returns>
+        /// <remarks>
+        /// The account belongs to the company (<c>st_user.sys_company_id</c>), so it needs no grant to sign in to it.
+        /// The company and the account are in different databases, so the two writes commit separately; each is
+        /// written only when missing, so running the seed again completes one that stopped in between.
+        /// </remarks>
         AdministratorSeedOutcome SeedAdministrator(AdministratorSeedRecord record);
 
         /// <summary>

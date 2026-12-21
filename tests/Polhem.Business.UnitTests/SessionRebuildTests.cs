@@ -29,7 +29,7 @@ namespace Polhem.Business.UnitTests
         {
             var bo = new TestableSystemBusinessObject(
                 TestBusinessObjectContext.Create(_fx), Guid.Empty, _ => (true, "Seed User"));
-            return bo.Login(new LoginArgs { UserId = "001", Password = "pwd" }).AccessToken;
+            return bo.Login(new LoginArgs { CompanyId = SeedCompanyId, UserId = "001", Password = "pwd" }).AccessToken;
         }
 
         [DbFact(DatabaseType.SQLServer)]
@@ -37,10 +37,8 @@ namespace Polhem.Business.UnitTests
         public void Get_AfterCacheEviction_RebuildsFromSeed()
         {
             var accessToken = LoginAsSeedUser();
-            var bo = new SystemBusinessObject(TestBusinessObjectContext.Create(_fx), accessToken, SysProgIds.System);
             try
             {
-                bo.EnterCompany(new EnterCompanyArgs { CompanyId = SeedCompanyId });
                 var original = SessionService.Get(accessToken);
 
                 // Simulates the 20-minute sliding eviction or a process restart: only the cache is cleared, and the seed remains.
@@ -52,32 +50,13 @@ namespace Polhem.Business.UnitTests
                 Assert.Equal(accessToken, rebuilt!.AccessToken);
                 Assert.Equal("001", rebuilt.UserId);
                 Assert.Equal(SeedCompanyId, rebuilt.CompanyId);
+                Assert.Equal(SeedCompanyId, rebuilt.OwnerCompanyId);
                 // The key is derived again from the access token and matches the one from login, so the Encrypted API still works.
                 Assert.Equal(original!.ApiEncryptionKey, rebuilt.ApiEncryptionKey);
-                // The record scope snapshotted by `EnterCompany` is recomputed, not restored.
+                // The record scope snapshotted at sign-in is recomputed, not restored.
                 Assert.Equal(original.UserRowId, rebuilt.UserRowId);
                 Assert.Equal(original.Culture, rebuilt.Culture);
                 Assert.Equal(original.TimeZone, rebuilt.TimeZone);
-            }
-            finally
-            {
-                new SystemBusinessObject(TestBusinessObjectContext.Create(_fx), accessToken, SysProgIds.System).Logout(new LogoutArgs());
-            }
-        }
-
-        [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("A session that has not entered a company is rebuilt without a company after the cache is cleared")]
-        public void Get_AfterCacheEviction_WithoutCompany_RebuildsCompanyLess()
-        {
-            var accessToken = LoginAsSeedUser();
-            try
-            {
-                SessionService.Remove(accessToken);
-
-                var rebuilt = SessionService.Get(accessToken);
-
-                Assert.NotNull(rebuilt);
-                Assert.Null(rebuilt!.CompanyId);
             }
             finally
             {

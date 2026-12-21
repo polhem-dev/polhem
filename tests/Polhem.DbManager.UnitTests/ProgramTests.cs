@@ -257,9 +257,9 @@ namespace Polhem.DbManager.UnitTests
 
             Assert.Equal(DatabaseCommandLine.Success, RunTool(other, "create", "--define", definePath).ExitCode);
             Assert.Equal(DatabaseCommandLine.Success, RunTool(other, "check", "--define", "../Define").ExitCode);
-            Assert.Equal(DatabaseCommandLine.Success, RunTool(other, "upgrade", "--table", "st_user", "--define", definePath).ExitCode);
+            Assert.Equal(DatabaseCommandLine.Success, RunTool(other, "upgrade", "--table", "st_company", "--define", definePath).ExitCode);
 
-            Assert.True(TableExists(definePath, DbCategoryIds.Common, "st_user"));
+            Assert.True(TableExists(definePath, DbCategoryIds.Common, "st_company"));
             Assert.False(TableExists(definePath, DbCategoryIds.Common, "st_session"));
         }
 

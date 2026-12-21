@@ -15,13 +15,13 @@ namespace Polhem.Business.UnitTests
 {
     /// <summary>
     /// Tests the built-in credential check: <see cref="SystemBusinessObject.Login"/> through the base
-    /// <c>AuthenticateUser</c>, which verifies the password against <c>st_user.password</c> through
-    /// <see cref="IUserRepository.VerifyPassword"/>. No test double replaces the check here.
+    /// <c>AuthenticateUser</c>, which verifies the password against the company database's <c>st_user.password</c>
+    /// through <see cref="ICompanyUserRepository.VerifyPassword"/>. No test double replaces the check here.
     /// </summary>
     /// <remarks>
-    /// The business object reaches the common database through DI, so one provider is enough and the gate is
+    /// The business object reaches the seed company's database through DI, so one provider is enough and the gate is
     /// <c>SQLServer</c>. Each test owns its user row; the per-provider behaviour of the repository is covered by
-    /// <c>UserRepositoryPasswordTests</c>.
+    /// <c>CompanyUserRepositoryPasswordTests</c>.
     /// </remarks>
     public class SystemBusinessObjectAuthenticationTests : IClassFixture<SharedDbFixture>
     {
@@ -65,7 +65,7 @@ namespace Polhem.Business.UnitTests
         {
             WithUser(PasswordHasher.HashPassword(Password), userId =>
             {
-                var result = NewBo().Login(new LoginArgs { UserId = userId, Password = Password });
+                var result = NewBo().Login(new LoginArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, Password = Password });
                 try
                 {
                     Assert.NotEqual(Guid.Empty, result.AccessToken);
@@ -87,7 +87,7 @@ namespace Polhem.Business.UnitTests
             {
                 TestUsers.SetName(ConnectionManager, userId, " ");
 
-                var result = NewBo().Login(new LoginArgs { UserId = userId, Password = Password });
+                var result = NewBo().Login(new LoginArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, Password = Password });
                 try
                 {
                     Assert.Equal(userId, result.UserName);
@@ -106,7 +106,7 @@ namespace Polhem.Business.UnitTests
             WithUser(PasswordHasher.HashPassword(Password), userId =>
             {
                 var ex = Assert.Throws<UserMessageException>(
-                    () => NewBo().Login(new LoginArgs { UserId = userId, Password = "wrong " + Password }));
+                    () => NewBo().Login(new LoginArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, Password = "wrong " + Password }));
                 Assert.Equal(RejectionMessage, ex.Message);
             });
         }
@@ -118,7 +118,7 @@ namespace Polhem.Business.UnitTests
             string unknown = $"nouser-{Guid.NewGuid():N}"[..20];
 
             var ex = Assert.Throws<UserMessageException>(
-                () => NewBo().Login(new LoginArgs { UserId = unknown, Password = Password }));
+                () => NewBo().Login(new LoginArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = unknown, Password = Password }));
 
             Assert.Equal(RejectionMessage, ex.Message);
         }
@@ -130,9 +130,9 @@ namespace Polhem.Business.UnitTests
             WithUser(" ", userId =>
             {
                 Assert.Throws<UserMessageException>(
-                    () => NewBo().Login(new LoginArgs { UserId = userId, Password = string.Empty }));
+                    () => NewBo().Login(new LoginArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, Password = string.Empty }));
                 Assert.Throws<UserMessageException>(
-                    () => NewBo().Login(new LoginArgs { UserId = userId, Password = " " }));
+                    () => NewBo().Login(new LoginArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, Password = " " }));
             });
         }
 
@@ -146,7 +146,7 @@ namespace Polhem.Business.UnitTests
 
             WithUser(legacy, userId =>
                 Assert.Throws<UserMessageException>(
-                    () => NewBo().Login(new LoginArgs { UserId = userId, Password = Password })));
+                    () => NewBo().Login(new LoginArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, Password = Password })));
         }
 
         [DbFact(DatabaseType.SQLServer)]
@@ -159,7 +159,7 @@ namespace Polhem.Business.UnitTests
 
             WithUser(weak, userId =>
             {
-                var result = NewBo().Login(new LoginArgs { UserId = userId, Password = Password });
+                var result = NewBo().Login(new LoginArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, Password = Password });
                 RemoveSession(result.AccessToken);
 
                 string stored = TestUsers.GetPasswordHash(ConnectionManager, userId);
@@ -177,7 +177,7 @@ namespace Polhem.Business.UnitTests
 
             WithUser(PasswordHasher.HashPassword(Password), userId =>
             {
-                var result = NewBo().Login(new LoginArgs { UserId = userId, Password = Password, ClientPublicKey = publicKey });
+                var result = NewBo().Login(new LoginArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, Password = Password, ClientPublicKey = publicKey });
                 try
                 {
                     Assert.NotEmpty(result.ApiEncryptionKey);

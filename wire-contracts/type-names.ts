@@ -14,8 +14,6 @@ export const WireTypeNames = {
   DeleteResponse: 'Polhem.Api.Core.Messages.Form.DeleteResponse, Polhem.Api.Core',
   DeleteUserQueryRequest: 'Polhem.Api.Core.Messages.Form.DeleteUserQueryRequest, Polhem.Api.Core',
   DeleteUserQueryResponse: 'Polhem.Api.Core.Messages.Form.DeleteUserQueryResponse, Polhem.Api.Core',
-  EnterCompanyRequest: 'Polhem.Api.Core.Messages.System.EnterCompanyRequest, Polhem.Api.Core',
-  EnterCompanyResponse: 'Polhem.Api.Core.Messages.System.EnterCompanyResponse, Polhem.Api.Core',
   ExecFuncRequest: 'Polhem.Api.Core.Messages.ExecFuncRequest, Polhem.Api.Core',
   ExecFuncResponse: 'Polhem.Api.Core.Messages.ExecFuncResponse, Polhem.Api.Core',
   FieldValueChangeRequest: 'Polhem.Api.Core.Messages.Form.FieldValueChangeRequest, Polhem.Api.Core',
@@ -54,8 +52,6 @@ export const WireTypeNames = {
   GetTopApiMethodsRequest: 'Polhem.Api.Core.Messages.AuditLog.GetTopApiMethodsRequest, Polhem.Api.Core',
   GetUserQueriesRequest: 'Polhem.Api.Core.Messages.Form.GetUserQueriesRequest, Polhem.Api.Core',
   GetUserQueriesResponse: 'Polhem.Api.Core.Messages.Form.GetUserQueriesResponse, Polhem.Api.Core',
-  LeaveCompanyRequest: 'Polhem.Api.Core.Messages.System.LeaveCompanyRequest, Polhem.Api.Core',
-  LeaveCompanyResponse: 'Polhem.Api.Core.Messages.System.LeaveCompanyResponse, Polhem.Api.Core',
   ListApiKeysRequest: 'Polhem.Api.Core.Messages.System.ListApiKeysRequest, Polhem.Api.Core',
   ListApiKeysResponse: 'Polhem.Api.Core.Messages.System.ListApiKeysResponse, Polhem.Api.Core',
   LoginRequest: 'Polhem.Api.Core.Messages.System.LoginRequest, Polhem.Api.Core',
@@ -78,8 +74,6 @@ export const WireTypeNames = {
   SetApiKeyExpiryResponse: 'Polhem.Api.Core.Messages.System.SetApiKeyExpiryResponse, Polhem.Api.Core',
   SetDefaultUserQueryRequest: 'Polhem.Api.Core.Messages.Form.SetDefaultUserQueryRequest, Polhem.Api.Core',
   SetDefaultUserQueryResponse: 'Polhem.Api.Core.Messages.Form.SetDefaultUserQueryResponse, Polhem.Api.Core',
-  SetDeploymentAdminRequest: 'Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest, Polhem.Api.Core',
-  SetDeploymentAdminResponse: 'Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse, Polhem.Api.Core',
 } as const;
 
 export type WireTypeName = keyof typeof WireTypeNames;

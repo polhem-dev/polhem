@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/framework-capabilities.md blob: d0f4df837fd4b25488cd08aad3c6514df27eec43 -->
+<!-- source: en/getting-started/framework-capabilities.md blob: 4d8a4a13a9a4053b32aa9b6f506b9ac2f2f6192b -->
 # 框架機制清單
 
 [English](../../en/getting-started/framework-capabilities.md) · [← 文件索引](../README.md)
@@ -86,7 +86,7 @@
 | **CreateSession** | 為指定使用者發行 token 而**不驗憑證**，供受信任的背景作業使用；僅限本機呼叫 |
 | **登入失敗追蹤** | 預設的 `LoginAttemptTracker` 在多次登入失敗後暫時鎖定帳號；host 可註冊自己的 `ILoginAttemptTracker` |
 | **API 金鑰** | 識別的是呼叫的應用程式而非使用者：只存雜湊、明文僅回傳一次、可停用或設到期。見 [API 金鑰管理](../security/api-key-management.md) |
-| **部署層管理員** | 管理整個部署資產的管理員旗標，與任何公司權限各自授予、互不蘊含 |
+| **部署層授權** | 管理整個部署的資產（API key、資料庫異常記錄），與任何公司權限互不蘊含；營運帳號上線前沒有任何 session 具備它，這些動作只能在主機上以 in-process 呼叫 |
 
 ## 6. 安全與加密
 
@@ -117,10 +117,10 @@
 
 | 機制 | 提供什麼 |
 |------|---------|
-| **公司範圍** | 每家公司各有自己的設定，資料庫可以獨用，也可以與其他公司共用，共用時以 `sys_company_id` 區分各公司的資料（[資料庫設定 §5.5](../database/database-settings-guide.md#55-多家公司共用公司資料庫)）；`EnterCompany` / `LeaveCompany` 切換 session 的範圍 |
+| **公司範圍** | 每家公司各有自己的設定，資料庫可以獨用，也可以與其他公司共用，共用時以 `sys_company_id` 區分各公司的資料（[資料庫設定 §5.5](../database/database-settings-guide.md#55-多家公司共用公司資料庫)）；session 屬於它登入的那家公司 |
 | **客製覆寫層** | FormLayout、LanguageResource、ProgramSettings、MenuSettings、PluginSettings 可逐租戶覆寫，不必分岔套裝定義 |
 | **部門樹** | 以 typed 樹狀物件提供的 per-company 組織階層 |
-| **員工脈絡** | 目前使用者背後的員工與部門資料，於 `EnterCompany` 時解析並保存在 session 上，供 record scope 過濾使用 |
+| **員工脈絡** | 目前使用者背後的員工與部門資料，於登入時解析並保存在 session 上，供 record scope 過濾使用 |
 
 ## 9. 在地化與格式
 

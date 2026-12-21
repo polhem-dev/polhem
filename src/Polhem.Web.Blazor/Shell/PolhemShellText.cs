@@ -17,8 +17,6 @@ namespace Polhem.Web.Blazor.Shell
         public const string CompanyId = nameof(CompanyId);
         /// <summary>The message for an empty company.</summary>
         public const string CompanyEmpty = nameof(CompanyEmpty);
-        /// <summary>The message for a company that could not be entered.</summary>
-        public const string EnterCompanyFailed = nameof(EnterCompanyFailed);
         /// <summary>The accessible name of the language switch.</summary>
         public const string Language = nameof(Language);
         /// <summary>The note under the language switch.</summary>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Calls the JSON-RPC endpoint of the running site: signs in, enters the company and lists the categories.
+# Calls the JSON-RPC endpoint of the running site: signs in to the company and lists the categories.
 # Needs curl and jq. The password is read from POLHEM_ADMIN_PASSWORD, the variable `db seed-admin` reads.
 set -euo pipefail
 
@@ -15,9 +15,7 @@ call() {
 }
 
 TOKEN=$(call System.Login \
-  "{\"userId\":\"admin\",\"password\":\"$POLHEM_ADMIN_PASSWORD\",\"clientPublicKey\":\"\"}" \
+  "{\"companyId\":\"northwind\",\"userId\":\"admin\",\"password\":\"$POLHEM_ADMIN_PASSWORD\",\"clientPublicKey\":\"\"}" \
   | jq -r '.result.value.accessToken')
-
-call System.EnterCompany '{"companyId":"northwind"}' "$TOKEN" > /dev/null
 
 call Category.GetList '{}' "$TOKEN" | jq ".result.value.table.rows[].current"

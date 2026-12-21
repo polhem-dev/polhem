@@ -8,13 +8,6 @@ namespace Polhem.Definition.UnitTests
     /// </summary>
     public class ProtectedFieldsTests
     {
-        [Fact]
-        [DisplayName("st_user.deployment_admin is a protected column")]
-        public void IsProtected_DeploymentAdmin_ReturnsTrue()
-        {
-            Assert.True(ProtectedFields.IsProtected("st_user", ProtectedFields.DeploymentAdmin));
-        }
-
         /// <summary>
         /// <c>st_user.password</c> is a protected column.
         /// </summary>
@@ -35,13 +28,13 @@ namespace Polhem.Definition.UnitTests
         [DisplayName("The protected column check ignores case (identifier comparison)")]
         public void IsProtected_IgnoresCase()
         {
-            Assert.True(ProtectedFields.IsProtected("ST_USER", "Deployment_Admin"));
+            Assert.True(ProtectedFields.IsProtected("ST_USER", "Password"));
         }
 
         [Theory]
         [InlineData("st_user", "sys_id")]
         [InlineData("st_user", "sys_name")]
-        [InlineData("ft_order", "deployment_admin")]
+        [InlineData("st_user", "deployment_admin")]
         [InlineData("ft_order", "password")]
         [DisplayName("Other columns, and columns with the same name in other tables, are not protected")]
         public void IsProtected_OtherColumns_ReturnFalse(string tableName, string fieldName)
@@ -50,7 +43,7 @@ namespace Polhem.Definition.UnitTests
         }
 
         [Theory]
-        [InlineData("", "deployment_admin")]
+        [InlineData("", "password")]
         [InlineData("st_user", "")]
         [DisplayName("A blank table or column name returns false instead of throwing")]
         public void IsProtected_BlankInput_ReturnsFalse(string tableName, string fieldName)

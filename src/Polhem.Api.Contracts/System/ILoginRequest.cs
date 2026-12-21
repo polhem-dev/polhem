@@ -6,7 +6,12 @@ namespace Polhem.Api.Contracts.System
     public interface ILoginRequest
     {
         /// <summary>
-        /// Gets the user account identifier.
+        /// Gets the id of the company to sign in to. The session is bound to it for its lifetime.
+        /// </summary>
+        string CompanyId { get; }
+
+        /// <summary>
+        /// Gets the login id, unique within the company that owns the account.
         /// </summary>
         string UserId { get; }
 

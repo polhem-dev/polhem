@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Polhem.Core;
 using Polhem.Core.Exceptions;
 using Polhem.Core.Security;
@@ -15,58 +16,89 @@ using Polhem.Definition.Language;
 namespace Polhem.Business.System
 {
     /// <summary>
-    /// Session / authentication half of <see cref="SystemBusinessObject"/> (login, company context,
-    /// logout and session creation). Split out for file size only; behaviour is unchanged.
+    /// Session / authentication half of <see cref="SystemBusinessObject"/> (sign-in to a company, logout and session
+    /// creation). Split out for file size only.
     /// </summary>
     public partial class SystemBusinessObject
     {
         /// <summary>
-        /// Performs the login operation.
+        /// Signs in to a company: verifies the account in the company's database and binds the new session to the
+        /// company for its lifetime.
         /// </summary>
         /// <param name="args">The input arguments.</param>
+        /// <remarks>
+        /// The account is looked up in the company database's <c>st_user</c>: an account the company owns, or a group
+        /// account with an enabled grant to it (ADR-071). A disabled account, a disabled grant, an unknown or disabled
+        /// company and a wrong password all fail with the same
+        /// <see cref="PolhemMessages.LoginInvalidCredentials"/> message, so a caller learns neither which company ids
+        /// exist nor which accounts a company has.
+        /// <para>
+        /// A session belongs to one company (ADR-012). Working in another company means signing in again, which
+        /// issues a separate session.
+        /// </para>
+        /// </remarks>
         [ApiAccessControl(ApiProtectionLevel.Public, ApiAccessRequirement.Anonymous)]
         public virtual LoginResult Login(LoginArgs args)
         {
+            ArgumentNullException.ThrowIfNull(args);
             // Rare per-method needs (ILoginAttemptTracker, IApiEncryptionKeyProvider) are resolved
             // through the IBusinessObjectContext.Services escape hatch. AddPolhemFramework registers a
             // tracker by default; a host that removes it runs without lockout, hence the null checks.
             var tracker = Services.GetService<ILoginAttemptTracker>();
+            string companyId = CompanyInfo.NormalizeId(args.CompanyId ?? string.Empty);
 
-            // IMPORTANT: refused before the tracker and the key derivation see the input, and audited with the id cut
-            // to the limit. Login is anonymous, and an id of any length was kept as a tracker key for minutes and
+            // IMPORTANT: refused before the tracker and the key derivation see the input, and audited with the ids cut
+            // to their limits. Login is anonymous, and an id of any length was kept as a tracker key for minutes and
             // queued for the audit whole.
-            if (!IsAcceptableCredential(args))
+            if (!IsAcceptableCredential(args) || !CompanyInfo.IsValidId(companyId))
             {
-                WriteLoginAudit(LoginEvent.LoginFailed, Truncate(args.UserId, MaxLoginUserIdLength), null, null,
-                    "Credentials longer than accepted.", LoginSource);
+                WriteLoginAudit(LoginEvent.LoginFailed, Truncate(args.UserId, MaxLoginUserIdLength),
+                    Truncate(companyId, CompanyInfo.CompanyIdMaxLength), null, null, null, "Credentials not accepted.", LoginSource);
                 throw new UserMessageException(PolhemMessages.LoginInvalidCredentials, "Invalid username or password.");
             }
 
             // 0. Check if the account is locked out due to excessive failed attempts
-            if (tracker != null && tracker.IsLockedOut(args.UserId))
+            if (tracker != null && tracker.IsLockedOut(companyId, args.UserId))
             {
-                WriteLoginAudit(LoginEvent.LockedOut, args.UserId, null, null, "Account temporarily locked.", LoginSource);
+                WriteLoginAudit(LoginEvent.LockedOut, args.UserId, companyId, null, null, null, "Account temporarily locked.", LoginSource);
                 throw new UserMessageException(PolhemMessages.LoginAccountLocked,
                     "Account is temporarily locked due to too many failed login attempts. Please try again later.");
             }
 
-            // 1. Authenticate credentials and retrieve the user name
-            if (!AuthenticateUser(args, out var userName))
+            // 1. Authenticate the credentials in the company's database, then bind a session to the company. Binding
+            // re-reads the account, so a disabled account or grant fails here whatever an override answered.
+            var company = Services.GetRequiredService<ICompanyInfoService>().Get(companyId);
+            Guid userRowId;
+            if (company is null)
             {
-                tracker?.RecordFailure(args.UserId);
-                WriteLoginAudit(LoginEvent.LoginFailed, args.UserId, null, null, "Invalid username or password.", LoginSource);
+                // An unknown company spends the same key derivation a wrong password does.
+                PasswordHasher.VerifyPassword(args.Password ?? string.Empty, s_timingDecoyHash.Value);
+                userRowId = Guid.Empty;
+            }
+            else
+            {
+                userRowId = AuthenticateUser(args, company);
+            }
+            var session = userRowId == Guid.Empty
+                ? null
+                : CreateSessionInfo(company!.CompanyId, userRowId, s_defaultSessionLifetime);
+            if (session is null)
+            {
+                tracker?.RecordFailure(companyId, args.UserId);
+                WriteLoginAudit(LoginEvent.LoginFailed, args.UserId, companyId, company?.CompanyName, null, null,
+                    "Invalid username or password.", LoginSource);
                 throw new UserMessageException(PolhemMessages.LoginInvalidCredentials, "Invalid username or password.");
             }
 
             // Clear failed attempt history on successful login
-            tracker?.Reset(args.UserId);
+            tracker?.Reset(companyId, args.UserId);
 
-            // 2. Build the session: derive the key, persist the seed, then fill the cache.
-            var sessionInfo = CreateSessionInfo(args.UserId, userName, s_defaultSessionLifetime);
+            var (sessionInfo, binding) = session.Value;
             byte[] encryptionKey = sessionInfo.ApiEncryptionKey;
-            WriteLoginAudit(LoginEvent.LoginSucceeded, sessionInfo.UserId, sessionInfo.UserName, sessionInfo.AccessToken, null, LoginSource);
+            WriteLoginAudit(LoginEvent.LoginSucceeded, sessionInfo.UserId, binding.Company.CompanyId, binding.Company.CompanyName,
+                sessionInfo.UserName, sessionInfo.AccessToken, null, LoginSource);
 
-            // 3. Return the encrypted key and access token
+            // 2. Return the encrypted key, the access token and the company context
             string encryptedKey = string.Empty;
             if (StringUtilities.IsNotEmpty(args.ClientPublicKey))
             {
@@ -85,46 +117,6 @@ namespace Polhem.Business.System
                 UserName = sessionInfo.UserName,
                 TimeZone = sessionInfo.TimeZone,
                 Culture = sessionInfo.Culture,
-            };
-        }
-
-        /// <summary>
-        /// Enters the specified company for the current session. Also used to switch
-        /// between companies — the previous <c>CompanyId</c> is overwritten.
-        /// </summary>
-        /// <param name="args">The input arguments carrying the target company id.</param>
-        /// <remarks>
-        /// Permission validation requires that the target company exists, that it is enabled, and that
-        /// the current user is granted access via the <c>st_user_company</c> table. Every one of these
-        /// failures surfaces as the same
-        /// <see cref="CompanyAccessDeniedException"/> with the message
-        /// <c>"Company access denied."</c> so callers cannot enumerate companies by
-        /// probing the error text. Over JSON-RPC it arrives as
-        /// <c>CompanyAccessDenied</c> (HTTP 403 semantics).
-        /// </remarks>
-        [ApiAccessControl(ApiProtectionLevel.Public, ApiAccessRequirement.Authenticated,
-            ReplayProtection = ApiReplayProtection.UniqueSequence)]
-        public virtual EnterCompanyResult EnterCompany(EnterCompanyArgs args)
-        {
-            ArgumentNullException.ThrowIfNull(args);
-            if (string.IsNullOrWhiteSpace(args.CompanyId))
-                throw new UserMessageException("CompanyId is required.");
-
-            var sessionInfo = SessionInfoService.Get(AccessToken)
-                ?? throw new AuthenticationRequiredException(PolhemMessages.SessionNotFound, "Session not found or has expired.");
-
-            // The same binder runs on session rebuild, so entering a company and coming back from
-            // an evicted cache land on identical session state.
-            var binding = Services.GetRequiredService<SessionCompanyBinder>().Bind(sessionInfo, args.CompanyId)
-                ?? throw new CompanyAccessDeniedException(PolhemMessages.CompanyAccessDenied, "Company access denied.");
-
-            // Seed before cache: the company is the one snapshotted value that cannot be derived,
-            // so a rebuild that missed it would silently drop the user back to "no company".
-            SessionRepository.UpdateSession(CreateSeed(sessionInfo));
-            SessionInfoService.Set(sessionInfo);
-
-            return new EnterCompanyResult
-            {
                 Company = binding.Company,
                 Capabilities = new Dictionary<string, PermissionActions>(binding.Capabilities, StringComparer.Ordinal),
                 ProgramCapabilities = new Dictionary<string, PermissionActions>(binding.ProgramCapabilities, StringComparer.Ordinal),
@@ -134,47 +126,15 @@ namespace Polhem.Business.System
         }
 
         /// <summary>
-        /// Clears the company context from the current session while keeping the session alive.
-        /// </summary>
-        /// <param name="args">The input arguments (currently carries no fields).</param>
-        /// <remarks>
-        /// Idempotent — calling on a session that has never entered a company succeeds
-        /// without error. To completely sign out, use <c>Logout</c> instead, which
-        /// performs the same clear-up internally before destroying the session.
-        /// </remarks>
-        [ApiAccessControl(ApiProtectionLevel.Public, ApiAccessRequirement.Authenticated,
-            ReplayProtection = ApiReplayProtection.UniqueSequence)]
-        public virtual LeaveCompanyResult LeaveCompany(LeaveCompanyArgs args)
-        {
-            ArgumentNullException.ThrowIfNull(args);
-
-            var sessionInfo = SessionInfoService.Get(AccessToken)
-                ?? throw new AuthenticationRequiredException(PolhemMessages.SessionNotFound, "Session not found or has expired.");
-
-            if (sessionInfo.CompanyId != null)
-            {
-                ClearCompanyContext(sessionInfo);
-                // Clearing only the cache would let a rebuild put the user back into the company
-                // they just left.
-                SessionRepository.UpdateSession(CreateSeed(sessionInfo));
-                SessionInfoService.Set(sessionInfo);
-            }
-
-            return new LeaveCompanyResult();
-        }
-
-        /// <summary>
-        /// Destroys the current session, clearing any company context first.
+        /// Destroys the current session.
         /// </summary>
         /// <param name="args">The input arguments (currently carries no fields).</param>
         /// <remarks>
         /// The method requires authentication, so a call through the API with an unknown or expired access token is
         /// refused before it runs; the client's <c>SystemApiConnector.LogoutAsync</c> treats that
         /// refusal as already signed out. Called directly, it succeeds on such a token without error. The clean-up
-        /// sequence is: clear <see cref="SessionInfo.CompanyId"/>
-        /// (no-op if already null), delete the seed from <c>st_session</c>, then remove the
-        /// session entry from the cache. Callers do not need to call <c>LeaveCompany</c>
-        /// before <c>Logout</c>.
+        /// sequence is: clear the company context on the cached session (so a consumer still holding the instance
+        /// sees it signed out), delete the seed from <c>st_session</c>, then remove the session entry from the cache.
         /// </remarks>
         [ApiAccessControl(ApiProtectionLevel.Public, ApiAccessRequirement.Authenticated)]
         public virtual LogoutResult Logout(LogoutArgs args)
@@ -186,11 +146,12 @@ namespace Polhem.Business.System
             var sessionInfo = SessionInfoService.Get(AccessToken);
             if (sessionInfo != null && sessionInfo.CompanyId != null)
             {
-                ClearCompanyContext(sessionInfo);
+                sessionInfo.CompanyScope = SessionCompanyScope.None;
                 SessionInfoService.Set(sessionInfo);
             }
 
-            WriteLoginAudit(LoginEvent.Logout, sessionInfo?.UserId, sessionInfo?.UserName, AccessToken, null, LogoutSource);
+            WriteLoginAudit(LoginEvent.Logout, sessionInfo?.UserId, sessionInfo?.CompanyId, null, sessionInfo?.UserName,
+                AccessToken, null, LogoutSource);
             // WARNING: the seed must go before the cache entry, and it must go at all. Sessions are
             // rebuilt from `st_session`, so clearing only the cache would let the very next request
             // restore this token from its row — sign-out would do nothing. Deleting the row first
@@ -200,17 +161,10 @@ namespace Polhem.Business.System
             return new LogoutResult();
         }
 
-        /// <summary>
-        /// Clears every company-scoped value snapshotted onto the session by <c>EnterCompany</c>
-        /// (company id, customization code, roles, and the record-scope identity row ids), leaving
-        /// the session alive but company-less. Caller persists the change via
-        /// <c>Set</c>.
-        /// </summary>
-        /// <param name="sessionInfo">The session to reset.</param>
-        private static void ClearCompanyContext(SessionInfo sessionInfo)
-        {
-            sessionInfo.CompanyScope = SessionCompanyScope.None;
-        }
+        // Hashing a random secret gives a hash no password matches, at the current iteration count. The company
+        // database's account lookup keeps its own decoy for an unknown account.
+        private static readonly Lazy<string> s_timingDecoyHash =
+            new(() => PasswordHasher.HashPassword(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))));
 
         private const string LoginSource = "System.Login";
 
@@ -255,14 +209,17 @@ namespace Polhem.Business.System
         private static readonly TimeSpan s_defaultSessionLifetime = TimeSpan.FromHours(1);
 
         /// <summary>
-        /// Builds a session for an already-identified user, persists its seed, and puts it in the
-        /// cache. Shared by <see cref="Login"/> and <see cref="CreateSession"/>, which differ only
-        /// in whether a credential check preceded them.
+        /// Builds a session for an already-identified account, binds it to the company, persists its seed, and puts it
+        /// in the cache. Shared by <see cref="Login"/> and <see cref="CreateSession"/>, which differ only in whether a
+        /// credential check preceded them.
         /// </summary>
-        /// <param name="userId">The authenticated user id.</param>
-        /// <param name="userName">The user's display name.</param>
+        /// <param name="companyId">The company the session signs in to.</param>
+        /// <param name="userRowId">The account's row id in the company database's <c>st_user</c>.</param>
         /// <param name="lifetime">How long the session stays valid.</param>
-        /// <returns>The session, already persisted and cached.</returns>
+        /// <returns>
+        /// The session, already persisted and cached, with its binding; <c>null</c> when the account may not work in
+        /// the company (<see cref="SessionCompanyBinder.Bind"/>), in which case nothing is persisted.
+        /// </returns>
         /// <remarks>
         /// WARNING: the seed is written before the cache entry, and that order is not incidental.
         /// The two inconsistent states are not equally bad — a seed with no cache entry is rebuilt
@@ -273,27 +230,32 @@ namespace Polhem.Business.System
         /// handing back a token that is already doomed defers the fault to some later request,
         /// where it is far harder to diagnose.
         /// </remarks>
-        private SessionInfo CreateSessionInfo(string userId, string userName, TimeSpan lifetime)
+        private (SessionInfo Session, SessionCompanyBinding Binding)? CreateSessionInfo(string companyId, Guid userRowId,
+            TimeSpan lifetime)
         {
             // The access token has to exist before the key: a deriving provider takes it as key
             // material, which is what makes the key recoverable when the session is rebuilt.
             var accessToken = Guid.NewGuid();
-            byte[] encryptionKey = Services.GetRequiredService<IApiEncryptionKeyProvider>()
-                .GenerateKeyForLogin(accessToken);
-
             var sessionInfo = new SessionInfo
             {
                 AccessToken = accessToken,
-                UserId = userId,
-                UserName = userName,
                 ExpiredAt = DateTime.UtcNow.Add(lifetime),
-                ApiEncryptionKey = encryptionKey
             };
-            ApplyUserLocale(sessionInfo);
+            var binding = Services.GetRequiredService<SessionCompanyBinder>().Bind(sessionInfo, companyId, userRowId);
+            if (binding?.Account is null) { return null; }
+
+            // A user with a blank name is a legitimate row, so the display name falls back to the
+            // account id rather than leaving the session's UserName empty.
+            sessionInfo.UserName = StringUtilities.IsNotEmpty(binding.Account.UserName)
+                ? binding.Account.UserName
+                : binding.Account.UserId;
+            ApplyUserLocale(sessionInfo, binding.Company);
+            sessionInfo.ApiEncryptionKey = Services.GetRequiredService<IApiEncryptionKeyProvider>()
+                .GenerateKeyForLogin(accessToken);
 
             SessionRepository.InsertSession(CreateSeed(sessionInfo));
             SessionInfoService.Set(sessionInfo);
-            return sessionInfo;
+            return (sessionInfo, binding);
         }
 
         /// <summary>
@@ -316,6 +278,8 @@ namespace Polhem.Business.System
                 UserName = sessionInfo.UserName,
                 EndTime = sessionInfo.ExpiredAt,
                 CompanyId = sessionInfo.CompanyId,
+                OwnerCompanyId = sessionInfo.OwnerCompanyId,
+                UserRowId = sessionInfo.UserRowId,
             };
         }
 
@@ -324,7 +288,12 @@ namespace Polhem.Business.System
         /// enabled. Resolved through the <see cref="IBusinessObjectContext.Services"/> escape hatch (same
         /// pattern as <see cref="ILoginAttemptTracker"/>); a no-op when disabled.
         /// </summary>
-        private void WriteLoginAudit(LoginEvent loginEvent, string? userId, string? userName, Guid? accessToken, string? failReason, string source)
+        /// <remarks>
+        /// The company is the one the sign-in named. With the login id it names the account: ADR-071 makes login ids
+        /// unique within a group, a check that belongs to the write paths that create an account and add a grant.
+        /// </remarks>
+        private void WriteLoginAudit(LoginEvent loginEvent, string? userId, string? companyId, string? companyName,
+            string? userName, Guid? accessToken, string? failReason, string source)
         {
             var options = Services.GetService<AuditLogOptions>();
             if (options is not { Enabled: true, LoginEnabled: true }) { return; }
@@ -334,6 +303,8 @@ namespace Polhem.Business.System
                 Event = loginEvent,
                 UserId = userId,
                 UserName = userName,
+                CompanyId = StringUtilities.IsNotEmpty(companyId) ? companyId : null,
+                CompanyName = companyName,
                 TokenFingerprint = accessToken.HasValue ? AccessTokenHasher.ComputeFingerprint(accessToken.Value) : null,
                 // Which application attempted the sign-in. This is the axis where it matters most:
                 // a burst of failures from one application reads very differently from the same
@@ -346,77 +317,78 @@ namespace Polhem.Business.System
         }
 
         /// <summary>
-        /// Validates the user's credentials.
+        /// Validates the credentials against the company's accounts.
         /// </summary>
         /// <param name="args">The login arguments.</param>
-        /// <param name="userName">The user name on successful authentication.</param>
-        /// <returns>True if authentication succeeded; otherwise, false.</returns>
+        /// <param name="company">The company the sign-in names; it exists and is enabled.</param>
+        /// <returns>
+        /// The row id of the account in the company database's <c>st_user</c>, or <see cref="Guid.Empty"/> when
+        /// authentication failed.
+        /// </returns>
         /// <remarks>
-        /// The default implementation authenticates against the framework's own <c>st_user</c> table:
-        /// the password is verified against the stored hash by <see cref="IUserRepository.VerifyPassword"/>
-        /// and the display name is read from <c>st_user.sys_name</c>. Override in subclasses that
-        /// authenticate against something else (a directory service, an identity provider, a
-        /// deployment's own user table).
+        /// The default implementation finds the account with
+        /// <see cref="ICompanyUserRepository.FindAccount(string, string, string)"/> (owned by the company, or a group
+        /// account granted to it) and verifies the password against the stored hash with
+        /// <see cref="ICompanyUserRepository.VerifyPassword"/>. Override in subclasses that check the credential
+        /// against something else (a directory service, an identity provider); the override still returns the row of
+        /// the company's <c>st_user</c> the person works as, because roles, record scope and the session seed all name
+        /// the account by that row.
         /// <para>
-        /// Comparing an account and a password is the same operation in every deployment, so it
-        /// belongs to the framework rather than to each application: the table, the column and the
-        /// hasher are all the framework's already.
+        /// Whatever an override returns, <see cref="Login"/> then binds the session through
+        /// <see cref="SessionCompanyBinder"/>, which refuses an account that is disabled or that the company cannot
+        /// see, with the same message as a wrong password.
         /// </para>
         /// <para>
         /// WARNING: an unknown user and a wrong password must stay indistinguishable to the caller.
         /// <c>Login</c> reports both with the same message (<c>SystemBusinessObjectAuthenticationTests</c>
-        /// covers the message). For the timing, the framework's <see cref="IUserRepository.VerifyPassword"/>
+        /// covers the message). For the timing, the framework's <see cref="ICompanyUserRepository.VerifyPassword"/>
         /// runs a key derivation at the current iteration count for an account it cannot find, which
         /// narrows the difference but does not remove it: an account whose hash was stored with fewer
         /// iterations verifies faster until its next sign-in rehashes it, and nothing measures the
         /// response time. An override that returns early for an unknown account widens the difference.
         /// </para>
         /// </remarks>
-        protected virtual bool AuthenticateUser(LoginArgs args, out string userName)
+        protected virtual Guid AuthenticateUser(LoginArgs args, CompanyInfo company)
         {
-            userName = string.Empty;
-            if (args == null || StringUtilities.IsEmpty(args.UserId)) { return false; }
+            ArgumentNullException.ThrowIfNull(args);
+            ArgumentNullException.ThrowIfNull(company);
 
-            var repo = Services.GetRequiredService<IRepositoryFactory>().Create<IUserRepository>();
-            if (!repo.VerifyPassword(args.UserId, args.Password ?? string.Empty)) { return false; }
-
-            // A user with a blank name is a legitimate row, so the display name falls back to the
-            // account id rather than leaving the session's UserName empty.
-            var name = repo.GetName(args.UserId);
-            userName = StringUtilities.IsNotEmpty(name) ? name! : args.UserId;
-            return true;
+            var repo = Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>();
+            var account = StringUtilities.IsEmpty(args.UserId)
+                ? null
+                : repo.FindAccount(company.CompanyDatabaseId, company.CompanyId, args.UserId);
+            var rowId = account?.RowId ?? Guid.Empty;
+            return repo.VerifyPassword(company.CompanyDatabaseId, rowId, args.Password ?? string.Empty) ? rowId : Guid.Empty;
         }
 
         /// <summary>
-        /// Fills <see cref="SessionInfo.TimeZone"/> and <see cref="SessionInfo.Culture"/> from the
-        /// user's <c>st_user</c> row, falling back to
+        /// Fills <see cref="SessionInfo.TimeZone"/> and <see cref="SessionInfo.Culture"/> from the account's
+        /// <c>st_user</c> row in the company database, falling back to
         /// <see cref="BackendConfiguration.DefaultTimeZone"/> and
         /// <see cref="CommonConfiguration.DefaultLanguage"/> respectively.
         /// </summary>
-        /// <param name="sessionInfo">The session being created.</param>
+        /// <param name="sessionInfo">The session being created; its <see cref="SessionInfo.UserRowId"/> is set.</param>
+        /// <param name="company">The company the session signs in to.</param>
         /// <remarks>
         /// The session's zone is the authority for every user-facing date the framework produces —
         /// neither the device's zone nor the server machine's, so that filing a Taipei leave request
         /// from New York still defaults to the Taipei date (ADR-032 D12). The culture is the
         /// authority for every string the language service resolves for this session.
         ///
-        /// An unset or blank user value falls back to the deployment-wide default rather than
-        /// failing the login: authentication is overridable, so a deployment authenticating against
-        /// something other than stored credentials may have no <b>row</b> here for the user signing
-        /// in. The <c>st_user</c> <b>table</b> itself is required either way — overriding
-        /// <see cref="AuthenticateUser"/> replaces the credential check, not the rest of the login
-        /// path, which reads this row and then persists the session seed to <c>st_session</c>.
+        /// An unset or blank account value falls back to the deployment-wide default rather than failing the sign-in.
         /// A deployment that wants UTC sets <c>DefaultTimeZone</c> to an empty string.
         ///
-        /// Both values are read in a single query because both are needed on every login and live
-        /// in the same row.
+        /// The account row is the one the company database holds: the owner company's database, since a grant only
+        /// joins companies that share a database (ADR-071). Both values are read in a single query because both are
+        /// needed on every sign-in and live in the same row.
         /// </remarks>
-        protected virtual void ApplyUserLocale(SessionInfo sessionInfo)
+        protected virtual void ApplyUserLocale(SessionInfo sessionInfo, CompanyInfo company)
         {
             ArgumentNullException.ThrowIfNull(sessionInfo);
+            ArgumentNullException.ThrowIfNull(company);
 
-            var repo = Services.GetRequiredService<IRepositoryFactory>().Create<IUserRepository>();
-            var locale = repo.GetLocale(sessionInfo.UserId);
+            var repo = Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>();
+            var locale = repo.GetLocale(company.CompanyDatabaseId, sessionInfo.UserRowId);
             var settings = DefineAccess.GetSystemSettings();
             sessionInfo.TimeZone = StringUtilities.IsNotEmpty(locale.TimeZone)
                 ? locale.TimeZone
@@ -429,11 +401,11 @@ namespace Polhem.Business.System
         private const int MaxExpiresInSeconds = 86400; // 24 hours
 
         /// <summary>
-        /// Creates a new user session for the given user id. Restricted to local calls.
+        /// Creates a session in a company for the account with the given login id. Restricted to local calls.
         /// </summary>
         /// <remarks>
         /// <para>
-        /// This issues an access token from a user id alone — it performs no credential check,
+        /// This issues an access token from a login id alone — it performs no credential check,
         /// which is what separates it from <see cref="Login"/>. That makes it a trusted-caller
         /// operation, so it is <see cref="ApiProtectionLevel.LocalOnly"/>: a remote caller able to
         /// reach it could mint a token for any account, including an administrator.
@@ -441,15 +413,17 @@ namespace Polhem.Business.System
         /// <para>
         /// It is the password-free counterpart of <see cref="Login"/>, for a background service
         /// that needs to run work through a business object on a user's behalf. It therefore takes
-        /// exactly the same construction path — name resolution, locale, encryption key, seed,
-        /// cache — minus the credential check, and the caller then calls <c>EnterCompany</c> like
-        /// any other client. Before this, it wrote a bare row to <c>st_session</c> and nothing
-        /// else, so the token it returned could not resolve a company and was unusable in practice.
+        /// exactly the same construction path — account lookup in the company's database, binding to the company,
+        /// locale, encryption key, seed, cache — minus the credential check. The session is bound to the company when
+        /// it is created, as a signed-in one is.
         /// </para>
         /// </remarks>
         /// <param name="args">The input arguments.</param>
         /// <exception cref="NotSupportedException">
         /// Thrown when the business object was not constructed for a local call.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when the company or the account does not exist, or the account may not work in the company.
         /// </exception>
         [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous)]
         public virtual CreateSessionResult CreateSession(CreateSessionArgs args)
@@ -464,17 +438,27 @@ namespace Polhem.Business.System
             if (args.ExpiresIn <= 0 || args.ExpiresIn > MaxExpiresInSeconds)
                 throw new ArgumentOutOfRangeException(nameof(args),
                     $"args.ExpiresIn must be between 1 and {MaxExpiresInSeconds} seconds.");
-            var userRepository = Services.GetRequiredService<IRepositoryFactory>().Create<IUserRepository>();
-            // The message deliberately omits the user id. A remote caller only ever sees the fixed
-            // message the error contract gives InvalidOperationException, but debug mode passes the
-            // text through, and there it would confirm whether an account exists.
-            var userName = userRepository.GetName(args.UserId)
-                ?? throw new InvalidOperationException("User not found.");
 
-            var sessionInfo = CreateSessionInfo(args.UserId, userName, TimeSpan.FromSeconds(args.ExpiresIn));
+            // The message deliberately names neither the company nor the user id. A remote caller only ever sees the
+            // fixed message the error contract gives InvalidOperationException, but debug mode passes the text
+            // through, and there it would confirm whether an account exists.
+            string companyId = CompanyInfo.NormalizeId(args.CompanyId ?? string.Empty);
+            var company = CompanyInfo.IsValidId(companyId)
+                ? Services.GetRequiredService<ICompanyInfoService>().Get(companyId)
+                : null;
+            var account = company is null || StringUtilities.IsEmpty(args.UserId)
+                ? null
+                : Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>()
+                    .FindAccount(company.CompanyDatabaseId, company.CompanyId, args.UserId);
+            var session = account is null
+                ? null
+                : CreateSessionInfo(company!.CompanyId, account.RowId, TimeSpan.FromSeconds(args.ExpiresIn));
+            if (session is null) { throw new InvalidOperationException("User not found."); }
+
+            var (sessionInfo, binding) = session.Value;
             // Issuing a token for someone without their credentials is worth a trail of its own.
-            WriteLoginAudit(LoginEvent.ServiceSessionCreated, sessionInfo.UserId, sessionInfo.UserName,
-                sessionInfo.AccessToken, null, CreateSessionSource);
+            WriteLoginAudit(LoginEvent.ServiceSessionCreated, sessionInfo.UserId, binding.Company.CompanyId,
+                binding.Company.CompanyName, sessionInfo.UserName, sessionInfo.AccessToken, null, CreateSessionSource);
 
             return new CreateSessionResult()
             {

@@ -216,7 +216,7 @@ it, delete it, filter the list by a column. None of it is code you wrote.
 
 ## 7. Call the same form over JSON-RPC
 
-The site also serves the backend at `/api`. This script signs in, enters the company and lists the categories, the
+The site also serves the backend at `/api`. This script signs in to the company and lists the categories, the
 same calls the screens made:
 
 [call-api.sh](../../../samples/Tutorial/Step01/call-api.sh "snippet")

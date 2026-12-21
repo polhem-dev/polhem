@@ -49,7 +49,7 @@ namespace Polhem.Db.UnitTests.Dml
             var builder = Builder(SlimUserSchema());
 
             Assert.Throws<InvalidOperationException>(
-                () => builder.Build(UserFormWithoutPassword, string.Empty, null, Sort(ProtectedFields.DeploymentAdmin)));
+                () => builder.Build(UserFormWithoutPassword, string.Empty, null, Sort("email")));
         }
 
         [Fact]
@@ -59,7 +59,7 @@ namespace Polhem.Db.UnitTests.Dml
             var builder = Builder(SlimUserSchema());
 
             Assert.Throws<InvalidOperationException>(
-                () => builder.BuildCount(UserFormWithoutPassword, FilterCondition.Equal(ProtectedFields.DeploymentAdmin, true)));
+                () => builder.BuildCount(UserFormWithoutPassword, FilterCondition.Equal("email", true)));
         }
 
         [Fact]

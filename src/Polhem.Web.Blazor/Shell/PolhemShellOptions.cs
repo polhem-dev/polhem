@@ -31,8 +31,17 @@ namespace Polhem.Web.Blazor.Shell
         /// <summary>Gets or sets the heading shown over <see cref="SignInLinks"/>. Empty shows none.</summary>
         public string SignInLinksTitle { get; set; } = string.Empty;
 
-        /// <summary>Gets or sets the company id the sign-in screen starts with.</summary>
+        /// <summary>
+        /// Gets or sets the company id the sign-in screen starts with when no company has been signed in to in this
+        /// browser before.
+        /// </summary>
         public string DefaultCompanyId { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets whether the sign-in screen hides the company field. When it is hidden, every sign-in goes to
+        /// <see cref="DefaultCompanyId"/>, for an application that serves one company.
+        /// </summary>
+        public bool HideCompanyField { get; set; }
 
         /// <summary>Gets or sets the user id the sign-in screen starts with.</summary>
         public string DefaultUserId { get; set; } = string.Empty;

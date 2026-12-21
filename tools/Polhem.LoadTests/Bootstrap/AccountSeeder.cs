@@ -8,61 +8,58 @@ using Polhem.LoadTests.Configuration;
 namespace Polhem.LoadTests.Bootstrap
 {
     /// <summary>
-    /// Seeds the accounts, company and access grants a run signs in with.
+    /// Seeds the company and the accounts a run signs in with.
     /// </summary>
     /// <remarks>
-    /// Sign-in goes through the framework's own implementation, which reads three tables:
-    /// <c>st_user</c> for the account, <c>st_company</c> for the company a session enters, and
-    /// <c>st_user_company</c> for the grant between them. All three live in the common category.
+    /// Sign-in goes through the framework's own implementation, which reads <c>st_company</c> in the common
+    /// category for the company a session signs in to, and that company's <c>st_user</c> in its own database for
+    /// the account. The accounts are owned by the company, so no access grant is needed.
     /// </remarks>
     public static class AccountSeeder
     {
         /// <summary>
-        /// Ensures the company, the account pool and their grants exist.
+        /// Ensures the company and the account pool exist.
         /// </summary>
-        /// <param name="dbAccess">Database access for the common category.</param>
+        /// <param name="commonDbAccess">Database access for the common category, which holds the company.</param>
+        /// <param name="companyDbAccess">Database access for the company's database, which holds the accounts.</param>
         /// <param name="auth">Authentication configuration.</param>
         /// <param name="companyDatabaseId">The database id the company's data lives in.</param>
         /// <returns>The number of accounts inserted; zero when the pool already existed.</returns>
-        public static int EnsureAccounts(DbAccess dbAccess, AuthOptions auth, string companyDatabaseId)
+        public static int EnsureAccounts(DbAccess commonDbAccess, DbAccess companyDbAccess, AuthOptions auth,
+            string companyDatabaseId)
         {
-            ArgumentNullException.ThrowIfNull(dbAccess);
+            ArgumentNullException.ThrowIfNull(commonDbAccess);
+            ArgumentNullException.ThrowIfNull(companyDbAccess);
             ArgumentNullException.ThrowIfNull(auth);
             ArgumentException.ThrowIfNullOrWhiteSpace(companyDatabaseId);
 
-            var companyRowId = EnsureCompany(dbAccess, auth, companyDatabaseId);
+            var companyId = CompanyInfo.NormalizeId(auth.CompanyId);
+            EnsureCompany(commonDbAccess, companyId, companyDatabaseId);
 
             var inserted = 0;
             for (int index = 0; index < auth.UserPoolSize; index++)
             {
                 var userId = auth.UserIdPrefix + index.ToString(CultureInfo.InvariantCulture);
-                var userRowId = ResolveRowId(dbAccess, "st_user", userId);
-
-                if (userRowId == Guid.Empty)
+                if (ResolveUserRowId(companyDbAccess, companyId, userId) == Guid.Empty)
                 {
-                    userRowId = InsertUser(dbAccess, userId, auth.Password);
+                    InsertUser(companyDbAccess, companyId, userId, auth.Password);
                     inserted++;
                 }
-
-                EnsureGrant(dbAccess, userRowId, companyRowId);
             }
             return inserted;
         }
 
-        private static Guid EnsureCompany(DbAccess dbAccess, AuthOptions auth, string companyDatabaseId)
+        private static void EnsureCompany(DbAccess dbAccess, string companyId, string companyDatabaseId)
         {
-            var companyId = CompanyInfo.NormalizeId(auth.CompanyId);
-            var existing = ResolveRowId(dbAccess, "st_company", companyId);
-            if (existing != Guid.Empty) { return existing; }
+            if (ResolveRowId(dbAccess, "st_company", companyId) != Guid.Empty) { return; }
 
-            var rowId = Guid.NewGuid();
             const string sql =
                 "INSERT INTO st_company (sys_rowid, sys_id, sys_name, company_database_id, customize_id, " +
                 "number_formats_xml, default_currency, cash_rounding_xml, allowed_currencies_xml, enabled) " +
                 "VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}, {9})";
 
             dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql,
-                rowId,
+                Guid.NewGuid(),
                 companyId,
                 "Load test company",
                 companyDatabaseId,
@@ -72,20 +69,18 @@ namespace Polhem.LoadTests.Bootstrap
                 string.Empty,
                 string.Empty,
                 true));
-
-            return rowId;
         }
 
-        private static Guid InsertUser(DbAccess dbAccess, string userId, string password)
+        private static void InsertUser(DbAccess dbAccess, string companyId, string userId, string password)
         {
-            var rowId = Guid.NewGuid();
             const string sql =
-                "INSERT INTO st_user (sys_rowid, sys_id, sys_name, password, email, note, " +
-                "time_zone, culture, deployment_admin) " +
-                "VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8})";
+                "INSERT INTO st_user (sys_rowid, sys_company_id, sys_id, sys_name, password, email, note, " +
+                "time_zone, culture, enabled, is_projection) " +
+                "VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}, {9}, {10})";
 
             dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql,
-                rowId,
+                Guid.NewGuid(),
+                companyId,
                 userId,
                 userId,
                 // Stored as a hash, the same way any account is: sign-in runs the framework's own
@@ -95,25 +90,17 @@ namespace Polhem.LoadTests.Bootstrap
                 string.Empty,
                 "UTC",
                 "en-US",
+                true,
                 false));
-
-            return rowId;
         }
 
-        private static void EnsureGrant(DbAccess dbAccess, Guid userRowId, Guid companyRowId)
+        // A login id is unique only within its owner company, so the account is looked up by both.
+        private static Guid ResolveUserRowId(DbAccess dbAccess, string companyId, string userId)
         {
-            var countSpec = new DbCommandSpec(DbCommandKind.Scalar,
-                "SELECT COUNT(*) FROM st_user_company WHERE user_rowid = {0} AND company_rowid = {1}",
-                userRowId, companyRowId);
-
-            if (Convert.ToInt32(dbAccess.Execute(countSpec).Scalar, CultureInfo.InvariantCulture) > 0)
-            {
-                return;
-            }
-
-            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
-                "INSERT INTO st_user_company (sys_rowid, user_rowid, company_rowid) VALUES ({0}, {1}, {2})",
-                Guid.NewGuid(), userRowId, companyRowId));
+            var spec = new DbCommandSpec(DbCommandKind.Scalar,
+                "SELECT sys_rowid FROM st_user WHERE sys_company_id = {0} AND sys_id = {1}", companyId, userId);
+            var value = dbAccess.Execute(spec).Scalar;
+            return value is null ? Guid.Empty : ValueUtilities.CGuid(value);
         }
 
         private static Guid ResolveRowId(DbAccess dbAccess, string tableName, string sysId)

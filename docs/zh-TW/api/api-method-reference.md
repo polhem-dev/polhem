@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: 59635e3055a448598b1bb7ceaad8653d6d410a8f -->
+<!-- source: en/api/api-method-reference.md blob: 854c9afb981da5434d47407d5a9fda729715d28f -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -35,9 +35,7 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 
 - `CreateApiKey`
 - `Delete`
-- `EnterCompany`
 - `ExecFunc`
-- `LeaveCompany`
 - `Save`
 - `SetApiKeyEnabled`
 - `SetApiKeyExpiry`
@@ -84,23 +82,20 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 |--------|------------|------|------|
 | `Ping` | Public | Anonymous | Liveness 探針;回傳 server timestamp。 |
 | `GetCommonConfiguration` | Public | Anonymous | 以 XML 回傳伺服端的 `CommonConfiguration`（payload options、debug flag、預設語系等）。 |
-| `Login` | Public | Anonymous | 使用者驗證；回傳 access token、以 RSA 加密的 session 加密金鑰，以及使用者的時區與語系。 |
-| `CreateSession` | LocalOnly | Anonymous | 為指定 user id 發行 session token，**不驗憑證** —— 這正是它與 `Login` 的差異。屬受信任呼叫端操作，遠端呼叫一律拒絕。 |
-| `EnterCompany` | Public | Authenticated | 將 session 切換至指定 company（多租戶範圍）。 |
-| `LeaveCompany` | Public | Authenticated | 清除 company context，session 維持登入。 |
-| `Logout` | Public | Authenticated | 銷毀目前 session（同時清除 company context）。 |
+| `Login` | Public | Anonymous | 讓帳號登入一家公司，並把 session 綁定到該公司；回傳 access token、以 RSA 加密的 session 加密金鑰、使用者的時區與語系、公司，以及[權限與授權](../security/permission-authorization.md)第 6 節的 capability 快照。帳號必須屬於該公司，或持有該公司的已啟用授權；公司不存在或已停用時，回應的錯誤與密碼錯誤相同。要在另一家公司工作，請重新登入。 |
+| `CreateSession` | LocalOnly | Anonymous | 為指定 user id 在某家公司發行 session，**不驗憑證** —— 這正是它與 `Login` 的差異。屬受信任呼叫端操作，遠端呼叫一律拒絕。 |
+| `Logout` | Public | Authenticated | 銷毀目前 session。 |
 | `GetDefine` | Public | Authenticated | 以 XML 原樣回傳任一定義型別（選單則套用 session 租戶的覆寫）。遠端呼叫者只能讀取 client 渲染表單與選單所需的型別 —— `FormSchema`、`FormLayout`、`Language`、`MenuSettings`、`CurrencySettings`、`UnitSettings`；其餘型別遠端一律拒絕。本機呼叫可讀取任何型別。 |
 | `SaveDefine` | LocalOnly | Authenticated | XML envelope 持久化定義資料；同時失效對應 cache slot。寫入定義屬部署期作業，遠端呼叫一律拒絕 —— 讀取請用 `GetDefine`。 |
 | `GetCustomizePluginSettings` | LocalOnly | Authenticated | 以 XML 讀回單一租戶的業務 plugin 綁定；該租戶沒有客製時回空字串。LocalOnly 的理由同 `SaveCustomizePluginSettings`。 |
 | `SaveCustomizePluginSettings` | LocalOnly | Authenticated | 儲存單一租戶的業務 plugin 綁定，整份取代。寫入前逐一驗證每個綁定型別——必須可載入、繼承 `FormBusinessPlugin`、且恰好 override 綁定宣告的那個時點——一筆不合格就整份拒存。這些綁定決定「哪些程式碼會在存檔與刪除流程裡執行」，因此遠端呼叫一律拒絕。 |
-| `CreateApiKey` | Encrypted | Authenticated | 發放 API 金鑰，完整明文金鑰**只回傳一次** —— 伺服端只存雜湊，無法再次顯示。金鑰屬於整個部署、不屬於任何公司，因此遠端呼叫者必須是部署層管理員（`st_user.deployment_admin`），僅「已登入」不足。本機呼叫免管理員，尚無管理員的部署才鑄得出第一把金鑰。 |
+| `CreateApiKey` | Encrypted | Authenticated | 發放 API 金鑰，完整明文金鑰**只回傳一次** —— 伺服端只存雜湊，無法再次顯示。金鑰屬於整個部署、不屬於任何公司，因此遠端呼叫者需要部署層授權（`IDeploymentAuthorizationService`）；公司的帳號永遠不會持有它，僅「已登入」也不足。框架目前不授予任何 session 這項授權，所以金鑰透過主機上的本機呼叫管理，本機呼叫不需要它。 |
 | `ListApiKeys` | Encrypted | Authenticated | 列出已發放的金鑰（含已停用），回傳的摘要**不帶任何憑證素材** —— 儲存的雜湊絕不離開伺服端。把關同 `CreateApiKey`。 |
 | `SetApiKeyEnabled` | Encrypted | Authenticated | 啟用或停用金鑰。停用即撤銷路徑，**立即**在所有伺服器行程生效，不等快取過期。把關同 `CreateApiKey`。 |
 | `SetApiKeyExpiry` | Encrypted | Authenticated | 設定或清除金鑰的到期時間。與 `CreateApiKey` 不同，此處接受已過去的時間（退役既有金鑰的正當手段）。把關同 `CreateApiKey`。 |
-| `SetDeploymentAdmin` | LocalOnly | Authenticated | 設定或撤銷使用者的部署層管理員旗標（`st_user.deployment_admin`）—— 該身分管的是整個部署的資產，不是任何公司的資料。指派管理員屬部署期作業，遠端呼叫一律拒絕；這也是該欄唯一的寫入路徑。 |
 | `GetFormSchema` | Public | Authenticated | 以 XML 原樣回傳單一 `FormSchema` —— 不做在地化，也不套客製覆寫。 |
 | `GetFormLayout` | Public | Authenticated | 以 XML 原樣回傳 base 層的 `FormLayout`；未存檔時回空字串。 |
-| `GetDepartmentTree` | Public | Authenticated | 以 typed 物件（JSON / MessagePack）回傳當前公司的部門樹（per-company 組織階層）；未進公司時為 `null`。 |
+| `GetDepartmentTree` | Public | Authenticated | 以 typed 物件（JSON / MessagePack）回傳當前公司的部門樹（per-company 組織階層）；session 沒有公司時為 `null`。 |
 | `GetLanguage` | Public | Authenticated | 以 XML 原樣回傳單一 `(Lang, Namespace)` 配對的 `LanguageResource`；未存檔時回空字串。 |
 | `GetCustomizeFormLayout` | Public | Authenticated | 以 XML 回傳 session 租戶的 `FormLayout` 覆寫；該租戶沒有客製時回空字串。customize code 取自 session，絕不由呼叫端提供。 |
 | `GetCustomizeLanguage` | Public | Authenticated | 以 XML 回傳 session 租戶的 `LanguageResource` 覆寫；該租戶沒有客製時回空字串。 |
@@ -131,7 +126,7 @@ per-program BO 實體，wire 上以 `<progId>.<action>` 派發（例如 `Employe
 
 ## 軸：Audit Log（`AuditLogBusinessObject`）
 
-對 `st_log_*` 稽核表的唯讀查詢（稽核軌跡的**讀取**側；寫入側即下方副作用）。以 `AuditLog.<action>` 派發。以公司為範圍的 action 皆以 `AuditLog` 權限模型 gate（需 `Read` 授權），避免一般使用者讀他人軌跡，結果並限縮於呼叫者當前公司。兩個 DB 異常 action 沒有公司維度，改為要求部署層管理員（`st_user.deployment_admin`），本機呼叫亦同。
+對 `st_log_*` 稽核表的唯讀查詢（稽核軌跡的**讀取**側；寫入側即下方副作用）。以 `AuditLog.<action>` 派發。以公司為範圍的 action 皆以 `AuditLog` 權限模型 gate（需 `Read` 授權），避免一般使用者讀他人軌跡，結果並限縮於呼叫者當前公司。兩個 DB 異常 action 沒有公司維度，改為要求部署層授權（`IDeploymentAuthorizationService`），本機呼叫亦同；框架目前不授予任何 session 這項授權。
 
 change 軸採**清單 / 明細**二段式：`GetChangeLog` 只回輕量事件**標頭**（分頁 `DataTable`，不含 DiffGram）；DiffGram 由 `GetChangeDetail` 依單筆事件按需還原。
 
@@ -142,9 +137,9 @@ change 軸採**清單 / 明細**二段式：`GetChangeLog` 只回輕量事件**�
 | `GetLoginLog` | Encrypted | Authenticated | `st_log_login` 事件標頭的過濾分頁清單（時間 / 使用者 / event）。回傳標頭 `DataTable` + `PagingInfo`。 |
 | `GetAccessLog` | Encrypted | Authenticated | `st_log_access` 檢視記錄標頭的過濾分頁清單（時間 / 使用者 / progId / rowKey）。回傳標頭 `DataTable` + `PagingInfo`。 |
 | `GetApiAnomalyLog` | Encrypted | Authenticated | `st_log_anomaly_api` 標頭的過濾分頁清單（時間 / 使用者 / method / anomaly-kind）。回傳標頭 `DataTable` + `PagingInfo`。 |
-| `GetDbAnomalyLog` | Encrypted | Authenticated | `st_log_anomaly_db` 標頭的過濾分頁清單（時間 / databaseId / anomaly-kind）。屬跨公司的基礎設施檢視（`st_log_anomaly_db` 無公司維度），因此需要部署層管理員。回傳標頭 `DataTable` + `PagingInfo`。 |
+| `GetDbAnomalyLog` | Encrypted | Authenticated | `st_log_anomaly_db` 標頭的過濾分頁清單（時間 / databaseId / anomaly-kind）。屬跨公司的基礎設施檢視（`st_log_anomaly_db` 無公司維度），因此需要部署層授權。回傳標頭 `DataTable` + `PagingInfo`。 |
 | `GetApiAnomalySummary` | Encrypted | Authenticated | 依 `anomaly_kind` 彙總 API 異常筆數（可帶時間窗，監控摘要）。回傳聚合 `DataTable`（`anomaly_kind` / `event_count`），無分頁。 |
-| `GetDbAnomalySummary` | Encrypted | Authenticated | 依 `anomaly_kind` 彙總 DB 異常筆數（可帶時間窗）。跨公司基礎設施摘要；需要部署層管理員。回傳聚合 `DataTable`（`anomaly_kind` / `event_count`），無分頁。 |
+| `GetDbAnomalySummary` | Encrypted | Authenticated | 依 `anomaly_kind` 彙總 DB 異常筆數（可帶時間窗）。跨公司基礎設施摘要；需要部署層授權。回傳聚合 `DataTable`（`anomaly_kind` / `event_count`），無分頁。 |
 | `GetTopApiMethods` | Encrypted | Authenticated | 依異常筆數取最忙的 API 方法（可帶時間窗，監控熱點）。回傳聚合 `DataTable`（`method` / `event_count` / `max_elapsed_ms`），前 N 筆。 |
 
 ## 稽核副作用

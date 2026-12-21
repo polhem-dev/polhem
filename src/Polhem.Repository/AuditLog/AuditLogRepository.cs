@@ -70,7 +70,7 @@ namespace Polhem.Repository.AuditLog
         /// <remarks>
         /// WARNING: the company filter is a **tenant boundary**, not an optional filter, and the two
         /// used to be expressed identically — both went through <see cref="AuditLogFilter.Eq(string, string)"/>, which drops
-        /// the clause when the value is null. A caller that had not entered a company therefore did
+        /// the clause when the value is null. A caller without a company therefore did
         /// not get "no rows"; it got **every company's audit trail**. Failing closed here means the
         /// isolation no longer rests on an unrelated type — <c>Can</c>
         /// happens to return false without a company today, but a host may replace it.

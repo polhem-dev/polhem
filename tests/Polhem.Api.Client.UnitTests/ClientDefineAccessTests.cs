@@ -137,7 +137,7 @@ namespace Polhem.Api.Client.UnitTests
         {
             var access = CreateAccess();
 
-            var schema = await access.GetTableSchemaAsync("common", "st_user");
+            var schema = await access.GetTableSchemaAsync("company", "st_user");
 
             Assert.Equal("st_user", schema.TableName);
             Assert.True(schema.Fields!.Contains("sys_id"));
@@ -231,7 +231,7 @@ namespace Polhem.Api.Client.UnitTests
             await access.GetFormLayoutAsync("L1");
             Assert.Equal(1, connector.GetDefineCallCount);
 
-            // Simulates the cache clear after `EnterCompany` switches company and the customizeId changes.
+            // Simulates the cache clear after signing in to another company changes the customizeId.
             access.ClearCache();
 
             await access.GetFormLayoutAsync("L1");

@@ -24,8 +24,8 @@ namespace Polhem.Definition
 
         /// <summary>
         /// Shared cross-company log database. Resolved to the fixed databaseId
-        /// <c>"log"</c>; does not require a session, allowing pre-EnterCompany
-        /// methods (Login, CreateSession, Logout) to write audit log entries.
+        /// <c>"log"</c>; does not require a session, allowing methods that run
+        /// before or without a session (Login, CreateSession, Logout) to write audit log entries.
         /// </summary>
         Log,
     }

@@ -1,7 +1,7 @@
 namespace Polhem.Hosting.Database
 {
     /// <summary>
-    /// The first administrator, company and access grant that
+    /// The company and the first administrator account it owns that
     /// <see cref="IDatabaseInitializer.SeedAdministrator"/> creates.
     /// </summary>
     public sealed class AdministratorSeed
@@ -43,12 +43,6 @@ namespace Polhem.Hosting.Database
         /// Gets or sets the company's default currency code.
         /// </summary>
         public string DefaultCurrency { get; set; } = "USD";
-
-        /// <summary>
-        /// Gets or sets whether the user is created as a deployment administrator, who may manage
-        /// installation-wide assets such as API keys.
-        /// </summary>
-        public bool DeploymentAdmin { get; set; } = true;
 
         /// <summary>
         /// The id of the role <see cref="AdministratorRole"/> creates.

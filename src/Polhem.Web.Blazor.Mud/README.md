@@ -35,7 +35,7 @@ An editor, a grid or a page here is the same on every UI package: the rules are 
   and the tenant's customized layout applies; its `DefinitionLoader` parameter overrides the loader for one page.
   Before a save it checks the fields marked `Required` and names the empty ones instead of sending the save.
   It recomputes computed fields (`ValueExpression`) as the user edits, through `FormLiveComputation`, and previews
-  numbers with the entered company's decimals and the currency and unit masters when they are deployed; the server
+  numbers with the signed-in company's decimals and the currency and unit masters when they are deployed; the server
   rounds authoritatively on save. A record's detail tables render as grids below its master fields. On a viewport narrower
   than `CompactWidthThreshold` (600 CSS pixels by default) the form switches to its compact layout, measured by a
   `CompactViewportObserver`; setting `IsCompact` fixes the layout instead, and `DetailEditMode` picks the detail
@@ -44,7 +44,7 @@ An editor, a grid or a page here is the same on every UI package: the rules are 
   only a page that cannot load its definitions shows the error in place of the form. With a capability snapshot on the
   circuit's `IUserContext`, View, New, Edit and Delete are hidden when the user lacks `Read`, `Create`, `Update` and
   `Delete` on the form's permission model, Save when they lack both `Create` and `Update`, and sensitive fields are hidden or read-only by their category, through
-  `LayoutCapabilityApplier` (`Polhem.UI.Core`); the numbers preview with the entered company's decimals. The backend
+  `LayoutCapabilityApplier` (`Polhem.UI.Core`); the numbers preview with the signed-in company's decimals. The backend
   still checks every call.
 - `CompactViewportObserver` -- renders nothing and raises `CompactChanged` when the browser's viewport crosses
   `CompactWidthThreshold`. A page that uses `FormLayoutPresenter` directly places one next to it and passes the value

@@ -35,7 +35,7 @@ namespace Polhem.Api.Client.UnitTests
             var connector = new SystemApiConnector(TestClients.Local(Polhem.Tests.Shared.TestProcessBootstrap.LocalServices, accessToken));
 
             // Act
-            var response = await connector.CreateSessionAsync(userId, expiresIn);
+            var response = await connector.CreateSessionAsync(Polhem.Tests.Shared.SharedDatabaseState.SeedCompanyId, userId, expiresIn);
 
             // Assert
             Assert.NotEqual(Guid.Empty, response.AccessToken);

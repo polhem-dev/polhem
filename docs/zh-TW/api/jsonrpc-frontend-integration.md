@@ -1,4 +1,4 @@
-<!-- source: en/api/jsonrpc-frontend-integration.md blob: 391780eb487febcf3f7abb1af932e5a2719e279e -->
+<!-- source: en/api/jsonrpc-frontend-integration.md blob: d5d37a26d777ffd847cd2522f0f5f2b3bed3bdc9 -->
 # JSON-RPC 前端整合指引
 
 [English](../../en/api/jsonrpc-frontend-integration.md) · [← 文件索引](../README.md)
@@ -186,7 +186,7 @@ Host 必須設好 CORS。Northwind 伺服器在
 ## 認證流程
 
 ```
-1. POST System.Login        →  { accessToken, expiredAt, userId, userName, timeZone, culture, ... }
+1. POST System.Login        →  { accessToken, expiredAt, userId, userName, timeZone, culture, company, ... }
 2. POST <Method>（帶 token）
    ...
 3. POST System.Logout       →  {}
@@ -199,10 +199,9 @@ Host 必須設好 CORS。Northwind 伺服器在
 Token 是 `Guid` 字串。Token 在登入回應所帶的 `expiredAt` 時間到期；之後 backend 會以 `-32001`
 （`Unauthorized`）回應 authenticated 呼叫，client 必須重新登入。
 
-某些方法需要先進入公司（`System.EnterCompany`）以設定 `SessionInfo.CompanyId`，
-讓 form CRUD 路由到該公司的資料庫，並只存取該公司的資料列（多家公司可以共用一個資料庫）。`CategoryId` 為 `company` 的表單若在未進公司時呼叫，會回 `-32002`
-（`CompanyNotEntered`）。業務表單應放在 `company`，所以 client 要在 `Login` 之後緊接著呼叫 `EnterCompany`；Northwind 示範的公司是
-`northwind`（公司代號一律小寫）。應用程式的表單要用自己的 progId：框架把 `Employee` 等名稱保留給自己的表單
+`System.Login` 同時接收公司、帳號與密碼（`companyId`、`userId`、`password`），它建立的 session 屬於該公司：
+`SessionInfo.CompanyId` 讓 form CRUD 路由到該公司的資料庫，並只存取該公司的資料列（多家公司可以共用一個資料庫）。一個 session
+只在一家公司工作；要在另一家公司工作，請重新登入。Northwind 示範的公司是 `northwind`（公司代號以小寫儲存，`Login` 大小寫皆可）。應用程式的表單要用自己的 progId：框架把 `Employee` 等名稱保留給自己的表單
 （`st_employee`，見 [框架保留命名](../reference/framework-reserved-names.md)）。
 
 ---
@@ -223,7 +222,7 @@ Plain client 可呼叫的 `Public` 方法：
 | 類別 | 方法 |
 |------|------|
 | Anonymous | `System.Ping`、`System.GetCommonConfiguration`、`System.Login`、`<ProgId>.ExecFuncAnonymous` |
-| Authenticated — Session | `System.EnterCompany`、`System.LeaveCompany`、`System.Logout`、`System.GetDepartmentTree` |
+| Authenticated — Session | `System.Logout`、`System.GetDepartmentTree` |
 | Authenticated — Definition | `System.GetDefine`、`System.GetFormSchema`、`System.GetFormLayout`、`System.GetLanguage`、`System.GetCustomizeFormLayout`、`System.GetCustomizeLanguage` |
 | Authenticated — Form | `<ProgId>.GetList`、`GetLookup`、`GetNewData`、`GetData`、`Save`、`Delete`、`FieldValueChange`、`ExecFunc` |
 
@@ -268,7 +267,7 @@ XML 相同。定義在每條路徑上都以 XML 傳輸，因為它們的巢狀�
 | `-32602` | `InvalidParams` | 參數沒有可繫結的值（沒有 `params`、沒有 `value`，或 `value` 為 `null`）；`Plain` 本文無法讀成方法所接受的型別；或 host 要求 wire frame 時，已登入 session 以 `Plain` 或 `Encoded` payload 呼叫[有重放防護](api-method-reference.md#重放防護)的方法；這幾種的訊息固定為「Invalid params.」。過濾值無法讀成其欄位的型別，或存檔資料中的時刻值不是合法時刻時，也回這個代碼，訊息會指出欄位。其他讀得進來但內容不合法的參數回 `-32099` | 修正 `params` 的結構或訊息指出的過濾值，或改以 `Encrypted` 呼叫該方法 |
 | `-32603` | `InternalError` | 未處理的 server 端例外（1.1.0 以前為 `-32000`）。驗證失敗的 `Encrypted` payload 也會落在這裡，所以 payload 版本與伺服端不相符的用戶端，每個 `Encrypted` 呼叫都會收到它 | 訊息不適合對使用者顯示。除非伺服端在 debug 模式，訊息一律為「Internal server error」。若所有 `Encrypted` 呼叫都這樣失敗、其他格式正常，請確認用戶端與伺服端的版本相符 |
 | `-32001` | `Unauthorized` | 方法需要已登入的呼叫者，而 access token 缺漏、未知或已過期 | 重新登入 |
-| `-32002` | `CompanyNotEntered` | 方法需要公司 context | 先呼叫 `System.EnterCompany` |
+| `-32002` | `CompanyNotEntered` | 方法需要公司 context，而 session 沒有 | 以 `System.Login` 重新登入 |
 | `-32003` | `CompanyAccessDenied` | 公司不存在，或使用者沒有此公司權限 | 顯示拒絕、切換公司 |
 | `-32004` | `PermissionDenied` | 已登入但對此 model/action 無權限 | 顯示拒絕 |
 | `-32005` | `ReplayRejected` | wire frame 缺漏、無法讀取、序號重複，或時間戳超出容許區間 | 重送同一個 frame 無用；檢查 client 時鐘 |
@@ -439,10 +438,8 @@ export interface LanguageResource {
 
 export const systemApi = {
   ping: () => rpcCall<unknown>('System.Ping', { clientName: 'app', traceId: crypto.randomUUID() }),
-  login: (userId: string, password: string) =>
-    rpcCall<LoginResponse>('System.Login', { userId, password, clientPublicKey: '' }),
-  enterCompany: (companyId: string) =>
-    rpcCall<unknown>('System.EnterCompany', { companyId }),
+  login: (companyId: string, userId: string, password: string) =>
+    rpcCall<LoginResponse>('System.Login', { companyId, userId, password, clientPublicKey: '' }),
   logout: () => rpcCall<unknown>('System.Logout', {}),
   getFormSchema: async (progId: string) =>
     parseDefineXml((await rpcCall<GetFormSchemaResponse>('System.GetFormSchema', { progId })).xml) as FormSchema | null,

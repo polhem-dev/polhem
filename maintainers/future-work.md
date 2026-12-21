@@ -95,8 +95,9 @@ scope; see `.claude/rules/database.md`.
 
 **Goal**: let the deploying side run deployment-time operations without writing code.
 
-**Why it is needed**: while there is **no deployment-level administrator yet**, deployment-time operations can only be
-called on the host, in process (`SetDeploymentAdmin` is always `LocalOnly`). The capabilities have all been
+**Why it is needed**: no session holds deployment authorization until operator accounts sign in (ADR-071 decision 10,
+[#772](https://github.com/polhem-dev/polhem/issues/772)), so deployment-time operations can only be called on the
+host, in process. The capabilities have all been
 delivered, but there is no "just run it on the host" entry point, so the deploying side has to write the calling code
 inside the host process itself.
 
@@ -104,13 +105,8 @@ inside the host process itself.
 
 | Operation | Method | Status |
 |------|------|------|
-| Issue an API key | `SystemBO.CreateApiKey` | Delivered, no entry point. It also works remotely (for a deployment-level administrator), but **a deployment with no administrator yet still has only the local path**, so bootstrap still needs an entry point |
-| List, disable, set expiry | `SystemBO.ListApiKeys` / `SetApiKeyEnabled` / `SetApiKeyExpiry` | Delivered, no entry point. Authorization is the same as issuing: a local call is allowed directly, a remote one requires a deployment-level administrator |
-| Assign the deployment-level administrator | `SystemBO.SetDeploymentAdmin` | Delivered, no entry point. `LocalOnly`, **and it is the only write path for that column**: without a tool you have to write code yourself, or `UPDATE st_user` by hand |
-
-The `SetDeploymentAdmin` row is especially awkward: it is **the only way to create the first administrator** (a
-bootstrap account in a settings file was rejected as a permanent back door), so it is the first thing a new
-deployment runs into after connecting to the framework.
+| Issue an API key | `SystemBO.CreateApiKey` | Delivered, no entry point. A remote call needs deployment authorization, which no session holds yet, so **only the local path works** |
+| List, disable, set expiry | `SystemBO.ListApiKeys` / `SetApiKeyEnabled` / `SetApiKeyExpiry` | Delivered, no entry point. Authorization is the same as issuing: a local call is allowed directly, a remote one requires deployment authorization |
 
 **Two candidate homes**:
 

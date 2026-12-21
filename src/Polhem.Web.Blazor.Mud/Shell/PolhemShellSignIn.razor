@@ -8,20 +8,21 @@
     {
         <MudText Typo="Typo.body2" Class="polhem-shell-signin__hint">@Options.SignInHint</MudText>
     }
-    <MudTextField T="string"
-                  Class="polhem-login-panel__input"
-                  InputId="@CompanyInputId"
-                  Label="@PolhemShellText.Get(PolhemShellText.CompanyId)"
-                  @bind-Value="CompanyId"
-                  Variant="Variant.Outlined"
-                  Margin="Margin.Dense" />
-    <PolhemLoginPanel InitialUserId="@Options.DefaultUserId"
+    @if (ShowCompanyField)
+    {
+        <MudTextField T="string"
+                      Class="polhem-login-panel__input"
+                      InputId="@CompanyInputId"
+                      Label="@PolhemShellText.Get(PolhemShellText.CompanyId)"
+                      @bind-Value="CompanyId"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense" />
+    }
+    <PolhemLoginPanel CompanyId="@SignInCompanyId"
+                      CompanyRequiredMessage="@CompanyRequiredMessage"
+                      InitialUserId="@Options.DefaultUserId"
                       InitialPassword="@Options.DefaultPassword"
                       OnLoggedIn="response => OnLoggedInAsync(response)" />
-    @if (Error is not null)
-    {
-        <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-shell-signin__error">@Error</MudAlert>
-    }
     @if (OffersLanguages)
     {
         <div class="polhem-shell-signin__languages" role="group" aria-label="@PolhemShellText.Get(PolhemShellText.Language)">

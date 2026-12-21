@@ -61,8 +61,7 @@ namespace Polhem.Repository.UnitTests
         [Theory]
         [InlineData(typeof(ISessionRepository))]
         [InlineData(typeof(ICompanyRepository))]
-        [InlineData(typeof(IUserCompanyRepository))]
-        [InlineData(typeof(IUserRepository))]
+        [InlineData(typeof(ICompanyUserRepository))]
         [InlineData(typeof(IApiKeyRepository))]
         [InlineData(typeof(IDatabaseRepository))]
         [InlineData(typeof(IRolePermissionRepository))]
@@ -136,7 +135,7 @@ namespace Polhem.Repository.UnitTests
         {
             var factory = CreateFactory();
 
-            var exception = Record.Exception(() => factory.Create<IUserRepository>(Guid.Empty));
+            var exception = Record.Exception(() => factory.Create<ICompanyRepository>(Guid.Empty));
 
             Assert.Null(exception);
         }

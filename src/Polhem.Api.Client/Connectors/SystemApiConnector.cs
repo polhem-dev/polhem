@@ -221,17 +221,19 @@ namespace Polhem.Api.Client.Connectors
             => string.IsNullOrEmpty(encryptor) || string.Equals(encryptor, "none", StringComparison.Ordinal);
 
         /// <summary>
-        /// Asynchronously creates a new user session.
+        /// Asynchronously creates a new user session in a company.
         /// </summary>
-        /// <param name="userId">The user account identifier.</param>
+        /// <param name="companyId">The id of the company the session is created in.</param>
+        /// <param name="userId">The login id of the account the session acts as.</param>
         /// <param name="expiresIn">The expiration time in seconds. Defaults to 3600.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         /// <returns>The response carrying the new session's access token and expiry.</returns>
-        public virtual async Task<CreateSessionResponse> CreateSessionAsync(string userId, int expiresIn = 3600,
+        public virtual async Task<CreateSessionResponse> CreateSessionAsync(string companyId, string userId, int expiresIn = 3600,
             CancellationToken cancellationToken = default)
         {
             var request = new CreateSessionRequest()
             {
+                CompanyId = companyId,
                 UserId = userId,
                 ExpiresIn = expiresIn
             };
@@ -240,7 +242,8 @@ namespace Polhem.Api.Client.Connectors
         }
 
         /// <summary>
-        /// Asynchronously performs the login operation.
+        /// Asynchronously signs in to a company: the session is bound to it for its lifetime, and the response carries
+        /// the company context (<see cref="LoginResponse.Company"/>, the capabilities and the employee).
         /// </summary>
         /// <remarks>
         /// On Blazor WebAssembly (<see cref="OperatingSystem.IsBrowser"/> returns true), the RSA
@@ -253,13 +256,14 @@ namespace Polhem.Api.Client.Connectors
         /// On success the client's <see cref="PolhemApiClient.Session"/> is signed in with the access
         /// token, the session key and the user's time zone (<see cref="LoginResponse.TimeZone"/>), as
         /// one replacement. Every connector of the client calls with them from then on, and date-time
-        /// conversion uses the zone.
+        /// conversion uses the zone. To work in another company, sign out and sign in to that company.
         /// </para>
         /// </remarks>
-        /// <param name="userId">The user account identifier.</param>
+        /// <param name="companyId">The id of the company to sign in to.</param>
+        /// <param name="userId">The login id, unique within the company that owns the account.</param>
         /// <param name="password">The user password.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
-        public virtual async Task<LoginResponse> LoginAsync(string userId, string password, CancellationToken cancellationToken = default)
+        public virtual async Task<LoginResponse> LoginAsync(string companyId, string userId, string password, CancellationToken cancellationToken = default)
         {
             string publicKey = string.Empty;
             string privateKey = string.Empty;
@@ -271,6 +275,7 @@ namespace Polhem.Api.Client.Connectors
 
             var request = new LoginRequest()
             {
+                CompanyId = companyId,
                 UserId = userId,
                 Password = password,
                 ClientPublicKey = publicKey
@@ -293,35 +298,7 @@ namespace Polhem.Api.Client.Connectors
         }
 
         /// <summary>
-        /// Asynchronously enters the specified company for the current session.
-        /// Also used to switch between companies — the previous company binding is overwritten.
-        /// </summary>
-        /// <param name="companyId">The id of the company to enter.</param>
-        /// <param name="cancellationToken">A token that cancels the call.</param>
-        public virtual async Task<EnterCompanyResponse> EnterCompanyAsync(string companyId, CancellationToken cancellationToken = default)
-        {
-            var request = new EnterCompanyRequest()
-            {
-                CompanyId = companyId
-            };
-            return await ExecuteAsync<EnterCompanyResponse>(SystemActions.EnterCompany, request, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Asynchronously clears the company context from the current session.
-        /// Idempotent — returns success even if the session has not entered a company.
-        /// </summary>
-        /// <param name="cancellationToken">A token that cancels the call.</param>
-        public virtual async Task<LeaveCompanyResponse> LeaveCompanyAsync(CancellationToken cancellationToken = default)
-        {
-            var request = new LeaveCompanyRequest();
-            return await ExecuteAsync<LeaveCompanyResponse>(SystemActions.LeaveCompany, request, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Asynchronously destroys the current session, clearing any company context first.
+        /// Asynchronously destroys the current session.
         /// </summary>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         /// <remarks>

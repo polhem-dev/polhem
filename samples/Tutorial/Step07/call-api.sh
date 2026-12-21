@@ -17,10 +17,8 @@ call() {
 }
 
 TOKEN=$(call System.Login \
-  "{\"userId\":\"$USER_ID\",\"password\":\"$POLHEM_USER_PASSWORD\",\"clientPublicKey\":\"\"}" \
+  "{\"companyId\":\"northwind\",\"userId\":\"$USER_ID\",\"password\":\"$POLHEM_USER_PASSWORD\",\"clientPublicKey\":\"\"}" \
   | jq -r '.result.value.accessToken')
-
-call System.EnterCompany '{"companyId":"northwind"}' "$TOKEN" > /dev/null
 
 # #region calls
 echo "Categories:"

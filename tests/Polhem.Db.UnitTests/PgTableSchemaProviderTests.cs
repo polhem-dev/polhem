@@ -12,7 +12,7 @@ namespace Polhem.Db.UnitTests
         private readonly SharedDbFixture _fx;
         public PgTableSchemaProviderTests(SharedDbFixture fx) { _fx = fx; }
 
-        private const string DatabaseId = "common_postgresql";
+        private const string DatabaseId = "company_postgresql";
 
         [DbFact(DatabaseType.PostgreSQL)]
         [DisplayName("PgTableSchemaProvider gets the table schema")]

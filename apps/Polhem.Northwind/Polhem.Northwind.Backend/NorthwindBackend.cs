@@ -19,11 +19,10 @@ namespace Polhem.Northwind.Backend;
 /// </summary>
 /// <remarks>
 /// Nothing on the session axis is overridden or substituted. The seeder writes
-/// <see cref="NorthwindCredentials"/> into <c>st_user</c>, <c>st_company</c> and
-/// <c>st_user_company</c>, and the demo then runs the framework's own sign-in and company entry
-/// against those rows — the same two steps a multi-company deployment takes. A single company
-/// makes the second step look redundant; it is not, and taking a shortcut past it costs more
-/// than it saves — the demo's README records what that shortcut cost when it was tried.
+/// <see cref="NorthwindCredentials"/> into <c>st_company</c> and the company's <c>st_user</c>, and the demo then runs
+/// the framework's own sign-in to the company against those rows, as a multi-company deployment does. A single
+/// company is no reason to stamp the company onto the session by hand — the demo's README records what that shortcut
+/// cost when it was tried.
 /// </remarks>
 /// <remarks>
 /// The app depends only on the published <c>Polhem.*</c> packages so it can graduate to its own repository.
@@ -62,7 +61,7 @@ public static class NorthwindBackend
             // returns the demo to a pure packaged deployment with no other change.
             options.CustomizePath = ResolveCustomizePath(definePath);
             // Two categories of table exist because the framework reaches for them: the cross-company
-            // tables in common (st_user, st_session, st_cache_notify, ...) and the audit trail in log.
+            // tables in common (st_company, st_session, st_cache_notify, ...) and the audit trail in log.
             // Their TableSchema files under Define/ are the demo's own definitions, committed like the
             // company ones, and DbCategorySettings registers them so the ordinary category loop builds
             // them. The embedded defaults in Polhem.Definition are only the starting point those files were
@@ -81,10 +80,10 @@ public static class NorthwindBackend
             };
         });
 
-        // Nothing is registered past AddPolhemBackend. Sign-in, company entry and company lookup
-        // all run the framework's own implementations: NorthwindSchemaSeeder writes the st_user,
-        // st_company and st_user_company rows they read, and the client calls EnterCompany after
-        // Login like any other deployment.
+        // Nothing is registered past AddPolhemBackend. Sign-in and company lookup both run the
+        // framework's own implementations: NorthwindSchemaSeeder writes the st_company row and the
+        // company's st_user rows they read, and the client signs in to the company with one Login
+        // like any other deployment.
 
         return paths;
     }

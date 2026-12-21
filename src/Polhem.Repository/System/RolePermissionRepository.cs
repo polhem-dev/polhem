@@ -172,7 +172,7 @@ namespace Polhem.Repository.System
             var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
 
             // An application whose DbCategorySettings predates the permission model tables has none of them, and
-            // its companies must still load their snapshot (without it nobody can enter the company). Probing the
+            // its companies must still load their snapshot (without it nobody can sign in to the company). Probing the
             // schema rather than catching a provider exception keeps a genuine connection failure visible, as in
             // `AuditRuleRepository`.
             var schemaProvider = DbDialectRegistry.Get(dbType)

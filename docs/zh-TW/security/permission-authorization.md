@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: eb14fbcca2c42184b6a0dac3a915524e2e1303df -->
+<!-- source: en/security/permission-authorization.md blob: f8858a143b34469ed438e484125b504ff2d722f5 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -13,7 +13,7 @@ Polhem 的權限分為**三個維度**，套用於**兩個把關點**——**後
 
 **動作維度在*兩個*把關點都套用**：後端在方法層 enforce（真正的邊界），前端則把它反映成命令／按鈕狀態，讓使用者不會被提供他做不到的動作。**列權限僅在後端**。**欄權限僅在前端**——是 UX 輔助、非資料邊界（見[第 10 節](#10-在-host-app-啟用-capabilityopt-in)警語）。
 
-兩個後端維度所查的權限資料 —— 角色、授權、部門樹與 session 的身分 —— 在請求時都來自記憶體快照（只有載入快取、登入、`EnterCompany`、改配置時才為此讀 DB）。寫入時的 record scope 檢查仍會查詢資料列本身，見第 5 節。授權與 `ApiAccessControlAttribute`（管加密等級與是否需登入）**正交**。設計理由見 [ADR-019](../../../maintainers/adr/adr-019-permission-authorization-model.md)。
+兩個後端維度所查的權限資料 —— 角色、授權、部門樹與 session 的身分 —— 在請求時都來自記憶體快照（只有載入快取、登入、改配置時才為此讀 DB）。寫入時的 record scope 檢查仍會查詢資料列本身，見第 5 節。授權與 `ApiAccessControlAttribute`（管加密等級與是否需登入）**正交**。設計理由見 [ADR-019](../../../maintainers/adr/adr-019-permission-authorization-model.md)。
 
 三個維度全部**以公司為範圍**。屬於整個部署、不屬於任何公司的資產 —— API 金鑰，以及部署端日後新增的其他項目 —— 由另一條平行判定管轄，見**第三部分**。
 
@@ -145,7 +145,7 @@ model 的每個動作，範圍一律為 `All`（見[初始化新部署](../datab
 
 公司在框架的 `Role` 表單（`RoleBusinessObject`）維護角色，不必手寫這些資料列：角色本身、它的授權與它的使用者。權限模型與使用者
 都是直接輸入，輸入當下與儲存時各檢查一次：模型必須是公司的模型且能授與該動作，同一模型的同一動作只出現一次，每位使用者都必須存在
-且能進入這家公司。使用者以登入帳號輸入、以 row id 儲存：表單讀取角色時會補上登入帳號，找不到對應使用者的帳號則拒絕。已儲存的角色不能變更代碼，因為授權與指派都以代碼指向它。變更立即生效，本程序如此，其他程序則透過 cache-notify
+且能登入這家公司：屬於這家公司的帳號，或持有這家公司已啟用授權的帳號。使用者以登入帳號輸入、以 row id 儲存：表單讀取角色時會補上登入帳號，找不到對應使用者的帳號則拒絕。已儲存的角色不能變更代碼，因為授權與指派都以代碼指向它。變更立即生效，本程序如此，其他程序則透過 cache-notify
 資料表跟進。這張表單是它自己的 `Role` 模型唯一的成員，`db seed-admin` 會把這個模型授予 `Administrator`。
 
 沒有任何機制阻止管理員移除自己開啟這張表單所需的授權。對同一位使用者與公司再執行一次 `db seed-admin`，就會把 `Administrator`
@@ -162,7 +162,7 @@ model 的每個動作，範圍一律為 `All`（見[初始化新部署](../datab
 st_user.sys_rowid  ──(st_employee.user_rowid)──▶  st_employee  ──(dept_rowid)──▶  st_department
 ```
 
-`EnterCompany` 時框架一次性解析 `user → employee → 部門`，把 `UserRowId`、`EmployeeRowId`、`DeptRowId` 快照進 session，之後 scope 過濾零 DB。未綁員工的使用者其 employee/部門為空——`Own` 仍會比對 `UserRowId`，`Dept`/`DeptAndSub` 則不匹配任何列（fail-closed）。
+登入時框架一次性解析 `user → employee → 部門`，把 `UserRowId`、`EmployeeRowId`、`DeptRowId` 快照進 session，之後 scope 過濾零 DB。未綁員工的使用者其 employee/部門為空——`Own` 仍會比對 `UserRowId`，`Dept`/`DeptAndSub` 則不匹配任何列（fail-closed）。
 
 由於這些資料列決定記錄範圍，框架的 `Department` 與 `Employee` 表單屬於 `Department` 與 `Employee` 權限模型，兩者隨框架的
 `PermissionModels.xml` 提供；框架的 `ProgramSettings.xml` 登記了這兩張表單。能編輯它們的使用者，可以把自己的員工資料移到最上層部門，擴大他持有的每個 `Dept`／`DeptAndSub`
@@ -250,16 +250,16 @@ INSERT INTO st_role_grant (sys_company_id, role_id, model_id, action, scope) VAL
 
 ## 8. capability 快照怎麼到前端
 
-`EnterCompany` 時，後端對 session 的角色算出兩張表，搭 `EnterCompany` 這班既有往返回傳，**零額外請求**：
+登入時，後端對 session 的角色算出兩張表，隨 `Login` 的回應回傳，**零額外請求**：
 
-- **`EnterCompanyResponse.ProgramCapabilities`**——一個 `Dictionary<progId, PermissionActions>`，列出每個功能實際能用的動作：功能提供、其 model 能授予、且角色在該 model 上持有的動作（`ComposedPermissionModels.GetAllowedByProgId`）。這就是後端每次呼叫時做的判定（第 2 節），所以前端不必知道功能屬於哪個 model。只有至少有一個動作的功能會出現。
-- **`EnterCompanyResponse.Capabilities`**——一個 `Dictionary<modelId, PermissionActions>`，列出每個 model 的 action mask（`CompanyRolePermissions.GetAllowedByModel`）。前端用它判定敏感欄的類別 model。只有使用者持有 grant 的 model 會出現。
+- **`LoginResponse.ProgramCapabilities`**——一個 `Dictionary<progId, PermissionActions>`，列出每個功能實際能用的動作：功能提供、其 model 能授予、且角色在該 model 上持有的動作（`ComposedPermissionModels.GetAllowedByProgId`）。這就是後端每次呼叫時做的判定（第 2 節），所以前端不必知道功能屬於哪個 model。只有至少有一個動作的功能會出現。
+- **`LoginResponse.Capabilities`**——一個 `Dictionary<modelId, PermissionActions>`，列出每個 model 的 action mask（`CompanyRolePermissions.GetAllowedByModel`）。前端用它判定敏感欄的類別 model。只有使用者持有 grant 的 model 會出現。
 
 ## 9. 前端如何降級
 
 `ClientInfo.ProgramCapabilities` 與 `ClientInfo.Capabilities`（`Polhem.UI.ApiBridge`）快取這兩份快照（nullable），視圖透過 `AddPolhemUIApiBridge` 以 `ClientInfo` 為底註冊的 `IUserContext.ProgramCapabilities` 與 `IUserContext.Capabilities` 讀它們，由 `Polhem.UI.Core.Permissions.ElementCapabilityResolver`（純函式、UI-agnostic）判定。Avalonia 的視圖（`FormView`、`ListView`）與 Blazor 的 `FormPage` 都會套用，版面那一半經由 `LayoutCapabilityApplier`；未註冊 `IUserContext` 的視圖看不到快照，什麼都不降級。Blazor head 把快照存放在每個 scope 一份的 `BlazorUserContext`（`Polhem.Web.Blazor`），而不是 `ClientInfo`：Blazor Server 網站以一個行程服務多位使用者，所以 scope 是 circuit；Blazor WebAssembly app 則是每個瀏覽器分頁一個 scope。
 
-- **`null` → capability 未啟用 → 什麼都不降級。** 從未進公司、或不用權限的 app，呈現與過去完全相同。
+- **`null` → capability 未啟用 → 什麼都不降級。** session 沒有公司、或不用權限的 app，呈現與過去完全相同。
 - **非 null → 已啟用。** 表中缺某功能或 model 即代表對它*無權*。
 
 兩種元素消費 resolver：
@@ -285,21 +285,22 @@ capability **未接線前一律 inert**，既有 app 不受影響。要啟用：
 
 1. 註冊 bridge，讓視圖讀得到快照：`UIServices.Provider = new ServiceCollection().AddPolhemUIApiBridge().BuildServiceProvider();`（見[開發手冊 § Polhem.UI.* head](../guides/development-cookbook.md#polhemui-headclientinfo)）。
 2. 在 `PermissionModels` 宣告 well-known 分類 model（`Amount` / `Cost` / `PersonalData`）並授權（第 7 節）。
-3. `SystemApiConnector.EnterCompanyAsync` 之後，把回應交給 client 快取：
+3. `SystemApiConnector.LoginAsync` 之後，把回應交給 client 快取：
    ```csharp
-   var response = await ClientInfo.SystemApiConnector.EnterCompanyAsync(companyId);
-   ClientInfo.ApplyEnterCompanyResult(response);   // 快取 capability 快照，並丟棄前一個租戶的定義快取
+   var response = await ClientInfo.SystemApiConnector.LoginAsync(companyId, userId, password);
+   ClientInfo.ApplyLoginResult(response);   // 快取公司與 capability 快照，並丟棄前一個租戶的定義快取
    ```
-4. `LeaveCompany` 或登出時清除：`ClientInfo.ClearCompanyContext();`（同時丟棄定義快取）。
+4. 登出時清除：`ClientInfo.ClearCompanyContext();`（同時丟棄定義快取）。
 
 Blazor host（Server 或 WebAssembly）取代第 1、3、4 步：`AddPolhemBlazor` 會把該 scope 的 `BlazorUserContext` 註冊為它的
-`IUserContext`，host 透過它進入公司、透過它登出：
+`IUserContext`，host 把登入結果記錄在它上面、透過它登出：
 
 ```csharp
 @inject BlazorUserContext UserContext
+@inject PolhemApiClient Client
 
-await UserContext.EnterCompanyAsync(companyId);   // 為這個 circuit 記錄公司與能力快照
-UserContext.SignOut();                            // 讓 circuit 的 client 登出並清除快照
+UserContext.ApplyLoginResult(await Client.System.LoginAsync(companyId, userId, password));   // 為這個 circuit 記錄公司與能力快照
+UserContext.SignOut();                                                                         // 讓 circuit 的 client 登出並清除快照
 ```
 
 > **警語 — 欄權限是 UX，不是資料邊界。** `GetList` / `GetData` 仍會回傳敏感欄的值；前端只是把它隱藏／鎖定。繞過標準 UI 的 client 仍可能從 API 取得原始值。請把欄權限視為*呈現層*。任何**絕不能離開伺服器**的資料，應放在**動作**或**列**邊界（第一部分）或自成一個 permission model——而非僅靠 `SensitiveCategory`。伺服器端欄位遮罩屬另案（見非目標）。
@@ -308,20 +309,22 @@ UserContext.SignOut();                            // 讓 circuit 的 client 登�
 
 # 第三部分 — 部署層管理（公司模型之外）
 
-以上全部以公司為範圍：角色、授權、部門樹都是**該公司自己的資料列**，存放在它的 company 資料庫（自己專用的，或以 `sys_company_id` 區分的共用資料庫），session 未進入公司時 `ICompanyAuthorizationService.Can` 一律回 `false`。
+以上全部以公司為範圍：角色、授權、部門樹都是**該公司自己的資料列**，存放在它的 company 資料庫（自己專用的，或以 `sys_company_id` 區分的共用資料庫），session 沒有公司時 `ICompanyAuthorizationService.Can` 一律回 `false`。
 
-同一個請求只從 session 讀一次公司。business object 把這次讀到的內容保存為 `CompanyScope`，交給授權檢查、列範圍與它的 repository，因此即使同一個 token 在請求進行中進入另一家公司，這些環節仍為同一家公司運作（[ADR-063](../../../maintainers/adr/adr-063-one-company-scope-per-request.md)）。這些服務吃 access token 的多載會自行讀 session，只在沒有 `CompanyScope` 的程式中呼叫。
+同一個請求只從 session 讀一次公司。business object 把這次讀到的內容保存為 `CompanyScope`，交給授權檢查、列範圍與它的 repository，因此這些環節都為同一家公司運作（[ADR-063](../../../maintainers/adr/adr-063-one-company-scope-per-request.md)）。這些服務吃 access token 的多載會自行讀 session，只在沒有 `CompanyScope` 的程式中呼叫。
 
 但有一類資產屬於**整個部署**、不屬於任何公司 —— API 金鑰識別的是呼叫的*應用程式*，不是租戶。用公司層權限去守它，等於讓一家租戶的管理員替所有租戶做決定。因此另立一條平行的判定。
 
 | | 公司層授權 | 部署層授權 |
 |---|---|---|
 | 介面 | `ICompanyAuthorizationService.Can(companyScope, modelId, action)`；business object 傳入自己的 `CompanyScope` | `IDeploymentAuthorizationService.Can(token, action)` |
-| 問題 | 這位使用者能不能**在公司 C 內**做 X？ | 這位使用者能不能對**整個部署**做 X？ |
-| 身分來源 | 公司資料庫中屬於該公司的 `st_role` / `st_role_grant` / `st_user_role` 資料列 | common 資料庫的 `st_user.deployment_admin` |
+| 問題 | 這位使用者能不能**在公司 C 內**做 X？ | 這位呼叫者能不能對**整個部署**做 X？ |
+| 身分來源 | 公司資料庫中屬於該公司的 `st_role` / `st_role_grant` / `st_user_role` 資料列 | 目前沒有：沒有任何 session 持有它（見下文） |
 | 需要公司脈絡 | 需要 —— 沒進公司就無權 | 不需要 —— 依定義本來就沒有 |
 
-> **兩者互不授予。** 部署層管理員**不會因此取得任何公司的資料權限**：讀寫某公司的資料仍走第一部分的動作與列邊界，那兩道閘查的是該公司的角色，對這個旗標一無所知。反過來，公司管理員在部署層也什麼都不是。兩條判定不互相 fallback。
+> **兩者互不授予。** 讀寫某公司的資料走第一部分的動作與列邊界，那兩道閘只查該公司的角色。公司管理員在部署層什麼都不是。兩條判定不互相 fallback。
+
+帳號屬於某家公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)），而公司的帳號對整個部署不代表任何身分，所以沒有任何客戶 session 持有部署層授權。框架的 `DeploymentAuthorizationService` 目前對每個 session 都回答 `false`；API 金鑰方法仍可透過主機上的行程內呼叫使用，見第 11 節。
 
 ## 11. 部署層授權涵蓋哪些作業
 
@@ -332,38 +335,26 @@ UserContext.SignOut();                            // 讓 circuit 的 client 登�
 | `ManageApiKey` | `SystemBusinessObject.CreateApiKey`、`ListApiKeys`、`SetApiKeyEnabled`、`SetApiKeyExpiry` —— 發放、列出、啟用／停用與設定 API 金鑰到期 |
 | `ReadDbAnomalyLog` | `AuditLogBusinessObject.GetDbAnomalyLog` —— 資料庫異常日誌（`st_log_anomaly_db`），不帶公司、記錄所有租戶的資料庫 id 與 SQL 命令樣板 |
 
-API 金鑰方法**只對遠端呼叫**做這道判定。行程內呼叫免管理員 —— 這正是讓全新部署在還沒有任何管理員時，仍能在主機上鑄出第一把金鑰的原因。資料庫異常日誌沒有這種開機需求，所以本機呼叫一樣要過這道判定。
+API 金鑰方法**只對遠端呼叫**做這道判定。行程內呼叫不需要它 —— 這正是讓部署能在主機上鑄出金鑰的原因。資料庫異常日誌沒有這種需求，所以本機呼叫一樣要過這道判定。
 
-判定**每次都查資料庫**，刻意與公司層不對稱（後者從快取回答、完全不碰 DB）。理由：部署層作業低頻，而**撤銷管理員必須即時生效**，任何形式的快取都會帶來延遲。
+## 12. `st_user` 的受保護欄位
 
-## 12. 指派管理員
+框架在 runtime 讓 FormSchema 驅動的資料路徑碰不到 `st_user.password`，不是靠約定：`ProtectedFields` 列有該欄，寫入路徑（`DataFormRepository.Save`）會把它從所有 INSERT / UPDATE 剔除，**即使表單宣告了它**。該欄給的是「成為那個使用者」的權限，而且它的內容是有結構的 ——`PasswordHasher.VerifyPassword` 會從儲存字串裡剖析出迭代次數、鹽與雜湊，表單寫入該欄，存進去的會是驗證器從來不會產生的值。讀取也受保護，因為可以被篩選或排序的欄位，就能一次比對一點地被讀出來：在選取清單、篩選或排序中指名受保護欄位的查詢會被拒絕，要求所有欄位的查詢則會略過它。框架自己只在登入成功後、用來替換強度較弱的既存雜湊時寫入該欄；框架沒有變更密碼的作業。
 
-`SystemBusinessObject.SetDeploymentAdmin`（用戶端為 `SystemApiConnector.SetDeploymentAdminAsync(userId, isDeploymentAdmin)`）是指派或撤銷既有使用者的途徑，且為 `LocalOnly`：在主機上指派，之後就能由部署端自建的管理介面接手。唯一的另一個寫入是全新部署的種子（見下文），它會在所建立的使用者上設定這個旗標。
+> **升級注意：** 若部署端原本是透過自建的 `st_user` 維護表單設定密碼，該欄會在存檔時被靜默剔除。請改走專門的密碼操作、由它負責雜湊；表單無法產生 `VerifyPassword` 接受的值。
 
-框架在 runtime 讓 FormSchema 驅動的資料路徑碰不到這個欄位，不是靠約定：`ProtectedFields` 列有該欄，寫入路徑（`DataFormRepository.Save`）會把它從所有 INSERT / UPDATE 剔除，**即使表單宣告了它**。少了這道，部署端只要自建一張 `st_user` 維護表單，就等於給了一般使用者自我提權的路。讀取也受保護，因為可以被篩選或排序的欄位，就能一次比對一點地被讀出來：在選取清單、篩選或排序中指名受保護欄位的查詢會被拒絕，要求所有欄位的查詢則會略過它。
-
-`st_user.password` 以同樣方式受保護，理由更直接：該欄給的是「成為那個使用者」的權限，而且它的內容是有結構的 ——`PasswordHasher.VerifyPassword` 會從儲存字串裡剖析出迭代次數、鹽與雜湊。表單寫入該欄，存進去的會是驗證器從來不會產生的值。框架自己只在登入成功後、用來替換強度較弱的既存雜湊時寫入該欄；框架沒有變更密碼的作業。
-
-> **升級注意：** 若部署端原本是透過自建的 `st_user` 維護表單設定密碼，此改動之後該欄會在存檔時被靜默剔除。請改走專門的密碼操作、由它負責雜湊；表單無法產生 `VerifyPassword` 接受的值。
-
-框架不出貨任何 `st_user` 資料列。全新部署的第一位使用者由主機的 `db seed-admin` 指令建立（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)），除非指定 `--no-deployment-admin`，否則建立為部署管理員；除非指定 `--no-admin-role`，也會給這位使用者第 3 節的 `Administrator` 角色。它不會變更既有使用者，也不寫稽核紀錄，因為它在沒有 session 的情況下執行。其他使用者的欄位預設都是「非管理員」。
+框架不出貨任何 `st_user` 資料列。全新部署的第一位使用者由主機的 `db seed-admin` 指令建立（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)），它會在指定的公司建立這位使用者；除非指定 `--no-admin-role`，也會給這位使用者第 3 節的 `Administrator` 角色。它不會變更既有使用者，也不寫稽核紀錄，因為它在沒有 session 的情況下執行。
 
 ## 13. 稽核留痕
 
-部署層作業記在變更軸（`st_log_change`），`prog_id` 為 `System`，`source` 標明作業（例如 `System.SetDeploymentAdmin`、`System.CreateApiKey`、`System.SetApiKeyEnabled`、`System.SetApiKeyExpiry`），操作者一如其他稽核列去正規化寫進 `user_id` / `user_name`。`changes_xml` 帶前後值，因此追蹤得出是**授予**還是**撤銷** —— 兩者同為 `Update`，沒有前後值就分不出來。
+部署層作業記在變更軸（`st_log_change`），`prog_id` 為 `System`，`source` 標明作業（例如 `System.CreateApiKey`、`System.SetApiKeyEnabled`、`System.SetApiKeyExpiry`），操作者一如其他稽核列去正規化寫進 `user_id` / `user_name`。`changes_xml` 帶前後值，因此追蹤得出是啟用還是停用金鑰 —— 兩者同為 `Update`，沒有前後值就分不出來。
 
 兩個值得知道的性質：
 
 - **一律標為敏感**（`is_sensitive`），把日誌篩到只剩重點時仍看得到它們。
-- **不受 `AuditLogOptions.ChangeEnabled` 影響。** 那個開關是給「業務資料歷程量太大」用的；指派管理員既不日常、量也不大。關掉它這些留痕照樣寫入 —— 只有整個關掉 `AuditLogOptions.Enabled` 才會停。
+- **不受 `AuditLogOptions.ChangeEnabled` 影響。** 那個開關是給「業務資料歷程量太大」用的；管理部署的金鑰既不日常、量也不大。關掉它這些留痕照樣寫入 —— 只有整個關掉 `AuditLogOptions.Enabled` 才會停。
 
 API 金鑰的稽核列記錄金鑰的 id、名稱、類型、聯絡人與到期時間，**絕不**記錄祕密段或其雜湊：日誌資料庫是獨立的儲存體，讀者群通常更廣。
-
-## 14. 既有部署的升級
-
-1. **欄位會自動加上。** `st_user.deployment_admin` 由框架的 schema 升級機制補上（`ALTER … ADD`），既有列取預設值、*不是*管理員。不需手動 DDL。
-2. **除非你覆寫過該表的定義。** 框架 runtime 只從你的 `DefinePath` 讀取表定義。若部署端自帶 `st_user.TableSchema.xml`，必須自行補上該欄 —— 框架內嵌的預設檔不會被參考。（見[框架保留名稱 §3](../reference/framework-reserved-names.md#3-消費者命名守則)。）
-3. **在主機上指派第一位管理員**，以行程內呼叫 `SetDeploymentAdmin`。在那之前沒有任何遠端呼叫者鑄得出 API 金鑰，而本機呼叫的行為與升級前完全相同。
 
 ---
 
@@ -394,9 +385,9 @@ if (errors.Count > 0)
 ## 快取與失效
 
 - 角色／授權／user-role 與公司的權限 model 載入 per-company `CompanyRolePermissions` 快取；部門樹載入 per-company `DepartmentTree` 快取。兩者皆 DB 來源，由 common cache-notify poller 失效。
-- `SessionInfo.CompanyScope`（一個 `SessionCompanyScope`）持有請求時快照（`Roles`、`UserRowId`、`EmployeeRowId`、`DeptRowId`），`EnterCompany` 填入、`LeaveCompany` / `Logout` 清除。它整份替換，所以判定不會看到甲公司的角色配上乙公司的 row id。
-- 前端 capability 快照（`ClientInfo.ProgramCapabilities`、`ClientInfo.Capabilities`）同為某時間點：`EnterCompany` 填入、`LeaveCompany` / 換 token 時清除。授權變更後需重新 `EnterCompany` 才會刷新。
-- 快照為某時間點：改配置對「走快取的判定」即時反映（`Can` 現查快取）；已進公司 session 的 role/employee/部門快照於下次 `EnterCompany` 更新。
+- `SessionInfo.CompanyScope`（一個 `SessionCompanyScope`）持有請求時快照（`Roles`、`UserRowId`、`EmployeeRowId`、`DeptRowId`），登入時填入、`Logout` 時隨 session 一併移除。session 不會更換公司，所以判定不會看到甲公司的角色配上乙公司的 row id。
+- 前端 capability 快照（`ClientInfo.ProgramCapabilities`、`ClientInfo.Capabilities`）同為某時間點：登入時填入、登出 / 換 token 時清除。授權變更後需重新登入才會刷新。
+- 快照為某時間點：改配置對「走快取的判定」即時反映（`Can` 現查快取）；既有 session 的 role/employee/部門快照於下次登入時更新。
 
 ## 傳輸與憑證強化（正式環境）
 

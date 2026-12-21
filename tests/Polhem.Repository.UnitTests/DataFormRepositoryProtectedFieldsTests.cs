@@ -15,7 +15,7 @@ namespace Polhem.Repository.UnitTests
     /// <remarks>
     /// This is a defense against privilege escalation, not housekeeping. `st_user` ships no FormSchema, but a
     /// deployment can build its own user maintenance form. Without this removal, that form is a way for an ordinary
-    /// user to mark themselves as a deployment admin.
+    /// user to overwrite another account's password hash.
     ///
     /// The private static method is tested directly through reflection, the same approach as the existing
     /// `ConvertDefaultValue` / `TryCoerceToGuid` tests: the defense lives only in this method, and a full Save would
@@ -40,20 +40,20 @@ namespace Polhem.Repository.UnitTests
             var master = schema.Tables!.Add("st_user", "User");
             master.Fields!.Add(SysFields.RowId, "Row Id", FieldDbType.Guid);
             master.Fields.Add(SysFields.Id, "User Id", FieldDbType.String);
-            master.Fields.Add(ProtectedFields.DeploymentAdmin, "Deployment admin", FieldDbType.Boolean);
+            master.Fields.Add(ProtectedFields.Password, "Password", FieldDbType.String);
             return master.GenerateDbTable();
         }
 
         [Fact]
-        [DisplayName("When a FormSchema declares st_user.deployment_admin, the schema used for writing still excludes it")]
-        public void RemoveProtectedFields_DropsDeploymentAdmin()
+        [DisplayName("When a FormSchema declares st_user.password, the schema used for writing still excludes it")]
+        public void RemoveProtectedFields_DropsPassword()
         {
             var tableSchema = BuildUserTableSchema();
-            Assert.True(tableSchema.Fields!.Contains(ProtectedFields.DeploymentAdmin));
+            Assert.True(tableSchema.Fields!.Contains(ProtectedFields.Password));
 
             RemoveProtectedFields(tableSchema);
 
-            Assert.False(tableSchema.Fields.Contains(ProtectedFields.DeploymentAdmin));
+            Assert.False(tableSchema.Fields.Contains(ProtectedFields.Password));
         }
 
         [Fact]
@@ -75,12 +75,12 @@ namespace Polhem.Repository.UnitTests
             var schema = new FormSchema("ft_order", "Order");
             var master = schema.Tables!.Add("ft_order", "Order");
             master.Fields!.Add(SysFields.RowId, "Row Id", FieldDbType.Guid);
-            master.Fields.Add(ProtectedFields.DeploymentAdmin, "Unrelated column", FieldDbType.Boolean);
+            master.Fields.Add(ProtectedFields.Password, "Unrelated column", FieldDbType.String);
             var tableSchema = master.GenerateDbTable();
 
             RemoveProtectedFields(tableSchema);
 
-            Assert.True(tableSchema.Fields!.Contains(ProtectedFields.DeploymentAdmin));
+            Assert.True(tableSchema.Fields!.Contains(ProtectedFields.Password));
         }
     }
 }

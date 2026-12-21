@@ -38,12 +38,12 @@ namespace Polhem.Db.UnitTests
             // The connection is managed by `DbAccess`.
             string sql = "SELECT * FROM st_user";
             var command = new DbCommandSpec(DbCommandKind.DataTable, sql);
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = dbAccess.Execute(command);
             Assert.Contains(SysIds(result), id => id == "001");
 
             // The connection is managed by the caller.
-            using (var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("common_sqlserver"))
+            using (var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("company_sqlserver"))
             {
                 dbAccess = new DbAccess(conn, DatabaseType.SQLServer);
                 result = dbAccess.Execute(command);
@@ -54,12 +54,12 @@ namespace Polhem.Db.UnitTests
             command = new DbCommandSpec(DbCommandKind.DataTable, sql);
             command.Parameters.Add("p1", "001");
             command.Parameters.Add("p2", "002");
-            dbAccess = _fx.NewDbAccess("common_sqlserver");
+            dbAccess = _fx.NewDbAccess("company_sqlserver");
             result = dbAccess.Execute(command);
             AssertOnlySeededIds(result);
 
             command = new DbCommandSpec(DbCommandKind.DataTable, sql, "001", "002");
-            dbAccess = _fx.NewDbAccess("common_sqlserver");
+            dbAccess = _fx.NewDbAccess("company_sqlserver");
             result = dbAccess.Execute(command);
             AssertOnlySeededIds(result);
 
@@ -94,7 +94,7 @@ namespace Polhem.Db.UnitTests
         {
             string sql = "SELECT * FROM st_user";
             var command = new DbCommandSpec(DbCommandKind.DataTable, sql);
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var reulst = await dbAccess.ExecuteAsync(command);
             var table = reulst.Table;
             Assert.NotNull(table);
@@ -108,7 +108,7 @@ namespace Polhem.Db.UnitTests
             int i = RandomNumberGenerator.GetInt32(0, 100);
             string sql = "Update st_user Set note={1} Where sys_id = {0}";
             var command = new DbCommandSpec(DbCommandKind.NonQuery, sql, "001", i);
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = dbAccess.Execute(command);
             // The fixture seeds exactly one user with sys_id "001".
             Assert.Equal(1, result.RowsAffected);
@@ -121,7 +121,7 @@ namespace Polhem.Db.UnitTests
             int i = RandomNumberGenerator.GetInt32(0, 100);
             string sql = "Update st_user Set note={1} Where sys_id = {0}";
             var command = new DbCommandSpec(DbCommandKind.NonQuery, sql, "001", i);
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = await dbAccess.ExecuteAsync(command);
             Assert.Equal(1, result.RowsAffected);
         }
@@ -132,7 +132,7 @@ namespace Polhem.Db.UnitTests
         {
             string sql = "Select sys_id From st_user Where sys_id = {0}";
             var command = new DbCommandSpec(DbCommandKind.Scalar, sql, "001");
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = dbAccess.Execute(command);
             Assert.Equal("001", result.Scalar);
         }
@@ -143,7 +143,7 @@ namespace Polhem.Db.UnitTests
         {
             string sql = "SELECT sys_id AS userID, sys_name AS UserName, sys_insert_time AS InsertTime FROM st_user";
             var command = new DbCommandSpec(DbCommandKind.DataTable, sql);
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var list = dbAccess.Query<User>(command);
             var list3 = dbAccess.Query<User2>(command);
             // Column aliases map onto properties case-insensitively (`userID` → `UserID`).
@@ -159,7 +159,7 @@ namespace Polhem.Db.UnitTests
         {
             string sql = "SELECT sys_id AS userID, sys_name AS UserName, sys_insert_time AS InsertTime FROM st_user";
             var command = new DbCommandSpec(DbCommandKind.DataTable, sql);
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var list = await dbAccess.QueryAsync<User>(command);
             var list2 = await dbAccess.QueryAsync<User2>(command);
             var seeded = Assert.Single(list, u => u.UserID == "001");
@@ -171,7 +171,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("UpdateDataTable affects at least one row after a row is modified")]
         public void UpdateDataTable_ModifiedRow_AffectsRows()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
 
             string sql = "SELECT * FROM st_user";
             var command = new DbCommandSpec(DbCommandKind.DataTable, sql);
@@ -184,7 +184,7 @@ namespace Polhem.Db.UnitTests
             var row = table.Rows[0];
             row["note"] = i.ToString(CultureInfo.InvariantCulture);
 
-            var tableSchema = _fx.GetRequiredService<IDefineAccess>().GetTableSchema("common", "st_user");
+            var tableSchema = _fx.GetRequiredService<IDefineAccess>().GetTableSchema("company", "st_user");
             var builder = new TableSchemaCommandBuilder(dbAccess.DatabaseType, tableSchema);
             var updateSpec = builder.BuildUpdateSpec(table);
 
@@ -205,7 +205,7 @@ namespace Polhem.Db.UnitTests
             batch.Commands.Add(new DbCommandSpec(DbCommandKind.NonQuery,
                      "UPDATE st_user SET note={1} WHERE sys_id = {0}", "001", i));
 
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = dbAccess.ExecuteBatch(batch);
             Assert.Equal(2, result.Results.Count);
             Assert.Equal(1, Convert.ToInt32(result.Results[0].Scalar, CultureInfo.InvariantCulture));
@@ -224,7 +224,7 @@ namespace Polhem.Db.UnitTests
             batch.Commands.Add(new DbCommandSpec(DbCommandKind.NonQuery,
                      "UPDATE st_user SET note={1} WHERE sys_id = {0}", "001", i));
 
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = await dbAccess.ExecuteBatchAsync(batch);
             Assert.Equal(2, result.Results.Count);
             Assert.Equal(1, Convert.ToInt32(result.Results[0].Scalar, CultureInfo.InvariantCulture));

@@ -14,7 +14,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("ExecuteNonQuery string overload returns the affected row count")]
         public void ExecuteNonQuery_ValidSql_ReturnsRowsAffected()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             int affected = dbAccess.ExecuteNonQuery(
                 "UPDATE st_user SET note={1} WHERE sys_id={0}", "001", "test-string-overload");
             // The fixture seeds exactly one user with sys_id "001".
@@ -25,7 +25,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("ExecuteScalar string overload returns the scalar value")]
         public void ExecuteScalar_ValidSql_ReturnsScalarValue()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             object? value = dbAccess.ExecuteScalar(
                 "SELECT COUNT(*) FROM st_user WHERE sys_id={0}", "001");
             Assert.Equal(1, Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture));
@@ -35,7 +35,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("ExecuteDataTable string overload returns a DataTable")]
         public void ExecuteDataTable_ValidSql_ReturnsDataTable()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var table = dbAccess.ExecuteDataTable(
                 "SELECT sys_id FROM st_user WHERE sys_id={0}", "001");
             Assert.Equal("001", Assert.Single(table!.Rows.Cast<System.Data.DataRow>())["sys_id"]);
@@ -45,7 +45,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("ExecuteNonQueryAsync string overload returns the affected row count")]
         public async Task ExecuteNonQueryAsync_ValidSql_ReturnsRowsAffected()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             int affected = await dbAccess.ExecuteNonQueryAsync(
                 "UPDATE st_user SET note={1} WHERE sys_id={0}", "001", "test-async-overload");
             Assert.Equal(1, affected);
@@ -55,7 +55,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("ExecuteScalarAsync string overload returns the scalar value")]
         public async Task ExecuteScalarAsync_ValidSql_ReturnsScalarValue()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             object? value = await dbAccess.ExecuteScalarAsync(
                 "SELECT COUNT(*) FROM st_user WHERE sys_id={0}", "001");
             Assert.Equal(1, Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture));
@@ -65,7 +65,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("ExecuteDataTableAsync string overload returns a DataTable")]
         public async Task ExecuteDataTableAsync_ValidSql_ReturnsDataTable()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var table = await dbAccess.ExecuteDataTableAsync(
                 "SELECT sys_id FROM st_user WHERE sys_id={0}", "001");
             Assert.Equal("001", Assert.Single(table!.Rows.Cast<System.Data.DataRow>())["sys_id"]);
@@ -79,7 +79,7 @@ namespace Polhem.Db.UnitTests
             batch.Commands.Add(new DbCommandSpec(DbCommandKind.Scalar,
                 "SELECT COUNT(*) FROM st_user WHERE sys_id={0}", "001"));
 
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = dbAccess.ExecuteBatch(batch);
 
             Assert.Equal(1, Convert.ToInt32(Assert.Single(result.Results).Scalar, System.Globalization.CultureInfo.InvariantCulture));
@@ -93,7 +93,7 @@ namespace Polhem.Db.UnitTests
             batch.Commands.Add(new DbCommandSpec(DbCommandKind.Scalar,
                 "SELECT COUNT(*) FROM st_user WHERE sys_id={0}", "001"));
 
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
             var result = await dbAccess.ExecuteBatchAsync(batch);
 
             Assert.Equal(1, Convert.ToInt32(Assert.Single(result.Results).Scalar, System.Globalization.CultureInfo.InvariantCulture));
@@ -103,8 +103,8 @@ namespace Polhem.Db.UnitTests
         [DisplayName("Execute overload with a DbTransaction runs the command")]
         public void Execute_WithTransaction_NonQuery_Succeeds()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
-            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
+            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("company_sqlserver");
             conn.Open();
             using var tran = conn.BeginTransaction();
 
@@ -121,8 +121,8 @@ namespace Polhem.Db.UnitTests
         [DisplayName("ExecuteAsync overload with a DbTransaction runs the command asynchronously")]
         public async Task ExecuteAsync_WithTransaction_NonQuery_Succeeds()
         {
-            var dbAccess = _fx.NewDbAccess("common_sqlserver");
-            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("common_sqlserver");
+            var dbAccess = _fx.NewDbAccess("company_sqlserver");
+            using var conn = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection("company_sqlserver");
             await conn.OpenAsync();
             await using var tran = await conn.BeginTransactionAsync();
 

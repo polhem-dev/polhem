@@ -67,7 +67,7 @@ dotnet run --project samples/Avalonia.DemoCenter/Avalonia.DemoCenter.csproj
 | | Multi-currency amounts | 金額位數隨該列幣別；分幣別與本國幣的合計 |
 | | Multi-unit quantities | 數量位數隨該列單位；全部同單位時才顯示合計 |
 | **Master-Detail** | Master + detail | `FormLayoutPresenter` 渲染 master 區段 + 明細 grid，經 `FormScope` 綁定 |
-| **Permission Capability** | Interactive permission simulator (master/detail) | 勾選模擬的角色授權，主檔與明細即時降級，與 `EnterCompany` 回傳的能力快照相同 |
+| **Permission Capability** | Interactive permission simulator (master/detail) | 勾選模擬的角色授權，主檔與明細即時降級，與 `Login` 回傳的能力快照相同 |
 | **Property Grid** | PropertyGridControl over definition objects | `PropertyGridControl` 依 `System.ComponentModel` 標註顯示 `FormField`、`DbField`、`DatabaseServer`（密碼遮蔽）、`PermissionRule`、含巢狀集合的物件或 `BackendConfiguration`，可切換顯示選項並記錄 `PropertyValueChanged`；`ListItems` 的 `...` 按鈕開啟 `CollectionEditDialog` |
 | **Query Conditions** | Condition pane on its own | `CriteriaPanel` 綁定 schema 的查詢欄位，host 另加一個必填列與一個預設列；即時顯示 `GetListFilterConverter` 產生的 `FilterNode` 與面板的事件 |
 | | ListView query pane | `ListView` 的 Query 按鈕：條件窗格、清單上方的條件 chips，以及由記憶體內連接器套用的篩選（[`Modules/QueryConditions/`](Modules/QueryConditions/)） |

@@ -8,14 +8,13 @@ using Polhem.Repository.Abstractions.System;
 namespace Polhem.Repository.System
 {
     /// <summary>
-    /// Default <see cref="IAdministratorSeedRepository"/>. It is bound to the common database; the administrator role
-    /// goes to the company database its record names.
+    /// Default <see cref="IAdministratorSeedRepository"/>. It is bound to the common database, which holds the company;
+    /// the account and the administrator role go to the company database the record names.
     /// </summary>
     internal sealed class AdministratorSeedRepository : RepositoryBase, IAdministratorSeedRepository
     {
         private const string UserTable = "st_user";
         private const string CompanyTable = "st_company";
-        private const string AccessTable = "st_user_company";
         private const string RoleTable = "st_role";
         private const string UserRoleTable = "st_user_role";
         private const string GrantTable = "st_role_grant";
@@ -34,31 +33,24 @@ namespace Polhem.Repository.System
         public AdministratorSeedOutcome SeedAdministrator(AdministratorSeedRecord record)
         {
             ArgumentNullException.ThrowIfNull(record);
+            ArgumentException.ThrowIfNullOrWhiteSpace(record.CompanyDatabaseId);
 
-            var databaseType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
-            var dbAccess = CreateDbAccess();
-
-            var userRowId = FindRowId(dbAccess, databaseType, UserTable, record.UserId);
-            var companyRowId = FindRowId(dbAccess, databaseType, CompanyTable, record.CompanyId);
-            bool userCreated = userRowId == Guid.Empty;
+            var commonType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
+            var commonAccess = CreateDbAccess();
+            var companyRowId = FindRowId(commonAccess, commonType, CompanyTable, record.CompanyId);
             bool companyCreated = companyRowId == Guid.Empty;
-            if (userCreated) userRowId = Guid.NewGuid();
-            if (companyCreated) companyRowId = Guid.NewGuid();
-            bool accessGranted = userCreated || companyCreated
-                || !HasAccess(dbAccess, databaseType, userRowId, companyRowId);
-
-            var batch = new DbBatchSpec { UseTransaction = true };
-            if (userCreated)
-                batch.Commands.Add(InsertUser(databaseType, userRowId, record));
             if (companyCreated)
-                batch.Commands.Add(InsertCompany(databaseType, companyRowId, record));
-            if (accessGranted)
-                batch.Commands.Add(InsertAccess(databaseType, userRowId, companyRowId));
+                commonAccess.Execute(InsertCompany(commonType, Guid.NewGuid(), record));
 
-            if (batch.Commands.Count > 0)
-                dbAccess.ExecuteBatch(batch);
+            // The account belongs to the company it is seeded for and lives in that company's database, where the
+            // owner company signs in without a grant (ADR-071).
+            var companyType = Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType;
+            var companyAccess = CreateDbAccess(record.CompanyDatabaseId, record.CompanyId);
+            bool userCreated = FindUserRowId(companyAccess, companyType, record.UserId) == Guid.Empty;
+            if (userCreated)
+                companyAccess.Execute(InsertUser(companyType, Guid.NewGuid(), record));
 
-            return new AdministratorSeedOutcome(userCreated, companyCreated, accessGranted);
+            return new AdministratorSeedOutcome(userCreated, companyCreated);
         }
 
         /// <inheritdoc/>
@@ -71,16 +63,15 @@ namespace Polhem.Repository.System
             ArgumentException.ThrowIfNullOrWhiteSpace(record.RoleId);
             ArgumentNullException.ThrowIfNull(record.Grants);
 
-            // The user role names the user by row id, read from the account the seed's first step wrote in this
-            // repository's own (common) database.
-            var commonType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
-            var userRowId = FindRowId(CreateDbAccess(), commonType, UserTable, record.UserId);
+            // The user role names the user by row id, read from the account the seed's first step wrote in the same
+            // company database.
+            var databaseType = Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType;
+            var dbAccess = CreateDbAccess(record.CompanyDatabaseId, record.CompanyId);
+            var userRowId = FindUserRowId(dbAccess, databaseType, record.UserId);
             if (userRowId == Guid.Empty)
                 throw new InvalidOperationException(
                     $"The administrator account '{record.UserId}' does not exist; seed it before its role.");
 
-            var databaseType = Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType;
-            var dbAccess = CreateDbAccess(record.CompanyDatabaseId, record.CompanyId);
             string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
             string company = $"{Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}";
 
@@ -166,23 +157,27 @@ namespace Polhem.Repository.System
             return scalar is null || scalar is DBNull ? Guid.Empty : ValueUtilities.CGuid(scalar);
         }
 
-        private static bool HasAccess(DbAccess dbAccess, DatabaseType databaseType, Guid userRowId, Guid companyRowId)
+        private static Guid FindUserRowId(DbAccess dbAccess, DatabaseType databaseType, string userId)
         {
-            var sql = $"SELECT COUNT(*) FROM {databaseType.QuoteIdentifier(AccessTable)} " +
-                      $"WHERE {databaseType.QuoteIdentifier(UserRowIdColumn)} = {{0}} " +
-                      $"AND {databaseType.QuoteIdentifier("company_rowid")} = {{1}}";
-            var scalar = dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, userRowId, companyRowId)).Scalar;
-            return scalar is not null && ValueUtilities.CInt(scalar) > 0;
+            string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
+            var sql = $"SELECT {Q(SysFields.RowId)} FROM {Q(UserTable)} " +
+                      $"WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND {Q(SysFields.Id)} = {{0}}";
+            var scalar = dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, userId)).Scalar;
+            return scalar is null or DBNull ? Guid.Empty : ValueUtilities.CGuid(scalar);
         }
 
         private static DbCommandSpec InsertUser(DatabaseType databaseType, Guid rowId, AdministratorSeedRecord record)
         {
-            // time_zone and culture are left empty so the user follows the deployment defaults.
-            var sql = BuildInsert(databaseType, UserTable,
-                SysFields.RowId, SysFields.Id, SysFields.Name, "password", "email", "note", "time_zone", "culture", "deployment_admin");
+            // time_zone and culture are left empty so the user follows the deployment defaults. The owner company is
+            // the one the database access is bound to, so the statement names it with the company variable.
+            string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
+            var sql = $"INSERT INTO {Q(UserTable)} ({Q(SysFields.RowId)}, {Q(SysFields.CompanyId)}, {Q(SysFields.Id)}, " +
+                      $"{Q(SysFields.Name)}, {Q("password")}, {Q("email")}, {Q("note")}, {Q("time_zone")}, {Q("culture")}, " +
+                      $"{Q("enabled")}, {Q("is_projection")}) " +
+                      $"VALUES ({{0}}, {CommandTextVariable.CompanyId}, {{1}}, {{2}}, {{3}}, {{4}}, {{5}}, {{6}}, {{7}}, {{8}}, {{9}})";
             return new DbCommandSpec(DbCommandKind.NonQuery, sql,
                 rowId, record.UserId, record.UserName, record.PasswordHash,
-                string.Empty, string.Empty, string.Empty, string.Empty, record.DeploymentAdmin);
+                string.Empty, string.Empty, string.Empty, string.Empty, true, false);
         }
 
         private static DbCommandSpec InsertCompany(DatabaseType databaseType, Guid rowId, AdministratorSeedRecord record)
@@ -195,12 +190,6 @@ namespace Polhem.Repository.System
             return new DbCommandSpec(DbCommandKind.NonQuery, sql,
                 rowId, record.CompanyId, record.CompanyName, record.CompanyDatabaseId, string.Empty,
                 string.Empty, record.DefaultCurrency, string.Empty, string.Empty, true);
-        }
-
-        private static DbCommandSpec InsertAccess(DatabaseType databaseType, Guid userRowId, Guid companyRowId)
-        {
-            var sql = BuildInsert(databaseType, AccessTable, SysFields.RowId, UserRowIdColumn, "company_rowid");
-            return new DbCommandSpec(DbCommandKind.NonQuery, sql, Guid.NewGuid(), userRowId, companyRowId);
         }
 
         private static string BuildInsert(DatabaseType databaseType, string table, params string[] columns)

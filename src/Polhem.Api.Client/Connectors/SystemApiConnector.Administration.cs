@@ -5,8 +5,8 @@ using Polhem.Definition.Security;
 namespace Polhem.Api.Client.Connectors
 {
     /// <summary>
-    /// Administration calls of <see cref="SystemApiConnector"/>: API keys, the deployment administrator flag and the
-    /// customization plug-in settings. Split out for file size only; behaviour is unchanged.
+    /// Administration calls of <see cref="SystemApiConnector"/>: API keys and the customization plug-in
+    /// settings. Split out for file size only; behaviour is unchanged.
     /// </summary>
     public partial class SystemApiConnector
     {
@@ -23,9 +23,9 @@ namespace Polhem.Api.Client.Connectors
         /// IMPORTANT: <see cref="CreateApiKeyResponse.ApiKey"/> is the only time the plaintext key exists
         /// outside the caller — the server keeps just a hash. Persist it here or issue a replacement.
         /// <para>
-        /// A remote call requires the signed-in user to be a deployment administrator; an
-        /// in-process call passes without one, so a deployment with no administrator yet can still
-        /// mint its first key on the host.
+        /// A remote call requires deployment authorization (<c>IDeploymentAuthorizationService</c>), which no
+        /// session holds until operator accounts exist; an in-process call passes without it, so the host can
+        /// still mint keys.
         /// </para>
         /// </remarks>
         public virtual async Task<CreateApiKeyResponse> CreateApiKeyAsync(string sysId, string sysName,
@@ -49,7 +49,7 @@ namespace Polhem.Api.Client.Connectors
         /// </summary>
         /// <remarks>
         /// The response carries no credential material — the stored hash never leaves the server.
-        /// Like the rest of key management, a remote call requires a deployment administrator.
+        /// Like the rest of key management, a remote call requires deployment authorization.
         /// </remarks>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         public virtual async Task<ListApiKeysResponse> ListApiKeysAsync(CancellationToken cancellationToken = default)
@@ -95,29 +95,6 @@ namespace Polhem.Api.Client.Connectors
                 ExpiredAt = expiredAt
             };
             return await ExecuteAsync<SetApiKeyExpiryResponse>(SystemActions.SetApiKeyExpiry, request,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Asynchronously grants or revokes a user's deployment administrator flag.
-        /// </summary>
-        /// <param name="userId">The user business id (<c>st_user.sys_id</c>) whose flag is being set.</param>
-        /// <param name="isDeploymentAdmin">The flag value to store.</param>
-        /// <param name="cancellationToken">A token that cancels the call.</param>
-        /// <remarks>
-        /// WARNING: a deployment administrator may act on installation-wide assets such as API keys.
-        /// The server restricts this to local calls, so this reaches it through an in-process
-        /// connector only.
-        /// </remarks>
-        public virtual async Task<SetDeploymentAdminResponse> SetDeploymentAdminAsync(string userId, bool isDeploymentAdmin,
-            CancellationToken cancellationToken = default)
-        {
-            var request = new SetDeploymentAdminRequest()
-            {
-                UserId = userId,
-                IsDeploymentAdmin = isDeploymentAdmin
-            };
-            return await ExecuteAsync<SetDeploymentAdminResponse>(SystemActions.SetDeploymentAdmin, request,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 

@@ -1,4 +1,4 @@
-<!-- source: en/security/api-key-management.md blob: 296a0ff3fbe6c06dea613a430d89607453226150 -->
+<!-- source: en/security/api-key-management.md blob: dce7faa028f8dfae77f288c1b9ff52829d0a83a5 -->
 # API 金鑰管理
 
 [English](../../en/security/api-key-management.md) · [← 文件索引](../README.md)
@@ -54,10 +54,9 @@ Console.WriteLine(response.ApiKey);    // "acme-portal.<secret>"
 
 金鑰屬於**整個部署**、不屬於任何公司，因此不由公司角色管轄，改由部署層那條軸把關：
 
-- **遠端呼叫者必須是部署層管理員**（`st_user.deployment_admin`）。僅「已登入」不足，
-  公司管理員在這裡也什麼都不是。
-- **行程內（本機）呼叫免管理員。** 這是 bootstrap 路徑：尚無管理員的部署仍必須能在主機上
-  鑄出第一把金鑰。
+- **遠端呼叫者需要部署層授權**（`IDeploymentAuthorizationService`）。僅「已登入」不足，
+  公司管理員在這裡也什麼都不是：帳號屬於某家公司，而框架目前不授予任何 session 部署層授權。
+- **行程內（本機）呼叫不需要它。** 金鑰就是這樣在主機上管理的，包括部署的第一把金鑰。
 
 這條規則涵蓋所有金鑰管理方法：`CreateApiKey`、`ListApiKeys`、`SetApiKeyEnabled` 與
 `SetApiKeyExpiry`。它們全都要求 Encrypted 呼叫，其中 `CreateApiKey`、`SetApiKeyEnabled` 與

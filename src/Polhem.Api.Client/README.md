@@ -23,14 +23,13 @@
 
 ```csharp
 var client = PolhemApiClient.CreateRemote("https://host/api", apiKey);
-await client.System.LoginAsync(userId, password);
-await client.System.EnterCompanyAsync(companyId);
+await client.System.LoginAsync(companyId, userId, password);
 var data = await client.Form("Employee").GetDataAsync(rowId);
 ```
 
 ### Connectors
 
-- `SystemApiConnector` -- system operations: login and logout, session creation, company entry, `InitializeAsync`
+- `SystemApiConnector` -- system operations: sign-in to a company and sign-out, session creation, `InitializeAsync`
   (environment bootstrap), definition reads and saves (`GetDefineAsync` / `SaveDefineAsync` and typed variants
   such as `GetFormSchemaAsync`), API key management and `ExecFuncAsync`. The full list is the class itself.
 - `FormApiConnector` -- bound to one `ProgId`: `GetListAsync`, `GetDataAsync`, `GetNewDataAsync`, `SaveAsync`,

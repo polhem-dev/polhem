@@ -36,7 +36,7 @@ namespace Polhem.Db.UnitTests
         [DisplayName("Oracle SchemaProvider reads back the st_user table created by the fixture")]
         public void SchemaProvider_ReadsFixtureTable()
         {
-            var databaseId = TestDbConventions.GetDatabaseId(DatabaseType.Oracle);
+            var databaseId = TestDbConventions.GetDatabaseId(DatabaseType.Oracle, DbCategoryIds.Company);
             var provider = new Polhem.Db.Providers.Oracle.OracleTableSchemaProvider(databaseId, _fx.GetRequiredService<IDbConnectionManager>());
 
             var schema = provider.GetTableSchema("st_user");

@@ -1,2 +1,10 @@
 #nullable enable
 Polhem.Web.Blazor.Identity.BlazorUserContext.ProgramCapabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>?
+Polhem.Web.Blazor.Components.LoginPanelBase.CompanyId.get -> string?
+Polhem.Web.Blazor.Components.LoginPanelBase.CompanyId.set -> void
+Polhem.Web.Blazor.Components.LoginPanelBase.CompanyRequiredMessage.get -> string?
+Polhem.Web.Blazor.Components.LoginPanelBase.CompanyRequiredMessage.set -> void
+*REMOVED*Polhem.Web.Blazor.Identity.BlazorUserContext.EnterCompanyAsync(string! companyId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Core.Messages.System.EnterCompanyResponse!>!
+Polhem.Web.Blazor.Shell.PolhemShellOptions.HideCompanyField.get -> bool
+Polhem.Web.Blazor.Shell.PolhemShellOptions.HideCompanyField.set -> void
+override Polhem.Web.Blazor.Shell.ShellSignInBase.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!

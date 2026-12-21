@@ -24,7 +24,7 @@
 
 ### 系統操作
 
-- `ISystemBusinessObject` -- 跨 BO 契約：`Login`、`CreateSession`、`EnterCompany`、`LeaveCompany`、`Logout`。僅供 API 的方法（`Ping`、`GetFormSchema`、`GetFormLayout`、`GetLanguage` 等）以 `[ApiAccessControl]` 公開在具體的 `SystemBusinessObject` 上，刻意不放進此介面
+- `ISystemBusinessObject` -- 跨 BO 契約：`Login`、`CreateSession`、`Logout`。僅供 API 的方法（`Ping`、`GetFormSchema`、`GetFormLayout`、`GetLanguage` 等）以 `[ApiAccessControl]` 公開在具體的 `SystemBusinessObject` 上，刻意不放進此介面
 - 每個操作在 `System/` 中都有一組參數/結果（`LoginArgs` / `LoginResult`、`GetDefineArgs` / `GetDefineResult` 等）
 
 ### 表單操作
@@ -44,12 +44,12 @@
 - `LoginAttemptTracker` -- 記憶體內帳號鎖定；預設值為常數 `DefaultMaxFailedAttempts` 與 `DefaultLockoutMinutes`
 - `AccessTokenValidator` -- 驗證需認證 API 呼叫的存取權杖
 - `DerivedApiEncryptionKeyProvider`（預設）、`DynamicApiEncryptionKeyProvider`、`StaticApiEncryptionKeyProvider` -- API 酬載保護的加密金鑰策略
-- `DeploymentAuthorizationService` -- 判定 session 的使用者是否為部署管理員
+- `DeploymentAuthorizationService` -- 判定 session 能否對整個部署執行作業；目前不授予任何 session
 
 ### 資料、Session 與快取
 
 - `CacheDataSourceProvider` -- 載入資料庫相依的快取物件
-- `SessionCompanyBinder` / `EmployeeContextResolver` -- 進入公司，以及 session 的員工上下文
+- `SessionCompanyBinder` / `EmployeeContextResolver` -- 登入時設定的公司綁定，以及 session 的員工上下文
 - `BusinessArgs` / `BusinessResult` -- 商業操作共用的基底輸入/輸出型別
 
 ## 主要公開 API

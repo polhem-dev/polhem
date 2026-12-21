@@ -38,7 +38,7 @@ namespace Polhem.LoadTests.Scenarios
         {
             var userId = ResolveUserId(context.VirtualUserIndex);
             var client = (_createClient ?? throw new InvalidOperationException("Signing in needs a client factory."))();
-            await client.System.LoginAsync(userId, _auth.Password).ConfigureAwait(false);
+            await client.System.LoginAsync(_auth.CompanyId, userId, _auth.Password).ConfigureAwait(false);
         }
 
         /// <summary>

@@ -85,7 +85,7 @@ See [JSON-RPC Frontend Integration](../api/jsonrpc-frontend-integration.md) and 
 | **CreateSession** | Issues a token for a given user *without* verifying credentials, for trusted background jobs; local calls only |
 | **Login attempt tracking** | The default `LoginAttemptTracker` locks an account for a while after repeated failed sign-ins; a host can register its own `ILoginAttemptTracker` |
 | **API keys** | Identify the calling application, not the user: only the hash is stored, the plaintext is returned once, and keys can be disabled or expired. See [API Key Management](../security/api-key-management.md) |
-| **Deployment admin** | A deployment-wide administrator flag governing installation assets, granted separately from any company permission |
+| **Deployment authorization** | Governs installation assets (API keys, the database anomaly log) separately from any company permission; until operator accounts arrive, no session holds it and these actions run only in process on the host |
 
 ## 6. Security and Cryptography
 
@@ -116,10 +116,10 @@ See [Tenant Customization](../definitions/customization.md).
 
 | Mechanism | What it provides |
 |-----------|------------------|
-| **Company scope** | Each company has its own settings, and a database of its own or one shared with other companies, whose rows are separated by `sys_company_id` ([Database Settings §5.5](../database/database-settings-guide.md#55-companies-sharing-a-company-database)); `EnterCompany` and `LeaveCompany` switch the session's scope |
+| **Company scope** | Each company has its own settings, and a database of its own or one shared with other companies, whose rows are separated by `sys_company_id` ([Database Settings §5.5](../database/database-settings-guide.md#55-companies-sharing-a-company-database)); a session belongs to the company it signed in to |
 | **Customize overlay** | Per-tenant overrides for FormLayout, LanguageResource, ProgramSettings, MenuSettings and PluginSettings, without forking the base definitions |
 | **Department tree** | Per-company organisational hierarchy exposed as a typed tree |
-| **Employee context** | The employee record and department behind the current user, resolved on `EnterCompany` and kept on the session for record-scope filtering |
+| **Employee context** | The employee record and department behind the current user, resolved at sign-in and kept on the session for record-scope filtering |
 
 ## 9. Localization and Formatting
 

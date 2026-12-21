@@ -60,10 +60,11 @@ and audit records by design, which is what makes "which application caused this"
 A key belongs to the **installation**, not to any company, so company roles do not govern it. Key
 management is gated on the deployment-level axis instead:
 
-- **A remote caller must be a deployment administrator** (`st_user.deployment_admin`). Being merely
-  signed in is not enough, and a company administrator gains nothing here.
-- **An in-process (local) call passes without one.** That is the bootstrap path: a deployment with
-  no administrator yet must still be able to mint its first key on the host.
+- **A remote caller needs deployment authorization** (`IDeploymentAuthorizationService`). Being merely
+  signed in is not enough, and a company administrator gains nothing here: an account belongs to a
+  company, and the framework currently grants deployment authorization to no session.
+- **An in-process (local) call passes without it.** That is how keys are managed on the host,
+  including the deployment's first key.
 
 The rule covers every key management method: `CreateApiKey`, `ListApiKeys`, `SetApiKeyEnabled` and
 `SetApiKeyExpiry`. All of them require an Encrypted call, and `CreateApiKey`, `SetApiKeyEnabled` and

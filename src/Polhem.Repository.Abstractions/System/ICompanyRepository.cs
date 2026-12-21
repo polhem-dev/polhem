@@ -8,7 +8,7 @@ namespace Polhem.Repository.Abstractions.System
     /// <remarks>
     /// Used by <see cref="ICompanyInfoService"/> to fall back to the database when the
     /// in-memory cache misses. The returned <see cref="CompanyInfo"/> is the same
-    /// shape that <c>EnterCompany</c> hands back to clients.
+    /// shape that <c>Login</c> hands back to clients.
     /// </remarks>
     public interface ICompanyRepository
     {

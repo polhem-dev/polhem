@@ -99,7 +99,7 @@ namespace Polhem.Repository.UnitTests
         [DisplayName("A company-bound repository routes to the database of the company it binds to, even when the session switches away and back while it is built")]
         public void Construct_CompanySwitchesAwayAndBack_RoutesToTheBoundCompany()
         {
-            // A concurrent EnterCompany(B) and EnterCompany(A) on the same token, interleaved with the reads of one
+            // Two concurrent replacements of the scope on the same token (to B, then back to A), interleaved with the reads of one
             // repository construction. Reading the company before and after routing sees A both times, while the
             // router in between reads B, which would pair company A's id with company B's database.
             var sessions = new SwitchingSessions("c001", "c002", "c001");
@@ -123,7 +123,7 @@ namespace Polhem.Repository.UnitTests
 
         /// <summary>
         /// Answers the first read with the first company and every later read with the last one,
-        /// as a session does when EnterCompany runs between two reads.
+        /// as a session does when its scope is replaced between two reads.
         /// </summary>
         private sealed class TwoCompanies : ICompanyInfoService
         {

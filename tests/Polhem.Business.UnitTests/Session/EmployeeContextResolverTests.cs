@@ -9,8 +9,8 @@ using Polhem.Repository.Abstractions.System;
 namespace Polhem.Business.UnitTests.Session
 {
     /// <summary>
-    /// Tests of how <c>EmployeeContextResolver.Resolve</c> chains its lookups, isolated with a fake user and employee
-    /// repository: a matching employee, no matching employee, an unknown user, and an employee without a department.
+    /// Tests of how <c>EmployeeContextResolver.Resolve</c> looks up the employee of an account, isolated with a fake
+    /// employee repository: a matching employee, no matching employee, no account, and an employee without a department.
     /// </summary>
     public class EmployeeContextResolverTests
     {
@@ -20,17 +20,17 @@ namespace Polhem.Business.UnitTests.Session
         private static readonly Guid s_employeeRowId = Guid.NewGuid();
         private static readonly Guid s_deptRowId = Guid.NewGuid();
 
-        private static EmployeeContextResolver Create(Guid userRowId, EmployeeRow? employee)
-            => new(new FakeRepositoryFactory(userRowId, employee));
+        private static EmployeeContextResolver Create(EmployeeRow? employee)
+            => new(new FakeRepositoryFactory(employee));
 
         [Fact]
         [DisplayName("Resolve returns the full context (user, employee, department) when a matching employee exists")]
         public void Resolve_WithEmployee_ReturnsFullContext()
         {
             var employee = new EmployeeRow(s_employeeRowId, "E001", "Alice", s_deptRowId, s_userRowId);
-            var resolver = Create(s_userRowId, employee);
+            var resolver = Create(employee);
 
-            var ctx = resolver.Resolve("001", DbId, "c001");
+            var ctx = resolver.Resolve(s_userRowId, DbId, "c001");
 
             Assert.Equal(s_userRowId, ctx.UserRowId);
             Assert.Equal(s_employeeRowId, ctx.EmployeeRowId);
@@ -41,9 +41,9 @@ namespace Polhem.Business.UnitTests.Session
         [DisplayName("Resolve returns the user rowid with an empty employee and department when the user has no matching employee")]
         public void Resolve_NoEmployee_ReturnsUserOnly()
         {
-            var resolver = Create(s_userRowId, employee: null);
+            var resolver = Create(employee: null);
 
-            var ctx = resolver.Resolve("001", DbId, "c001");
+            var ctx = resolver.Resolve(s_userRowId, DbId, "c001");
 
             Assert.Equal(s_userRowId, ctx.UserRowId);
             Assert.Equal(Guid.Empty, ctx.EmployeeRowId);
@@ -51,13 +51,13 @@ namespace Polhem.Business.UnitTests.Session
         }
 
         [Fact]
-        [DisplayName("Resolve returns an empty context for an unknown user")]
-        public void Resolve_UnknownUser_ReturnsEmpty()
+        [DisplayName("Resolve returns an empty context for an empty account row id without looking up the employee")]
+        public void Resolve_EmptyUserRowId_ReturnsEmpty()
         {
-            // The user repository returns `Guid.Empty` (no such account), so the employee is not looked up.
-            var resolver = Create(Guid.Empty, new EmployeeRow(s_employeeRowId, "E001", "Alice", s_deptRowId, s_userRowId));
+            // The factory throws for the employee repository, so a lookup would fail the test.
+            var resolver = new EmployeeContextResolver(new FakeRepositoryFactory(null, employeeLookupAllowed: false));
 
-            var ctx = resolver.Resolve("nobody", DbId, "c001");
+            var ctx = resolver.Resolve(Guid.Empty, DbId, "c001");
 
             Assert.Equal(EmployeeContext.Empty, ctx);
         }
@@ -67,9 +67,9 @@ namespace Polhem.Business.UnitTests.Session
         public void Resolve_EmployeeWithoutDept_ReturnsEmptyDept()
         {
             var employee = new EmployeeRow(s_employeeRowId, "E001", "Alice", Guid.Empty, s_userRowId);
-            var resolver = Create(s_userRowId, employee);
+            var resolver = Create(employee);
 
-            var ctx = resolver.Resolve("001", DbId, "c001");
+            var ctx = resolver.Resolve(s_userRowId, DbId, "c001");
 
             Assert.Equal(s_userRowId, ctx.UserRowId);
             Assert.Equal(s_employeeRowId, ctx.EmployeeRowId);
@@ -77,44 +77,30 @@ namespace Polhem.Business.UnitTests.Session
         }
 
         /// <summary>
-        /// Answers only the two interfaces <c>EmployeeContextResolver</c> uses and throws for everything else,
+        /// Answers only the employee repository <c>EmployeeContextResolver</c> uses and throws for everything else,
         /// so any unexpected repository access shows up immediately in a test.
         /// </summary>
         private sealed class FakeRepositoryFactory : IRepositoryFactory
         {
             public T CreateFormRepository<T>(Guid accessToken, string progId, SessionCompanyScope companyScope) where T : class, IDataFormRepository => CreateFormRepository<T>(accessToken, progId);
 
-            private readonly Guid _userRowId;
             private readonly EmployeeRow? _employee;
+            private readonly bool _employeeLookupAllowed;
 
-            public FakeRepositoryFactory(Guid userRowId, EmployeeRow? employee)
+            public FakeRepositoryFactory(EmployeeRow? employee, bool employeeLookupAllowed = true)
             {
-                _userRowId = userRowId;
                 _employee = employee;
+                _employeeLookupAllowed = employeeLookupAllowed;
             }
 
             public T Create<T>(Guid accessToken = default) where T : class
             {
-                if (typeof(T) == typeof(IUserRepository)) { return (T)(object)new FakeUserRepository(_userRowId); }
-                if (typeof(T) == typeof(IEmployeeRepository)) { return (T)(object)new FakeEmployeeRepository(_employee); }
+                if (_employeeLookupAllowed && typeof(T) == typeof(IEmployeeRepository)) { return (T)(object)new FakeEmployeeRepository(_employee); }
                 throw new NotSupportedException(typeof(T).FullName);
             }
 
             public T CreateFormRepository<T>(Guid accessToken, string progId) where T : class, IDataFormRepository
                 => throw new NotSupportedException();
-        }
-
-        private sealed class FakeUserRepository : IUserRepository
-        {
-            private readonly Guid _rowId;
-            public FakeUserRepository(Guid rowId) { _rowId = rowId; }
-            public Guid GetRowIdBySysId(string userId) => _rowId;
-            public string GetSysIdByRowId(Guid userRowId) => string.Empty;
-            public bool VerifyPassword(string userId, string password) => false;
-            public UserLocale GetLocale(string userId) => UserLocale.Empty;
-            public string? GetName(string userId) => string.Empty;
-            public bool IsDeploymentAdmin(string userId) => false;
-            public bool SetDeploymentAdmin(string userId, bool isDeploymentAdmin) => throw new NotSupportedException();
         }
 
         private sealed class FakeEmployeeRepository : IEmployeeRepository

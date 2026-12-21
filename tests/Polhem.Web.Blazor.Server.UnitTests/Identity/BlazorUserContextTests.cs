@@ -12,7 +12,7 @@ using Polhem.Web.Blazor.Identity;
 namespace Polhem.Web.Blazor.Server.UnitTests.Identity
 {
     /// <summary>
-    /// <see cref="BlazorUserContext"/> records a circuit's sign-in, company and capabilities, and each circuit has its
+    /// <see cref="BlazorUserContext"/> records a circuit's sign-in, with its company and capabilities, and each circuit has its
     /// own. A <see cref="FakeApiServer"/> answers the client's calls.
     /// </summary>
     public class BlazorUserContextTests
@@ -29,9 +29,6 @@ namespace Polhem.Web.Blazor.Server.UnitTests.Identity
                 UserName = "Demo User",
                 TimeZone = "Asia/Taipei",
                 Culture = "zh-TW",
-            })
-            .On<EnterCompanyRequest>($"{SysProgIds.System}.{SystemActions.EnterCompany}", request => new EnterCompanyResponse
-            {
                 Company = new CompanyInfo { CompanyId = request.CompanyId },
                 Capabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal) { ["Orders"] = PermissionActions.Read },
                 ProgramCapabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal) { ["Order"] = PermissionActions.Read },
@@ -46,46 +43,40 @@ namespace Polhem.Web.Blazor.Server.UnitTests.Identity
         }
 
         [Fact]
-        [DisplayName("ApplyLoginResult records the user and leaves the company and capabilities empty")]
-        public async Task ApplyLoginResult_RecordsUserAndClearsCompany()
+        [DisplayName("ApplyLoginResult records the user and the time zone and culture of the sign-in")]
+        public async Task ApplyLoginResult_RecordsUser()
         {
             var (context, client) = Create();
-            await context.EnterCompanyAsync("ACME");
 
-            context.ApplyLoginResult(await client.System.LoginAsync("demo", "demo"));
+            context.ApplyLoginResult(await client.System.LoginAsync("acme", "demo", "demo"));
 
             Assert.Equal("demo", context.User?.UserId);
             Assert.Equal("Asia/Taipei", context.User?.TimeZone);
             Assert.Equal("zh-TW", context.User?.Culture);
-            Assert.Null(context.Company);
-            Assert.Null(context.Capabilities);
-            Assert.Null(context.ProgramCapabilities);
-            Assert.Null(context.Identity);
         }
 
         [Fact]
-        [DisplayName("EnterCompanyAsync records the row ids that stand for the user, which a me condition resolves to")]
-        public async Task EnterCompanyAsync_RecordsIdentity()
+        [DisplayName("ApplyLoginResult records the company and the capabilities the sign-in returned")]
+        public async Task ApplyLoginResult_RecordsCompanyAndCapabilities()
         {
-            var (context, _) = Create();
+            var (context, client) = Create();
 
-            await context.EnterCompanyAsync("ACME");
+            context.ApplyLoginResult(await client.System.LoginAsync("acme", "demo", "demo"));
 
-            Assert.Equal(new UserIdentity(s_userRowId, s_employeeRowId), context.Identity);
-        }
-
-        [Fact]
-        [DisplayName("EnterCompanyAsync records the company and the capabilities the server returned")]
-        public async Task EnterCompanyAsync_RecordsCompanyAndCapabilities()
-        {
-            var (context, _) = Create();
-
-            var response = await context.EnterCompanyAsync("ACME");
-
-            Assert.Equal("ACME", response.Company.CompanyId);
-            Assert.Equal("ACME", context.Company?.CompanyId);
+            Assert.Equal("acme", context.Company?.CompanyId);
             Assert.Equal(PermissionActions.Read, context.Capabilities!["Orders"]);
             Assert.Equal(PermissionActions.Read, context.ProgramCapabilities!["Order"]);
+        }
+
+        [Fact]
+        [DisplayName("ApplyLoginResult records the row ids that stand for the user, which a me condition resolves to")]
+        public async Task ApplyLoginResult_RecordsIdentity()
+        {
+            var (context, client) = Create();
+
+            context.ApplyLoginResult(await client.System.LoginAsync("acme", "demo", "demo"));
+
+            Assert.Equal(new UserIdentity(s_userRowId, s_employeeRowId), context.Identity);
         }
 
         [Fact]
@@ -93,8 +84,7 @@ namespace Polhem.Web.Blazor.Server.UnitTests.Identity
         public async Task SignOut_ClearsContextAndClient()
         {
             var (context, client) = Create();
-            context.ApplyLoginResult(await client.System.LoginAsync("demo", "demo"));
-            await context.EnterCompanyAsync("ACME");
+            context.ApplyLoginResult(await client.System.LoginAsync("acme", "demo", "demo"));
 
             context.SignOut();
 

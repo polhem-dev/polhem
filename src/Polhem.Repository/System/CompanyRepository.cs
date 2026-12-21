@@ -14,8 +14,8 @@ namespace Polhem.Repository.System
     /// </summary>
     /// <remarks>
     /// Disabled companies (<c>enabled = false</c>) are excluded at the query layer — to
-    /// callers they look exactly like nonexistent companies, which matches the merged
-    /// "Company access denied" error surface of <c>EnterCompany</c>.
+    /// callers they look exactly like nonexistent companies, which matches sign-in,
+    /// where an unknown or disabled company gets the same error as wrong credentials.
     /// </remarks>
     internal sealed class CompanyRepository : RepositoryBase, ICompanyRepository
     {

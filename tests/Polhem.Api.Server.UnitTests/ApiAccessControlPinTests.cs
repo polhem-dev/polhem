@@ -68,7 +68,6 @@ namespace Polhem.Api.Server.UnitTests
             { "AuditLogBusinessObject.GetTopApiMethods", ("Encrypted", "Authenticated") },
             { "SystemBusinessObject.CreateApiKey", ("Encrypted", "Authenticated") },
             { "SystemBusinessObject.CreateSession", ("LocalOnly", "Anonymous") },
-            { "SystemBusinessObject.EnterCompany", ("Public", "Authenticated") },
             { "SystemBusinessObject.GetCommonConfiguration", ("Public", "Anonymous") },
             { "SystemBusinessObject.GetCustomizeFormLayout", ("Public", "Authenticated") },
             { "SystemBusinessObject.GetCustomizeLanguage", ("Public", "Authenticated") },
@@ -78,7 +77,6 @@ namespace Polhem.Api.Server.UnitTests
             { "SystemBusinessObject.GetFormLayout", ("Public", "Authenticated") },
             { "SystemBusinessObject.GetFormSchema", ("Public", "Authenticated") },
             { "SystemBusinessObject.GetLanguage", ("Public", "Authenticated") },
-            { "SystemBusinessObject.LeaveCompany", ("Public", "Authenticated") },
             { "SystemBusinessObject.ListApiKeys", ("Encrypted", "Authenticated") },
             { "SystemBusinessObject.Login", ("Public", "Anonymous") },
             { "SystemBusinessObject.Logout", ("Public", "Authenticated") },
@@ -87,7 +85,6 @@ namespace Polhem.Api.Server.UnitTests
             { "SystemBusinessObject.SaveDefine", ("LocalOnly", "Authenticated") },
             { "SystemBusinessObject.SetApiKeyEnabled", ("Encrypted", "Authenticated") },
             { "SystemBusinessObject.SetApiKeyExpiry", ("Encrypted", "Authenticated") },
-            { "SystemBusinessObject.SetDeploymentAdmin", ("LocalOnly", "Authenticated") },
         };
 
         /// <summary>

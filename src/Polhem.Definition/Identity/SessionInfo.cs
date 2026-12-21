@@ -42,15 +42,24 @@ namespace Polhem.Definition.Identity
         public string UserName { get; set; } = string.Empty;
 
         /// <summary>
+        /// Gets or sets the company that owns the account (<c>st_user.sys_company_id</c>).
+        /// </summary>
+        /// <remarks>
+        /// The same as <see cref="CompanyId"/> unless a group account signed in to another company of its group
+        /// through a grant. <see cref="UserId"/> is unique only within this company.
+        /// </remarks>
+        public string OwnerCompanyId { get; set; } = string.Empty;
+
+        /// <summary>
         /// Gets or sets the company-scoped values of this session as one snapshot.
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Set by <c>EnterCompany</c> and reset to <see cref="SessionCompanyScope.None"/> by
-        /// <c>LeaveCompany</c> / <c>Logout</c>, always as one reference write. The instance is shared by
+        /// Set by <c>SessionCompanyBinder</c> when the session is created at sign-in or rebuilt, and reset to
+        /// <see cref="SessionCompanyScope.None"/> by <c>Logout</c>, always as one reference write. The instance is shared by
         /// every concurrent request carrying the access token, so a reader that needs more than one of
         /// the company-scoped values reads this property once and takes them all from the snapshot;
-        /// reading <see cref="CompanyId"/> and then <see cref="Roles"/> can straddle a company switch.
+        /// reading <see cref="CompanyId"/> and then <see cref="Roles"/> can straddle a replacement.
         /// </para>
         /// <para>
         /// The individual properties below are views of this snapshot. They can be given in an object
@@ -64,14 +73,14 @@ namespace Polhem.Definition.Identity
         }
 
         /// <summary>
-        /// Gets the ID of the company the user has entered for this session.
+        /// Gets the ID of the company this session signed in to.
         /// </summary>
         /// <remarks>
-        /// <c>null</c> means the user has logged in but has not yet entered a company.
+        /// <c>null</c> means the session has no company (it was signed out).
         /// Business operations that depend on a company context (FormBO, ReportBO, etc.)
         /// must reject requests with a <c>null</c> value via <c>CompanyNotEntered</c>.
-        /// The value is set by <c>EnterCompany</c> and cleared by <c>LeaveCompany</c> /
-        /// <c>Logout</c>.
+        /// The value is set at sign-in, never changes for the life of the session (ADR-012), and is
+        /// cleared by <c>Logout</c>.
         /// </remarks>
         public string? CompanyId
         {
@@ -85,8 +94,8 @@ namespace Polhem.Definition.Identity
         /// <remarks>
         /// Empty means the standard (non-customized) deployment — every customization overlay
         /// short-circuits to the base layer. The value is derived from
-        /// <see cref="CompanyInfo.CustomizeId"/> by <c>EnterCompany</c> and cleared by
-        /// <c>LeaveCompany</c> / <c>Logout</c> (in step with <see cref="CompanyId"/>).
+        /// <see cref="CompanyInfo.CustomizeId"/> at sign-in and cleared by
+        /// <c>Logout</c> (in step with <see cref="CompanyId"/>).
         /// </remarks>
         public string CustomizeId
         {
@@ -132,9 +141,8 @@ namespace Polhem.Definition.Identity
         /// Gets the role ids assigned to the user within the current company.
         /// </summary>
         /// <remarks>
-        /// Populated by <c>EnterCompany</c> after the user enters a company (each id is an
-        /// <c>st_role.sys_id</c>); the layer-1 permission check OR-merges these roles' grants.
-        /// Cleared by <c>LeaveCompany</c> / <c>Logout</c> in step with <see cref="CompanyId"/>.
+        /// Populated at sign-in (each id is an <c>st_role.sys_id</c>); the layer-1 permission check
+        /// OR-merges these roles' grants. Cleared by <c>Logout</c> in step with <see cref="CompanyId"/>.
         /// </remarks>
         public IReadOnlyList<string> Roles
         {
@@ -143,12 +151,11 @@ namespace Polhem.Definition.Identity
         }
 
         /// <summary>
-        /// Gets the current user's row id (<c>st_user.sys_rowid</c>) within the entered company.
+        /// Gets the current user's row id (<c>st_user.sys_rowid</c>) in the company database.
         /// </summary>
         /// <remarks>
-        /// Resolved and snapshotted by <c>EnterCompany</c> for record-scope <c>Own</c> filtering;
-        /// <see cref="System.Guid.Empty"/> until a company is entered. Cleared by
-        /// <c>LeaveCompany</c> / <c>Logout</c> in step with <see cref="CompanyId"/>.
+        /// Resolved and snapshotted at sign-in, for record-scope <c>Own</c> filtering and for reading the
+        /// account when the session is rebuilt. Cleared by <c>Logout</c> in step with <see cref="CompanyId"/>.
         /// </remarks>
         public Guid UserRowId
         {
@@ -158,12 +165,12 @@ namespace Polhem.Definition.Identity
 
         /// <summary>
         /// Gets the current user's linked employee row id (<c>st_employee.sys_rowid</c>) in
-        /// the entered company.
+        /// the session's company.
         /// </summary>
         /// <remarks>
-        /// Resolved and snapshotted by <c>EnterCompany</c> for record-scope <c>Own</c> filtering;
-        /// <see cref="System.Guid.Empty"/> when the user has no employee in this company (or no
-        /// company entered). Cleared by <c>LeaveCompany</c> / <c>Logout</c>.
+        /// Resolved and snapshotted at sign-in for record-scope <c>Own</c> filtering;
+        /// <see cref="System.Guid.Empty"/> when the user has no employee in this company (or the
+        /// session has no company). Cleared by <c>Logout</c>.
         /// </remarks>
         public Guid EmployeeRowId
         {
@@ -173,12 +180,12 @@ namespace Polhem.Definition.Identity
 
         /// <summary>
         /// Gets the current user's department row id (<c>st_employee.dept_rowid</c>) in the
-        /// entered company.
+        /// session's company.
         /// </summary>
         /// <remarks>
-        /// Resolved and snapshotted by <c>EnterCompany</c> for record-scope <c>Dept</c> /
+        /// Resolved and snapshotted at sign-in for record-scope <c>Dept</c> /
         /// <c>DeptAndSub</c> filtering; <see cref="System.Guid.Empty"/> when the user has no employee
-        /// or no department (or no company entered). Cleared by <c>LeaveCompany</c> / <c>Logout</c>.
+        /// or no department (or the session has no company). Cleared by <c>Logout</c>.
         /// </remarks>
         public Guid DeptRowId
         {

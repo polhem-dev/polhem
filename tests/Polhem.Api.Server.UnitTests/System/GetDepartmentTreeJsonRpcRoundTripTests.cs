@@ -14,7 +14,7 @@ namespace Polhem.Api.Server.UnitTests.System
     /// An end-to-end round-trip through the JSON-RPC dispatcher: <c>System.GetDepartmentTree</c> is dispatched by
     /// the dispatcher to <see cref="Polhem.Business.System.SystemBusinessObject.GetDepartmentTree"/>, verifying action
     /// routing, ApiInputConverter (Request→Args) and ApiOutputConverter (Result→Response).
-    /// Without EnterCompany it returns a null tree (no DB access, so the test focuses on the dispatch path).
+    /// Without a company it returns a null tree (no DB access, so the test focuses on the dispatch path).
     /// </summary>
     public class GetDepartmentTreeJsonRpcRoundTripTests : IClassFixture<PolhemTestFixture>
     {
@@ -51,7 +51,7 @@ namespace Polhem.Api.Server.UnitTests.System
 
             Assert.Null(response.Error);
             var result = Assert.IsType<GetDepartmentTreeResponse>(response.Result!.Value);
-            Assert.Null(result.Tree); // Without EnterCompany the CompanyId is empty, so no service is queried and the tree is null.
+            Assert.Null(result.Tree); // Without a company the CompanyId is empty, so no service is queried and the tree is null.
         }
     }
 }
