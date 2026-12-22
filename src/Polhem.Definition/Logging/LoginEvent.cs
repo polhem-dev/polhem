@@ -11,7 +11,10 @@ namespace Polhem.Definition.Logging
         /// <summary>A successful login that created a session.</summary>
         LoginSucceeded,
 
-        /// <summary>A login rejected because the credentials were invalid.</summary>
+        /// <summary>
+        /// A login rejected because the credentials were invalid, or a session request without a credential
+        /// (<c>SystemBusinessObject.CreateSession</c>) that was refused. The entry's source tells them apart.
+        /// </summary>
         LoginFailed,
 
         /// <summary>A login rejected because the account was temporarily locked.</summary>

@@ -1,12 +1,18 @@
 using System.ComponentModel;
+using Polhem.Business.Security;
 using Polhem.Business.System;
 using Polhem.Business.UnitTests.Fakes;
+using Polhem.Db;
+using Polhem.Db.Manager;
+using Polhem.Definition;
+using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Security;
 using Polhem.Definition.Settings;
 using Polhem.Tests.Shared;
 using Polhem.Core.Exceptions;
+using Polhem.Core.Security;
 
 namespace Polhem.Business.UnitTests
 {
@@ -78,6 +84,103 @@ namespace Polhem.Business.UnitTests
 
             Assert.Null(entry.ApiKeyId);
             Assert.Null(entry.ApiKeyName);
+        }
+
+        /// <summary>Makes a refused <c>CreateSession</c> call and returns its audit entry.</summary>
+        private LoginAuditEntry RunRefusedCreateSession<TException>(Guid token, string companyId, string userId,
+            params ServiceSessionAccount[] listed)
+            where TException : Exception
+        {
+            var writer = new CapturingAuditLogWriter();
+            var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx,
+                (typeof(IAuditLogWriter), writer),
+                (typeof(AuditLogOptions), s_loginAuditEnabled),
+                (typeof(ServiceSessionAllowList), new ServiceSessionAllowList(listed)));
+            var bo = new SystemBusinessObject(ctx, token, SysProgIds.System, isLocalCall: true);
+
+            Assert.Throws<TException>(() =>
+                bo.CreateSession(new CreateSessionArgs { CompanyId = companyId, UserId = userId, ExpiresIn = 600 }));
+
+            var entry = Assert.IsType<LoginAuditEntry>(Assert.Single(writer.Entries));
+            Assert.Equal((LoginEvent.LoginFailed, "System.CreateSession"), (entry.Event, entry.Source));
+            return entry;
+        }
+
+        [Fact]
+        [DisplayName("CreateSession refused for its access token is audited with the requested account and the caller's token fingerprint")]
+        public void CreateSession_WithAccessToken_AuditsRefusal()
+        {
+            var token = Guid.NewGuid();
+
+            var entry = RunRefusedCreateSession<NotSupportedException>(token, SharedDatabaseState.SeedCompanyId, "001");
+
+            Assert.Equal((SharedDatabaseState.SeedCompanyId, "001"), (entry.CompanyId, entry.UserId));
+            Assert.Equal(AccessTokenHasher.ComputeFingerprint(token), entry.TokenFingerprint);
+            Assert.Contains("access token", entry.FailReason, StringComparison.Ordinal);
+        }
+
+        [DbTheory(DatabaseType.SQLServer)]
+        [InlineData("001", "does not list")]
+        [InlineData("no-such-user", "not found")]
+        [DisplayName("The audit of a refused CreateSession tells an account that is not listed from one that was not found")]
+        public void CreateSession_Refused_AuditsReason(string userId, string reason)
+        {
+            var entry = RunRefusedCreateSession<InvalidOperationException>(Guid.Empty, SharedDatabaseState.SeedCompanyId, userId);
+
+            Assert.Equal((SharedDatabaseState.SeedCompanyId, userId), (entry.CompanyId, entry.UserId));
+            Assert.Null(entry.TokenFingerprint);
+            Assert.False(string.IsNullOrEmpty(entry.CompanyName));
+            Assert.Contains(reason, entry.FailReason, StringComparison.Ordinal);
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("The audit of CreateSession refused for a listed but disabled account does not blame the list")]
+        public void CreateSession_ListedDisabledAccount_AuditsThatItMayNotWork()
+        {
+            var connections = _fx.GetRequiredService<IDbConnectionManager>();
+            string userId = TestUsers.Create(connections, "svc");
+            try
+            {
+                new DbAccess(TestUsers.DefaultDatabaseId, connections).Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                    "UPDATE st_user SET enabled = {0} WHERE sys_id = {1}", false, userId));
+
+                var entry = RunRefusedCreateSession<InvalidOperationException>(Guid.Empty, SharedDatabaseState.SeedCompanyId, userId,
+                    new ServiceSessionAccount(SharedDatabaseState.SeedCompanyId, userId));
+
+                Assert.Contains("may not work", entry.FailReason, StringComparison.Ordinal);
+            }
+            finally
+            {
+                TestUsers.Delete(connections, userId);
+            }
+        }
+
+        [Theory]
+        [InlineData("*")]
+        [InlineData(" * ")]
+        [InlineData("*         x")]
+        [DisplayName("A sign-in or session request that names the operators' company placeholder is audited without a company")]
+        public void OperatorPlaceholderAsCompany_AuditsNoCompany(string companyId)
+        {
+            var writer = new CapturingAuditLogWriter();
+            var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx,
+                (typeof(IAuditLogWriter), writer),
+                (typeof(AuditLogOptions), s_loginAuditEnabled));
+            var bo = new SystemBusinessObject(ctx, Guid.Empty, SysProgIds.System);
+            Assert.Throws<UserMessageException>(
+                () => bo.Login(new LoginArgs { CompanyId = companyId, UserId = "ops", Password = "wrong" }));
+
+            Assert.Null(Assert.IsType<LoginAuditEntry>(Assert.Single(writer.Entries)).CompanyId);
+            Assert.Null(RunRefusedCreateSession<InvalidOperationException>(Guid.Empty, companyId, "ops").CompanyId);
+        }
+
+        [Fact]
+        [DisplayName("The audit of a refused CreateSession cuts the requested ids")]
+        public void CreateSession_OversizedIds_AuditsThemCut()
+        {
+            var cut = RunRefusedCreateSession<InvalidOperationException>(Guid.Empty, new string('c', 500), new string('u', 500));
+
+            Assert.Equal((CompanyInfo.CompanyIdMaxLength, UserInfo.UserIdMaxLength), (cut.CompanyId!.Length, cut.UserId!.Length));
         }
     }
 }

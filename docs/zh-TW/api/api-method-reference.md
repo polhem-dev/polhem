@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: 5c0332bc8dcaa395a27051358149e5c03e406246 -->
+<!-- source: en/api/api-method-reference.md blob: b8466c6c076ea6b7bc5acbd1eb93859e41705d56 -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -159,6 +159,7 @@ change 軸採**清單 / 明細**二段式：`GetChangeLog` 只回輕量事件**�
 | 方法 | Log 表 | 記錄內容 |
 |------|--------|---------|
 | `System.Login` / `System.Logout` | `st_log_login` | 登入成功 / 失敗 / 鎖定 / 登出 |
+| `System.CreateSession` | `st_log_login` | 發行工作階段時記 `ServiceSessionCreated`；本機呼叫因帶存取權杖，或帳號未列入清單、不存在或不得在該公司作業而被拒絕時，記 `LoginFailed`，來源為 `System.CreateSession`，並附原因。拒絕紀錄中的帳號是被要求的帳號；呼叫端所用的權杖由 `token_fingerprint` 識別 |
 | `Form.Save` | `st_log_change` | 資料異動（DataSet DiffGram 新舊值） |
 | `Form.Delete` | `st_log_change` | 刪除，含被刪記錄的 before-image |
 | `Form.GetData` | `st_log_access` | 檢視記錄（誰看了哪筆） |

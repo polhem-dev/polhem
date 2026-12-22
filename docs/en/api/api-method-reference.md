@@ -171,6 +171,7 @@ When the corresponding `AuditLogOptions` category is enabled (opt-in, off by def
 | Method | Log table | Recorded |
 |--------|-----------|----------|
 | `System.Login` / `System.Logout` | `st_log_login` | Login success / failure / lockout / logout |
+| `System.CreateSession` | `st_log_login` | `ServiceSessionCreated` for an issued session; `LoginFailed`, with source `System.CreateSession` and the reason, for a local call refused because it carries an access token, or because the account is not listed, does not exist or may not work in the company. A refusal names the requested account; `token_fingerprint` identifies the token the caller used |
 | `Form.Save` | `st_log_change` | Data change (DataSet DiffGram before/after) |
 | `Form.Delete` | `st_log_change` | Delete with the deleted record's before-image |
 | `Form.GetData` | `st_log_access` | Record view (who viewed which record) |
