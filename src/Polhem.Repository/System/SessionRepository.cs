@@ -132,6 +132,7 @@ namespace Polhem.Repository.System
         /// <inheritdoc/>
         public int DeleteUserSessions(Guid userRowId, Action<Guid> ended)
         {
+            ArgumentNullException.ThrowIfNull(ended);
             if (userRowId == Guid.Empty) { return 0; }
             // Oracle reads a stored empty string back as `NULL`, which no comparison matches.
             return EndSessions("user_rowid = {0} AND (company_id <> {1} OR company_id IS NULL)",
@@ -141,6 +142,7 @@ namespace Polhem.Repository.System
         /// <inheritdoc/>
         public int DeleteUserSessions(Guid userRowId, string companyId, Action<Guid> ended)
         {
+            ArgumentNullException.ThrowIfNull(ended);
             // Refused rather than answered with nothing: a blank company must not read as "every company".
             ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
             if (userRowId == Guid.Empty) { return 0; }
@@ -150,6 +152,7 @@ namespace Polhem.Repository.System
         /// <inheritdoc/>
         public int DeleteOperatorSessions(Guid operatorRowId, string endedStamp, Action<Guid> ended)
         {
+            ArgumentNullException.ThrowIfNull(ended);
             if (operatorRowId == Guid.Empty) { return 0; }
             return EndSessions("user_rowid = {0} AND company_id = {1}", [operatorRowId, OperatorInfo.CompanyPlaceholder], endedStamp, ended);
         }

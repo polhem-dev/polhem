@@ -75,7 +75,8 @@ namespace Polhem.Repository.Abstractions.System
         /// <para>
         /// Each session is deleted and announced in a transaction of its own. When a failure stops the call half way, the
         /// sessions deleted so far stay ended, <paramref name="ended"/> has been called for each of them, and the others
-        /// stay valid; call it again to end those.
+        /// stay valid; call it again to end those. The exception is a connection lost while a commit was being answered: that
+        /// session may have ended without being reported, and the calling server drops it at its next poll.
         /// </para>
         /// <para>
         /// The account is matched by its row id alone, so two company databases must not hold different accounts under the
