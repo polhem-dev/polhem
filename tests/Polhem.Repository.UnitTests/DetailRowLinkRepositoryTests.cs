@@ -47,12 +47,15 @@ namespace Polhem.Repository.UnitTests
                     TestRepositoryContext.Create(_fx.GetRequiredService<IDbConnectionManager>()), Guid.Empty, string.Empty);
 
                 int linked = repository.LinkUnlinkedRows(databaseId, "st_role_grant", "st_role", "role_id");
-                int again = repository.LinkUnlinkedRows(databaseId, "st_role_grant", "st_role", "role_id");
 
-                Assert.True(linked >= 1);
+                // On Oracle every test process shares one schema, and the database initialization test of
+                // Polhem.Hosting links the same table, so it can link this row first and leave none to count here.
+                if (dbType != DatabaseType.Oracle) { Assert.True(linked >= 1); }
                 Assert.Equal(roleRowId, ReadLink(dbAccess, dbType, linkedRowId));
                 Assert.NotEqual(roleRowId, ReadLink(dbAccess, dbType, orphanRowId));
-                Assert.True(again <= linked);
+
+                repository.LinkUnlinkedRows(databaseId, "st_role_grant", "st_role", "role_id");
+                Assert.Equal(roleRowId, ReadLink(dbAccess, dbType, linkedRowId));
             }
             finally
             {
