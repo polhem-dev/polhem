@@ -1,4 +1,4 @@
-<!-- source: en/guides/development-cookbook.md blob: 08e40d0ed8892769fdbbcdf17f21a056e1d74e67 -->
+<!-- source: en/guides/development-cookbook.md blob: fb1992d60b74853307ff6f6f4f5232251621344c -->
 # 端到端開發指引
 
 [English](../../en/guides/development-cookbook.md) · [← 文件索引](../README.md)
@@ -237,10 +237,11 @@ string greeting = response.Parameters!.GetValue<string>("Greeting");
 
 系統層級函式以同樣方式走 `SystemApiConnector.ExecFuncAsync`。框架自己的系統函式 `UpgradeTableSchema` 與
 `TestConnection` 都是 `LocalOnly`，所以只有在 process 內分派的 connector —— 來自以 `PolhemApiClient.CreateLocal` 搭配後端
-`IServiceProvider` 建立的 client —— 才能執行它們。這個 client 必須像下面這樣沒有登入，或以維運人員登入；公司的 session 會被拒絕：
+`IServiceProvider` 建立的 client —— 才能執行它們。這個 client 必須以部署維運人員登入，帳號由主機以 `db operator add` 建立；公司的 session 與沒有登入的 client 都會被拒絕：
 
 ```csharp
 var sysConnector = PolhemApiClient.CreateLocal(serviceProvider).System;
+await sysConnector.OperatorLoginAsync(operatorId, password);
 var upgrade = await sysConnector.ExecFuncAsync(new ExecFuncRequest
 {
     FuncId = "UpgradeTableSchema",
@@ -546,7 +547,7 @@ plugin 依 progId、依租戶綁在 `{CustomizePath}/{customizeId}/PluginSetting
 租戶檔透過 `SystemBusinessObject.GetCustomizePluginSettings` / `SaveCustomizePluginSettings` 維護（client 端為
 `SystemApiConnector.GetCustomizePluginSettingsAsync` / `SaveCustomizePluginSettingsAsync`）。兩者皆為
 `LocalOnly`：這些綁定決定「哪些程式碼會在存檔與刪除流程裡執行」，所以維護工具跑在主機上、
-in-process，且不帶 session 或帶維運人員的 session；公司的 session 會被拒絕。儲存時會逐一驗證每筆繫結——型別必須可載入、繼承 `FormBusinessPlugin`、
+in-process，並以維運人員登入；公司的 session 會被拒絕。儲存時會逐一驗證每筆繫結——型別必須可載入、繼承 `FormBusinessPlugin`、
 且恰好覆寫該筆繫結宣告的那一個時點——一筆不合格就整份拒存。
 
 #### 失敗，以及送往其他系統的副作用
@@ -932,7 +933,7 @@ app.Run();
 
 模式在 `AddPolhemBlazor` 選定，每個 circuit 的 `PolhemApiClient` 依此建立：
 
-- **Local mode（in-process）**—— `options.UseLocalProvider()`，預設值：元件與後端共用同一個 ASP.NET Core process，client 在 process 內分派（`PolhemApiClient.CreateLocal`），沒有 HTTP。**每次呼叫都是受信任的 local 呼叫**：保護等級與 `LocalOnly` 限制都會略過，不帶 access token 的呼叫則視為主機自己的呼叫。只有在網站的每個使用者都可以看到整個後端時才使用，例如內部管理工具。
+- **Local mode（in-process）**—— `options.UseLocalProvider()`，預設值：元件與後端共用同一個 ASP.NET Core process，client 在 process 內分派（`PolhemApiClient.CreateLocal`），沒有 HTTP。**每次呼叫都是受信任的 local 呼叫**：保護等級與 `LocalOnly` 限制都會略過。登入則不會略過：宣告為 `Authenticated` 的方法和 Remote mode 一樣需要有效的 session。只有在網站的每個使用者都可以看到整個後端時才使用，例如內部管理工具。
 - **Remote mode（HTTP）**—— `options.UseRemoteProvider("https://api.example.com/api", apiKey)`：後端在另一個 process 或 server，client 走 HTTP（`PolhemApiClient.CreateRemote`），每次呼叫都和其他 API client 一樣接受檢查。此時 Blazor 宿主不需要 `AddPolhemFramework`，但 `apiKey` 必須是伺服器核發給此應用程式的 key：每個 circuit 的 client 都會把它當作 `X-Api-Key` 標頭送出，而沒有被接受的 key 時伺服器對 `System.Ping` 以外的每個方法都回應 JSON-RPC 錯誤 `-32600`（HTTP 狀態為 200），所以最先失敗的是登入。key 識別的是應用程式而不是使用者，因此所有 circuit 共用同一把。
 
 ### Avalonia（Polhem.UI.Avalonia）

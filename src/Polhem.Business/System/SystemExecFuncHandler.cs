@@ -58,7 +58,7 @@ namespace Polhem.Business.System
         /// cannot be expressed as an ALTER falls back to rebuilding the table — create a temporary
         /// copy, drop the original, rename. Authentication alone is not an adequate gate for a
         /// destructive operation against a caller-chosen database.
-        /// A local call that carries an access token also needs a signed-in operator's session, because a front end hosting
+        /// A local call also needs a signed-in operator's session, because a front end hosting
         /// the backend makes local calls for the users of a company.
         /// </remarks>
         [ExecFuncAccessControl(ApiAccessRequirement.Authenticated, LocalOnly = true)]
@@ -85,7 +85,7 @@ namespace Polhem.Business.System
         /// string, so a remote caller would be able to make the server open an outbound connection to
         /// any host and port it names, and to substitute values into the server's own connection
         /// string. Both are server-side reach that authentication does not constrain.
-        /// A local call that carries an access token also needs a signed-in operator's session, because a front end hosting
+        /// A local call also needs a signed-in operator's session, because a front end hosting
         /// the backend makes local calls for the users of a company.
         /// </remarks>
         [ExecFuncAccessControl(ApiAccessRequirement.Authenticated, LocalOnly = true)]

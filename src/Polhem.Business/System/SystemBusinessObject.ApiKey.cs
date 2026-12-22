@@ -34,9 +34,8 @@ namespace Polhem.Business.System
         /// An API key belongs to the installation rather than to any company, so a caller with a session is
         /// gated on <see cref="IDeploymentAuthorizationService"/> rather than on company roles, in process
         /// as well as remotely: being merely authenticated has never been enough to mint a credential, and a
-        /// company administrator must not gain that ability either. A local call without an access token
-        /// passes, which is what keeps the bootstrap path open — a deployment with no operator yet has to be
-        /// able to mint its first key on the host.
+        /// company administrator must not gain that ability either. A deployment mints
+        /// its first key the same way: <c>db operator add</c> creates an operator on the host, who signs in and issues it.
         /// </para>
         /// </remarks>
         [ApiAccessControl(ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated,
@@ -262,10 +261,8 @@ namespace Polhem.Business.System
         /// <param name="what">The attempted operation, as it reads in the rejection message.</param>
         /// <exception cref="UserMessageException">The caller is not authorized.</exception>
         /// <remarks>
-        /// WARNING: a local call without an access token passes, and that is deliberate — it is the
-        /// bootstrap path a deployment with no operator yet depends on. Removing the
-        /// <see cref="BusinessObject.IsLocalCall"/> branch as a "hardening" would lock such a
-        /// deployment out of its own key management.
+        /// A local business object without an access token passes: the host's own code created it. A client's call never
+        /// gets here without a token, because the key methods are declared <see cref="ApiAccessRequirement.Authenticated"/>.
         /// <para>
         /// A local call that carries a token is a front end hosting the backend in its own process, not a command run on
         /// the host. Its user is held to the same check as a remote caller: a session of a company is refused, and so is

@@ -50,10 +50,10 @@ see the `FormScope` around it.
 <!--#endif -->
 ## Pages of your own
 
-The site's pages call the backend in the same process, so their calls are trusted local calls. The forms still check
-the signed-in user's permissions, but the system calls a remote client may not make (reading any definition, starting
-a session without credentials, managing API keys) are open to them. A page you add must not pass what the browser
-sends into those calls. The comment in `Program.cs` says the same.
+The site's pages call the backend in the same process, so their calls are trusted local calls. Signing in and
+the signed-in user's permissions are still checked, but the calls a remote client may not make (`LocalOnly`, such as
+`CreateSession`, which starts a session without credentials) are open to them. A page you add must not pass what the
+browser sends into those calls. The comment in `Program.cs` says the same.
 
 To serve the same backend to other clients (the Avalonia front ends, or a JavaScript client), add the JSON-RPC
 endpoint to this site: reference `Polhem.JsonRpc.AspNetCore`, then call `builder.Services.AddJsonRpcServer()` and

@@ -100,8 +100,8 @@ Avalonia heads:
 
 - **The backend is in process** (`UseLocalProvider`), on the same `Define/` and the same `northwind.db` as
   `Polhem.Northwind.Server`, so an order saved here shows in the desktop head. Local calls skip the API key and
-  access-token checks, which suits a site whose users are all trusted; the form permissions above still apply to the
-  signed-in user. To call a running `Polhem.Northwind.Server` over JSON-RPC instead, start it and run the head with
+  protection-level checks, which suits a site whose users are all trusted; signing in and the form permissions above
+  still apply. To call a running `Polhem.Northwind.Server` over JSON-RPC instead, start it and run the head with
   `--Northwind:Mode=Remote`; the endpoint and the API key are in `appsettings.json`.
 - **The language is chosen before sign-in, not taken from the account.** A Blazor Server connection keeps the culture
   it started with, and the sign-in lives in that connection, so applying the account's culture would mean reloading the

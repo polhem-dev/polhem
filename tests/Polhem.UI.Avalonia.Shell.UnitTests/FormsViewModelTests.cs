@@ -1,10 +1,13 @@
 using System.ComponentModel;
+using Avalonia.Threading;
+using Polhem.Api.Client;
 using Polhem.UI.Avalonia.Shell.Navigation;
 using Polhem.UI.Avalonia.Shell.ViewModels;
 
 namespace Polhem.UI.Avalonia.Shell.UnitTests;
 
-public class FormsViewModelTests
+[Collection(AvaloniaControlsCollection.Name)]
+public class FormsViewModelTests(HeadlessSessionFixture session)
 {
     private static readonly PolhemShellOptions s_options = new() { AppTitle = "Demo" };
 
@@ -36,6 +39,33 @@ public class FormsViewModelTests
         await vm.SignOutCommand.ExecuteAsync(null);
 
         Assert.True(navigated);
+    }
+
+    [Fact]
+    [DisplayName("A session the server ended leaves the forms for the sign-in step, once")]
+    public Task SessionRejected_ReturnsToSignInOnce() => session.RunAsync(async () =>
+    {
+        var client = PolhemApiClient.CreateLocal(new NoServices());
+        client.Session.SignIn(new ApiSessionCredentials(Guid.NewGuid(), [], string.Empty));
+        var steps = new List<string>();
+        _ = new FormsViewModel(s_options, NoMenu,
+            () => { steps.Add("signOut"); return Task.CompletedTask; },
+            () => steps.Add("navigated"), client);
+
+        // The client raises the event on the thread of the refused call; two calls may be refused at once.
+        await Task.Run(() =>
+        {
+            client.OnSessionRejected(client.Session.Credentials);
+            client.OnSessionRejected(client.Session.Credentials);
+        });
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["signOut", "navigated"], steps);
+    });
+
+    private sealed class NoServices : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => null;
     }
 
     [Fact]

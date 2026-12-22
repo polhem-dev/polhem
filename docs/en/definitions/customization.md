@@ -190,7 +190,7 @@ the file-backed override layer throws `NotSupportedException` (`CustomizeOnlySto
 bindings through `SystemBusinessObject.GetCustomizePluginSettings` / `SaveCustomizePluginSettings`.
 
 Both are `LocalOnly`: these bindings decide which code runs inside the save and delete pipelines, so
-they are reachable only in-process, by a maintenance tool running on the host without a session or with an operator's. Saving validates
+they are reachable only in-process, by a maintenance tool that runs on the host and signs in as an operator. Saving validates
 every bound type — it must load, derive from `FormBusinessPlugin`, and override exactly the stage
 its binding names — and one bad entry rejects the whole definition.
 

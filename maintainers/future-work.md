@@ -104,7 +104,7 @@ the accounts themselves are managed only by the host's `db operator` command.
 
 | Operation | Method | Status |
 |------|------|------|
-| Issue an API key | `SystemBO.CreateApiKey` | Delivered; the operator console calls it, a script has no entry point. A call with a session needs an operator's; a local call without an access token is allowed directly |
+| Issue an API key | `SystemBO.CreateApiKey` | Delivered; the operator console calls it, a script has no entry point. A client needs an operator's session, in process as well |
 | List, disable, set expiry | `SystemBO.ListApiKeys` / `SetApiKeyEnabled` / `SetApiKeyExpiry` | Delivered; the operator console calls them, a script has no entry point. Authorization is the same as issuing |
 
 **Two candidate homes**:

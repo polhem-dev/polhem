@@ -4,6 +4,7 @@ using Bunit.Rendering;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Polhem.Api.Client;
+using Polhem.Definition;
 using Polhem.Tests.Shared;
 using Polhem.Web.Blazor.Identity;
 using Polhem.Web.Blazor.Shell;
@@ -254,6 +255,38 @@ namespace Polhem.Web.Blazor.BehaviorTests
             Assert.Equal(1, _backend.LogoutCount);
             Assert.False(Services.GetRequiredService<BlazorUserContext>().IsOperator);
             Assert.EndsWith(PolhemShellOperatorHome.Route, Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("The sign-in screen calls the server for nothing before the user signs in, nor again after signing out")]
+        public void SignInScreen_SignedOut_CallsNothing()
+        {
+            var cut = RenderLayout();
+            Assert.Empty(_backend.Server.Calls);
+
+            SignInToMenu(cut);
+            Assert.Equal($"{SysProgIds.System}.{SystemActions.Login}", _backend.Server.Calls[0]);
+            int calls = _backend.Server.Calls.Count;
+            cut.Find("button.polhem-shell__signout").Click();
+            cut.WaitForAssertion(() => cut.Find(".polhem-shell-signin"));
+
+            Assert.Equal(calls, _backend.Server.Calls.Count);
+        }
+
+        [Fact]
+        [DisplayName("The operator sign-in page calls the server for nothing before the operator signs in, nor again after signing out")]
+        public void OperatorPage_SignedOut_CallsNothing()
+        {
+            var cut = RenderOperatorPage();
+            Assert.Empty(_backend.Server.Calls);
+
+            SignInOperator(cut, ShellTestBackend.OperatorId);
+            cut.WaitForAssertion(() => cut.Find(".polhem-shell__user"));
+            Assert.Equal($"{SysProgIds.System}.{SystemActions.OperatorLogin}", _backend.Server.Calls[0]);
+            cut.Find("button.polhem-shell__signout").Click();
+            cut.WaitForAssertion(() => cut.Find(".polhem-shell-signin--operator"));
+
+            Assert.Equal($"{SysProgIds.System}.{SystemActions.Logout}", _backend.Server.Calls[^1]);
         }
 
         [Fact]

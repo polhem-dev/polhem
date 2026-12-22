@@ -245,10 +245,12 @@ string greeting = response.Parameters!.GetValue<string>("Greeting");
 System-level functions go through `SystemApiConnector.ExecFuncAsync` in the same way. The framework's own system
 functions `UpgradeTableSchema` and `TestConnection` are `LocalOnly`, so only a connector that dispatches in
 process — one from a client created with `PolhemApiClient.CreateLocal` over the backend's `IServiceProvider` — can run them.
-The client must not be signed in, as below, or be signed in as an operator; a company's session is refused:
+The client must be signed in as a deployment operator, whose account the host creates with `db operator add`; a company's
+session and a client that is not signed in are refused:
 
 ```csharp
 var sysConnector = PolhemApiClient.CreateLocal(serviceProvider).System;
+await sysConnector.OperatorLoginAsync(operatorId, password);
 var upgrade = await sysConnector.ExecFuncAsync(new ExecFuncRequest
 {
     FuncId = "UpgradeTableSchema",
@@ -571,8 +573,8 @@ to remove packaged behaviour, subclass the business object and override the step
 Maintain the tenant file through `SystemBusinessObject.GetCustomizePluginSettings` /
 `SaveCustomizePluginSettings` (`SystemApiConnector.GetCustomizePluginSettingsAsync` /
 `SaveCustomizePluginSettingsAsync` on the client). Both are `LocalOnly`: these bindings decide which code
-runs inside the save and delete pipelines, so the maintenance tool runs on the host, in-process, without a
-session or with an operator's; a company's session is refused. Saving
+runs inside the save and delete pipelines, so the maintenance tool runs on the host, in-process, signed
+in as an operator; a company's session is refused. Saving
 validates every binding — the type must load, derive from `FormBusinessPlugin`, and override exactly
 the stage the binding declares — and one bad entry rejects the whole definition.
 
@@ -963,7 +965,7 @@ app.Run();
 
 The mode is chosen in `AddPolhemBlazor`, and each circuit's `PolhemApiClient` is created accordingly:
 
-- **Local mode (in-process)** — `options.UseLocalProvider()`, the default: the components and the backend share the ASP.NET Core process, and the client dispatches in process (`PolhemApiClient.CreateLocal`) with no HTTP. **Every call is a trusted local call**: the protection level and the `LocalOnly` restriction are skipped, and a call without an access token counts as the host's own. Use it only when every user of the site may see the whole backend, such as an internal administration tool.
+- **Local mode (in-process)** — `options.UseLocalProvider()`, the default: the components and the backend share the ASP.NET Core process, and the client dispatches in process (`PolhemApiClient.CreateLocal`) with no HTTP. **Every call is a trusted local call**: the protection level and the `LocalOnly` restriction are skipped. Signing in is not: a method declared `Authenticated` needs a live session, as in Remote mode. Use it only when every user of the site may see the whole backend, such as an internal administration tool.
 - **Remote mode (HTTP)** — `options.UseRemoteProvider("https://api.example.com/api", apiKey)`: the backend runs in another process or server, the client goes over HTTP (`PolhemApiClient.CreateRemote`), and each call is checked like any other API client's. The Blazor host then needs no `AddPolhemFramework`, but `apiKey` must be the key the server issued for this application: every circuit's client sends it as the `X-Api-Key` header, and without an accepted one the server answers every method except `System.Ping` with the JSON-RPC error `-32600` (in an HTTP 200 response), so the sign-in fails first. The key identifies the application, not a user, which is why every circuit shares it.
 
 ### Avalonia (Polhem.UI.Avalonia)

@@ -122,7 +122,7 @@ Keep the section in one configuration source. .NET merges an array across source
 nothing. A list set in code replaces the section.
 
 In a front end that hosts the backend, such as Blazor Server in Local mode, the client of a visitor who has not signed in
-makes in-process calls without a token as well. Do not offer `CreateSession` through a page there.
+can make this call as well, since `CreateSession` itself requires no session. Do not offer `CreateSession` through a page there.
 
 ### Settings shared by several hosts
 
@@ -199,7 +199,7 @@ builder.Services.AddPolhemPayload(settings.CommonConfiguration.ApiPayloadOptions
 using var host = builder.Build();
 await host.StartAsync();
 
-// An in-process client takes the backend service provider instead of an endpoint URL.
+// An in-process client takes the backend service provider instead of an endpoint URL. It signs in like a remote one.
 var client = PolhemApiClient.CreateLocal(host.Services);
 var login = await client.System.LoginAsync("demo", "demo");
 ```

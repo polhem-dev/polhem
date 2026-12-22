@@ -111,7 +111,7 @@ app.Run();
 這個區段請只放在一個設定來源。.NET 會逐項合併多個來源的陣列，所以 `appsettings.Production.json` 的清單較短時，
 `appsettings.json` 其餘的項目仍然有效，空的清單也不會移除任何項目。在程式中設定的清單會取代整個區段。
 
-在自身行程內執行後端的前端（例如 Local 模式的 Blazor Server），尚未登入的訪客所用的 client 同樣會發出不帶權杖的行程內呼叫，
+在自身行程內執行後端的前端（例如 Local 模式的 Blazor Server），尚未登入的訪客所用的 client 同樣能發出這個呼叫，因為 `CreateSession` 本身不要求登入，
 所以不要在那裡的頁面提供 `CreateSession`。
 
 ### 多台主機共用設定
@@ -181,7 +181,7 @@ builder.Services.AddPolhemPayload(settings.CommonConfiguration.ApiPayloadOptions
 using var host = builder.Build();
 await host.StartAsync();
 
-// 行程內 client 接受後端服務提供者，而不是端點 URL。
+// 行程內 client 接受後端服務提供者，而不是端點 URL。它和遠端 client 一樣需要登入。
 var client = PolhemApiClient.CreateLocal(host.Services);
 var login = await client.System.LoginAsync("demo", "demo");
 ```

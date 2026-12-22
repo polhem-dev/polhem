@@ -47,12 +47,6 @@ namespace Polhem.Api.Server.UnitTests
                 "Login itself. Needing no login is inherent by definition; the API key is still required, because which application is attempting to log in is exactly what should be recorded.",
             ["SystemBusinessObject.OperatorLogin"] =
                 "The deployment operators' sign-in, the counterpart of Login. An unknown id, a disabled account and a wrong password get the same message after the same key derivation, failures count towards a lockout, and only the account's own name, culture and time zone come back after a successful sign-in.",
-            ["SystemBusinessObject.AddOperator"] =
-                "Declared LocalOnly, so remote calls are rejected by the access check before the method runs. It is not part of the anonymous attack surface; Anonymous only matters for in-process calls, which the host's `db operator` command makes.",
-            ["SystemBusinessObject.DisableOperator"] =
-                "Declared LocalOnly, so remote calls are rejected by the access check before the method runs. It is not part of the anonymous attack surface; Anonymous only matters for in-process calls, which the host's `db operator` command makes.",
-            ["SystemBusinessObject.ResetOperatorPassword"] =
-                "Declared LocalOnly, so remote calls are rejected by the access check before the method runs. It is not part of the anonymous attack surface; Anonymous only matters for in-process calls, which the host's `db operator` command makes.",
             ["SystemBusinessObject.GetCommonConfiguration"] =
                 "The client startup flow needs it before login to decide the compression and encryption settings. The response is the deployment-level payload configuration and contains no data.",
             ["SystemBusinessObject.CreateSession"] =

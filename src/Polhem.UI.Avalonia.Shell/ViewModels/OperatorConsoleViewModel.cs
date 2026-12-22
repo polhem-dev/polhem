@@ -123,9 +123,11 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         private static async Task SignOutOfServerAsync()
         {
             var client = ClientInfo.ApiClient;
+            // A server that does not answer must not keep the user on this screen.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             try
             {
-                await client.System.LogoutAsync().ConfigureAwait(true);
+                await client.System.LogoutAsync(timeout.Token).ConfigureAwait(true);
             }
             finally
             {

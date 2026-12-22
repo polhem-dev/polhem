@@ -39,9 +39,9 @@ namespace Polhem.Business.System
         /// caller then edits from a blank definition rather than having to distinguish "absent"
         /// from "empty".
         /// <para>
-        /// An in-process call that carries an access token needs a signed-in operator's session with
-        /// <see cref="Polhem.Definition.Identity.DeploymentAction.ManageDefinition"/>; a company's session is refused. A call
-        /// without a token is the host's own and passes.
+        /// An in-process call needs a signed-in operator's session with
+        /// <see cref="Polhem.Definition.Identity.DeploymentAction.ManageDefinition"/>; a company's session is refused. Host code that creates the
+        /// business object itself without a token passes.
         /// </para>
         /// </remarks>
         /// <exception cref="NotSupportedException">The call is remote.</exception>
@@ -89,9 +89,9 @@ namespace Polhem.Business.System
         /// the host.
         /// </para>
         /// <para>
-        /// An in-process call that carries an access token needs a signed-in operator's session with
-        /// <see cref="Polhem.Definition.Identity.DeploymentAction.ManageDefinition"/>; a company's session is refused. A call
-        /// without a token is the host's own and passes.
+        /// An in-process call needs a signed-in operator's session with
+        /// <see cref="Polhem.Definition.Identity.DeploymentAction.ManageDefinition"/>; a company's session is refused. Host code that creates the
+        /// business object itself without a token passes.
         /// </para>
         /// </remarks>
         /// <exception cref="NotSupportedException">The call is remote.</exception>

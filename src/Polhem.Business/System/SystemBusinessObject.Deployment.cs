@@ -16,9 +16,11 @@ namespace Polhem.Business.System
         /// <param name="action">The deployment-level action attempted.</param>
         /// <remarks>
         /// <para>
-        /// WARNING: this is for an in-process call only; the caller refuses a remote one first. A call without an access
-        /// token passes, and that is deliberate: it is the host's own code or a command run on the host, which the first
-        /// operator account and the deployment's definitions depend on.
+        /// WARNING: this is for an in-process call only; the caller refuses a remote one first. A business object without an
+        /// access token passes, and that is deliberate: it was created by the host's own code or by a command run on the
+        /// host, which the first operator account and the deployment's definitions depend on. A client's call never gets
+        /// here without a token, because the methods that use this check are declared
+        /// <see cref="Polhem.Definition.Security.ApiAccessRequirement.Authenticated"/>.
         /// </para>
         /// <para>
         /// A call that carries a token comes from a front end hosting the backend in its own process. Its user must be an

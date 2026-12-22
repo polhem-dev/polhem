@@ -152,8 +152,8 @@ namespace Polhem.Api.Client
         /// Every <c>Save*Async</c> method on this class routes through here, and the server-side
         /// <c>SystemBusinessObject.SaveDefine</c> (in <c>Polhem.Business</c>, which this assembly does not
         /// reference) is <c>LocalOnly</c>: writing a definition is a
-        /// deployment-time operation. On a local connection these succeed without a session or with an
-        /// operator's; a company's session is refused. On a remote one the server rejects the call, which reaches the caller as a
+        /// deployment-time operation. On a local connection these need an
+        /// operator's session; a company's session is refused. On a remote one the server rejects the call, which reaches the caller as a
         /// <see cref="Polhem.Core.Exceptions.UserMessageException"/>. Reading definitions works over
         /// both.
         /// </remarks>
@@ -406,7 +406,7 @@ namespace Polhem.Api.Client
         /// Asynchronously saves the system settings.
         /// </summary>
         /// <remarks>
-        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// Local connections only, with an operator's session; a company's session is refused.
         /// </remarks>
         /// <param name="settings">The system settings.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
@@ -419,7 +419,7 @@ namespace Polhem.Api.Client
         /// Asynchronously saves the database settings.
         /// </summary>
         /// <remarks>
-        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// Local connections only, with an operator's session; a company's session is refused.
         /// </remarks>
         /// <param name="settings">The database settings.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
@@ -432,7 +432,7 @@ namespace Polhem.Api.Client
         /// Asynchronously saves the program settings.
         /// </summary>
         /// <remarks>
-        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// Local connections only, with an operator's session; a company's session is refused.
         /// </remarks>
         /// <param name="settings">The program settings.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
@@ -445,7 +445,7 @@ namespace Polhem.Api.Client
         /// Asynchronously saves the permission model registry.
         /// </summary>
         /// <remarks>
-        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// Local connections only, with an operator's session; a company's session is refused.
         /// </remarks>
         /// <param name="models">The permission model registry.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
@@ -458,7 +458,7 @@ namespace Polhem.Api.Client
         /// Asynchronously saves the database category settings.
         /// </summary>
         /// <remarks>
-        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// Local connections only, with an operator's session; a company's session is refused.
         /// </remarks>
         /// <param name="settings">The database category settings.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
@@ -471,7 +471,7 @@ namespace Polhem.Api.Client
         /// Asynchronously saves the table schema.
         /// </summary>
         /// <remarks>
-        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// Local connections only, with an operator's session; a company's session is refused.
         /// </remarks>
         /// <param name="categoryId">The database category id.</param>
         /// <param name="tableSchema">The table schema.</param>
@@ -485,7 +485,7 @@ namespace Polhem.Api.Client
         /// Asynchronously saves the form schema.
         /// </summary>
         /// <remarks>
-        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// Local connections only, with an operator's session; a company's session is refused.
         /// </remarks>
         /// <param name="formSchema">The form schema.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
@@ -498,7 +498,7 @@ namespace Polhem.Api.Client
         /// Asynchronously saves the form layout.
         /// </summary>
         /// <remarks>
-        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// Local connections only, with an operator's session; a company's session is refused.
         /// </remarks>
         /// <param name="formLayout">The form layout.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
@@ -511,7 +511,7 @@ namespace Polhem.Api.Client
         /// Asynchronously saves the language resource.
         /// </summary>
         /// <remarks>
-        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// Local connections only, with an operator's session; a company's session is refused.
         /// </remarks>
         /// <param name="resource">The language resource.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>

@@ -11,16 +11,17 @@ namespace Polhem.Web.Blazor.Server.DependencyInjection
         /// </summary>
         /// <remarks>
         /// WARNING: every call made in this mode is a trusted local call, whichever browser user caused
-        /// it. The backend skips the protection level and the <c>LocalOnly</c> restriction for it. The framework's
-        /// methods that act on the whole deployment (saving definitions, managing API keys or operator accounts,
-        /// upgrading a table) refuse the session of a company, but a call without an access token, which is what a
-        /// visitor who has not signed in makes, passes them as the host's own, and <c>CreateSession</c> issues it a session,
-        /// without credentials, for the accounts the host lists. Use this mode
+        /// it. The backend skips the protection level and the <c>LocalOnly</c> restriction for it, so a page can reach
+        /// methods no remote client can. Among them, <c>CreateSession</c> issues a visitor who has not signed in a
+        /// session, without credentials, for the accounts the host lists. Use this mode
         /// only when every user of the site is trusted with the whole backend; otherwise use
-        /// <see cref="Remote"/>, where calls pass the same checks as any other API client. A call that
-        /// carries the signed-in user's access token still needs a live session: an expired one is refused,
-        /// and the shell returns to its sign-in screen. A call without a token, such as one made before
-        /// signing in, is not checked against any session.
+        /// <see cref="Remote"/>, where calls pass the same checks as any other API client.
+        /// <para>
+        /// Signing in is not skipped: a method declared <c>Authenticated</c> needs a live session in this mode too. A
+        /// visitor who has not signed in is refused, and when a session has expired the shell returns to its sign-in
+        /// screen. The framework's methods that act on the whole deployment (saving definitions, managing API keys or
+        /// operator accounts, upgrading a table) need an operator's session.
+        /// </para>
         /// </remarks>
         Local = 0,
 

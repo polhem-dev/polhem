@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Polhem.Api.Client;
 using Polhem.Definition.Language;
 using Polhem.UI.ApiBridge;
 using Polhem.UI.Avalonia.Shell.Localization;
@@ -23,12 +25,17 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
     /// (<see cref="ClientInfo.ApplyLoginResult"/> discards the client's definition cache), so a definition changed
     /// while the application runs shows after signing out and in again; the server notices the changed files itself.
     /// </para>
+    /// <para>
+    /// A session that ended on the server returns to the sign-in step as well.
+    /// </para>
     /// </remarks>
     internal sealed partial class FormsViewModel : ViewModelBase
     {
         private readonly PolhemShellOptions _options;
         private readonly Func<Task> _signOut;
         private readonly Action _onSignedOut;
+        private readonly PolhemApiClient? _client;
+        private bool _hasLeft;
 
         /// <summary>Gets or sets whether the navigation pane is open.</summary>
         [ObservableProperty]
@@ -38,7 +45,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         /// <param name="options">The application's options.</param>
         /// <param name="onSignedOut">Invoked after signing out.</param>
         public FormsViewModel(PolhemShellOptions options, Action onSignedOut)
-            : this(options, LoadMenuAsync, SignOutOfServerAsync, onSignedOut)
+            : this(options, LoadMenuAsync, SignOutOfServerAsync, onSignedOut, ClientInfo.ApiClient)
         {
         }
 
@@ -49,8 +56,9 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         /// <param name="loadMenu">Loads the menu rows.</param>
         /// <param name="signOut">Ends the session.</param>
         /// <param name="onSignedOut">Invoked after signing out, whether or not the server answered.</param>
+        /// <param name="client">The client whose ended session leaves the forms; <c>null</c> follows none.</param>
         internal FormsViewModel(PolhemShellOptions options, Func<Task<IReadOnlyList<NavItem>>> loadMenu, Func<Task> signOut,
-            Action onSignedOut)
+            Action onSignedOut, PolhemApiClient? client = null)
         {
             ArgumentNullException.ThrowIfNull(options);
             ArgumentNullException.ThrowIfNull(loadMenu);
@@ -59,6 +67,8 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
             _options = options;
             _signOut = signOut;
             _onSignedOut = onSignedOut;
+            _client = client;
+            if (_client is not null) { _client.SessionRejected += OnSessionRejected; }
             MenuLoaded = FillNavItemsAsync(loadMenu);
         }
 
@@ -105,9 +115,11 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         private static async Task SignOutOfServerAsync()
         {
             var client = ClientInfo.ApiClient;
+            // A server that does not answer must not keep the user on this screen.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             try
             {
-                await client.System.LogoutAsync().ConfigureAwait(true);
+                await client.System.LogoutAsync(timeout.Token).ConfigureAwait(true);
             }
             finally
             {
@@ -121,9 +133,16 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         [RelayCommand]
         private void TogglePane() => IsPaneOpen = !IsPaneOpen;
 
+        // The event comes on the thread of the refused call.
+        private void OnSessionRejected(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() => _ = SignOutAsync());
+
         [RelayCommand]
         private async Task SignOutAsync()
         {
+            // Two refused calls, or the sign-out of a session that has ended, would otherwise leave twice.
+            if (_hasLeft) { return; }
+            _hasLeft = true;
+            if (_client is not null) { _client.SessionRejected -= OnSessionRejected; }
             try
             {
                 await _signOut().ConfigureAwait(true);

@@ -33,11 +33,11 @@ namespace Polhem.Business.UnitTests
         public SystemBusinessObjectApiKeyTests(SharedDbFixture fx) { _fx = fx; }
 
         /// <summary>
-        /// A local caller (<c>isLocalCall: true</c>), the call path used on the host at deployment time.
+        /// A business object the host creates itself: local and without an access token.
         /// </summary>
         private SystemBusinessObject CreateBo()
-            // `isLocalCall: true` is the point here, not boilerplate: these tests verify exactly the path where a local call can mint a key
-            // without deployment authorization. Since the default changed to false it must be written out.
+            // `isLocalCall: true` is the point here, not boilerplate: these tests verify exactly the path where the host's own code can mint
+            // a key without deployment authorization. Since the default changed to false it must be written out.
             => new SystemBusinessObject(TestBusinessObjectContext.Create(_fx), Guid.Empty, SysProgIds.System, isLocalCall: true);
 
         private static string NewSysId() => "bo-" + Guid.NewGuid().ToString("N");

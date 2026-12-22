@@ -50,21 +50,21 @@ namespace Polhem.Business.System
         OperatorLoginResult OperatorLogin(OperatorLoginArgs args);
 
         /// <summary>
-        /// Creates a deployment operator account. Restricted to local calls; one with an access token needs an operator's session.
+        /// Creates a deployment operator account. Restricted to local calls; a client needs an operator's session.
         /// </summary>
         /// <param name="args">The input arguments.</param>
         AddOperatorResult AddOperator(AddOperatorArgs args);
 
         /// <summary>
-        /// Disables a deployment operator account and ends its sessions. Restricted to local calls; one with an access token
-        /// needs an operator's session.
+        /// Disables a deployment operator account and ends its sessions. Restricted to local calls; a client needs an
+        /// operator's session.
         /// </summary>
         /// <param name="args">The input arguments.</param>
         DisableOperatorResult DisableOperator(DisableOperatorArgs args);
 
         /// <summary>
-        /// Sets a new password on a deployment operator account and enables it. Restricted to local calls; one with an access
-        /// token needs an operator's session.
+        /// Sets a new password on a deployment operator account and enables it. Restricted to local calls; a client
+        /// needs an operator's session.
         /// </summary>
         /// <param name="args">The input arguments.</param>
         ResetOperatorPasswordResult ResetOperatorPassword(ResetOperatorPasswordArgs args);

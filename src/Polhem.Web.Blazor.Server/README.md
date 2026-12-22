@@ -48,7 +48,8 @@ decides whether the form page localizes its definitions; see below.
 > The configuration key in the example is a placeholder: read the value from wherever the host keeps its secrets.
 
 > **Local mode is for trusted users only.** Every call it makes is an in-process call, which the backend treats
-> as trusted whichever browser user caused it. Use it when every user of the site is trusted with the whole
+> as trusted whichever browser user caused it: it reaches methods no remote client can. Signing in is still required
+> where a method requires it. Use it when every user of the site is trusted with the whole
 > backend, such as an internal administration tool; otherwise use Remote mode. The XML documentation of
 > `PolhemBlazorProviderMode.Local` lists what a local call is allowed to skip.
 

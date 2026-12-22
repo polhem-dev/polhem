@@ -164,6 +164,34 @@ a role customers do not manage, and Salesforce and Microsoft let platform staff 
 customer grants access. Polhem keeps the separation and leaves that grant for later: an operator cannot enter a
 company at all.
 
+### 11. Whether a method needs a session and whether the call is local are separate layers
+
+*Added 2026-12-22.*
+
+Each API method declares two things, and each belongs to its own layer:
+
+| Declaration | Question | In process |
+|-------------|----------|------------|
+| `ApiAccessRequirement` | Does the caller have to be signed in? | Checked as over HTTP: `Authenticated` needs a live access token |
+| `ApiProtectionLevel` | How must the payload travel, and may the call come from outside the process (`LocalOnly`)? | Skipped, since there is no transport to protect |
+
+An in-process call without a token used to pass every method, as the host's own. A front end that hosts the backend makes
+the same call for a visitor who has not signed in and for a user who has signed out, so no check could tell them from the
+host. `ApiAccessValidator.ValidateAccess` therefore checks the access token first, for every call, and only then lets a
+local call skip the rest. `ApiAccessValidatorTests` and `InProcessAuthenticationTests` pin this.
+
+- `AddOperator`, `DisableOperator` and `ResetOperatorPassword` are `Authenticated` and stay `LocalOnly`. `CreateSession`
+  stays `LocalOnly` and `Anonymous`, since it is what gives a background job its session; the host's list of accounts
+  guards it.
+- Host code that creates a business object itself, such as the `db operator` command, does not go through the API and is
+  not checked by it. Business object methods let it through when it carries no access token. That is the boundary: such
+  code runs with everything the host has already.
+- The first API key comes from an operator. `db operator add` creates the account, which then signs in and issues the
+  key.
+
+A separate client type for the host (a `CreateHost` next to `CreateLocal`) was considered and dropped: it would have kept
+a way through the API without a session, which is what this decision removes.
+
 ## Consequences
 
 - Reports and record scope join users inside one database.

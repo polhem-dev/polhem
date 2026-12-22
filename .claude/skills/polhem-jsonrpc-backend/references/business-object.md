@@ -70,7 +70,8 @@ public sealed class GameBO : BusinessObject
 **`ApiProtectionLevel` / `ApiAccessRequirement`**: the values and what each one admits are in their XML docs
 (`src/Polhem.Definition/Security/ApiProtectionLevel.cs`, `ApiAccessRequirement.cs`); this file does not copy them.
 How a protection level combines with the `PayloadFormat` the client sends is in `ApiAccessValidator.ValidateAccess`:
-a Plain call reaches only the lowest level, and a local call bypasses the check.
+a Plain call reaches only the lowest level, and a local call bypasses the protection level but not the access requirement:
+an `Authenticated` method needs a live access token in process too.
 
 Put `[ApiAccessControl]` on each method. A class-level attribute publishes every public one-parameter method of the
 class, including ones added later for internal use (`rules/security.md`).

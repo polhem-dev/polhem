@@ -90,7 +90,8 @@ namespace Polhem.Api.Client.Connectors
         /// <remarks>
         /// Restricted to local calls: it works only through an in-process connector on the host
         /// (<see cref="PolhemApiClient.CreateLocal(System.IServiceProvider)"/>), and a remote server refuses it.
-        /// A connector that carries an access token needs the session of an operator.
+        /// The connector must be signed in as an operator. The first account is created on the host, with
+        /// <c>db operator add</c>.
         /// </remarks>
         public virtual async Task<AddOperatorResponse> AddOperatorAsync(string operatorId, string operatorName,
             string password, CancellationToken cancellationToken = default)

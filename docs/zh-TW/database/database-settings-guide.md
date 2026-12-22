@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: e872898e6f5357dd790570039bc96c5ba29bf14c -->
+<!-- source: en/database/database-settings-guide.md blob: 4e0bcc3bb842d309f32756a4c321f6d7b88bda01 -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -357,7 +357,7 @@ foreach (var table in company.Tables!) { ... }
 | DatabaseSettings | ❌ 否。local call 取得的是檔案原本儲存的內容，密碼仍是 `enc:` 形式 |
 | DbCategorySettings | ❌ 否 |
 
-`SystemBusinessObject.GetDefine` 對遠端呼叫者只提供 client 繪製表單與選單所需的定義型別，其他型別一律拒絕；這兩個設定檔都不在清單內。local call（以 `PolhemApiClient.CreateLocal` 建立的行程內 client，例如工具程式）不帶存取權杖或帶維運人員的權杖時可以讀取，公司的 session 會被拒絕；`ClientDefineAccess.GetDbCategorySettingsAsync` 就是這樣運作。存檔經由 local-only 的 `SaveDefine`，它同樣拒絕公司的 session。允許清單本身寫在 `SystemBusinessObject.GetDefine` 的 XML 文件中。
+`SystemBusinessObject.GetDefine` 對遠端呼叫者只提供 client 繪製表單與選單所需的定義型別，其他型別一律拒絕；這兩個設定檔都不在清單內。local call（以 `PolhemApiClient.CreateLocal` 建立的行程內 client，例如工具程式）以維運人員登入時可以讀取，公司的 session 與沒有登入的 client 會被拒絕；`ClientDefineAccess.GetDbCategorySettingsAsync` 就是這樣運作。存檔經由 local-only 的 `SaveDefine`，它同樣拒絕公司的 session。允許清單本身寫在 `SystemBusinessObject.GetDefine` 的 XML 文件中。
 
 ---
 
@@ -624,7 +624,8 @@ dotnet run -- db seed-admin --company ACME
 這些資料列會列為問題，留給你自行指派；沒有任何公司指向的資料庫則不處理。
 
 **`db operator`** 的 `add` 與 `reset` 從環境變數 `POLHEM_OPERATOR_PASSWORD` 讀取密碼，或以不回顯的提示輸入；沒有對應的
-命令列選項。這些指令在行程內呼叫 business object，不需要 session，也不經過網路：只有能執行主機的人才能管理維運帳號。
+命令列選項。這些指令自行建立 business object、不經過 API，所以不需要 session，也不經過網路：能執行主機的人就能建立維運帳號。
+新部署以 `add` 建立第一個維運帳號，該維運人員再登入並發行第一把 API 金鑰（[API 金鑰管理](../security/api-key-management.md)）。
 
 **`db seed-admin`** 不會變更任何已存在的資料列，尤其不會取代既有使用者的密碼。密碼從環境變數
 `POLHEM_ADMIN_PASSWORD` 讀取，或以不回顯的提示輸入；沒有對應的命令列選項。`company` 分類恰有一個 `DatabaseItem`
