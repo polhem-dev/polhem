@@ -13,6 +13,7 @@ namespace Polhem.Business.System
     internal class SystemExecFuncHandler : IExecFuncHandler
     {
         private readonly IRepositoryFactory _repositoryFactory;
+        private readonly Action _requireDatabaseManagement;
 
         #region Constructors
 
@@ -21,10 +22,12 @@ namespace Polhem.Business.System
         /// </summary>
         /// <param name="accessToken">The access token.</param>
         /// <param name="repositoryFactory">Factory that builds framework repositories on demand.</param>
-        public SystemExecFuncHandler(Guid accessToken, IRepositoryFactory repositoryFactory)
+        /// <param name="requireDatabaseManagement">Throws when the caller may not manage the deployment's databases.</param>
+        public SystemExecFuncHandler(Guid accessToken, IRepositoryFactory repositoryFactory, Action requireDatabaseManagement)
         {
             AccessToken = accessToken;
             _repositoryFactory = repositoryFactory ?? throw new ArgumentNullException(nameof(repositoryFactory));
+            _requireDatabaseManagement = requireDatabaseManagement ?? throw new ArgumentNullException(nameof(requireDatabaseManagement));
         }
 
         #endregion
@@ -55,10 +58,14 @@ namespace Polhem.Business.System
         /// cannot be expressed as an ALTER falls back to rebuilding the table — create a temporary
         /// copy, drop the original, rename. Authentication alone is not an adequate gate for a
         /// destructive operation against a caller-chosen database.
+        /// A local call that carries an access token also needs a signed-in operator's session, because a front end hosting
+        /// the backend makes local calls for the users of a company.
         /// </remarks>
         [ExecFuncAccessControl(ApiAccessRequirement.Authenticated, LocalOnly = true)]
         public void UpgradeTableSchema(ExecFuncArgs args, ExecFuncResult result)
         {
+            _requireDatabaseManagement();
+
             string databaseId = args.Parameters.GetValue<string>("DatabaseId");
             string categoryId = args.Parameters.GetValue<string>("CategoryId");
             string tableName = args.Parameters.GetValue<string>("TableName");
@@ -78,10 +85,14 @@ namespace Polhem.Business.System
         /// string, so a remote caller would be able to make the server open an outbound connection to
         /// any host and port it names, and to substitute values into the server's own connection
         /// string. Both are server-side reach that authentication does not constrain.
+        /// A local call that carries an access token also needs a signed-in operator's session, because a front end hosting
+        /// the backend makes local calls for the users of a company.
         /// </remarks>
         [ExecFuncAccessControl(ApiAccessRequirement.Authenticated, LocalOnly = true)]
         public void TestConnection(ExecFuncArgs args, ExecFuncResult result)
         {
+            _requireDatabaseManagement();
+
             var item = args.Parameters.GetValue<DatabaseItem>("DatabaseItem");
 
             var repo = _repositoryFactory.Create<IDatabaseRepository>();

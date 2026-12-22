@@ -1,4 +1,4 @@
-<!-- source: en/definitions/customization.md blob: 263e68318e3e727ca12f5931502c7564394ab23f -->
+<!-- source: en/definitions/customization.md blob: 270b4e3fd9aa57dad46c506565bf8a8149f442d8 -->
 # 租戶客製化
 
 [English](../../en/definitions/customization.md) · [← 文件索引](../README.md)
@@ -169,7 +169,7 @@ plugin——要拿掉套裝行為，請繼承 BO 覆寫該子方法。
 plugin 綁定。
 
 兩者皆為 `LocalOnly`：這些綁定決定「哪些程式碼會在存檔與刪除流程裡執行」，因此只有 in-process
-可達，由跑在主機上的維護工具呼叫。儲存時會逐一驗證每個綁定型別——必須可載入、繼承
+可達，由跑在主機上、不帶 session 或帶維運人員 session 的維護工具呼叫。儲存時會逐一驗證每個綁定型別——必須可載入、繼承
 `FormBusinessPlugin`、且恰好 override 其綁定所指定的那個時點——一筆不合格就整份拒存。
 
 檔案式儲存下，寫入落在服務該次呼叫的那台機器，因此多節點部署需要把 `CustomizePath` 放在共享

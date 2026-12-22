@@ -2,6 +2,7 @@ using Polhem.Core;
 using Polhem.Core.Serialization;
 using Polhem.Definition;
 using Polhem.Definition.Attributes;
+using Polhem.Definition.Identity;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Definition.Security;
 
@@ -69,7 +70,8 @@ namespace Polhem.Business.System
         /// </summary>
         protected override void DoExecFunc(ExecFuncArgs args, ExecFuncResult result)
         {
-            var handler = new SystemExecFuncHandler(AccessToken, Services.GetRequiredService<IRepositoryFactory>());
+            var handler = new SystemExecFuncHandler(AccessToken, Services.GetRequiredService<IRepositoryFactory>(),
+                () => RequireOperatorOrHost(DeploymentAction.ManageDatabase));
             handler.InvokeExecFunc(ApiAccessRequirement.Authenticated, IsLocalCall, args, result);
         }
 
@@ -78,7 +80,8 @@ namespace Polhem.Business.System
         /// </summary>
         protected override void DoExecFuncAnonymous(ExecFuncArgs args, ExecFuncResult result)
         {
-            var handler = new SystemExecFuncHandler(AccessToken, Services.GetRequiredService<IRepositoryFactory>());
+            var handler = new SystemExecFuncHandler(AccessToken, Services.GetRequiredService<IRepositoryFactory>(),
+                () => RequireOperatorOrHost(DeploymentAction.ManageDatabase));
             handler.InvokeExecFunc(ApiAccessRequirement.Anonymous, IsLocalCall, args, result);
         }
     }

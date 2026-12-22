@@ -34,7 +34,8 @@ namespace Polhem.Business.UnitTests
             var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx,
                 (typeof(ICustomizeDefineWriter), writer),
                 (typeof(ICustomizeDefineReader), reader ?? new SpyReader()));
-            return new SystemBusinessObject(ctx, TestSessionFactory.CreateAccessToken(_fx), SysProgIds.System, isLocalCall);
+            // The host itself, which maintains the bindings without a session.
+            return new SystemBusinessObject(ctx, Guid.Empty, SysProgIds.System, isLocalCall);
         }
 
         private static string XmlFor(params (string Type, PluginStage Stage)[] plugins)

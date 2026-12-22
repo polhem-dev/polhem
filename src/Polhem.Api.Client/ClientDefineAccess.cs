@@ -152,8 +152,8 @@ namespace Polhem.Api.Client
         /// Every <c>Save*Async</c> method on this class routes through here, and the server-side
         /// <c>SystemBusinessObject.SaveDefine</c> (in <c>Polhem.Business</c>, which this assembly does not
         /// reference) is <c>LocalOnly</c>: writing a definition is a
-        /// deployment-time operation. On a local connection these succeed; on a remote one the
-        /// server rejects the call, which reaches the caller as a
+        /// deployment-time operation. On a local connection these succeed without a session or with an
+        /// operator's; a company's session is refused. On a remote one the server rejects the call, which reaches the caller as a
         /// <see cref="Polhem.Core.Exceptions.UserMessageException"/>. Reading definitions works over
         /// both.
         /// </remarks>
@@ -191,7 +191,7 @@ namespace Polhem.Api.Client
         /// </summary>
         /// <remarks>
         /// Server-side definition: this succeeds on a local connection (tooling) and is rejected on a
-        /// remote one. The server serves remote callers only the definition types clients render from.
+        /// remote one. A local connection signed in to a company is refused as well; sign in as an operator, or use no session.
         /// </remarks>
         /// <param name="cancellationToken">A token that cancels this caller's wait.</param>
         public Task<SystemSettings> GetSystemSettingsAsync(CancellationToken cancellationToken = default)
@@ -204,7 +204,7 @@ namespace Polhem.Api.Client
         /// </summary>
         /// <remarks>
         /// Server-side definition: this succeeds on a local connection (tooling) and is rejected on a
-        /// remote one. The server serves remote callers only the definition types clients render from.
+        /// remote one. A local connection signed in to a company is refused as well; sign in as an operator, or use no session.
         /// </remarks>
         /// <param name="cancellationToken">A token that cancels this caller's wait.</param>
         public Task<DatabaseSettings> GetDatabaseSettingsAsync(CancellationToken cancellationToken = default)
@@ -217,7 +217,7 @@ namespace Polhem.Api.Client
         /// </summary>
         /// <remarks>
         /// Server-side definition: this succeeds on a local connection (tooling) and is rejected
-        /// on a remote one. A shell wanting navigation calls <see cref="GetMenuSettingsAsync"/> instead.
+        /// on a remote one, and on a local one signed in to a company. A shell wanting navigation calls <see cref="GetMenuSettingsAsync"/> instead.
         /// </remarks>
         /// <param name="cancellationToken">A token that cancels this caller's wait.</param>
         public Task<ProgramSettings> GetProgramSettingsAsync(CancellationToken cancellationToken = default)
@@ -240,7 +240,7 @@ namespace Polhem.Api.Client
         /// </summary>
         /// <remarks>
         /// Server-side definition: this succeeds on a local connection (tooling) and is rejected on a
-        /// remote one. The server serves remote callers only the definition types clients render from.
+        /// remote one. A local connection signed in to a company is refused as well; sign in as an operator, or use no session.
         /// </remarks>
         /// <param name="cancellationToken">A token that cancels this caller's wait.</param>
         public Task<PermissionModels> GetPermissionModelsAsync(CancellationToken cancellationToken = default)
@@ -253,7 +253,7 @@ namespace Polhem.Api.Client
         /// </summary>
         /// <remarks>
         /// Server-side definition: this succeeds on a local connection (tooling) and is rejected on a
-        /// remote one. The server serves remote callers only the definition types clients render from.
+        /// remote one. A local connection signed in to a company is refused as well; sign in as an operator, or use no session.
         /// </remarks>
         /// <param name="cancellationToken">A token that cancels this caller's wait.</param>
         public Task<DbCategorySettings> GetDbCategorySettingsAsync(CancellationToken cancellationToken = default)
@@ -268,7 +268,7 @@ namespace Polhem.Api.Client
         /// <param name="tableName">The table name.</param>
         /// <remarks>
         /// Server-side definition: this succeeds on a local connection (tooling) and is rejected on a
-        /// remote one. The server serves remote callers only the definition types clients render from.
+        /// remote one. A local connection signed in to a company is refused as well; sign in as an operator, or use no session.
         /// </remarks>
         /// <param name="cancellationToken">A token that cancels this caller's wait.</param>
         public Task<TableSchema> GetTableSchemaAsync(string categoryId, string tableName, CancellationToken cancellationToken = default)
@@ -405,6 +405,9 @@ namespace Polhem.Api.Client
         /// <summary>
         /// Asynchronously saves the system settings.
         /// </summary>
+        /// <remarks>
+        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// </remarks>
         /// <param name="settings">The system settings.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         public Task SaveSystemSettingsAsync(SystemSettings settings, CancellationToken cancellationToken = default)
@@ -415,6 +418,9 @@ namespace Polhem.Api.Client
         /// <summary>
         /// Asynchronously saves the database settings.
         /// </summary>
+        /// <remarks>
+        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// </remarks>
         /// <param name="settings">The database settings.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         public Task SaveDatabaseSettingsAsync(DatabaseSettings settings, CancellationToken cancellationToken = default)
@@ -425,6 +431,9 @@ namespace Polhem.Api.Client
         /// <summary>
         /// Asynchronously saves the program settings.
         /// </summary>
+        /// <remarks>
+        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// </remarks>
         /// <param name="settings">The program settings.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         public Task SaveProgramSettingsAsync(ProgramSettings settings, CancellationToken cancellationToken = default)
@@ -435,6 +444,9 @@ namespace Polhem.Api.Client
         /// <summary>
         /// Asynchronously saves the permission model registry.
         /// </summary>
+        /// <remarks>
+        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// </remarks>
         /// <param name="models">The permission model registry.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         public Task SavePermissionModelsAsync(PermissionModels models, CancellationToken cancellationToken = default)
@@ -445,6 +457,9 @@ namespace Polhem.Api.Client
         /// <summary>
         /// Asynchronously saves the database category settings.
         /// </summary>
+        /// <remarks>
+        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// </remarks>
         /// <param name="settings">The database category settings.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         public Task SaveDbCategorySettingsAsync(DbCategorySettings settings, CancellationToken cancellationToken = default)
@@ -455,6 +470,9 @@ namespace Polhem.Api.Client
         /// <summary>
         /// Asynchronously saves the table schema.
         /// </summary>
+        /// <remarks>
+        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// </remarks>
         /// <param name="categoryId">The database category id.</param>
         /// <param name="tableSchema">The table schema.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
@@ -466,6 +484,9 @@ namespace Polhem.Api.Client
         /// <summary>
         /// Asynchronously saves the form schema.
         /// </summary>
+        /// <remarks>
+        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// </remarks>
         /// <param name="formSchema">The form schema.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         public Task SaveFormSchemaAsync(FormSchema formSchema, CancellationToken cancellationToken = default)
@@ -476,6 +497,9 @@ namespace Polhem.Api.Client
         /// <summary>
         /// Asynchronously saves the form layout.
         /// </summary>
+        /// <remarks>
+        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// </remarks>
         /// <param name="formLayout">The form layout.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         public Task SaveFormLayoutAsync(FormLayout formLayout, CancellationToken cancellationToken = default)
@@ -486,6 +510,9 @@ namespace Polhem.Api.Client
         /// <summary>
         /// Asynchronously saves the language resource.
         /// </summary>
+        /// <remarks>
+        /// Local connections only, without a session or with an operator's; a company's session is refused.
+        /// </remarks>
         /// <param name="resource">The language resource.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         public Task SaveLanguageAsync(LanguageResource resource, CancellationToken cancellationToken = default)

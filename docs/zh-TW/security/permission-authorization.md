@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: f4a6aba7cefd8faa2fbdde8cfb8835f2e2d3c526 -->
+<!-- source: en/security/permission-authorization.md blob: cba5284552bf0e0b0a619787b48f28048e8ffd8a -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -340,8 +340,10 @@ UserContext.SignOut();                                                          
 | `ReadDbAnomalyLog` | `AuditLogBusinessObject.GetDbAnomalyLog` —— 資料庫異常日誌（`st_log_anomaly_db`），不帶公司、記錄所有租戶的資料庫 id 與 SQL 命令樣板 |
 | `ReadCrossCompanyLog` | `AuditLogBusinessObject.GetCrossCompanyLoginLog`、`GetCrossCompanyApiAnomalyLog`、`GetAuditCompanies` —— 所有公司的登入日誌與 API 異常日誌，以及供篩選用的公司清單。資料異動與資料檢視日誌含有公司自己的業務資料，沒有對應的跨公司查詢，所以維運人員無法讀取。API 異常含例外的訊息，可能引用失敗的那次呼叫裡的值 |
 | `ManageOperator` | `SystemBusinessObject.AddOperator`、`DisableOperator`、`ResetOperatorPassword` —— 建立、停用與重設維運帳號，適用於帶存取權杖的行程內呼叫 |
+| `ManageDefinition` | `SystemBusinessObject.SaveDefine`、`GetCustomizePluginSettings`、`SaveCustomizePluginSettings`，以及用 `GetDefine` 讀取不提供給 client 的型別（例如伺服器設定與權限模型） —— 適用於帶存取權杖的行程內呼叫 |
+| `ManageDatabase` | `SystemBusinessObject.ExecFunc` 的系統函式 `UpgradeTableSchema` 與 `TestConnection` —— 適用於帶存取權杖的行程內呼叫 |
 
-API 金鑰方法對所有呼叫者做這道判定，只有一種例外：不帶存取權杖的行程內呼叫不需要它 —— 這正是讓部署能在主機上鑄出金鑰的原因。帶權杖的行程內呼叫必須有仍有效的工作階段，並與遠端呼叫一樣要過這道判定，所以在自行載入後端的前端裡，公司的工作階段與已停用的維運人員都無法管理金鑰。維運帳號方法在行程內依同樣的規則判定；即使 host 替換了 `IDeploymentAuthorizationService`，也只接受維運人員的工作階段。資料庫異常日誌沒有這種需求，所以本機呼叫一樣要過這道判定。
+API 金鑰方法對所有呼叫者做這道判定，只有一種例外：不帶存取權杖的行程內呼叫不需要它 —— 這正是讓部署能在主機上鑄出金鑰的原因。帶權杖的行程內呼叫必須有仍有效的工作階段，並與遠端呼叫一樣要過這道判定，所以在自行載入後端的前端裡，公司的工作階段與已停用的維運人員都無法管理金鑰。`ManageOperator`、`ManageDefinition` 與 `ManageDatabase` 的方法在行程內依同樣的規則判定；即使 host 替換了 `IDeploymentAuthorizationService`，也只接受維運人員的工作階段。公司的工作階段仍可讀取 client 繪製畫面所需的定義。應用自己宣告的 `LocalOnly` 函式只檢查是否為行程內呼叫：它的影響是否超出呼叫者的公司，由應用自行判斷。資料庫異常日誌沒有這種需求，所以本機呼叫一樣要過這道判定。
 
 ## 12. `st_user` 的受保護欄位
 

@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/platform-support.md blob: 2dc7bbb6298016b31897fdad1038aea62b370725 -->
+<!-- source: en/getting-started/platform-support.md blob: a4732408ead322d2344b94f5eaacf568d373cad2 -->
 # 平台支援
 
 [English](../../en/getting-started/platform-support.md) · [← 文件索引](../README.md)
@@ -42,8 +42,8 @@
   API 用戶端。[`apps/Polhem.Northwind`](../../../apps/Polhem.Northwind/README.zh-TW.md) 以同一個共用 UI 專案建出這四種
   head，是下方檢查清單的參考設定。
 - **Blazor Server** 的元件在 ASP.NET Core 伺服器行程中執行，因此下文的裁剪與 AOT 問題與它無關。它的 API client（也就是登入的
-  session）是每個 circuit 一份，而不是每個行程一份。它預設的 Local 模式會把每位瀏覽器使用者的呼叫都當成受信任的行程內呼叫（略過存取權杖與
-  `LocalOnly` 檢查）：只有在網站的每位使用者都可以看到整個後端時才使用，否則請在 `AddPolhemBlazor` 中呼叫
+  session）是每個 circuit 一份，而不是每個行程一份。它預設的 Local 模式會把每位瀏覽器使用者的呼叫都當成受信任的行程內呼叫（略過保護等級與
+  `LocalOnly` 檢查，不帶存取權杖的呼叫則視為主機自己的呼叫）：只有在網站的每位使用者都可以看到整個後端時才使用，否則請在 `AddPolhemBlazor` 中呼叫
   `UseRemoteProvider(endpoint, apiKey)`。Remote 模式需要在這裡傳入應用程式的 API key，否則伺服器會以
   JSON-RPC 錯誤 `-32600` 拒絕第一個呼叫。`PolhemBlazorOptions` 的 remarks 詳細說明 Local 會略過哪些檢查，以及為何每個 circuit
   送出同一個 key。Northwind 的 Blazor Server head 以 Local 模式執行 Northwind 後端，並可經設定切換為 Remote；見

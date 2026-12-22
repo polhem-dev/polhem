@@ -3,6 +3,7 @@ using Polhem.Core.Exceptions;
 using Polhem.Definition;
 using Polhem.Definition.Attributes;
 using Polhem.Definition.Forms;
+using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
 using Polhem.Definition.Layouts;
 using Polhem.Definition.Organization;
@@ -83,11 +84,12 @@ namespace Polhem.Business.System
 
         /// <summary>
         /// Gets definition data. A remote caller may read only the definition types a client needs to
-        /// render forms and menus; a local call may read every type.
+        /// render forms and menus, and so may a company's session in process; the host itself and a signed-in operator
+        /// in process may read every type.
         /// </summary>
         /// <remarks>
         /// <para>
-        /// The remote allow-list is <see cref="DefineType.FormSchema"/>, <see cref="DefineType.FormLayout"/>,
+        /// The allow-list is <see cref="DefineType.FormSchema"/>, <see cref="DefineType.FormLayout"/>,
         /// <see cref="DefineType.Language"/>, <see cref="DefineType.MenuSettings"/>,
         /// <see cref="DefineType.CurrencySettings"/> and <see cref="DefineType.UnitSettings"/>: the types
         /// the shipped clients request. Every other type — the server settings, the type registry,
@@ -95,26 +97,41 @@ namespace Polhem.Business.System
         /// later — is refused to a remote caller until it is added to the list on purpose.
         /// </para>
         /// <para>
+        /// An in-process call that carries an access token reads the other types only with a signed-in operator's session
+        /// and <see cref="Polhem.Definition.Identity.DeploymentAction.ManageDefinition"/>: it comes from a front end hosting
+        /// the backend, and the server settings hold what belongs to every company. A call without a token is the host's
+        /// own and passes.
+        /// </para>
+        /// <para>
         /// An allow-list rather than a deny-list because a deny-list fails open: each new definition
         /// type used to become remotely readable the day it was added.
         /// </para>
         /// </remarks>
         /// <param name="args">The input arguments.</param>
-        /// <exception cref="UserMessageException">A remote caller asked for a type outside the allow-list.</exception>
+        /// <exception cref="UserMessageException">
+        /// A remote caller, or a session that is not an operator's, asked for a type outside the allow-list.
+        /// </exception>
+        /// <exception cref="AuthenticationRequiredException">
+        /// An in-process call whose session has ended asked for a type outside the allow-list.
+        /// </exception>
         [ApiAccessControl(ApiProtectionLevel.Public, ApiAccessRequirement.Authenticated)]
         public virtual GetDefineResult GetDefine(GetDefineArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
-            if (!IsLocalCall && !IsRemoteReadableDefine(args.DefineType))
-                throw new UserMessageException("The specified DefineType is not supported.");
+            if (!IsClientReadableDefine(args.DefineType))
+            {
+                if (!IsLocalCall)
+                    throw new UserMessageException("The specified DefineType is not supported.");
+                RequireOperatorOrHost(DeploymentAction.ManageDefinition);
+            }
             return GetDefineCore(args);
         }
 
         /// <summary>
-        /// Returns whether a remote caller may read the definition type.
+        /// Returns whether a client may read the definition type, whatever its session.
         /// </summary>
         /// <param name="defineType">The definition type in question.</param>
-        private static bool IsRemoteReadableDefine(DefineType defineType)
+        private static bool IsClientReadableDefine(DefineType defineType)
             => defineType is DefineType.FormSchema
                           or DefineType.FormLayout
                           or DefineType.Language
@@ -365,8 +382,18 @@ namespace Polhem.Business.System
         /// (whose expressions are evaluated server-side). Gating the whole method removes that
         /// class of escalation rather than enumerating the sensitive types.
         /// </para>
+        /// <para>
+        /// For the same reason an in-process call that carries an access token needs a signed-in operator's session with
+        /// <see cref="Polhem.Definition.Identity.DeploymentAction.ManageDefinition"/>; a company's session is refused. A call
+        /// without a token is the host's own and passes.
+        /// </para>
         /// </remarks>
         /// <param name="args">The input arguments.</param>
+        /// <exception cref="NotSupportedException">The call is remote.</exception>
+        /// <exception cref="AuthenticationRequiredException">The call carries a token whose session has ended.</exception>
+        /// <exception cref="UserMessageException">
+        /// The call carries a token whose session is not an operator's, or whose operator the deployment authorization denies.
+        /// </exception>
         [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated)]
         public virtual SaveDefineResult SaveDefine(SaveDefineArgs args)
         {
@@ -377,6 +404,7 @@ namespace Polhem.Business.System
             // everything else.
             if (!IsLocalCall)
                 throw new NotSupportedException("SaveDefine is restricted to local calls.");
+            RequireOperatorOrHost(DeploymentAction.ManageDefinition);
 
             return SaveDefineCore(args);
         }

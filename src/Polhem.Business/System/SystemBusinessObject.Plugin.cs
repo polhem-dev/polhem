@@ -5,6 +5,7 @@ using Polhem.Business.AuditLog;
 using Polhem.Business.Form;
 using Polhem.Definition;
 using Polhem.Definition.Attributes;
+using Polhem.Definition.Identity;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Security;
 using Polhem.Definition.Settings;
@@ -37,7 +38,18 @@ namespace Polhem.Business.System
         /// Returns an empty string when the tenant declares none, which is the normal state — the
         /// caller then edits from a blank definition rather than having to distinguish "absent"
         /// from "empty".
+        /// <para>
+        /// An in-process call that carries an access token needs a signed-in operator's session with
+        /// <see cref="Polhem.Definition.Identity.DeploymentAction.ManageDefinition"/>; a company's session is refused. A call
+        /// without a token is the host's own and passes.
+        /// </para>
         /// </remarks>
+        /// <exception cref="NotSupportedException">The call is remote.</exception>
+        /// <exception cref="AuthenticationRequiredException">The call carries a token whose session has ended.</exception>
+        /// <exception cref="UserMessageException">
+        /// The customization code is missing, or the call carries a token whose session is not an operator's, or
+        /// whose operator the deployment authorization denies.
+        /// </exception>
         [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated)]
         public virtual GetCustomizePluginSettingsResult GetCustomizePluginSettings(GetCustomizePluginSettingsArgs args)
         {
@@ -47,6 +59,7 @@ namespace Polhem.Business.System
             // dispatch path, so a caller constructing the BO directly never passes through it.
             if (!IsLocalCall)
                 throw new NotSupportedException("GetCustomizePluginSettings is restricted to local calls.");
+            RequireOperatorOrHost(DeploymentAction.ManageDefinition);
 
             RequireCustomizeId(args.CustomizeId);
 
@@ -75,7 +88,18 @@ namespace Polhem.Business.System
         /// optimistic locking: the operation is local-only, rare, and performed by an operator on
         /// the host.
         /// </para>
+        /// <para>
+        /// An in-process call that carries an access token needs a signed-in operator's session with
+        /// <see cref="Polhem.Definition.Identity.DeploymentAction.ManageDefinition"/>; a company's session is refused. A call
+        /// without a token is the host's own and passes.
+        /// </para>
         /// </remarks>
+        /// <exception cref="NotSupportedException">The call is remote.</exception>
+        /// <exception cref="AuthenticationRequiredException">The call carries a token whose session has ended.</exception>
+        /// <exception cref="UserMessageException">
+        /// The customization code is missing or a binding is not valid, or the call carries a token whose session is not an operator's, or
+        /// whose operator the deployment authorization denies.
+        /// </exception>
         [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated)]
         public virtual SaveCustomizePluginSettingsResult SaveCustomizePluginSettings(SaveCustomizePluginSettingsArgs args)
         {
@@ -83,6 +107,7 @@ namespace Polhem.Business.System
 
             if (!IsLocalCall)
                 throw new NotSupportedException("SaveCustomizePluginSettings is restricted to local calls.");
+            RequireOperatorOrHost(DeploymentAction.ManageDefinition);
 
             RequireCustomizeId(args.CustomizeId);
 

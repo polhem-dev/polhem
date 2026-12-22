@@ -15,9 +15,8 @@ namespace Polhem.Api.Client.UnitTests
     /// </summary>
     /// <remarks>
     /// <para>
-    /// This class **does not touch the database**: all definitions come from files, and the token comes from
-    /// <see cref="Polhem.Tests.Shared.TestSessionFactory.CreateAccessToken"/>, which writes the SessionInfo
-    /// straight into the session cache. When the server finds it there, it does not need to query <c>st_session</c>.
+    /// This class **does not touch the database**: all definitions come from files, and the connector carries no access
+    /// token, as tooling on the host does, so the server never needs to query <c>st_session</c>.
     /// </para>
     /// <para>
     /// NOTE: each test used to call the local <c>GetDefine</c> with a bare <c>Guid.NewGuid()</c>. That method
@@ -29,18 +28,10 @@ namespace Polhem.Api.Client.UnitTests
     /// </remarks>
     public class ClientDefineAccessTests : IClassFixture<Polhem.Tests.Shared.PolhemTestFixture>
     {
-        private readonly Polhem.Tests.Shared.PolhemTestFixture _fx;
-
-        public ClientDefineAccessTests(Polhem.Tests.Shared.PolhemTestFixture fx)
+        private static ClientDefineAccess CreateAccess()
         {
-            // The fixture triggers the wiring of `TestProcessBootstrap.LocalServices` and is the target for
-            // seeding the session. The test methods themselves use the process-wide `LocalServices`.
-            _fx = fx;
-        }
-
-        private ClientDefineAccess CreateAccess()
-        {
-            var connector = new SystemApiConnector(TestClients.Local(Polhem.Tests.Shared.TestProcessBootstrap.LocalServices, Polhem.Tests.Shared.TestSessionFactory.CreateAccessToken(_fx)));
+            // Tooling on the host, which carries no session: a company's session reads only what a client renders from.
+            var connector = new SystemApiConnector(TestClients.Local(Polhem.Tests.Shared.TestProcessBootstrap.LocalServices, Guid.Empty));
             return new ClientDefineAccess(connector);
         }
 

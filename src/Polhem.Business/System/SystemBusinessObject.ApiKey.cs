@@ -277,11 +277,9 @@ namespace Polhem.Business.System
         {
             if (IsLocalCall && AccessToken == Guid.Empty) { return; }
 
-            bool allowed = Services.GetRequiredService<IDeploymentAuthorizationService>()
-                .Can(AccessToken, DeploymentAction.ManageApiKey);
-            // After the check, because the check is what ends the session of an operator that was disabled.
-            RequireLiveSession();
-            if (!allowed)
+            // A remote call has passed the access token validator, which checks the session and the operator's account.
+            if (IsLocalCall) { RequireCurrentSession(); }
+            if (!Services.GetRequiredService<IDeploymentAuthorizationService>().Can(AccessToken, DeploymentAction.ManageApiKey))
             {
                 // The English text names the operation; a translation may state the denial generally.
                 throw new UserMessageException(PolhemMessages.ApiKeyManagementDenied, "Not authorized to {0}.", what);
