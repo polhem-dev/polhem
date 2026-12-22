@@ -38,6 +38,12 @@ namespace Polhem.Definition.Identity
         /// company, and the list of companies to filter them by. The change and access logs hold the companies'
         /// business data and are not part of it: no deployment action opens them.
         /// </summary>
-        ReadCrossCompanyLog = 3
+        ReadCrossCompanyLog = 3,
+
+        /// <summary>
+        /// Create, disable or reset operator accounts (<c>st_operator</c>). Checked for an in-process call that carries an
+        /// access token; a remote call is refused whatever it carries.
+        /// </summary>
+        ManageOperator = 4
     }
 }

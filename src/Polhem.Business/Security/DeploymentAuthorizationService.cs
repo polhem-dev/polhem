@@ -14,7 +14,8 @@ namespace Polhem.Business.Security
     /// Both checks read caches: the session flag is set when the session is created, and the account comes from
     /// <see cref="IOperatorInfoService"/>, which drops it on every node when it is disabled or its password changes. The account check repeats
     /// the one the access token validator makes, for a host that replaces the validator. An in-process call
-    /// without an access token manages API keys without asking this service, so a host can mint its first key.
+    /// without an access token manages API keys and operator accounts without asking this service, so a host can mint
+    /// its first key and create its first operator.
     /// </para>
     /// </remarks>
     public sealed class DeploymentAuthorizationService : IDeploymentAuthorizationService

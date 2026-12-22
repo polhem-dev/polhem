@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: 325acbe8f7f7c3f45a2f5fa3a196f6aa427e75e6 -->
+<!-- source: en/api/api-method-reference.md blob: d5edd580cef43e5bb04443faaf9918737506a8b5 -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -89,9 +89,9 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 | `Logout` | Public | Authenticated | 銷毀目前 session。 |
 | `OperatorLogin` | Public | Anonymous | 部署維運人員以帳號與密碼登入，不帶公司；回傳 access token、以 RSA 加密的 session 加密金鑰，以及維運人員的名稱、時區與 culture。只讀取 `st_operator`：公司帳號無法在此登入，維運帳號也無法經 `Login` 登入。這個 session 具備部署層授權，沒有公司。 |
 | `ChangeOperatorPassword` | Encrypted | Authenticated | 先檢查目前的密碼，再變更已登入維運人員自己的密碼，並結束該維運人員的其他 session，呼叫的這一個保持登入。目前密碼輸入錯誤另有自己的鎖定計數。不是維運人員的 session 一律拒絕。 |
-| `AddOperator` | LocalOnly | Anonymous | 建立部署維運帳號；由主機的 `db operator add` 呼叫。遠端呼叫一律拒絕。 |
-| `DisableOperator` | LocalOnly | Anonymous | 停用維運帳號並結束它的 session；由主機的 `db operator disable` 呼叫。遠端呼叫一律拒絕。 |
-| `ResetOperatorPassword` | LocalOnly | Anonymous | 為維運帳號設定新密碼、啟用它並結束它的 session；由主機的 `db operator reset` 呼叫。遠端呼叫一律拒絕。 |
+| `AddOperator` | LocalOnly | Anonymous | 建立部署維運帳號；由主機的 `db operator add` 呼叫。帶存取權杖的本機呼叫需要維運人員的 session。遠端呼叫一律拒絕。 |
+| `DisableOperator` | LocalOnly | Anonymous | 停用維運帳號並結束它的 session；由主機的 `db operator disable` 呼叫。帶存取權杖的本機呼叫需要維運人員的 session。遠端呼叫一律拒絕。 |
+| `ResetOperatorPassword` | LocalOnly | Anonymous | 為維運帳號設定新密碼、啟用它並結束它的 session；由主機的 `db operator reset` 呼叫。帶存取權杖的本機呼叫需要維運人員的 session。遠端呼叫一律拒絕。 |
 | `GetDefine` | Public | Authenticated | 以 XML 原樣回傳任一定義型別（選單則套用 session 租戶的覆寫）。遠端呼叫者只能讀取 client 渲染表單與選單所需的型別 —— `FormSchema`、`FormLayout`、`Language`、`MenuSettings`、`CurrencySettings`、`UnitSettings`；其餘型別遠端一律拒絕。本機呼叫可讀取任何型別。 |
 | `SaveDefine` | LocalOnly | Authenticated | XML envelope 持久化定義資料；同時失效對應 cache slot。寫入定義屬部署期作業，遠端呼叫一律拒絕 —— 讀取請用 `GetDefine`。 |
 | `GetCustomizePluginSettings` | LocalOnly | Authenticated | 以 XML 讀回單一租戶的業務 plugin 綁定；該租戶沒有客製時回空字串。LocalOnly 的理由同 `SaveCustomizePluginSettings`。 |
