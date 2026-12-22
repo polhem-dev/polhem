@@ -1,4 +1,5 @@
 using Polhem.Core;
+using Polhem.Core.Exceptions;
 using Polhem.Definition;
 using Polhem.Definition.Attributes;
 using Polhem.Definition.Identity;
@@ -90,6 +91,22 @@ namespace Polhem.Business
         /// </remarks>
         protected SessionCompanyScope CompanyScope
             => LazyInitializer.EnsureInitialized(ref _companyScope, ReadCompanyScope);
+
+        /// <summary>
+        /// Refuses a local call whose access token no longer has a live session. One without a token passes.
+        /// </summary>
+        /// <remarks>
+        /// A remote call has passed the access token validator already, which a local one skips. A front end that hosts the backend in its own process
+        /// calls locally, and its session can end under it: signed out elsewhere, expired, or an operator that was
+        /// disabled. This exception is what sends such a front end back to its sign-in page.
+        /// </remarks>
+        /// <exception cref="AuthenticationRequiredException">Thrown when the session has ended.</exception>
+        private protected void RequireLiveSession()
+        {
+            if (!IsLocalCall || AccessToken == Guid.Empty) { return; }
+            if (SessionInfoService.Get(AccessToken) is not { } session || session.ExpiredAt < DateTime.UtcNow)
+                throw new AuthenticationRequiredException(PolhemMessages.SessionNotFound, "Session key not found or expired.");
+        }
 
         private SessionCompanyScope ReadCompanyScope()
             => AccessToken == Guid.Empty

@@ -36,6 +36,24 @@ namespace Polhem.Repository.UnitTests
         // st_operator.sys_id is 20 characters wide.
         private static string NewOperatorId() => "op" + Guid.NewGuid().ToString("N")[..16];
 
+        private SessionRepository CreateSessionRepo(DatabaseType databaseType)
+            => new SessionRepository(
+                TestRepositoryContext.Create(
+                    _fx.GetRequiredService<IDbConnectionManager>(),
+                    router: new ProviderScopedRouter(databaseType)),
+                Guid.Empty,
+                string.Empty);
+
+        private static SessionUser CreateSeed(Guid operatorRowId, string stamp) => new()
+        {
+            AccessToken = Guid.NewGuid(),
+            UserId = "ops01",
+            UserName = "Ops",
+            EndTime = DateTime.UtcNow.AddHours(1),
+            OperatorRowId = operatorRowId,
+            OperatorStamp = stamp,
+        };
+
         private void DeleteOperator(DatabaseType databaseType, string operatorId)
         {
             string sql = $"DELETE FROM {databaseType.QuoteIdentifier("st_operator")} " +
@@ -73,7 +91,7 @@ namespace Polhem.Repository.UnitTests
                 Assert.Equal(rowId, repo.Disable(operatorId));
                 Assert.False(repo.FindById(operatorId)!.Enabled);
                 // A disabled account cannot change its own password.
-                Assert.False(repo.ChangePassword(rowId, firstStamp, PasswordHasher.HashPassword("second-password")));
+                Assert.Empty(repo.ChangePassword(CreateSeed(rowId, firstStamp), firstStamp, PasswordHasher.HashPassword("second-password")));
 
                 Assert.Equal(rowId, repo.ResetPassword(operatorId, PasswordHasher.HashPassword("third-password")));
                 Assert.True(repo.FindById(operatorId)!.Enabled);
@@ -82,11 +100,29 @@ namespace Polhem.Repository.UnitTests
                 Assert.False(repo.VerifyPassword(rowId, "first-password", out _));
 
                 // A change whose current password was verified before the reset does not overwrite the reset.
-                Assert.False(repo.ChangePassword(rowId, firstStamp, PasswordHasher.HashPassword("second-password")));
+                Assert.Empty(repo.ChangePassword(CreateSeed(rowId, firstStamp), firstStamp, PasswordHasher.HashPassword("second-password")));
                 Assert.True(repo.VerifyPassword(rowId, "third-password", out _));
 
-                Assert.True(repo.ChangePassword(rowId, thirdStamp, PasswordHasher.HashPassword("fourth-password")));
-                Assert.True(repo.VerifyPassword(rowId, "fourth-password", out _));
+                // A session that signed out meanwhile has no seed: neither the password nor anything else changes.
+                var session = CreateSeed(rowId, thirdStamp);
+                Assert.Empty(repo.ChangePassword(session, thirdStamp, PasswordHasher.HashPassword("fourth-password")));
+                Assert.True(repo.VerifyPassword(rowId, "third-password", out _));
+
+                var sessions = CreateSessionRepo(databaseType);
+                session = CreateSeed(rowId, thirdStamp);
+                sessions.InsertSession(session);
+                try
+                {
+                    string newStamp = repo.ChangePassword(session, thirdStamp, PasswordHasher.HashPassword("fourth-password"));
+
+                    Assert.True(repo.VerifyPassword(rowId, "fourth-password", out string fourthStamp));
+                    Assert.Equal(fourthStamp, newStamp);
+                    Assert.Equal(newStamp, sessions.GetSession(session.AccessToken)!.OperatorStamp);
+                }
+                finally
+                {
+                    sessions.DeleteSession(session.AccessToken);
+                }
             }
             finally
             {
@@ -178,7 +214,7 @@ namespace Polhem.Repository.UnitTests
             Assert.False(repo.VerifyPassword(Guid.NewGuid(), "any-password", out _));
             Assert.Equal(Guid.Empty, repo.Disable(operatorId));
             Assert.Equal(Guid.Empty, repo.ResetPassword(operatorId, PasswordHasher.HashPassword("any-password")));
-            Assert.False(repo.ChangePassword(Guid.NewGuid(), "stamp", PasswordHasher.HashPassword("any-password")));
+            Assert.Empty(repo.ChangePassword(CreateSeed(Guid.NewGuid(), "stamp"), "stamp", PasswordHasher.HashPassword("any-password")));
         }
 
         [DbFact(DatabaseType.SQLServer)]

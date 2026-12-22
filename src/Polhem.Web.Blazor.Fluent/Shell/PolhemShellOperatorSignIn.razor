@@ -6,10 +6,17 @@
 <div class="polhem-shell-signin polhem-shell-signin--operator">
     <span class="polhem-shell-operator-badge">@Badge</span>
     <div class="polhem-shell-signin__title">@Title</div>
-    <div class="polhem-shell-signin__hint">@Hint</div>
-    <PolhemLoginPanel OperatorSignIn="true"
-                      UserIdLabel="@OperatorIdLabel"
-                      OnOperatorLoggedIn="_ => OnLoggedInAsync()" />
+    @if (IsSupported)
+    {
+        <div class="polhem-shell-signin__hint">@Hint</div>
+        <PolhemLoginPanel OperatorSignIn="true"
+                          UserIdLabel="@OperatorIdLabel"
+                          OnOperatorLoggedIn="_ => OnLoggedInAsync()" />
+    }
+    else
+    {
+        <div class="polhem-shell-signin__hint polhem-shell-signin__unsupported">@UnsupportedText</div>
+    }
     @if (OffersLanguages)
     {
         <div class="polhem-shell-signin__languages" role="group" aria-label="@PolhemShellText.Get(PolhemShellText.Language)">

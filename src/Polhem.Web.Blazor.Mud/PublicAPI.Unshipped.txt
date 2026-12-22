@@ -1,4 +1,24 @@
 #nullable enable
+Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeyExpiryDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeyExpiryDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeyExpiryDialog.PolhemShellApiKeyExpiryDialog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeys
+Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeys.PolhemShellApiKeys() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAuditLog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAuditLog.PolhemShellAuditLog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellChangePassword
+Polhem.Web.Blazor.Mud.Shell.PolhemShellChangePassword.PolhemShellChangePassword() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellIssueApiKeyDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellIssueApiKeyDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellIssueApiKeyDialog.PolhemShellIssueApiKeyDialog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorConsole
+Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorConsole.PolhemShellOperatorConsole() -> void
 Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorSignIn
 Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorSignIn.PolhemShellOperatorSignIn() -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeyExpiryDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeys.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellAuditLog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellChangePassword.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellIssueApiKeyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorConsole.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorSignIn.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

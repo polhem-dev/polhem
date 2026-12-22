@@ -21,7 +21,7 @@
 - `FormPageBase`（`Polhem.Web.Blazor.Components`），表單頁的狀態與命令。
 - `FormLayoutPresenterBase`（`Polhem.Web.Blazor.Controls`），依 `FormLayout` 呈現紀錄的規則。
 - `RelatedRecordDialogBase`、`LoginPanelBase` 與 `CompactViewportObserver`（`Polhem.Web.Blazor.Components`）。
-- `PolhemShellOptions`、`PolhemShellHome`、`PolhemShellSignInLinks`、`ShellLayoutBase`、`ShellNavMenuBase`、`ShellSignInBase`、`ShellOperatorSignInBase`、`PolhemShellOperatorHome` 與 `PolhemShellLanguage`（`Polhem.Web.Blazor.Shell`），外殼的狀態；語系切換由宿主套件提供。
+- `PolhemShellOptions`、`PolhemShellHome`、`PolhemShellSignInLinks`、`ShellLayoutBase`、`ShellNavMenuBase`、`ShellSignInBase`、`ShellOperatorSignInBase`、`ShellOperatorConsoleBase` 與其頁面、對話框的基底、`PolhemShellOperatorHome` 與 `PolhemShellLanguage`（`Polhem.Web.Blazor.Shell`），外殼的狀態；語系切換由宿主套件提供。
 - `GridControlBase` 與 `GridEditorHost`（`Polhem.Web.Blazor.Controls`），Grid 的狀態與命令，以及讓 Grid 只開一個編輯器；
   編輯模型是 `Polhem.UI.Core.Editing` 的 `GridEditMode`。
 - `BlazorUserContext`（`Polhem.Web.Blazor.Identity`），單一 scope 內已登入使用者的內容。
@@ -42,13 +42,16 @@
 
 部署維運人員在專屬的頁面登入，而不是一般登入頁；一般登入頁不提供連往它的連結。網址為
 `PolhemShellOperatorHome.Route`（`/operator/sign-in`）時，外殼版面顯示維運登入（帳號與密碼，沒有公司欄位）；維運人員登入後
-改為顯示維運主控台：頁首有維運人員的名稱與登出按鈕，下方是頁面內容。host 只要加一個使用該路由、呈現
-`PolhemShellOperatorHome` 的頁面即可啟用；這個主控台目前還沒有任何頁面：
+改為顯示維運主控台：API key、所有公司的登入與異常紀錄，以及維運人員自己的密碼。主控台不能開表單，也沒有公司選單。host
+只要加一個使用該路由、呈現 `PolhemShellOperatorHome` 的頁面即可啟用：
 
 ```razor
 @attribute [Route(PolhemShellOperatorHome.Route)]
 <PolhemShellOperatorHome />
 ```
+
+伺服端只接受以加密 payload 送出的主控台呼叫，而在瀏覽器內執行的用戶端（WebAssembly）無法送出，所以在那裡頁面會直接說明，
+不提供登入；請改用 Blazor Server 版或桌面的 Avalonia 殼層。
 
 ## 相依限制
 

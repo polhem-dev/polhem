@@ -28,6 +28,7 @@ namespace Polhem.Api.Core.MessagePack
             list.Add(new NullableFormatter<System.Int32>());
 
             list.Add(new ListFormatter<Polhem.Api.Contracts.AuditLog.RecordFieldChange>());
+            list.Add(new ListFormatter<Polhem.Definition.Identity.CompanyListItem>());
             list.Add(new ListFormatter<Polhem.Definition.Security.ApiKeySummary>());
 
             list.Add(new DictionaryFormatter<System.String, Polhem.Definition.Settings.PermissionActions>());

@@ -85,6 +85,12 @@ namespace Polhem.Web.Blazor.Shell
         public string FormRoute { get; set; } = "form";
 
         /// <summary>
+        /// Gets or sets whether the operator console can run in this client. The server accepts its calls only encrypted
+        /// with the session key, and a client running in the browser has none.
+        /// </summary>
+        internal bool SupportsOperatorConsole { get; set; } = !OperatingSystem.IsBrowser();
+
+        /// <summary>
         /// Returns the culture a request falls back to: <see cref="DefaultCulture"/>, or the first language.
         /// </summary>
         /// <returns>The culture name.</returns>

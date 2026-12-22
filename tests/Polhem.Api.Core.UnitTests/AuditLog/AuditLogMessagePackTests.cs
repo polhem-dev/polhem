@@ -3,6 +3,7 @@ using System.Data;
 using Polhem.Api.Contracts.AuditLog;
 using Polhem.Api.Core.MessagePack;
 using Polhem.Api.Core.Messages.AuditLog;
+using Polhem.Definition.Identity;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Paging;
 
@@ -39,6 +40,36 @@ namespace Polhem.Api.Core.UnitTests.AuditLog
             Assert.Equal(ChangeKind.Delete, restored.ChangeKind);
             Assert.Equal(2, restored.Paging!.Page);
             Assert.True(restored.Paging.IncludeTotalCount);
+        }
+
+        [Fact]
+        [DisplayName("The cross-company list requests round-trip their company, event and kind filters")]
+        public void CrossCompanyRequests_RoundTrip()
+        {
+            var login = MessagePackCodec.Deserialize<GetCrossCompanyLoginLogRequest>(MessagePackCodec.Serialize(
+                new GetCrossCompanyLoginLogRequest { CompanyId = "*", UserId = "ops01", Event = LoginEvent.LockedOut, Paging = new PagingOptions { Page = 3 } }));
+            var api = MessagePackCodec.Deserialize<GetCrossCompanyApiAnomalyLogRequest>(MessagePackCodec.Serialize(
+                new GetCrossCompanyApiAnomalyLogRequest { CompanyId = "C001", Kind = AnomalyKind.Replay }));
+
+            Assert.Equal("*", login!.CompanyId);
+            Assert.Equal("ops01", login.UserId);
+            Assert.Equal(LoginEvent.LockedOut, login.Event);
+            Assert.Equal(3, login.Paging!.Page);
+            Assert.Equal("C001", api!.CompanyId);
+            Assert.Equal(AnomalyKind.Replay, api.Kind);
+            Assert.Null(api.UserId);
+        }
+
+        [Fact]
+        [DisplayName("GetAuditCompaniesResponse round-trips each company's id and name")]
+        public void GetAuditCompaniesResponse_RoundTrip()
+        {
+            var restored = MessagePackCodec.Deserialize<GetAuditCompaniesResponse>(MessagePackCodec.Serialize(
+                new GetAuditCompaniesResponse { Companies = [new CompanyListItem { CompanyId = "C001", CompanyName = "One" }] }));
+
+            var company = Assert.Single(restored!.Companies);
+            Assert.Equal("C001", company.CompanyId);
+            Assert.Equal("One", company.CompanyName);
         }
 
         [Fact]

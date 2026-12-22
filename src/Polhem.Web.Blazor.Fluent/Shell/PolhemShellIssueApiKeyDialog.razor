@@ -1,0 +1,74 @@
+@namespace Polhem.Web.Blazor.Fluent.Shell
+@inherits ShellIssueApiKeyDialogBase
+@using Polhem.Web.Blazor.Fluent.Components
+
+<NavigationLock ConfirmExternalNavigation="@IsSecretAtRisk" OnBeforeInternalNavigation="OnNavigating" />
+@* Not dismissable: a stray click or Escape would lose what the operator typed, or the key they have to store. *@
+<PolhemDialog Class="polhem-operator-issue-dialog" Title="@PolhemShellText.Get(PolhemShellText.OperatorKeyIssue)" Dismissable="false">
+    <ChildContent>
+        @if (Secret is null)
+        {
+            <form id="polhem-operator-issue-form" class="polhem-operator-dialog" @onsubmit="() => IssueAsync()" @onsubmit:preventDefault>
+                <label class="polhem-operator-dialog__id">
+                    <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorKeyId)</span>
+                    <input class="polhem-native-input" autofocus @bind="KeyId" @bind:event="oninput" disabled="@IsBusy" />
+                    <span class="polhem-operator__hint">@PolhemShellText.Get(PolhemShellText.OperatorKeyIdHint)</span>
+                </label>
+                <label class="polhem-operator-dialog__name">
+                    <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorKeyName)</span>
+                    <input class="polhem-native-input" maxlength="100" @bind="KeyName" @bind:event="oninput" disabled="@IsBusy" />
+                </label>
+                <label class="polhem-operator-dialog__type">
+                    <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorKeyType)</span>
+                    <select class="polhem-native-input" @bind="KeyType" disabled="@IsBusy">
+                        @foreach (var type in KeyTypes)
+                        {
+                            <option value="@type">@TypeText(type)</option>
+                        }
+                    </select>
+                </label>
+                <label class="polhem-operator-dialog__contact">
+                    <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorKeyContact)</span>
+                    <input class="polhem-native-input" maxlength="100" @bind="Contact" disabled="@IsBusy" />
+                </label>
+                <label class="polhem-operator-dialog__expiry">
+                    <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorKeyExpires)</span>
+                    <input class="polhem-native-input" type="date" max="@OperatorConsoleRules.MaxDay" value="@Expiry" @onchange="e => Expiry = e.Value as string" disabled="@IsBusy" />
+                    <span class="polhem-operator__hint">@PolhemShellText.Get(PolhemShellText.OperatorKeyExpiresHint)</span>
+                </label>
+                @* The accept button is outside the form and submits it, so the browser refuses an incomplete date. This one makes Enter submit it. *@
+                <button type="submit" hidden></button>
+            </form>
+        }
+        else
+        {
+            <div class="polhem-operator-dialog">
+                <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Warning">@PolhemShellText.Get(PolhemShellText.OperatorKeySecretHint)</FluentMessageBar>
+                <div class="polhem-operator-dialog__secret">
+                    <input readonly value="@Secret" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorKeySecret)" />
+                    <FluentButton Class="polhem-operator-dialog__copy" OnClick="() => CopyAsync()">@PolhemShellText.Get(PolhemShellText.OperatorKeyCopy)</FluentButton>
+                </div>
+                <div class="polhem-operator__hint" role="status">@CopyResult</div>
+                <label class="polhem-operator-dialog__stored">
+                    <input type="checkbox" @bind="IsStored" />
+                    <span>@PolhemShellText.Get(PolhemShellText.OperatorKeyStored)</span>
+                </label>
+            </div>
+        }
+        @if (Error is not null)
+        {
+            <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Error" Class="polhem-operator__error">@Error</FluentMessageBar>
+        }
+    </ChildContent>
+    <Actions>
+        @if (Secret is null)
+        {
+            <FluentButton Class="polhem-operator-dialog__cancel" Disabled="@(!CanClose)" OnClick="() => CloseAsync()">@PolhemShellText.Get(PolhemShellText.OperatorCancel)</FluentButton>
+            <FluentButton Class="polhem-operator-dialog__accept" Appearance="ButtonAppearance.Primary" Disabled="@(!CanIssue)" Type="ButtonType.Submit" FormId="polhem-operator-issue-form">@PolhemShellText.Get(PolhemShellText.OperatorKeyIssue)</FluentButton>
+        }
+        else
+        {
+            <FluentButton Class="polhem-operator-dialog__close" Appearance="ButtonAppearance.Primary" Disabled="@(!CanClose)" OnClick="() => CloseAsync()">@PolhemShellText.Get(PolhemShellText.OperatorClose)</FluentButton>
+        }
+    </Actions>
+</PolhemDialog>

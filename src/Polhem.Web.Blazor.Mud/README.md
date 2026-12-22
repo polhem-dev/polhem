@@ -19,7 +19,7 @@ The layering is in [ADR-059](../../maintainers/adr/adr-059-blazor-shared-layer.m
 - On a wide screen, `GridControl` lets a mouse resize and reorder its columns. The change is not remembered.
 - On a narrow viewport, or with `IsCompact`, `FormPage` shows the list as cards and reads the next page as the user scrolls, up to 1000 rows. Every card stays rendered, so a long scroll costs circuit memory and traffic.
 - `PolhemLoginPanel` (`Polhem.Web.Blazor.Mud.Components`), the sign-in form.
-- `PolhemShellLayout`, `PolhemShellNavMenu`, `PolhemShellSignIn` and `PolhemShellOperatorSignIn` (`Polhem.Web.Blazor.Mud.Shell`), the shell over `MudLayout`. The layout places `PolhemMudProviders` itself. A host registers the options with its host package (`AddPolhemShell` on Blazor Server).
+- `PolhemShellLayout`, `PolhemShellNavMenu`, `PolhemShellSignIn`, `PolhemShellOperatorSignIn` and `PolhemShellOperatorConsole` (`Polhem.Web.Blazor.Mud.Shell`), the shell over `MudLayout`. The layout places `PolhemMudProviders` itself. A host registers the options with its host package (`AddPolhemShell` on Blazor Server).
 - `PolhemMudProviders` and `PolhemMudTheme` (`Polhem.Web.Blazor.Mud.Theming`), MudBlazor's providers and the default theme.
 - `AddPolhemMud` (`Polhem.Web.Blazor.Mud.DependencyInjection`), which registers MudBlazor's services.
 

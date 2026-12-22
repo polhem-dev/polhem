@@ -1,0 +1,55 @@
+@namespace Polhem.Web.Blazor.Mud.Shell
+@inherits ShellAuditLogBase
+
+<nav class="polhem-operator__tabs" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorAuditLog)">
+    @foreach (var (view, caption) in Views)
+    {
+        <MudButton Class="polhem-operator__view" Size="Size.Small" Variant="@(view == View ? Variant.Filled : Variant.Outlined)"
+                   Color="@(view == View ? Color.Primary : Color.Default)" aria-current="@(view == View ? "true" : null)"
+                   Disabled="@IsBusy" OnClick="() => ShowAsync(view)">@caption</MudButton>
+    }
+</nav>
+@* A form, so Enter in a filter searches. *@
+<form class="polhem-operator__toolbar" @onsubmit="() => SearchAsync()" @onsubmit:preventDefault>
+    <MudTextField T="string" Class="polhem-operator__filter polhem-operator__from" @bind-Value="FromDay" Label="@PolhemShellText.Get(PolhemShellText.OperatorFrom)"
+                  InputType="InputType.Date" max="@OperatorConsoleRules.MaxDay" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    <MudTextField T="string" Class="polhem-operator__filter polhem-operator__to" @bind-Value="ToDay" Label="@PolhemShellText.Get(PolhemShellText.OperatorTo)"
+                  InputType="InputType.Date" max="@OperatorConsoleRules.MaxDay" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    @if (HasCompanyAndUser)
+    {
+        <MudSelect T="string" Class="polhem-operator__filter polhem-operator__company" Value="CompanyId" ValueChanged="value => CompanyId = value ?? string.Empty" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompany)"
+                   ToStringFunc="value => ChoiceText(CompanyChoices, value)" Variant="Variant.Outlined" Margin="Margin.Dense">
+            @foreach (var choice in CompanyChoices)
+            {
+                <MudSelectItem T="string" Value="@choice.Key">@choice.Value</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTextField T="string" Class="polhem-operator__filter polhem-operator__user" @bind-Value="UserId" Label="@PolhemShellText.Get(PolhemShellText.OperatorUserId)"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+    }
+    @* Keyed by the log: its choices change with it, and a select keeps the text of the choice it had. *@
+    <MudSelect @key="View" T="string" Class="polhem-operator__filter polhem-operator__kind" Value="Kind" ValueChanged="value => Kind = value ?? string.Empty" Label="@KindLabel"
+               ToStringFunc="value => ChoiceText(KindChoices, value)" Variant="Variant.Outlined" Margin="Margin.Dense">
+        @foreach (var choice in KindChoices)
+        {
+            <MudSelectItem T="string" Value="@choice.Key">@choice.Value</MudSelectItem>
+        }
+    </MudSelect>
+    <MudButton ButtonType="ButtonType.Submit" Class="polhem-operator__run" Variant="Variant.Filled" Color="Color.Primary" Disabled="@IsBusy">@PolhemShellText.Get(PolhemShellText.OperatorSearch)</MudButton>
+</form>
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-operator__error">@Error</MudAlert>
+}
+<ShellAuditLogList Page="this" />
+<div class="polhem-operator__pager">
+    <MudButton Class="polhem-operator__previous" Size="Size.Small" Disabled="@(IsBusy || PageNumber <= 1)" OnClick="() => GoToPageAsync(PageNumber - 1)">@PolhemShellText.Get(PolhemShellText.OperatorPrevious)</MudButton>
+    <span class="polhem-operator__page">@PageCaption</span>
+    <MudButton Class="polhem-operator__next" Size="Size.Small" Disabled="@(IsBusy || !HasMore)" OnClick="() => GoToPageAsync(PageNumber + 1)">@PolhemShellText.Get(PolhemShellText.OperatorNext)</MudButton>
+</div>
+<div class="polhem-operator__hint">@PolhemShellText.Get(PolhemShellText.OperatorAuditHint)</div>
+
+@code {
+    private static string ChoiceText(IReadOnlyList<KeyValuePair<string, string>> choices, string? value)
+        => choices.FirstOrDefault(c => string.Equals(c.Key, value ?? string.Empty, StringComparison.Ordinal)).Value ?? string.Empty;
+}

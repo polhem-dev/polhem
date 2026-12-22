@@ -62,9 +62,10 @@ management is gated on the deployment-level axis instead:
 
 - **A remote caller needs deployment authorization** (`IDeploymentAuthorizationService`). Being merely
   signed in is not enough, and a company administrator gains nothing here: an account belongs to a
-  company, and the framework currently grants deployment authorization to no session.
-- **An in-process (local) call passes without it.** That is how keys are managed on the host,
-  including the deployment's first key.
+  company. It belongs to the deployment operators, who manage keys in the shells' operator console.
+- **An in-process (local) call without an access token passes without it.** That is how keys are
+  managed on the host, including the deployment's first key. A local call that carries a token needs
+  a live session, and an operator's session is still held to deployment authorization.
 
 The rule covers every key management method: `CreateApiKey`, `ListApiKeys`, `SetApiKeyEnabled` and
 `SetApiKeyExpiry`. All of them require an Encrypted call, and `CreateApiKey`, `SetApiKeyEnabled` and

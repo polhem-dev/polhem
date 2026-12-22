@@ -56,7 +56,15 @@ namespace Polhem.Repository.System
         public void UpdateSession(SessionUser sessionUser)
         {
             ArgumentNullException.ThrowIfNull(sessionUser);
+            CreateDbAccess().Execute(BuildUpdate(sessionUser));
+        }
 
+        /// <summary>
+        /// Builds the statement that rewrites a session's seed, for a caller that runs it in its own transaction.
+        /// </summary>
+        /// <param name="sessionUser">The seed to store. The statement affects no row when the session has none.</param>
+        internal static DbCommandSpec BuildUpdate(SessionUser sessionUser)
+        {
             // The whole seed is rewritten rather than one column patched: the caller holds the
             // current session and the seed lives inside a single XML column, so a read-modify-write
             // would cost an extra round trip to reach the same state.
@@ -64,10 +72,8 @@ namespace Polhem.Repository.System
             string sql = "UPDATE st_session \n" +
                                  "SET session_user_xml={1}, sys_invalid_time={2} \n" +
                                  "WHERE access_token={0}";
-            var command = new DbCommandSpec(DbCommandKind.NonQuery, sql,
+            return new DbCommandSpec(DbCommandKind.NonQuery, sql,
                 AccessTokenHasher.ComputeStorageKey(sessionUser.AccessToken), xml, sessionUser.EndTime);
-            var dbAccess = CreateDbAccess();
-            dbAccess.Execute(command);
         }
 
         /// <inheritdoc/>
@@ -97,21 +103,28 @@ namespace Polhem.Repository.System
         /// serializer writes for <see cref="SessionUser.OperatorRowId"/>. A row id is a GUID in its "D" format, which
         /// holds no <c>LIKE</c> wildcard, and it is passed as a parameter.
         /// <para>
-        /// WARNING: renaming <see cref="SessionUser.OperatorRowId"/> or changing how the serializer writes a GUID breaks
+        /// The stamp is a digest in hexadecimal, so it holds no wildcard either.
+        /// </para>
+        /// <para>
+        /// WARNING: renaming <see cref="SessionUser.OperatorRowId"/> or <see cref="SessionUser.OperatorStamp"/>, or changing how the serializer writes a GUID breaks
         /// this match, and the ended sessions of an operator would then stay in the table until they expire.
         /// <c>SessionRepositoryOperatorTests</c> covers the round trip.
         /// </para>
         /// </remarks>
-        public int DeleteOperatorSessions(Guid operatorRowId)
+        public int DeleteOperatorSessions(Guid operatorRowId, string endedStamp)
         {
             if (operatorRowId == Guid.Empty) { return 0; }
-            string pattern = "%<" + nameof(SessionUser.OperatorRowId) + ">" + operatorRowId.ToString("D") +
-                             "</" + nameof(SessionUser.OperatorRowId) + ">%";
-            string sql = "DELETE FROM st_session \n" +
-                         "WHERE session_user_xml LIKE {0}";
-            var command = new DbCommandSpec(DbCommandKind.NonQuery, sql, pattern);
+            string owner = ElementPattern(nameof(SessionUser.OperatorRowId), operatorRowId.ToString("D"));
+            const string sql = "DELETE FROM st_session \n" +
+                               "WHERE session_user_xml LIKE {0}";
+            var command = StringUtilities.IsEmpty(endedStamp)
+                ? new DbCommandSpec(DbCommandKind.NonQuery, sql, owner)
+                : new DbCommandSpec(DbCommandKind.NonQuery, sql + " AND session_user_xml LIKE {1}", owner,
+                    ElementPattern(nameof(SessionUser.OperatorStamp), endedStamp));
             return CreateDbAccess().Execute(command).RowsAffected;
         }
+
+        private static string ElementPattern(string element, string value) => $"%<{element}>{value}</{element}>%";
 
         /// <inheritdoc/>
         /// <remarks>

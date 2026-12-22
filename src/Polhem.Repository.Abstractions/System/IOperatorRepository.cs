@@ -1,3 +1,5 @@
+using Polhem.Definition.Identity;
+
 namespace Polhem.Repository.Abstractions.System
 {
     /// <summary>
@@ -76,16 +78,25 @@ namespace Polhem.Repository.Abstractions.System
         Guid ResetPassword(string operatorId, string passwordHash);
 
         /// <summary>
-        /// Stores a new password hash on an enabled account whose password is still the verified one, and announces the
-        /// change.
+        /// Stores a new password hash on an enabled account whose password is still the verified one, moves the session
+        /// the change was made through to the new password, and announces the change.
         /// </summary>
-        /// <param name="rowId">The account's row id.</param>
+        /// <param name="currentSession">
+        /// The seed of the session the operator changes the password through. Its
+        /// <see cref="SessionUser.OperatorRowId"/> names the account, and its <see cref="SessionUser.OperatorStamp"/> is
+        /// replaced by the new password's.
+        /// </param>
         /// <param name="verifiedStamp">The stamp <see cref="VerifyPassword"/> returned for the current password.</param>
         /// <param name="passwordHash">The password hash to store.</param>
         /// <returns>
-        /// <c>true</c> when the account was updated; <c>false</c> when it is not enabled or its password was changed
-        /// since it was verified, so a reset on the host is never overwritten.
+        /// The stamp of the new password when the account was updated; an empty string, with nothing written, when the
+        /// account is not enabled, when its password was changed since it was verified, so a reset on the host is never
+        /// overwritten, or when the session's seed is gone, because it signed out meanwhile.
         /// </returns>
-        bool ChangePassword(Guid rowId, string verifiedStamp, string passwordHash);
+        /// <remarks>
+        /// The account and the seed change in one transaction, so no failure leaves the new password in place with the
+        /// operator's own session ended. Every other session keeps the old stamp and is refused from then on.
+        /// </remarks>
+        string ChangePassword(SessionUser currentSession, string verifiedStamp, string passwordHash);
     }
 }

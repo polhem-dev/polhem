@@ -26,7 +26,7 @@ uses the components, not the bases. New field editors are the exception and deri
   editor open in it; its editing model is `GridEditMode` from `Polhem.UI.Core.Editing`.
 - `FormLayoutPresenterBase` (`Polhem.Web.Blazor.Controls`), the rules of a record rendered from a `FormLayout`.
 - `RelatedRecordDialogBase`, `LoginPanelBase` and `CompactViewportObserver` (`Polhem.Web.Blazor.Components`).
-- `PolhemShellOptions`, `PolhemShellHome`, `PolhemShellSignInLinks`, `ShellLayoutBase`, `ShellNavMenuBase`, `ShellSignInBase`, `ShellOperatorSignInBase`, `PolhemShellOperatorHome` and `PolhemShellLanguage` (`Polhem.Web.Blazor.Shell`), the shell's state; a host package supplies the language switch.
+- `PolhemShellOptions`, `PolhemShellHome`, `PolhemShellSignInLinks`, `ShellLayoutBase`, `ShellNavMenuBase`, `ShellSignInBase`, `ShellOperatorSignInBase`, `ShellOperatorConsoleBase` with the bases of its pages and dialogs, `PolhemShellOperatorHome` and `PolhemShellLanguage` (`Polhem.Web.Blazor.Shell`), the shell's state; a host package supplies the language switch.
 - `BlazorUserContext` (`Polhem.Web.Blazor.Identity`), the signed-in user's context for one scope.
 
 ## Data objects and the user context
@@ -47,14 +47,18 @@ uses the components, not the bases. New field editors are the exception and deri
 
 Deployment operators sign in on a page of their own, not on the regular sign-in page, which has no link to it. The
 shell layout shows the operator sign-in, with an id and a password and no company, while the address is
-`PolhemShellOperatorHome.Route` (`/operator/sign-in`), and the operator console once an operator has signed in: a
-header with the operator's name and a sign-out button over the page's body. A host enables it by adding a page with
-that route that renders `PolhemShellOperatorHome`, which has no pages of its own yet:
+`PolhemShellOperatorHome.Route` (`/operator/sign-in`), and the operator console once an operator has signed in: the
+API keys, the sign-ins and anomalies of every company, and the operator's own password. The console opens no form and
+offers no company. A host enables it by adding a page with that route that renders `PolhemShellOperatorHome`:
 
 ```razor
 @attribute [Route(PolhemShellOperatorHome.Route)]
 <PolhemShellOperatorHome />
 ```
+
+The server accepts the console's calls only with an encrypted payload, which a client running in the browser
+(WebAssembly) cannot send. There the page says so instead of offering a sign-in; use the Blazor Server version or the
+Avalonia shell on the desktop.
 
 ## Dependency Constraints
 

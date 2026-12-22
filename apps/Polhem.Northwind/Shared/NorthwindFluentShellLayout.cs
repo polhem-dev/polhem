@@ -17,9 +17,9 @@ internal sealed class NorthwindFluentShellLayout : PolhemShellLayout
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         base.BuildRenderTree(builder);
-        // The shell's layout shows its sign-in screen while no company has been entered; the same test keeps the line
-        // with that screen.
-        if (SignInState.Company is null)
+        // The shell's layout shows its sign-in screen while nobody is signed in, and an operator is signed in without a
+        // company; the same test keeps the line with that screen.
+        if (SignInState.Company is null && !SignInState.IsOperator)
         {
             builder.OpenComponent<NorthwindBuiltWith>(1000);
             builder.CloseComponent();

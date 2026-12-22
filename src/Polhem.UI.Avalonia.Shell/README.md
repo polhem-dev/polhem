@@ -29,8 +29,8 @@
 
 Started with the `--operator` argument on the desktop, the shell signs in a deployment operator instead: the sign-in
 screen asks only for the operator id and the password, with no company and no sign-in links, and after sign-in an
-operator console shows the operator's name and a sign-out button over a body that has no pages yet. Without the
-argument nothing on the regular sign-in screen leads there.
+operator console manages the API keys, reads the sign-ins and anomalies of every company, and changes the operator's own
+password. It opens no form. Without the argument nothing on the regular sign-in screen leads there.
 
 The interface language before sign-in is `PolhemShellOptions.DefaultLanguage` when the application sets one, and otherwise
 follows the operating system (English or Traditional Chinese; anything else falls back to English). It can be switched on the connection and sign-in screens; the choice is remembered. A

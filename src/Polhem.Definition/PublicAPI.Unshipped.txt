@@ -1,4 +1,15 @@
 #nullable enable
+const Polhem.Definition.AuditLogActions.GetAuditCompanies = "GetAuditCompanies" -> string!
+const Polhem.Definition.AuditLogActions.GetCrossCompanyApiAnomalyLog = "GetCrossCompanyApiAnomalyLog" -> string!
+const Polhem.Definition.AuditLogActions.GetCrossCompanyLoginLog = "GetCrossCompanyLoginLog" -> string!
+Polhem.Definition.Identity.CompanyListItem
+Polhem.Definition.Identity.CompanyListItem.CompanyId.get -> string!
+Polhem.Definition.Identity.CompanyListItem.CompanyId.set -> void
+Polhem.Definition.Identity.CompanyListItem.CompanyListItem() -> void
+Polhem.Definition.Identity.CompanyListItem.CompanyName.get -> string!
+Polhem.Definition.Identity.CompanyListItem.CompanyName.set -> void
+Polhem.Definition.Identity.DeploymentAction.ReadCrossCompanyLog = 3 -> Polhem.Definition.Identity.DeploymentAction
+Polhem.Definition.Identity.SessionInfo.OperatorStamp.set -> void
 Polhem.Definition.Security.EnvironmentMasterKeyProvider
 Polhem.Definition.Security.EnvironmentMasterKeyProvider.AutoCreate.get -> bool
 Polhem.Definition.Security.EnvironmentMasterKeyProvider.EnvironmentMasterKeyProvider() -> void
@@ -190,7 +201,6 @@ Polhem.Definition.Identity.SessionInfo.IsOperator.get -> bool
 Polhem.Definition.Identity.SessionInfo.OperatorRowId.get -> System.Guid
 Polhem.Definition.Identity.SessionInfo.OperatorRowId.init -> void
 Polhem.Definition.Identity.SessionInfo.OperatorStamp.get -> string!
-Polhem.Definition.Identity.SessionInfo.OperatorStamp.init -> void
 Polhem.Definition.Identity.SessionUser.OperatorRowId.get -> System.Guid
 Polhem.Definition.Identity.SessionUser.OperatorRowId.set -> void
 Polhem.Definition.Identity.SessionUser.OperatorStamp.get -> string!

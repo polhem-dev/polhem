@@ -1,0 +1,189 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Polhem.UI.Avalonia.Shell.ViewModels"
+             xmlns:op="clr-namespace:Polhem.UI.Avalonia.Shell.Operators"
+             xmlns:core="using:Polhem.UI.Core.Operators"
+             xmlns:l="clr-namespace:Polhem.UI.Avalonia.Shell.Localization"
+             x:Class="Polhem.UI.Avalonia.Shell.Views.ApiKeysView"
+             x:ClassModifier="internal"
+             x:DataType="vm:ApiKeysViewModel">
+
+  <UserControl.Styles>
+    <StyleInclude Source="avares://Polhem.UI.Avalonia.Shell/Views/OperatorStyles.axaml" />
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="vm:DisableApiKeyViewModel">
+      <Border Classes="dialog">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock x:Name="DisableMessage" Text="{Binding Message}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="{l:ShellText Operator_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button Content="{l:ShellText Operator_KeyDisable}" Command="{Binding ConfirmCommand}" Classes="Danger" Theme="{DynamicResource SolidButton}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+    <DataTemplate x:DataType="vm:ApiKeyExpiryViewModel">
+      <Border Classes="dialog">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <StackPanel Spacing="4">
+            <TextBlock Classes="caption" Text="{l:ShellText Operator_KeyExpires}" />
+            <CalendarDatePicker SelectedDate="{Binding Expiry, Mode=TwoWay}" IsEnabled="{Binding IsNotBusy}" />
+          </StackPanel>
+          <TextBlock Classes="caption" Text="{l:ShellText Operator_KeyExpiresHint}" />
+          <TextBlock Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" IsEnabled="{Binding IsNotBusy}">
+            <Button Content="{l:ShellText Operator_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button Content="{l:ShellText Operator_Save}" Command="{Binding SaveCommand}" Classes="Primary" Theme="{DynamicResource SolidButton}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+    <!-- No IsCancel here: Escape would lose what the operator typed, or the key they have to store. -->
+    <DataTemplate x:DataType="vm:IssueApiKeyViewModel">
+      <Border Classes="dialog">
+        <ScrollViewer>
+          <StackPanel Spacing="12">
+            <TextBlock Text="{l:ShellText Operator_KeyIssue}" FontSize="16" FontWeight="SemiBold" />
+            <StackPanel Spacing="10" IsVisible="{Binding IsNotIssued}" IsEnabled="{Binding IsNotBusy}">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="caption" Text="{l:ShellText Operator_KeyId}" />
+                <TextBox Text="{Binding KeyId, Mode=TwoWay}" MaxLength="50" />
+              </StackPanel>
+              <TextBlock Classes="caption" Text="{l:ShellText Operator_KeyIdHint}" />
+              <StackPanel Spacing="4">
+                <TextBlock Classes="caption" Text="{l:ShellText Operator_KeyName}" />
+                <TextBox Text="{Binding KeyName, Mode=TwoWay}" MaxLength="100" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Classes="caption" Text="{l:ShellText Operator_KeyType}" />
+                <ComboBox ItemsSource="{Binding KeyTypes}" SelectedItem="{Binding KeyType, Mode=TwoWay}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Classes="caption" Text="{l:ShellText Operator_KeyContact}" />
+                <TextBox Text="{Binding Contact, Mode=TwoWay}" MaxLength="100" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Classes="caption" Text="{l:ShellText Operator_KeyExpires}" />
+                <CalendarDatePicker SelectedDate="{Binding Expiry, Mode=TwoWay}" />
+              </StackPanel>
+              <TextBlock Classes="caption" Text="{l:ShellText Operator_KeyExpiresHint}" />
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button Content="{l:ShellText Operator_Cancel}" Command="{Binding CloseCommand}" />
+                <Button Content="{l:ShellText Operator_KeyIssue}" Command="{Binding IssueCommand}" Classes="Primary" Theme="{DynamicResource SolidButton}" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="10" IsVisible="{Binding IsIssued}">
+              <TextBlock Text="{l:ShellText Operator_KeySecretHint}" TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox Text="{Binding Secret, Mode=OneWay}" IsReadOnly="True" AutomationProperties.Name="{l:ShellText Operator_KeySecret}" />
+                <Button Grid.Column="1" Margin="8,0,0,0" Content="{l:ShellText Operator_KeyCopy}" Click="OnCopyClick" />
+              </Grid>
+              <TextBlock Classes="caption" Text="{Binding CopyResult}" />
+              <CheckBox Content="{l:ShellText Operator_KeyStored}" IsChecked="{Binding IsStored, Mode=TwoWay}" />
+              <Button Content="{l:ShellText Operator_Close}" Command="{Binding CloseCommand}" HorizontalAlignment="Right" Classes="Primary" Theme="{DynamicResource SolidButton}" />
+            </StackPanel>
+            <TextBlock Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <Panel>
+    <DockPanel Margin="16,12" IsEnabled="{Binding HasNoDialog}">
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+        <TextBox x:Name="SearchBox" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="{l:ShellText Operator_KeySearch}"
+                 MinWidth="220" MaxWidth="280" HorizontalAlignment="Left" />
+        <Button Grid.Column="1" x:Name="IssueButton" Margin="12,0,0,0" Content="{l:ShellText Operator_KeyIssue}"
+                Command="{Binding IssueCommand}" IsEnabled="{Binding IsNotBusy}" Classes="Primary" Theme="{DynamicResource SolidButton}" />
+      </Grid>
+      <TextBlock DockPanel.Dock="Top" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}"
+                 IsVisible="{Binding IsError}" Margin="0,0,0,8" />
+      <TextBlock DockPanel.Dock="Top" Classes="caption" Text="{l:ShellText Operator_KeyEmpty}" IsVisible="{Binding IsEmpty}" />
+      <Panel>
+        <DockPanel IsVisible="{Binding IsWide}">
+          <Border DockPanel.Dock="Top" Classes="listrow">
+            <Grid ColumnDefinitions="*,200">
+              <ItemsControl ItemsSource="{Binding Headers}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="op:LabeledValue">
+                    <TextBlock Classes="cell header" Text="{Binding Caption}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+          </Border>
+          <ScrollViewer>
+            <ItemsControl x:Name="KeyTable" ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="op:ApiKeyRow">
+                  <Border Classes="listrow">
+                    <Grid ColumnDefinitions="*,200">
+                      <ItemsControl ItemsSource="{Binding Cells}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="op:LabeledValue">
+                            <TextBlock Classes="cell" Text="{Binding Value}" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsEnabled="{Binding $parent[UserControl].((vm:ApiKeysViewModel)DataContext).IsNotBusy}">
+                        <Button Classes="toggle" Content="{Binding ToggleText}" Command="{Binding $parent[UserControl].((vm:ApiKeysViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}" />
+                        <Button Classes="expiry" Content="{l:ShellText Operator_KeyExpiry}" Command="{Binding $parent[UserControl].((vm:ApiKeysViewModel)DataContext).ExpiryCommand}" CommandParameter="{Binding}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+        <ScrollViewer IsVisible="{Binding IsNarrow}">
+          <ItemsControl x:Name="KeyCards" ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="op:ApiKeyRow">
+                <Border Classes="card">
+                  <StackPanel Spacing="8">
+                    <ItemsControl ItemsSource="{Binding Cells}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="op:LabeledValue">
+                          <Grid ColumnDefinitions="120,*" Margin="0,2">
+                            <TextBlock Classes="caption" Text="{Binding Caption}" />
+                            <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding $parent[UserControl].((vm:ApiKeysViewModel)DataContext).IsNotBusy}">
+                      <Button Classes="toggle" Content="{Binding ToggleText}" Command="{Binding $parent[UserControl].((vm:ApiKeysViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}" />
+                      <Button Classes="expiry" Content="{l:ShellText Operator_KeyExpiry}" Command="{Binding $parent[UserControl].((vm:ApiKeysViewModel)DataContext).ExpiryCommand}" CommandParameter="{Binding}" />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Panel>
+    </DockPanel>
+    <!-- A dialog lies over the page rather than in a window of its own, which mobile and browser heads do not have. -->
+    <Border Background="#66000000" IsVisible="{Binding HasDialog}">
+      <ContentControl x:Name="DialogHost" Content="{Binding Dialog}"
+                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+    </Border>
+  </Panel>
+
+</UserControl>

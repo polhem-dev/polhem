@@ -68,8 +68,9 @@ does not follow it.** The exceptions reuse the types of the action they extend:
 takes `GetLanguageArgs` (with the matching results). Where several actions return
 the same shape, they share one response type rather than each declaring an
 identical copy. On the audit-log axis every action does: the list queries
-(`GetChangeLog`, `GetLoginLog`, `GetAccessLog`, `GetApiAnomalyLog` and
-`GetDbAnomalyLog`) return `AuditLogListResponse` / `AuditLogListResult`, and the
+(`GetChangeLog`, `GetLoginLog`, `GetAccessLog`, `GetApiAnomalyLog`,
+`GetDbAnomalyLog`, `GetCrossCompanyLoginLog` and
+`GetCrossCompanyApiAnomalyLog`) return `AuditLogListResponse` / `AuditLogListResult`, and the
 aggregates (`GetApiAnomalySummary`, `GetDbAnomalySummary` and `GetTopApiMethods`)
 return `AuditLogAggregateResponse` / `AuditLogAggregateResult`, so only
 `GetChangeDetail` has a response type named after its action. Look the types up
@@ -96,7 +97,7 @@ Singleton system-level BO, accessed as `System.<action>` over the wire.
 | `CreateSession` | LocalOnly | Anonymous | Issues a session in a company for a given user id **without checking credentials** — that is what separates it from `Login`. Trusted-caller operation, so remote calls are rejected. |
 | `Logout` | Public | Authenticated | Destroys the current session. |
 | `OperatorLogin` | Public | Anonymous | Signs a deployment operator in with an id and a password, without a company; returns the access token, the RSA-encrypted session encryption key, and the operator's name, time zone and culture. It reads only `st_operator`: a company account does not sign in here, and an operator account does not sign in through `Login`. The session holds deployment authorization and no company. |
-| `ChangeOperatorPassword` | Encrypted | Authenticated | Changes the signed-in operator's own password after checking the current one, and ends every session of that operator, the calling one included. Wrong current passwords count towards a lockout of their own. Any session that is not an operator's is refused. |
+| `ChangeOperatorPassword` | Encrypted | Authenticated | Changes the signed-in operator's own password after checking the current one, and ends that operator's other sessions; the calling one stays signed in. Wrong current passwords count towards a lockout of their own. Any session that is not an operator's is refused. |
 | `AddOperator` | LocalOnly | Anonymous | Creates a deployment operator account; the host's `db operator add` calls it. Remote calls are rejected. |
 | `DisableOperator` | LocalOnly | Anonymous | Disables an operator account and ends its sessions; the host's `db operator disable` calls it. Remote calls are rejected. |
 | `ResetOperatorPassword` | LocalOnly | Anonymous | Sets a new password on an operator account, enables it and ends its sessions; the host's `db operator reset` calls it. Remote calls are rejected. |
@@ -159,6 +160,9 @@ The change axis uses a **list / detail** split: `GetChangeLog` returns lightweig
 | `GetApiAnomalySummary` | Encrypted | Authenticated | API-anomaly counts grouped by `anomaly_kind` over an optional time window (monitoring summary). Returns an aggregate `DataTable` (`anomaly_kind` / `event_count`), unpaged. |
 | `GetDbAnomalySummary` | Encrypted | Authenticated | DB-anomaly counts grouped by `anomaly_kind` over an optional time window. Cross-company infrastructure summary; requires deployment authorization. Returns an aggregate `DataTable` (`anomaly_kind` / `event_count`), unpaged. |
 | `GetTopApiMethods` | Encrypted | Authenticated | Busiest API methods by anomaly count over an optional time window (monitoring hot-spots). Returns an aggregate `DataTable` (`method` / `event_count` / `max_elapsed_ms`), top-N. |
+| `GetCrossCompanyLoginLog` | Encrypted | Authenticated | Filtered, paged list of `st_log_login` event headers of **every** company (time / company / user / event; company `*` selects the deployment operators' own entries). Requires deployment authorization (`ReadCrossCompanyLog`), which only an operator session has. Returns a header `DataTable` + `PagingInfo`. |
+| `GetCrossCompanyApiAnomalyLog` | Encrypted | Authenticated | Filtered, paged list of `st_log_anomaly_api` headers of **every** company (time / company / user / anomaly-kind). Requires deployment authorization (`ReadCrossCompanyLog`). Returns a header `DataTable` + `PagingInfo`. |
+| `GetAuditCompanies` | Encrypted | Authenticated | The id and name of every company, enabled or not, to filter the two lists above by. Requires deployment authorization (`ReadCrossCompanyLog`). |
 
 ## Audit side-effects
 

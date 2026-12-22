@@ -11,7 +11,7 @@ namespace Polhem.Web.Blazor.Shell
     /// A key with no translation falls back to English; a key missing everywhere shows the key itself, so the gap is
     /// visible. The components and the definitions keep their own text sources.
     /// </remarks>
-    internal static class PolhemShellText
+    internal static partial class PolhemShellText
     {
         /// <summary>The caption of the company input.</summary>
         public const string CompanyId = nameof(CompanyId);
@@ -39,8 +39,6 @@ namespace Polhem.Web.Blazor.Shell
         public const string OperatorId = nameof(OperatorId);
         /// <summary>The top bar's caption of the signed-in operator, formatted with the operator's name.</summary>
         public const string OperatorUser = nameof(OperatorUser);
-        /// <summary>The note on the operator page, which has nothing to show yet.</summary>
-        public const string OperatorConsolePending = nameof(OperatorConsolePending);
 
         private static readonly ResourceManager s_resources = new(
             "Polhem.Web.Blazor.Shell.Resources.PolhemShellStrings", typeof(PolhemShellText).Assembly);

@@ -99,7 +99,265 @@
   <data name="Operator_User" xml:space="preserve">
     <value>{0} (operator)</value>
   </data>
-  <data name="Operator_ConsolePending" xml:space="preserve">
-    <value>The operator console has no pages yet.</value>
+  <data name="Operator_ApiKeys" xml:space="preserve">
+    <value>API keys</value>
+  </data>
+  <data name="Operator_AuditLog" xml:space="preserve">
+    <value>Audit log</value>
+  </data>
+  <data name="Operator_ChangePassword" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Operator_Pages" xml:space="preserve">
+    <value>Console pages</value>
+  </data>
+  <data name="Operator_KeySearch" xml:space="preserve">
+    <value>Search id or name</value>
+  </data>
+  <data name="Operator_KeyIssue" xml:space="preserve">
+    <value>Issue API key</value>
+  </data>
+  <data name="Operator_KeyId" xml:space="preserve">
+    <value>Id</value>
+  </data>
+  <data name="Operator_KeyIdHint" xml:space="preserve">
+    <value>Lowercase letters, digits and hyphens.</value>
+  </data>
+  <data name="Operator_KeyName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Operator_KeyType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Operator_KeyTypeInternal" xml:space="preserve">
+    <value>Internal</value>
+  </data>
+  <data name="Operator_KeyTypeThirdParty" xml:space="preserve">
+    <value>External</value>
+  </data>
+  <data name="Operator_KeyContact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="Operator_KeyStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Operator_KeyEnabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Operator_KeyDisabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Operator_KeyExpires" xml:space="preserve">
+    <value>Expires</value>
+  </data>
+  <data name="Operator_KeyExpiresHint" xml:space="preserve">
+    <value>The key works through this day. Leave it empty for a key that does not expire.</value>
+  </data>
+  <data name="Operator_KeyIssued" xml:space="preserve">
+    <value>Issued</value>
+  </data>
+  <data name="Operator_KeyEmpty" xml:space="preserve">
+    <value>No API keys.</value>
+  </data>
+  <data name="Operator_KeyEnable" xml:space="preserve">
+    <value>Enable</value>
+  </data>
+  <data name="Operator_KeyDisable" xml:space="preserve">
+    <value>Disable</value>
+  </data>
+  <data name="Operator_KeyExpiry" xml:space="preserve">
+    <value>Expiry</value>
+  </data>
+  <data name="Operator_KeyDisableTitle" xml:space="preserve">
+    <value>Disable "{0}"?</value>
+  </data>
+  <data name="Operator_KeyDisableMessage" xml:space="preserve">
+    <value>The server refuses calls that carry this key as soon as it is disabled. You can enable it again.</value>
+  </data>
+  <data name="Operator_KeyDisableLast" xml:space="preserve">
+    <value>This is the last enabled key. As soon as it is disabled the API key gate stops being in force: the server then accepts any non-empty X-Api-Key value until a key is enabled again.</value>
+  </data>
+  <data name="Operator_KeyExpiryTitle" xml:space="preserve">
+    <value>Expiry of "{0}"</value>
+  </data>
+  <data name="Operator_KeySecret" xml:space="preserve">
+    <value>Complete key</value>
+  </data>
+  <data name="Operator_KeySecretHint" xml:space="preserve">
+    <value>This is the only time the complete key is shown. Copy it and store it somewhere safe; it cannot be read again.</value>
+  </data>
+  <data name="Operator_KeyCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Operator_KeyCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Operator_KeyCopyFailed" xml:space="preserve">
+    <value>The key could not be copied. Select it and copy it yourself.</value>
+  </data>
+  <data name="Operator_KeyStored" xml:space="preserve">
+    <value>I have stored the key</value>
+  </data>
+  <data name="Operator_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Operator_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Operator_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Operator_SignIns" xml:space="preserve">
+    <value>Sign-in</value>
+  </data>
+  <data name="Operator_ApiAnomalies" xml:space="preserve">
+    <value>API anomalies</value>
+  </data>
+  <data name="Operator_DatabaseAnomalies" xml:space="preserve">
+    <value>Database anomalies</value>
+  </data>
+  <data name="Operator_From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Operator_To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Operator_PeriodInvalid" xml:space="preserve">
+    <value>The start date is after the end date.</value>
+  </data>
+  <data name="Operator_Company" xml:space="preserve">
+    <value>Company</value>
+  </data>
+  <data name="Operator_CompanyAll" xml:space="preserve">
+    <value>All companies</value>
+  </data>
+  <data name="Operator_CompanyOperators" xml:space="preserve">
+    <value>* (operator records)</value>
+  </data>
+  <data name="Operator_UserId" xml:space="preserve">
+    <value>User id</value>
+  </data>
+  <data name="Operator_UserName" xml:space="preserve">
+    <value>User name</value>
+  </data>
+  <data name="Operator_Event" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Operator_EventAll" xml:space="preserve">
+    <value>All events</value>
+  </data>
+  <data name="Operator_Kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="Operator_KindAll" xml:space="preserve">
+    <value>All kinds</value>
+  </data>
+  <data name="Operator_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Operator_Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Operator_Method" xml:space="preserve">
+    <value>Method</value>
+  </data>
+  <data name="Operator_Database" xml:space="preserve">
+    <value>Database</value>
+  </data>
+  <data name="Operator_Elapsed" xml:space="preserve">
+    <value>Elapsed (ms)</value>
+  </data>
+  <data name="Operator_Threshold" xml:space="preserve">
+    <value>Threshold (ms)</value>
+  </data>
+  <data name="Operator_ErrorType" xml:space="preserve">
+    <value>Error type</value>
+  </data>
+  <data name="Operator_ErrorMessage" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Operator_Command" xml:space="preserve">
+    <value>SQL template</value>
+  </data>
+  <data name="Operator_AffectedRows" xml:space="preserve">
+    <value>Affected rows</value>
+  </data>
+  <data name="Operator_ResultRows" xml:space="preserve">
+    <value>Returned rows</value>
+  </data>
+  <data name="Operator_Details" xml:space="preserve">
+    <value>Show or hide details</value>
+  </data>
+  <data name="Operator_AuditEmpty" xml:space="preserve">
+    <value>No records.</value>
+  </data>
+  <data name="Operator_AuditHint" xml:space="preserve">
+    <value>Change and access logs stay with each company.</value>
+  </data>
+  <data name="Operator_Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Operator_Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Operator_PageNumber" xml:space="preserve">
+    <value>Page {0}</value>
+  </data>
+  <data name="Operator_Event_LoginSucceeded" xml:space="preserve">
+    <value>Signed in</value>
+  </data>
+  <data name="Operator_Event_LoginFailed" xml:space="preserve">
+    <value>Sign-in failed</value>
+  </data>
+  <data name="Operator_Event_LockedOut" xml:space="preserve">
+    <value>Locked out</value>
+  </data>
+  <data name="Operator_Event_Logout" xml:space="preserve">
+    <value>Signed out</value>
+  </data>
+  <data name="Operator_Event_ServiceSessionCreated" xml:space="preserve">
+    <value>Service session created</value>
+  </data>
+  <data name="Operator_Kind_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Operator_Kind_Timeout" xml:space="preserve">
+    <value>Timeout</value>
+  </data>
+  <data name="Operator_Kind_Slow" xml:space="preserve">
+    <value>Slow</value>
+  </data>
+  <data name="Operator_Kind_LargeAffected" xml:space="preserve">
+    <value>Many rows affected</value>
+  </data>
+  <data name="Operator_Kind_LargeResult" xml:space="preserve">
+    <value>Many rows returned</value>
+  </data>
+  <data name="Operator_Kind_Unauthorized" xml:space="preserve">
+    <value>API key rejected</value>
+  </data>
+  <data name="Operator_Kind_Replay" xml:space="preserve">
+    <value>Replay rejected</value>
+  </data>
+  <data name="Operator_PasswordCurrent" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="Operator_PasswordNew" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="Operator_PasswordConfirm" xml:space="preserve">
+    <value>Confirm new password</value>
+  </data>
+  <data name="Operator_PasswordHint" xml:space="preserve">
+    <value>Ends your other sessions. You stay signed in here.</value>
+  </data>
+  <data name="Operator_PasswordRequired" xml:space="preserve">
+    <value>Enter the current password and the new one.</value>
+  </data>
+  <data name="Operator_PasswordMismatch" xml:space="preserve">
+    <value>The new passwords do not match.</value>
+  </data>
+  <data name="Operator_PasswordChanged" xml:space="preserve">
+    <value>The password was changed. Your other sessions have ended.</value>
   </data>
 </root>

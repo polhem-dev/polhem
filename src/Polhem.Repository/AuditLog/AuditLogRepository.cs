@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using Polhem.Core.Data;
 using Polhem.Db;
 using Polhem.Db.Dml;
 using Polhem.Definition;
@@ -117,8 +118,22 @@ namespace Polhem.Repository.AuditLog
         public AuditLogPage GetLoginLog(LoginLogQuery query, PagingOptions paging)
         {
             ArgumentNullException.ThrowIfNull(query);
+            RequireCompanyScope(query.CompanyId, nameof(GetLoginLog));
+            return QueryLoginLog(query, paging);
+        }
+
+        /// <inheritdoc/>
+        public AuditLogPage GetCrossCompanyLoginLog(LoginLogQuery query, PagingOptions paging)
+        {
+            ArgumentNullException.ThrowIfNull(query);
+            return QueryLoginLog(query, paging);
+        }
+
+        // WARNING: an empty company reads every company. Only the cross-company method may leave it empty.
+        private AuditLogPage QueryLoginLog(LoginLogQuery query, PagingOptions paging)
+        {
             var where = new AuditLogFilter()
-                .Eq(ColCompanyId, RequireCompanyScope(query.CompanyId, nameof(GetLoginLog)))
+                .Eq(ColCompanyId, query.CompanyId)
                 .Eq(ColUserId, query.UserId)
                 .Eq("event", (int?)query.Event)
                 .Gte(ColLogTime, query.FromUtc)
@@ -144,8 +159,22 @@ namespace Polhem.Repository.AuditLog
         public AuditLogPage GetApiAnomalyLog(ApiAnomalyLogQuery query, PagingOptions paging)
         {
             ArgumentNullException.ThrowIfNull(query);
+            RequireCompanyScope(query.CompanyId, nameof(GetApiAnomalyLog));
+            return QueryApiAnomalyLog(query, paging);
+        }
+
+        /// <inheritdoc/>
+        public AuditLogPage GetCrossCompanyApiAnomalyLog(ApiAnomalyLogQuery query, PagingOptions paging)
+        {
+            ArgumentNullException.ThrowIfNull(query);
+            return QueryApiAnomalyLog(query, paging);
+        }
+
+        // WARNING: an empty company reads every company. Only the cross-company method may leave it empty.
+        private AuditLogPage QueryApiAnomalyLog(ApiAnomalyLogQuery query, PagingOptions paging)
+        {
             var where = new AuditLogFilter()
-                .Eq(ColCompanyId, RequireCompanyScope(query.CompanyId, nameof(GetApiAnomalyLog)))
+                .Eq(ColCompanyId, query.CompanyId)
                 .Eq(ColUserId, query.UserId)
                 .Eq("method", query.Method)
                 .Eq("anomaly_kind", (int?)query.Kind)
@@ -271,6 +300,13 @@ namespace Polhem.Repository.AuditLog
                     // Trim the probe row so the caller never sees the extra record.
                     resultTable.Rows.RemoveAt(resultTable.Rows.Count - 1);
                 }
+            }
+
+            // SQLite has no date type and returns the time as text, which no client shifts to the user's time zone.
+            if (resultTable.Columns[ColLogTime] is { } logTime && logTime.DataType == typeof(string))
+            {
+                StorageColumn.Replace(resultTable, logTime, FieldDbType.DateTime);
+                resultTable.AcceptChanges();
             }
 
             return new AuditLogPage

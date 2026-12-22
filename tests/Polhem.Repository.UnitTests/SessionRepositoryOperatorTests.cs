@@ -44,44 +44,49 @@ namespace Polhem.Repository.UnitTests
             var second = CreateSeed(target);
             var otherOperator = CreateSeed(other);
             var company = CreateSeed(Guid.Empty, companyId: "C001");
-            foreach (var seed in new[] { first, second, otherOperator, company }) { repo.InsertSession(seed); }
+            var kept = CreateSeed(target);
+            kept.OperatorStamp = "newstamp";
+            foreach (var seed in new[] { first, second, otherOperator, company, kept }) { repo.InsertSession(seed); }
             try
             {
                 Assert.Equal(target, repo.GetSession(first.AccessToken)!.OperatorRowId);
                 Assert.Equal("stamp", repo.GetSession(first.AccessToken)!.OperatorStamp);
 
-                Assert.Equal(2, repo.DeleteOperatorSessions(target));
+                Assert.Equal(2, repo.DeleteOperatorSessions(target, "stamp"));
 
                 Assert.Null(repo.GetSession(first.AccessToken));
                 Assert.Null(repo.GetSession(second.AccessToken));
                 Assert.Equal(other, repo.GetSession(otherOperator.AccessToken)!.OperatorRowId);
                 Assert.Equal(Guid.Empty, repo.GetSession(company.AccessToken)!.OperatorRowId);
-                Assert.Equal(0, repo.DeleteOperatorSessions(Guid.Empty));
+                Assert.Equal("newstamp", repo.GetSession(kept.AccessToken)!.OperatorStamp);
+                Assert.Equal(1, repo.DeleteOperatorSessions(target, string.Empty));
+                Assert.Null(repo.GetSession(kept.AccessToken));
+                Assert.Equal(0, repo.DeleteOperatorSessions(Guid.Empty, string.Empty));
             }
             finally
             {
-                foreach (var seed in new[] { first, second, otherOperator, company }) { repo.DeleteSession(seed.AccessToken); }
+                foreach (var seed in new[] { first, second, otherOperator, company, kept }) { repo.DeleteSession(seed.AccessToken); }
             }
         }
 
         [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("DeleteOperatorSessions removes only the seeds of that operator (SQL Server)")]
+        [DisplayName("DeleteOperatorSessions removes only the seeds of that operator, except those with the kept stamp (SQL Server)")]
         public void DeleteOperatorSessions_SqlServer() => RunDelete(DatabaseType.SQLServer);
 
         [DbFact(DatabaseType.PostgreSQL)]
-        [DisplayName("DeleteOperatorSessions removes only the seeds of that operator (PostgreSQL)")]
+        [DisplayName("DeleteOperatorSessions removes only the seeds of that operator, except those with the kept stamp (PostgreSQL)")]
         public void DeleteOperatorSessions_PostgreSql() => RunDelete(DatabaseType.PostgreSQL);
 
         [DbFact(DatabaseType.SQLite)]
-        [DisplayName("DeleteOperatorSessions removes only the seeds of that operator (SQLite)")]
+        [DisplayName("DeleteOperatorSessions removes only the seeds of that operator, except those with the kept stamp (SQLite)")]
         public void DeleteOperatorSessions_Sqlite() => RunDelete(DatabaseType.SQLite);
 
         [DbFact(DatabaseType.MySQL)]
-        [DisplayName("DeleteOperatorSessions removes only the seeds of that operator (MySQL)")]
+        [DisplayName("DeleteOperatorSessions removes only the seeds of that operator, except those with the kept stamp (MySQL)")]
         public void DeleteOperatorSessions_MySql() => RunDelete(DatabaseType.MySQL);
 
         [DbFact(DatabaseType.Oracle)]
-        [DisplayName("DeleteOperatorSessions removes only the seeds of that operator (Oracle)")]
+        [DisplayName("DeleteOperatorSessions removes only the seeds of that operator, except those with the kept stamp (Oracle)")]
         public void DeleteOperatorSessions_Oracle() => RunDelete(DatabaseType.Oracle);
 
     }

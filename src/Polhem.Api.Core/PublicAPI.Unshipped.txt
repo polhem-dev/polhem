@@ -1,5 +1,39 @@
 #nullable enable
 const Polhem.Api.Core.Messages.ApiHeaders.AcceptLanguage = "Accept-Language" -> string!
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesRequest
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesRequest.GetAuditCompaniesRequest() -> void
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesResponse
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesResponse.Companies.get -> System.Collections.Generic.List<Polhem.Definition.Identity.CompanyListItem!>!
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesResponse.Companies.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesResponse.GetAuditCompaniesResponse() -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.CompanyId.get -> string?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.CompanyId.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.FromUtc.get -> System.DateTime?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.FromUtc.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.GetCrossCompanyApiAnomalyLogRequest() -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.Kind.get -> Polhem.Definition.Logging.AnomalyKind?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.Kind.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.Paging.get -> Polhem.Definition.Paging.PagingOptions?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.Paging.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.ToUtc.get -> System.DateTime?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.ToUtc.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.UserId.get -> string?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.UserId.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.CompanyId.get -> string?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.CompanyId.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.Event.get -> Polhem.Definition.Logging.LoginEvent?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.Event.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.FromUtc.get -> System.DateTime?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.FromUtc.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.GetCrossCompanyLoginLogRequest() -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.Paging.get -> Polhem.Definition.Paging.PagingOptions?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.Paging.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.ToUtc.get -> System.DateTime?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.ToUtc.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.UserId.get -> string?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.UserId.set -> void
 Polhem.Api.Core.Messages.System.CreateSessionRequest.CompanyId.get -> string!
 Polhem.Api.Core.Messages.System.CreateSessionRequest.CompanyId.set -> void
 Polhem.Api.Core.Messages.System.LoginRequest.CompanyId.get -> string!

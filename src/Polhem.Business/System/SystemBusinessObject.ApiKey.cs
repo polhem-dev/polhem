@@ -266,14 +266,25 @@ namespace Polhem.Business.System
         /// bootstrap path a deployment with no administrator yet depends on. Removing the
         /// <see cref="BusinessObject.IsLocalCall"/> branch as a "hardening" would lock such a
         /// deployment out of its own key management.
+        /// <para>
+        /// A local call that carries a token is a front end hosting the backend in its own process, not a command run on
+        /// the host. Its session has to be live, and an operator's has to belong to an enabled account: otherwise the
+        /// console a disabled operator left open would go on managing keys.
+        /// </para>
         /// </remarks>
+        /// <exception cref="AuthenticationRequiredException">The call carries a token whose session has ended.</exception>
         private void RequireApiKeyManagement(string what)
         {
-            if (IsLocalCall) { return; }
+            if (IsLocalCall)
+            {
+                RequireLiveSession();
+                if (AccessToken == Guid.Empty || SessionInfoService.Get(AccessToken) is { IsOperator: false }) { return; }
+            }
 
             if (!Services.GetRequiredService<IDeploymentAuthorizationService>()
                          .Can(AccessToken, DeploymentAction.ManageApiKey))
             {
+                RequireLiveSession();
                 // The English text names the operation; a translation may state the denial generally.
                 throw new UserMessageException(PolhemMessages.ApiKeyManagementDenied, "Not authorized to {0}.", what);
             }

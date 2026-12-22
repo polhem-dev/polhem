@@ -68,7 +68,7 @@ public class OperatorSignInTests
     {
         var signedOut = false;
         var vm = new OperatorConsoleViewModel(s_options, "Ops",
-            () => Task.FromException(new HttpRequestException("offline")), () => signedOut = true);
+            () => Task.FromException(new HttpRequestException("offline")), () => signedOut = true, new FakeOperatorConsoleServer());
 
         await vm.SignOutCommand.ExecuteAsync(null);
 
@@ -85,7 +85,7 @@ public class OperatorSignInTests
         var shell = new ShellViewModel(s_options, new MemoryPreferences(), new ShellLocalizer(),
             connected => { onConnected = connected; return new LoginViewModel(s_options, new MemoryPreferences(), NeverCalled, () => { }); },
             loggedIn => { onLoggedIn = loggedIn; return new LoginViewModel(s_options, new MemoryPreferences(), NeverCalled, loggedIn, operatorSignIn: true); },
-            signedOut => new OperatorConsoleViewModel(s_options, "Ops", () => Task.CompletedTask, signedOut));
+            signedOut => new OperatorConsoleViewModel(s_options, "Ops", () => Task.CompletedTask, signedOut, new FakeOperatorConsoleServer()));
 
         onConnected!();
         Assert.True(Assert.IsType<LoginViewModel>(shell.CurrentView).IsOperator);

@@ -28,6 +28,10 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Definition.Paging.PagingOptions.PageSize), static x => x.PageSize, static (x, v) => x.PageSize = v)
                 .Member(nameof(Polhem.Definition.Paging.PagingOptions.IncludeTotalCount), static x => x.IncludeTotalCount, static (x, v) => x.IncludeTotalCount = v)
                 .Build());
+            list.Add(WireContract.For<Polhem.Definition.Identity.CompanyListItem>()
+                .Member(nameof(Polhem.Definition.Identity.CompanyListItem.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
+                .Member(nameof(Polhem.Definition.Identity.CompanyListItem.CompanyName), static x => x.CompanyName, static (x, v) => x.CompanyName = v)
+                .Build());
             list.Add(WireContract.For<Polhem.Definition.Security.ApiKeySummary>()
                 .Member(nameof(Polhem.Definition.Security.ApiKeySummary.SysId), static x => x.SysId, static (x, v) => x.SysId = v)
                 .Member(nameof(Polhem.Definition.Security.ApiKeySummary.SysName), static x => x.SysName, static (x, v) => x.SysName = v)

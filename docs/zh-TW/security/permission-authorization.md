@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: b614b4972f851634e0bd0cd70bcd5e49135dd3b7 -->
+<!-- source: en/security/permission-authorization.md blob: 4f0d88edca62abb4444a4fdee3d0cdd4e9924c1c -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -328,7 +328,7 @@ UserContext.SignOut();                                                          
 
 框架的 `DeploymentAuthorizationService` 只對「未過期、帳號仍為啟用，且帳號密碼仍是登入當時那一組」的維運 session 回答 `true`。它從行程內快取（`OperatorInfo`）讀取帳號，而不是每次呼叫都查資料庫。停用帳號或設定密碼都會通知該快取，該帳號的 session 因此結束，之後重新啟用帳號也不會恢復。執行中的伺服端在下一次 cache-notify 輪詢時得知變更；快取本身也會在幾分鐘後到期，這限定了漏接通知的節點還能接受舊 session 的時間。維運 session 沒有公司，所以每個需要公司的呼叫都會被拒絕，和任何尚未進入公司的 session 一樣。
 
-維運帳號只能在主機上建立、停用與重設密碼，透過 `LocalOnly` 方法 `AddOperator`、`DisableOperator` 與 `ResetOperatorPassword`，由主機的 `db operator` 指令呼叫（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。設定新密碼也會重新啟用帳號。維運人員可遠端以 `ChangeOperatorPassword` 變更自己的密碼，變更後所有裝置都會登出。這個呼叫需要加密的 payload，在瀏覽器內執行的用戶端（WebAssembly）無法送出，所以伺服端在那裡會拒絕，API 金鑰方法也一樣。維運帳號的登入失敗另有自己的鎖定計數，由各行程保存在記憶體中：`db operator reset` 在自己的行程執行，不會清除執行中伺服端的鎖定，請等它自行解除。此外，維運人員的稽核紀錄以 `*` 作為公司。API 金鑰方法也仍可透過主機上的行程內呼叫使用，見第 11 節。
+維運帳號只能在主機上建立、停用與重設密碼，透過 `LocalOnly` 方法 `AddOperator`、`DisableOperator` 與 `ResetOperatorPassword`，由主機的 `db operator` 指令呼叫（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。設定新密碼也會重新啟用帳號。維運人員可遠端以 `ChangeOperatorPassword` 變更自己的密碼，變更後會結束自己的其他 session，保留發出呼叫的這一個。這個呼叫需要加密的 payload，在瀏覽器內執行的用戶端（WebAssembly）無法送出，所以伺服端在那裡會拒絕，API 金鑰方法也一樣。維運帳號的登入失敗另有自己的鎖定計數，由各行程保存在記憶體中：`db operator reset` 在自己的行程執行，不會清除執行中伺服端的鎖定，請等它自行解除。此外，維運人員的稽核紀錄以 `*` 作為公司。API 金鑰方法也仍可透過主機上的行程內呼叫使用，見第 11 節。
 
 ## 11. 部署層授權涵蓋哪些作業
 
@@ -338,8 +338,9 @@ UserContext.SignOut();                                                          
 |------|-----------|
 | `ManageApiKey` | `SystemBusinessObject.CreateApiKey`、`ListApiKeys`、`SetApiKeyEnabled`、`SetApiKeyExpiry` —— 發放、列出、啟用／停用與設定 API 金鑰到期 |
 | `ReadDbAnomalyLog` | `AuditLogBusinessObject.GetDbAnomalyLog` —— 資料庫異常日誌（`st_log_anomaly_db`），不帶公司、記錄所有租戶的資料庫 id 與 SQL 命令樣板 |
+| `ReadCrossCompanyLog` | `AuditLogBusinessObject.GetCrossCompanyLoginLog`、`GetCrossCompanyApiAnomalyLog`、`GetAuditCompanies` —— 所有公司的登入日誌與 API 異常日誌，以及供篩選用的公司清單。資料異動與資料檢視日誌含有公司自己的業務資料，沒有對應的跨公司查詢，所以維運人員無法讀取。API 異常含例外的訊息，可能引用失敗的那次呼叫裡的值 |
 
-API 金鑰方法**只對遠端呼叫**做這道判定。行程內呼叫不需要它 —— 這正是讓部署能在主機上鑄出金鑰的原因。資料庫異常日誌沒有這種需求，所以本機呼叫一樣要過這道判定。
+API 金鑰方法只對**遠端呼叫**與維運工作階段做這道判定。不帶存取權杖的行程內呼叫不需要它 —— 這正是讓部署能在主機上鑄出金鑰的原因。帶權杖的行程內呼叫必須有仍有效的工作階段；屬於維運人員的，一樣要過這道判定，所以已停用的維運人員無法從自行載入後端的前端繼續管理金鑰。資料庫異常日誌沒有這種需求，所以本機呼叫一樣要過這道判定。
 
 ## 12. `st_user` 的受保護欄位
 

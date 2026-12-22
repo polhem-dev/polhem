@@ -51,10 +51,11 @@ namespace Polhem.Business.Validator
 
             // IMPORTANT: an operator session lives only while its account is enabled and keeps the password it signed in
             // with. The cached account is dropped on every node when either changes (cache-notify), so the session ends
-            // with it instead of at its expiry (ADR-071 decision 10). The session is removed as well.
-            if (sessionInfo.IsOperator && !OperatorSessionCheck.IsCurrent(sessionInfo, _operatorInfoService))
+            // with it instead of at its expiry (ADR-071 decision 10). The session is removed as well. The one session the
+            // password was changed through goes on.
+            if (sessionInfo.IsOperator
+                && !OperatorSessionCheck.TryGetCurrent(sessionInfo, _sessionInfoService, _operatorInfoService, out sessionInfo))
             {
-                _sessionInfoService.Remove(accessToken);
                 throw new AuthenticationRequiredException(PolhemMessages.SessionNotFound, "Session key not found or expired.");
             }
 

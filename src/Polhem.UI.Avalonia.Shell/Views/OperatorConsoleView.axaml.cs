@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Polhem.UI.Avalonia.Shell.ViewModels;
+using Polhem.UI.Avalonia.Views;
 
 namespace Polhem.UI.Avalonia.Shell.Views
 {
@@ -9,6 +11,14 @@ namespace Polhem.UI.Avalonia.Shell.Views
         public OperatorConsoleView()
         {
             InitializeComponent();
+        }
+
+        /// <inheritdoc/>
+        protected override void OnSizeChanged(SizeChangedEventArgs e)
+        {
+            base.OnSizeChanged(e);
+            // The same width as the responsive form layout, so every screen of the shell changes together.
+            if (DataContext is OperatorConsoleViewModel vm) { vm.IsNarrow = e.NewSize.Width < FormView.DefaultCompactWidthThreshold; }
         }
     }
 }

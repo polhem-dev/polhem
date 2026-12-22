@@ -1,0 +1,54 @@
+using Polhem.Definition.Identity;
+using Polhem.Definition.Security;
+using Polhem.UI.Core.Operators;
+
+namespace Polhem.UI.Avalonia.Shell.Operators
+{
+    /// <summary>What the operator console asks the server, so tests of its pages need none.</summary>
+    internal interface IOperatorConsoleServer
+    {
+        /// <summary>
+        /// Raised when the server refuses a call because the session has ended, on the thread of that call.
+        /// </summary>
+        event EventHandler? SessionRejected;
+
+        /// <summary>Gets the operator's time zone; empty means UTC.</summary>
+        string TimeZone { get; }
+
+        /// <summary>Returns every issued API key.</summary>
+        Task<IReadOnlyList<ApiKeySummary>> ListApiKeysAsync();
+
+        /// <summary>Issues an API key and returns the complete key, which the server does not keep.</summary>
+        /// <param name="sysId">The key's id.</param>
+        /// <param name="sysName">The name of the application that uses it.</param>
+        /// <param name="keyType">Who uses it.</param>
+        /// <param name="contact">The contact.</param>
+        /// <param name="expiredAt">When it expires, in UTC, or <c>null</c>.</param>
+        Task<string> CreateApiKeyAsync(string sysId, string sysName, ApiKeyType keyType, string contact, DateTime? expiredAt);
+
+        /// <summary>Enables or disables an API key.</summary>
+        /// <param name="sysId">The key's id.</param>
+        /// <param name="enabled">Whether it is enabled.</param>
+        Task SetApiKeyEnabledAsync(string sysId, bool enabled);
+
+        /// <summary>Sets or clears when an API key expires.</summary>
+        /// <param name="sysId">The key's id.</param>
+        /// <param name="expiredAt">When it expires, in UTC, or <c>null</c>.</param>
+        Task SetApiKeyExpiryAsync(string sysId, DateTime? expiredAt);
+
+        /// <summary>Returns the companies the audit log can be filtered by.</summary>
+        Task<IReadOnlyList<CompanyListItem>> GetCompaniesAsync();
+
+        /// <summary>Reads a page of an audit log across companies.</summary>
+        /// <param name="view">The log.</param>
+        /// <param name="query">The filters.</param>
+        /// <param name="page">The number of the page, from 1.</param>
+        /// <returns>The rows and whether a later page exists.</returns>
+        Task<(IReadOnlyList<AuditLogEntry> Entries, bool HasMore)> QueryAuditLogAsync(AuditLogView view, OperatorAuditQuery query, int page);
+
+        /// <summary>Changes the operator's password.</summary>
+        /// <param name="currentPassword">The current password.</param>
+        /// <param name="newPassword">The new password.</param>
+        Task ChangePasswordAsync(string currentPassword, string newPassword);
+    }
+}

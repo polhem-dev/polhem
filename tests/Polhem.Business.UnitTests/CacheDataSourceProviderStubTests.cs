@@ -97,6 +97,30 @@ namespace Polhem.Business.UnitTests
             Assert.Null(Create(factory).GetSessionInfo(token));
         }
 
+        [Theory]
+        [InlineData("new", true)]
+        [InlineData("old", false)]
+        [DisplayName("An operator's seed read just before its own password change committed is read again, and one that stays outdated is refused")]
+        public void GetSessionInfo_OperatorSeedOutdated_ReadsAgain(string storedStamp, bool rebuilt)
+        {
+            var account = new OperatorRow(Guid.NewGuid(), "ops01", "Ops", enabled: true, sessionStamp: "new");
+            var token = Guid.NewGuid();
+            var factory = new StubFactory { Operators = new StubOperators(account) };
+            factory.Sessions.Seed = CreateOperatorSeed(token, account.RowId, storedStamp);
+            factory.Sessions.FirstRead = CreateOperatorSeed(token, account.RowId, "old");
+
+            var session = Create(factory).GetSessionInfo(token);
+
+            Assert.Equal(rebuilt ? "new" : null, session?.OperatorStamp);
+            Assert.Equal(2, factory.Sessions.Reads);
+        }
+
+        private static SessionUser CreateOperatorSeed(Guid token, Guid operatorRowId, string stamp) => new()
+        {
+            AccessToken = token, UserId = "ops01", UserName = "Ops", OperatorRowId = operatorRowId, OperatorStamp = stamp,
+            EndTime = DateTime.UtcNow.AddMinutes(30),
+        };
+
         [Fact]
         [DisplayName("GetCompanyInfo returns what the company repository returns")]
         public void GetCompanyInfo_ReturnsRepositoryValue()
@@ -223,6 +247,7 @@ namespace Polhem.Business.UnitTests
             public StubDepartments Departments { get; } = new();
             public StubAuditRules AuditRules { get; } = new();
             public StubApiKeys ApiKeys { get; } = new();
+            public StubOperators? Operators { get; init; }
 
             public T Create<T>(Guid accessToken = default) where T : class
             {
@@ -234,6 +259,7 @@ namespace Polhem.Business.UnitTests
                     var t when t == typeof(IDepartmentRepository) => Departments,
                     var t when t == typeof(IAuditRuleRepository) => AuditRules,
                     var t when t == typeof(IApiKeyRepository) => ApiKeys,
+                    var t when t == typeof(IOperatorRepository) && Operators is not null => Operators,
                     _ => throw new NotSupportedException(typeof(T).Name),
                 };
                 return (T)repo;
@@ -248,17 +274,32 @@ namespace Polhem.Business.UnitTests
         private sealed class StubSessions : ISessionRepository
         {
             public SessionUser? Seed { get; set; }
+            /// <summary>What the first read returns, when a write lands between two reads.</summary>
+            public SessionUser? FirstRead { get; set; }
             public int Reads { get; private set; }
             public SessionUser? GetSession(Guid accessToken)
             {
                 Reads++;
+                if (Reads == 1 && FirstRead is not null) { return FirstRead; }
                 return Seed?.AccessToken == accessToken ? Seed : null;
             }
             public void InsertSession(SessionUser sessionUser) => throw new NotSupportedException();
             public void UpdateSession(SessionUser sessionUser) => throw new NotSupportedException();
             public void DeleteSession(Guid accessToken) => throw new NotSupportedException();
-            public int DeleteOperatorSessions(Guid operatorRowId) => throw new NotSupportedException();
+            public int DeleteOperatorSessions(Guid operatorRowId, string endedStamp) => throw new NotSupportedException();
             public int DeleteExpiredSessions() => throw new NotSupportedException();
+        }
+
+        private sealed class StubOperators(OperatorRow account) : IOperatorRepository
+        {
+            public OperatorRow? FindById(string operatorId) => throw new NotSupportedException();
+            public OperatorRow? FindByRowId(Guid rowId) => rowId == account.RowId ? account : null;
+            public bool VerifyPassword(Guid rowId, string password, out string sessionStamp) => throw new NotSupportedException();
+            public UserLocale GetLocale(Guid rowId) => new(string.Empty, string.Empty);
+            public Guid Insert(string operatorId, string operatorName, string passwordHash) => throw new NotSupportedException();
+            public Guid Disable(string operatorId) => throw new NotSupportedException();
+            public Guid ResetPassword(string operatorId, string passwordHash) => throw new NotSupportedException();
+            public string ChangePassword(SessionUser currentSession, string verifiedStamp, string passwordHash) => throw new NotSupportedException();
         }
 
         private sealed class StubCompanies : ICompanyRepository
@@ -266,6 +307,7 @@ namespace Polhem.Business.UnitTests
             public CompanyInfo Company { get; } = new() { CompanyId = CompanyId, CompanyName = "Co", CompanyDatabaseId = CompanyDb };
             public CompanyInfo? GetById(string companyId) => companyId == CompanyId ? Company : null;
             public IReadOnlyList<CompanyDatabase> GetCompanyDatabases(string databaseId) => throw new NotSupportedException();
+            public IReadOnlyList<CompanyListItem> GetCompanies() => throw new NotSupportedException();
         }
 
         private sealed class StubRoles : IRolePermissionRepository

@@ -39,11 +39,7 @@ namespace Polhem.Business.Security
             if (action == DeploymentAction.None || accessToken == Guid.Empty) { return false; }
             var session = _sessionInfoService.Get(accessToken);
             if (session is not { IsOperator: true } || session.ExpiredAt < DateTime.UtcNow) { return false; }
-            if (OperatorSessionCheck.IsCurrent(session, _operatorInfoService)) { return true; }
-
-            // As the access token validator does, so an ended token does not keep causing reads.
-            _sessionInfoService.Remove(accessToken);
-            return false;
+            return OperatorSessionCheck.TryGetCurrent(session, _sessionInfoService, _operatorInfoService, out _);
         }
     }
 }

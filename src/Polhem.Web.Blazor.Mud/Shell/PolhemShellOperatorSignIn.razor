@@ -6,10 +6,17 @@
 <MudPaper Outlined="true" Class="polhem-shell-signin polhem-shell-signin--operator">
     <span class="polhem-shell-operator-badge">@Badge</span>
     <MudText Typo="Typo.h5" Class="polhem-shell-signin__title">@Title</MudText>
-    <MudText Typo="Typo.body2" Class="polhem-shell-signin__hint">@Hint</MudText>
-    <PolhemLoginPanel OperatorSignIn="true"
-                      UserIdLabel="@OperatorIdLabel"
-                      OnOperatorLoggedIn="_ => OnLoggedInAsync()" />
+    @if (IsSupported)
+    {
+        <MudText Typo="Typo.body2" Class="polhem-shell-signin__hint">@Hint</MudText>
+        <PolhemLoginPanel OperatorSignIn="true"
+                          UserIdLabel="@OperatorIdLabel"
+                          OnOperatorLoggedIn="_ => OnLoggedInAsync()" />
+    }
+    else
+    {
+        <MudText Typo="Typo.body2" Class="polhem-shell-signin__hint polhem-shell-signin__unsupported">@UnsupportedText</MudText>
+    }
     @if (OffersLanguages)
     {
         <div class="polhem-shell-signin__languages" role="group" aria-label="@PolhemShellText.Get(PolhemShellText.Language)">
