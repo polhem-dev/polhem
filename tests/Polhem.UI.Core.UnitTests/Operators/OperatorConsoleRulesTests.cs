@@ -109,6 +109,22 @@ namespace Polhem.UI.Core.UnitTests.Operators
             Assert.Empty(AuditLogEntry.Read(null));
         }
 
+        [Fact]
+        [DisplayName("A sign-in row keeps its source apart from the method of an API anomaly")]
+        public void AuditLogEntry_SignIn_ReadsSourceAndReason()
+        {
+            using var table = new DataTable();
+            table.Columns.Add("source", typeof(string));
+            table.Columns.Add("fail_reason", typeof(string));
+            table.Rows.Add("System.Login", "Credentials not accepted.");
+            table.Rows.Add("System.Logout", DBNull.Value);
+
+            var entries = AuditLogEntry.Read(table);
+
+            Assert.Equal(("System.Login", "Credentials not accepted.", string.Empty), (entries[0].RecordedBy, entries[0].FailReason, entries[0].Source));
+            Assert.Equal(("System.Logout", string.Empty), (entries[1].RecordedBy, entries[1].FailReason));
+        }
+
         [Theory]
         [InlineData("*", "*", "*")]
         [InlineData("acme", "Acme Ltd", "acme Acme Ltd")]

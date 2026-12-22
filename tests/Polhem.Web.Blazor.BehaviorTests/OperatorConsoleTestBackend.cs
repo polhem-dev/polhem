@@ -103,10 +103,11 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
         private static DataTable BuildLogins()
         {
-            var table = NewTable("company_id", "company_name", "user_id", "user_name");
+            var table = NewTable("company_id", "company_name", "user_id", "user_name", "source", "fail_reason");
             table.Columns.Add("event", typeof(int));
-            table.Rows.Add(new DateTime(2026, 12, 21, 9, 12, 0), "acme", "Acme", "alice", "Alice", (int)LoginEvent.LoginSucceeded);
-            table.Rows.Add(new DateTime(2026, 12, 21, 9, 5, 0), "*", string.Empty, "ops01", "Operator 1", (int)LoginEvent.LoginFailed);
+            table.Rows.Add(new DateTime(2026, 12, 21, 9, 12, 0), "acme", "Acme", "alice", "Alice", null, null, (int)LoginEvent.LoginSucceeded);
+            table.Rows.Add(new DateTime(2026, 12, 21, 9, 5, 0), "*", string.Empty, "ops01", "Operator 1",
+                "System.OperatorLogin", "Credentials not accepted.", (int)LoginEvent.LoginFailed);
             return table;
         }
 

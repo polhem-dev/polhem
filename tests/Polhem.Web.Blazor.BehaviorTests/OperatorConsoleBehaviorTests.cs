@@ -363,6 +363,38 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Fact]
+        [DisplayName("A sign-in opens its source and reason, and one without either has no button and does not open")]
+        public void AuditLog_SignIn_ExpandsSourceAndReason()
+        {
+            var cut = RenderAuditLog();
+            Assert.Single(cut.FindAll(".polhem-operator-table__toggle button"));
+            cut.FindAll(RowSelector)[0].Click();
+            Assert.Empty(cut.FindAll(".polhem-operator-details"));
+
+            cut.FindAll(RowSelector)[1].Click();
+
+            string[] expected = ["Source", "System.OperatorLogin", "Reason", "Credentials not accepted."];
+            Assert.Equal(expected, cut.FindAll(".polhem-operator-details > *").Select(d => d.TextContent.Trim()));
+
+            // A row that cannot open leaves the open one as it is.
+            cut.FindAll(RowSelector)[0].Click();
+            Assert.Single(cut.FindAll(".polhem-operator-details"));
+        }
+
+        [Fact]
+        [DisplayName("On a narrow screen a sign-in card opens its source and reason")]
+        public async Task AuditLog_SignInNarrow_ExpandsSourceAndReason()
+        {
+            var cut = RenderAuditLog();
+            await cut.InvokeAsync(() => cut.FindComponent<CompactViewportObserver>().Instance.CompactChanged.InvokeAsync(true));
+
+            Assert.Equal(2, cut.FindAll(".polhem-operator-card").Count);
+            await Assert.Single(cut.FindAll(".polhem-operator-card__toggle")).ClickAsync(new());
+
+            Assert.Contains("System.OperatorLogin", cut.Find(".polhem-operator-details").TextContent, StringComparison.Ordinal);
+        }
+
+        [Fact]
         [DisplayName("A row of an anomaly opens the complete error, and a second click closes it")]
         public void AuditLog_ApiAnomaly_ExpandsDetails()
         {

@@ -225,6 +225,12 @@
   <data name="OperatorThreshold" xml:space="preserve">
     <value>門檻值（毫秒）</value>
   </data>
+  <data name="OperatorSource" xml:space="preserve">
+    <value>來源</value>
+  </data>
+  <data name="OperatorReason" xml:space="preserve">
+    <value>原因</value>
+  </data>
   <data name="OperatorErrorType" xml:space="preserve">
     <value>錯誤類型</value>
   </data>

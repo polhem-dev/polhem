@@ -222,12 +222,29 @@ public class OperatorConsoleViewModelTests
     }
 
     [Fact]
+    [DisplayName("A sign-in opens its source and reason, and one without either does not open")]
+    public async Task AuditLog_SignIn_OpensSourceAndReason()
+    {
+        var vm = new AuditLogViewModel(_server);
+        await vm.Loaded;
+
+        vm.Rows[0].ToggleCommand.Execute(null);
+        vm.Rows[1].ToggleCommand.Execute(null);
+
+        Assert.True(vm.Rows[0].IsOpen);
+        var text = ShellLocalizer.Current;
+        Assert.Equal([(text["Operator_Source"], "System.CreateSession"), (text["Operator_Reason"], "The host does not list the account.")],
+            vm.Rows[0].Details.Select(d => (d.Caption, d.Value)));
+        Assert.False(vm.Rows[1].HasDetails);
+        Assert.False(vm.Rows[1].IsOpen);
+    }
+
+    [Fact]
     [DisplayName("An anomaly opens its details, and the database log has no company filter")]
     public async Task AuditLog_Anomalies_OpenDetails()
     {
         var vm = new AuditLogViewModel(_server);
         await vm.Loaded;
-        Assert.False(vm.Rows[0].HasDetails);
 
         await vm.ShowViewCommand.ExecuteAsync(AuditLogView.DatabaseAnomaly);
         vm.Rows[0].ToggleCommand.Execute(null);
