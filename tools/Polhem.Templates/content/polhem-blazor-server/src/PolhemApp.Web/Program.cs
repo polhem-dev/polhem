@@ -58,10 +58,10 @@ Directory.SetCurrentDirectory(Path.GetDirectoryName(paths.DefinePath)!);
 builder.AddPolhemBackend();
 #endif
 
-// The pages call the backend in this process. WARNING: such calls are trusted local calls. The forms still check the
-// signed-in user's permissions, but the system calls that are restricted for remote clients (reading any definition,
-// starting a session without credentials, managing API keys) are not restricted for them. A page of your own must not
-// pass what a browser sends into those calls.
+// The pages call the backend in this process. WARNING: such calls are trusted local calls. Signing in and the
+// signed-in user's permissions are still checked, but the calls a remote client may not make (`LocalOnly`, such as
+// `CreateSession`, which starts a session without credentials) are open to them. A page of your own must not pass what a
+// browser sends into those calls.
 builder.Services.AddPolhemBlazor(options => options.UseLocalProvider());
 builder.Services.AddPolhemShell(shell =>
 {

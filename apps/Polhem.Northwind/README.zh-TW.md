@@ -96,8 +96,8 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor
 開啟 <http://localhost:5300/>，選好語言，再以上面任一個帳號登入。與 Avalonia head 不同的地方：
 
 - **後端在同一個行程**（`UseLocalProvider`），使用與 `Polhem.Northwind.Server` 相同的 `Define/` 與 `northwind.db`，
-  所以在這裡儲存的訂單，桌面 head 也看得到。Local 呼叫會略過 API 金鑰與 access token 的檢查，適合使用者都受信任的網站；
-  上述的表單權限仍會套用到登入的使用者。若要改經 JSON-RPC 呼叫執行中的 `Polhem.Northwind.Server`，先啟動它，再以
+  所以在這裡儲存的訂單，桌面 head 也看得到。Local 呼叫會略過 API 金鑰與保護等級的檢查，適合使用者都受信任的網站；
+  登入的要求與上述的表單權限仍然適用。若要改經 JSON-RPC 呼叫執行中的 `Polhem.Northwind.Server`，先啟動它，再以
   `--Northwind:Mode=Remote` 執行這個 head；endpoint 與 API 金鑰在 `appsettings.json`。
 - **語言在登入前選擇，不取自帳號。** Blazor Server 的連線會一直沿用開始時的文化，而登入狀態就存在這條連線裡，
   要套用帳號的文化就得重新載入頁面，也就登出了。因此登入畫面的切換會趁還沒有人登入時，把語言存進 cookie 並重新載入頁面；

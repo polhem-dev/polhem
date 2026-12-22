@@ -20,8 +20,9 @@ namespace Polhem.Definition
         /// <param name="progId">The program ID.</param>
         /// <param name="isLocalCall">
         /// Indicates whether the call originates from a local source. There is deliberately no
-        /// default: a local call bypasses <c>ApiAccessValidator</c> entirely, so the caller must
-        /// state which side of that boundary it is on rather than inherit the permissive value.
+        /// default. Creating a business object directly does not pass through <c>ApiAccessValidator</c>, and a local
+        /// one with an empty access token acts as the host itself, so the caller must state which side of that
+        /// boundary it is on rather than inherit the permissive value.
         /// </param>
         object CreateBusinessObject(Guid accessToken, string progId, bool isLocalCall);
 

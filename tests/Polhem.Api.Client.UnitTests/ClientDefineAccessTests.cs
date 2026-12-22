@@ -1,9 +1,11 @@
 using System.ComponentModel;
 using Polhem.Api.Client.Connectors;
 using Polhem.Definition;
+using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
 using Polhem.Definition.Layouts;
 using Polhem.Definition.Settings;
+using Polhem.ObjectCaching;
 
 namespace Polhem.Api.Client.UnitTests
 {
@@ -15,8 +17,8 @@ namespace Polhem.Api.Client.UnitTests
     /// </summary>
     /// <remarks>
     /// <para>
-    /// This class **does not touch the database**: all definitions come from files, and the connector carries no access
-    /// token, as tooling on the host does, so the server never needs to query <c>st_session</c>.
+    /// This class **does not touch the database**: all definitions come from files, and the connector carries an
+    /// operator session that is only in the caches, so the server never needs to query <c>st_session</c>.
     /// </para>
     /// <para>
     /// NOTE: each test used to call the local <c>GetDefine</c> with a bare <c>Guid.NewGuid()</c>. That method
@@ -30,9 +32,27 @@ namespace Polhem.Api.Client.UnitTests
     {
         private static ClientDefineAccess CreateAccess()
         {
-            // Tooling on the host, which carries no session: a company's session reads only what a client renders from.
-            var connector = new SystemApiConnector(TestClients.Local(Polhem.Tests.Shared.TestProcessBootstrap.LocalServices, Guid.Empty));
-            return new ClientDefineAccess(connector);
+            // Tooling on the host signs in as an operator: a company's session reads only what a client renders from.
+            var services = Polhem.Tests.Shared.TestProcessBootstrap.LocalServices;
+            return new ClientDefineAccess(new SystemApiConnector(TestClients.Local(services, CreateOperatorSession(services))));
+        }
+
+        /// <summary>Puts an operator and its session in the caches, so the server reads neither from the database.</summary>
+        private static Guid CreateOperatorSession(IServiceProvider services)
+        {
+            var account = new OperatorInfo(Guid.NewGuid(), "tooling", "Tooling", Guid.NewGuid().ToString("N"));
+            ((ICacheContainer)services.GetService(typeof(ICacheContainer))!).OperatorInfo.Set(account);
+            var session = new SessionInfo
+            {
+                AccessToken = Guid.NewGuid(),
+                UserId = account.OperatorId,
+                UserName = account.OperatorName,
+                ExpiredAt = DateTime.UtcNow.AddHours(1),
+                OperatorRowId = account.RowId,
+                OperatorStamp = account.SessionStamp,
+            };
+            ((ISessionInfoService)services.GetService(typeof(ISessionInfoService))!).Set(session);
+            return session.AccessToken;
         }
 
         [Fact]

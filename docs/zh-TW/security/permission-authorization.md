@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: cba5284552bf0e0b0a619787b48f28048e8ffd8a -->
+<!-- source: en/security/permission-authorization.md blob: 931cbb03601fbed8cb7b7dfb3a8c073352aa358d -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -328,7 +328,7 @@ UserContext.SignOut();                                                          
 
 框架的 `DeploymentAuthorizationService` 只對「未過期、帳號仍為啟用，且帳號密碼仍是登入當時那一組」的維運 session 回答 `true`。它從行程內快取（`OperatorInfo`）讀取帳號，而不是每次呼叫都查資料庫。停用帳號或設定密碼都會通知該快取，該帳號的 session 因此結束，之後重新啟用帳號也不會恢復。執行中的伺服端在下一次 cache-notify 輪詢時得知變更；快取本身也會在幾分鐘後到期，這限定了漏接通知的節點還能接受舊 session 的時間。維運 session 沒有公司，所以每個需要公司的呼叫都會被拒絕，和任何尚未進入公司的 session 一樣。
 
-維運帳號只能在主機上建立、停用與重設密碼，透過 `LocalOnly` 方法 `AddOperator`、`DisableOperator` 與 `ResetOperatorPassword`，由主機的 `db operator` 指令呼叫（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。設定新密碼也會重新啟用帳號。不帶存取權杖的行程內呼叫會通過，該指令就是這樣呼叫的。帶權杖的行程內呼叫來自自行載入後端的前端，必須有仍有效的維運 session：公司的 session 會被拒絕，而遠端呼叫不論帶什麼都會被拒絕。因此，這類前端只能把這些方法開放給已登入的維運人員：尚未登入或已登出的訪客同樣不帶權杖，會被當成主機而通過。維運人員以這種方式停用自己的帳號或重設自己的密碼時，發出呼叫的那個 session 也會結束。維運人員可遠端以 `ChangeOperatorPassword` 變更自己的密碼，變更後會結束自己的其他 session，保留發出呼叫的這一個。這個呼叫需要加密的 payload，在瀏覽器內執行的用戶端（WebAssembly）無法送出，所以伺服端在那裡會拒絕，API 金鑰方法也一樣。維運帳號的登入失敗另有自己的鎖定計數，由各行程保存在記憶體中：`db operator reset` 在自己的行程執行，不會清除執行中伺服端的鎖定，請等它自行解除。此外，維運人員的稽核紀錄以 `*` 作為公司。API 金鑰方法也仍可透過主機上的行程內呼叫使用，見第 11 節。
+維運帳號只能在主機上建立、停用與重設密碼，透過 `LocalOnly` 方法 `AddOperator`、`DisableOperator` 與 `ResetOperatorPassword`，由主機的 `db operator` 指令呼叫（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。設定新密碼也會重新啟用帳號。該指令自行建立 business object，不經過 API，所以不需要 session：能執行主機的人就是受信任的。在行程內呼叫它們的用戶端（例如自行載入後端的前端）則和任何 `Authenticated` 方法一樣，必須有仍有效的維運 session：尚未登入的訪客、已登出的使用者與公司的 session 都會被拒絕，而遠端呼叫不論帶什麼都會被拒絕。維運人員以這種方式停用自己的帳號或重設自己的密碼時，發出呼叫的那個 session 也會結束。維運人員可遠端以 `ChangeOperatorPassword` 變更自己的密碼，變更後會結束自己的其他 session，保留發出呼叫的這一個。這個呼叫需要加密的 payload，在瀏覽器內執行的用戶端（WebAssembly）無法送出，所以伺服端在那裡會拒絕，API 金鑰方法也一樣。維運帳號的登入失敗另有自己的鎖定計數，由各行程保存在記憶體中：`db operator reset` 在自己的行程執行，不會清除執行中伺服端的鎖定，請等它自行解除。此外，維運人員的稽核紀錄以 `*` 作為公司。部署的第一把 API 金鑰同樣由維運人員發行，見第 11 節。
 
 ## 11. 部署層授權涵蓋哪些作業
 
@@ -339,11 +339,11 @@ UserContext.SignOut();                                                          
 | `ManageApiKey` | `SystemBusinessObject.CreateApiKey`、`ListApiKeys`、`SetApiKeyEnabled`、`SetApiKeyExpiry` —— 發放、列出、啟用／停用與設定 API 金鑰到期 |
 | `ReadDbAnomalyLog` | `AuditLogBusinessObject.GetDbAnomalyLog` —— 資料庫異常日誌（`st_log_anomaly_db`），不帶公司、記錄所有租戶的資料庫 id 與 SQL 命令樣板 |
 | `ReadCrossCompanyLog` | `AuditLogBusinessObject.GetCrossCompanyLoginLog`、`GetCrossCompanyApiAnomalyLog`、`GetAuditCompanies` —— 所有公司的登入日誌與 API 異常日誌，以及供篩選用的公司清單。資料異動與資料檢視日誌含有公司自己的業務資料，沒有對應的跨公司查詢，所以維運人員無法讀取。API 異常含例外的訊息，可能引用失敗的那次呼叫裡的值 |
-| `ManageOperator` | `SystemBusinessObject.AddOperator`、`DisableOperator`、`ResetOperatorPassword` —— 建立、停用與重設維運帳號，適用於帶存取權杖的行程內呼叫 |
-| `ManageDefinition` | `SystemBusinessObject.SaveDefine`、`GetCustomizePluginSettings`、`SaveCustomizePluginSettings`，以及用 `GetDefine` 讀取不提供給 client 的型別（例如伺服器設定與權限模型） —— 適用於帶存取權杖的行程內呼叫 |
-| `ManageDatabase` | `SystemBusinessObject.ExecFunc` 的系統函式 `UpgradeTableSchema` 與 `TestConnection` —— 適用於帶存取權杖的行程內呼叫 |
+| `ManageOperator` | `SystemBusinessObject.AddOperator`、`DisableOperator`、`ResetOperatorPassword` —— 建立、停用與重設維運帳號，只能在行程內呼叫 |
+| `ManageDefinition` | `SystemBusinessObject.SaveDefine`、`GetCustomizePluginSettings`、`SaveCustomizePluginSettings`，以及用 `GetDefine` 讀取不提供給 client 的型別（例如伺服器設定與權限模型） —— 只能在行程內呼叫；`GetDefine` 例外，client 繪製畫面所需的型別提供給所有已登入的呼叫者 |
+| `ManageDatabase` | `SystemBusinessObject.ExecFunc` 的系統函式 `UpgradeTableSchema` 與 `TestConnection` —— 只能在行程內呼叫 |
 
-API 金鑰方法對所有呼叫者做這道判定，只有一種例外：不帶存取權杖的行程內呼叫不需要它 —— 這正是讓部署能在主機上鑄出金鑰的原因。帶權杖的行程內呼叫必須有仍有效的工作階段，並與遠端呼叫一樣要過這道判定，所以在自行載入後端的前端裡，公司的工作階段與已停用的維運人員都無法管理金鑰。`ManageOperator`、`ManageDefinition` 與 `ManageDatabase` 的方法在行程內依同樣的規則判定；即使 host 替換了 `IDeploymentAuthorizationService`，也只接受維運人員的工作階段。公司的工作階段仍可讀取 client 繪製畫面所需的定義。應用自己宣告的 `LocalOnly` 函式只檢查是否為行程內呼叫：它的影響是否超出呼叫者的公司，由應用自行判斷。資料庫異常日誌沒有這種需求，所以本機呼叫一樣要過這道判定。
+這些方法全都需要有效的存取權杖，行程內與 HTTP 相同：方法需不需要工作階段，與呼叫是不是本機呼叫，是兩個不同的問題；本機呼叫只略過保護等級（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 11）。因此新部署先在主機上以 `db operator add` 建立第一個維運帳號，再由該維運人員登入並發行第一把 API 金鑰。API 金鑰方法對每個用戶端做這道判定，所以在自行載入後端的前端裡，公司的工作階段與已停用的維運人員都無法管理金鑰。主機程式碼不帶存取權杖、自行建立 business object（`IBusinessObjectFactory`）時不是用戶端：它不經過 API，受到信任，`db operator` 指令就是這樣運作。`ManageOperator`、`ManageDefinition` 與 `ManageDatabase` 的方法在行程內依同樣的規則判定；即使 host 替換了 `IDeploymentAuthorizationService`，也只接受維運人員的工作階段。公司的工作階段仍可讀取 client 繪製畫面所需的定義。應用自己宣告的 `LocalOnly` 函式只檢查是否為行程內呼叫：它的影響是否超出呼叫者的公司，由應用自行判斷。兩個稽核動作對每個呼叫者做這道判定，包括主機程式碼。
 
 ## 12. `st_user` 的受保護欄位
 

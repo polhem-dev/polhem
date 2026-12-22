@@ -1,4 +1,4 @@
-<!-- source: en/api/api-call-flow.md blob: 7bfd6bde1b46ac4aa87698f2ed7a93f121eda9cc -->
+<!-- source: en/api/api-call-flow.md blob: 6f18c6f2725c93894e2882038162b99dab0ad9e3 -->
 # 一次 API 呼叫的處理流程
 
 [English](../../en/api/api-call-flow.md) · [← 文件索引](../README.md)
@@ -146,7 +146,7 @@ sequenceDiagram
   （[Analyzer 規則](../reference/analyzer-rules.md)）。
 - **這個呼叫者能不能呼叫。** `PolhemAccessFilter` 只讀外殼的 `format`，拿它對照 attribute：`Authenticated` 方法需要有效的
   access token，格式也必須達到方法的 [`ApiProtectionLevel`](../../../src/Polhem.Definition/Security/ApiProtectionLevel.cs)。
-  `LocalOnly` 方法拒絕所有遠端呼叫。local 呼叫略過保護等級，但帶著過期 token 的仍會被拒絕。框架各方法的設定見
+  `LocalOnly` 方法拒絕所有遠端呼叫。local 呼叫只略過保護等級：`Authenticated` 方法在行程內同樣需要有效的 token。框架各方法的設定見
   [API 方法參考](api-method-reference.md)。
 - **存取 filter 先執行**，所以被拒絕的呼叫不會花任何解密與反序列化的成本。自行組伺服器選項的 host 必須保持這個順序；透過
   `AddJsonRpcServer` 加入的 filter 排在框架的之後。

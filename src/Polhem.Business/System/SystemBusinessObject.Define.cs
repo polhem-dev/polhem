@@ -84,8 +84,8 @@ namespace Polhem.Business.System
 
         /// <summary>
         /// Gets definition data. A remote caller may read only the definition types a client needs to
-        /// render forms and menus, and so may a company's session in process; the host itself and a signed-in operator
-        /// in process may read every type.
+        /// render forms and menus, and so may a company's session in process; a signed-in operator in process and the
+        /// host's own code may read every type.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -97,10 +97,10 @@ namespace Polhem.Business.System
         /// later — is refused to a remote caller until it is added to the list on purpose.
         /// </para>
         /// <para>
-        /// An in-process call that carries an access token reads the other types only with a signed-in operator's session
+        /// An in-process call reads the other types only with a signed-in operator's session
         /// and <see cref="Polhem.Definition.Identity.DeploymentAction.ManageDefinition"/>: it comes from a front end hosting
-        /// the backend, and the server settings hold what belongs to every company. A call without a token is the host's
-        /// own and passes.
+        /// the backend, and the server settings hold what belongs to every company. Host code that creates the
+        /// business object itself without a token passes.
         /// </para>
         /// <para>
         /// An allow-list rather than a deny-list because a deny-list fails open: each new definition
@@ -383,9 +383,9 @@ namespace Polhem.Business.System
         /// class of escalation rather than enumerating the sensitive types.
         /// </para>
         /// <para>
-        /// For the same reason an in-process call that carries an access token needs a signed-in operator's session with
-        /// <see cref="Polhem.Definition.Identity.DeploymentAction.ManageDefinition"/>; a company's session is refused. A call
-        /// without a token is the host's own and passes.
+        /// For the same reason an in-process call needs a signed-in operator's session with
+        /// <see cref="Polhem.Definition.Identity.DeploymentAction.ManageDefinition"/>; a company's session is refused. Host code that creates the
+        /// business object itself without a token passes.
         /// </para>
         /// </remarks>
         /// <param name="args">The input arguments.</param>

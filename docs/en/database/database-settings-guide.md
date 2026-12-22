@@ -361,7 +361,7 @@ foreach (var table in company.Tables!) { ... }
 | DatabaseSettings | ❌ No. A local call receives the file as stored, with passwords still in their `enc:` form |
 | DbCategorySettings | ❌ No |
 
-`SystemBusinessObject.GetDefine` serves a remote caller only the definition types a client needs to render forms and menus, and refuses every other type; both settings files are outside that list. A local call (an in-process client from `PolhemApiClient.CreateLocal`, for example tooling) may read them when it carries no access token or an operator's, which is how `ClientDefineAccess.GetDbCategorySettingsAsync` works; a company's session is refused. Saving goes through `SaveDefine`, which is local-only and refuses a company's session as well. The allow-list itself is in the XML documentation of `SystemBusinessObject.GetDefine`.
+`SystemBusinessObject.GetDefine` serves a remote caller only the definition types a client needs to render forms and menus, and refuses every other type; both settings files are outside that list. A local call (an in-process client from `PolhemApiClient.CreateLocal`, for example tooling) may read them when it is signed in as an operator, which is how `ClientDefineAccess.GetDbCategorySettingsAsync` works; a company's session and a client that is not signed in are refused. Saving goes through `SaveDefine`, which is local-only and refuses a company's session as well. The allow-list itself is in the XML documentation of `SystemBusinessObject.GetDefine`.
 
 ---
 
@@ -637,8 +637,10 @@ names its database, and the count is printed. When several companies name that d
 problem and left for you to assign; a database no company names is left alone.
 
 **`db operator`** reads the password of `add` and `reset` from the `POLHEM_OPERATOR_PASSWORD` environment variable, or
-prompts for it without echoing; there is no command-line option for it. The commands call the business object in
-process, so they need no session and nothing on the network: only someone who can run the host can manage operators.
+prompts for it without echoing; there is no command-line option for it. The commands create the business
+object themselves rather than going through the API, so they need no session and nothing on the network: whoever can run
+the host is trusted to create an operator. On a new deployment, `add` creates the first operator, who then signs in and
+issues the first API key ([API Key Management](../security/api-key-management.md)).
 
 **`db seed-admin`** never changes a row that already exists; in particular it never replaces an existing user's
 password. The password is read from the `POLHEM_ADMIN_PASSWORD` environment variable, or prompted for without echoing;

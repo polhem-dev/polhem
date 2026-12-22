@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: b8466c6c076ea6b7bc5acbd1eb93859e41705d56 -->
+<!-- source: en/api/api-method-reference.md blob: ced94c6ade98f43ae39d79eb8fe8d09bbfe72178 -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -89,14 +89,14 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 | `Logout` | Public | Authenticated | 銷毀目前 session。 |
 | `OperatorLogin` | Public | Anonymous | 部署維運人員以帳號與密碼登入，不帶公司；回傳 access token、以 RSA 加密的 session 加密金鑰，以及維運人員的名稱、時區與 culture。只讀取 `st_operator`：公司帳號無法在此登入，維運帳號也無法經 `Login` 登入。這個 session 具備部署層授權，沒有公司。 |
 | `ChangeOperatorPassword` | Encrypted | Authenticated | 先檢查目前的密碼，再變更已登入維運人員自己的密碼，並結束該維運人員的其他 session，呼叫的這一個保持登入。目前密碼輸入錯誤另有自己的鎖定計數。不是維運人員的 session 一律拒絕。 |
-| `AddOperator` | LocalOnly | Anonymous | 建立部署維運帳號；由主機的 `db operator add` 呼叫。帶存取權杖的本機呼叫需要維運人員的 session。遠端呼叫一律拒絕。 |
-| `DisableOperator` | LocalOnly | Anonymous | 停用維運帳號並結束它的 session；由主機的 `db operator disable` 呼叫。帶存取權杖的本機呼叫需要維運人員的 session。遠端呼叫一律拒絕。 |
-| `ResetOperatorPassword` | LocalOnly | Anonymous | 為維運帳號設定新密碼、啟用它並結束它的 session；由主機的 `db operator reset` 呼叫。帶存取權杖的本機呼叫需要維運人員的 session。遠端呼叫一律拒絕。 |
-| `GetDefine` | Public | Authenticated | 以 XML 原樣回傳任一定義型別（選單則套用 session 租戶的覆寫）。遠端呼叫者只能讀取 client 渲染表單與選單所需的型別 —— `FormSchema`、`FormLayout`、`Language`、`MenuSettings`、`CurrencySettings`、`UnitSettings`；其餘型別遠端一律拒絕。行程內，公司的 session 只能讀取同一組型別；維運人員的 session 或不帶存取權杖的呼叫可讀取任何型別。 |
-| `SaveDefine` | LocalOnly | Authenticated | XML envelope 持久化定義資料；同時失效對應 cache slot。寫入定義屬部署期作業，遠端呼叫一律拒絕 —— 讀取請用 `GetDefine`。行程內帶存取權杖的呼叫需要維運人員的 session，公司的 session 會被拒絕。 |
-| `GetCustomizePluginSettings` | LocalOnly | Authenticated | 以 XML 讀回單一租戶的業務 plugin 綁定；該租戶沒有客製時回空字串。LocalOnly 的理由同 `SaveCustomizePluginSettings`。行程內帶存取權杖的呼叫需要維運人員的 session，公司的 session 會被拒絕。 |
-| `SaveCustomizePluginSettings` | LocalOnly | Authenticated | 儲存單一租戶的業務 plugin 綁定，整份取代。寫入前逐一驗證每個綁定型別——必須可載入、繼承 `FormBusinessPlugin`、且恰好 override 綁定宣告的那個時點——一筆不合格就整份拒存。這些綁定決定「哪些程式碼會在存檔與刪除流程裡執行」，因此遠端呼叫一律拒絕。行程內帶存取權杖的呼叫需要維運人員的 session，公司的 session 會被拒絕。 |
-| `CreateApiKey` | Encrypted | Authenticated | 發放 API 金鑰，完整明文金鑰**只回傳一次** —— 伺服端只存雜湊，無法再次顯示。金鑰屬於整個部署、不屬於任何公司，因此帶有 session 的呼叫者需要部署層授權（`IDeploymentAuthorizationService`），行程內呼叫也一樣；只有部署維運人員的 session（`OperatorLogin`）持有它，公司的帳號永遠不會持有，僅「已登入」也不足。主機上不帶存取權杖的本機呼叫不需要它。 |
+| `AddOperator` | LocalOnly | Authenticated | 建立部署維運帳號；由主機的 `db operator add` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
+| `DisableOperator` | LocalOnly | Authenticated | 停用維運帳號並結束它的 session；由主機的 `db operator disable` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
+| `ResetOperatorPassword` | LocalOnly | Authenticated | 為維運帳號設定新密碼、啟用它並結束它的 session；由主機的 `db operator reset` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
+| `GetDefine` | Public | Authenticated | 以 XML 原樣回傳任一定義型別（選單則套用 session 租戶的覆寫）。遠端呼叫者只能讀取 client 渲染表單與選單所需的型別 —— `FormSchema`、`FormLayout`、`Language`、`MenuSettings`、`CurrencySettings`、`UnitSettings`；其餘型別遠端一律拒絕。行程內，公司的 session 只能讀取同一組型別；維運人員的 session 可讀取任何型別。 |
+| `SaveDefine` | LocalOnly | Authenticated | XML envelope 持久化定義資料；同時失效對應 cache slot。寫入定義屬部署期作業，遠端呼叫一律拒絕 —— 讀取請用 `GetDefine`。行程內需要維運人員的 session，公司的 session 會被拒絕。 |
+| `GetCustomizePluginSettings` | LocalOnly | Authenticated | 以 XML 讀回單一租戶的業務 plugin 綁定；該租戶沒有客製時回空字串。LocalOnly 的理由同 `SaveCustomizePluginSettings`。行程內需要維運人員的 session，公司的 session 會被拒絕。 |
+| `SaveCustomizePluginSettings` | LocalOnly | Authenticated | 儲存單一租戶的業務 plugin 綁定，整份取代。寫入前逐一驗證每個綁定型別——必須可載入、繼承 `FormBusinessPlugin`、且恰好 override 綁定宣告的那個時點——一筆不合格就整份拒存。這些綁定決定「哪些程式碼會在存檔與刪除流程裡執行」，因此遠端呼叫一律拒絕。行程內需要維運人員的 session，公司的 session 會被拒絕。 |
+| `CreateApiKey` | Encrypted | Authenticated | 發放 API 金鑰，完整明文金鑰**只回傳一次** —— 伺服端只存雜湊，無法再次顯示。金鑰屬於整個部署、不屬於任何公司，因此呼叫者需要部署層授權（`IDeploymentAuthorizationService`），行程內呼叫也一樣；只有部署維運人員的 session（`OperatorLogin`）持有它，公司的帳號永遠不會持有，僅「已登入」也不足。第一個維運帳號由主機的 `db operator add` 建立。 |
 | `ListApiKeys` | Encrypted | Authenticated | 列出已發放的金鑰（含已停用），回傳的摘要**不帶任何憑證素材** —— 儲存的雜湊絕不離開伺服端。把關同 `CreateApiKey`。 |
 | `SetApiKeyEnabled` | Encrypted | Authenticated | 啟用或停用金鑰。停用即撤銷路徑，**立即**在所有伺服器行程生效，不等快取過期。把關同 `CreateApiKey`。 |
 | `SetApiKeyExpiry` | Encrypted | Authenticated | 設定或清除金鑰的到期時間。與 `CreateApiKey` 不同，此處接受已過去的時間（退役既有金鑰的正當手段）。把關同 `CreateApiKey`。 |

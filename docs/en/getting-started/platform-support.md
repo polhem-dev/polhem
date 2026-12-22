@@ -46,7 +46,7 @@ the head, not to the Polhem packages.
   from a single shared UI project and is the reference configuration for the checklist below.
 - **Blazor Server** runs its components in the ASP.NET Core server process, so the trimming and AOT questions below
   do not apply to it. It keeps one API client, and so one signed-in session, per circuit rather than per process. Its default Local mode treats
-  every browser user's call as a trusted in-process call (the protection level and `LocalOnly` checks are skipped, and a call without an access token counts as the host's own): use
+  every browser user's call as a trusted in-process call (the protection level and `LocalOnly` checks are skipped; a method that requires a signed-in user still does): use
   it only when every user of the site may see the whole backend, and call `UseRemoteProvider(endpoint, apiKey)` in
   `AddPolhemBlazor` otherwise. Remote mode needs the application's API key there, or the server refuses the first
   call with the JSON-RPC error `-32600`. The remarks on `PolhemBlazorOptions` spell out what Local skips and why every

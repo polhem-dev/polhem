@@ -354,7 +354,8 @@ namespace Polhem.Hosting.Database
             if (string.IsNullOrWhiteSpace(operatorId))
                 throw new ArgumentException("--id is required.");
 
-            // A local call with no session acts as the host itself. One that carried a session would need an operator's.
+            // Creating the business object here, without a session, acts as the host itself. A client could not do this:
+            // the API requires an operator's session for these methods.
             var system = services.GetRequiredService<IBusinessObjectFactory>().CreateSystemBO(Guid.Empty, isLocalCall: true);
             try
             {

@@ -93,12 +93,12 @@ namespace Polhem.Business
             => LazyInitializer.EnsureInitialized(ref _companyScope, ReadCompanyScope);
 
         /// <summary>
-        /// Refuses a local call whose access token no longer has a live session. One without a token passes.
+        /// Refuses a local business object whose access token no longer has a live session. One without a token passes.
         /// </summary>
         /// <remarks>
-        /// A remote call has passed the access token validator already, which a local one skips. A front end that hosts the backend in its own process
-        /// calls locally, and its session can end under it: signed out elsewhere, expired, or an operator that was
-        /// disabled. This exception is what sends such a front end back to its sign-in page.
+        /// A call through the API has passed the access token validator already when its method requires authentication.
+        /// This covers the rest: a business object the host created itself, and a method that allows anonymous calls. A
+        /// session can end at any time: signed out elsewhere, expired, or an operator that was disabled.
         /// </remarks>
         /// <exception cref="AuthenticationRequiredException">Thrown when the session has ended.</exception>
         private protected void RequireLiveSession()

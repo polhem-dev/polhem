@@ -3,6 +3,10 @@ namespace Polhem.Definition.Security
     /// <summary>
     /// API access protection level.
     /// </summary>
+    /// <remarks>
+    /// It is about the transport: an in-process call satisfies every level. Whether the caller must be signed in is
+    /// <see cref="ApiAccessRequirement"/>, which an in-process call does not skip.
+    /// </remarks>
     public enum ApiProtectionLevel
     {
         /// <summary>

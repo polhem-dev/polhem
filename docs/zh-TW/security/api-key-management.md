@@ -1,4 +1,4 @@
-<!-- source: en/security/api-key-management.md blob: 5bffe35e0dd3bd251abfcfc1fe7643bd4dde3101 -->
+<!-- source: en/security/api-key-management.md blob: be96a8283332a09c200f4e48e11c6607b36987c1 -->
 # API 金鑰管理
 
 [English](../../en/security/api-key-management.md) · [← 文件索引](../README.md)
@@ -54,11 +54,13 @@ Console.WriteLine(response.ApiKey);    // "acme-portal.<secret>"
 
 金鑰屬於**整個部署**、不屬於任何公司，因此不由公司角色管轄，改由部署層那條軸把關：
 
-- **帶有工作階段的呼叫者需要部署層授權**（`IDeploymentAuthorizationService`）。僅「已登入」不足，
+- **呼叫者需要部署層授權**（`IDeploymentAuthorizationService`）。僅「已登入」不足，
   公司管理員在這裡也什麼都不是：帳號屬於某家公司。這項授權屬於維運人員，他們在殼層的維運主控台管理金鑰。
-  前端自行載入後端的行程內呼叫也一樣：公司的工作階段會被拒絕，已結束的工作階段會收到 `AuthenticationRequiredException`。
-- **不帶存取權杖的行程內（本機）呼叫不需要它。** 金鑰就是這樣在主機上管理的，包括部署的第一把金鑰。
-  因此，自行載入後端的前端只能把這些方法開放給已登入的維運人員：尚未登入的訪客同樣不帶權杖。
+  前端自行載入後端的行程內呼叫也一樣：公司的工作階段會被拒絕，沒有登入或工作階段已結束的用戶端會收到 `AuthenticationRequiredException`。
+- **第一把金鑰同樣需要維運人員。** 在主機上以 `db operator add` 建立帳號
+  （[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)），登入後發行金鑰：在維運主控台操作，或由程式呼叫
+  `OperatorLoginAsync` 與 `CreateApiKeyAsync`。閘門尚未生效時，遠端用戶端就能這樣做；閘門已生效而手上沒有可用的金鑰時，
+  行程內的用戶端（`PolhemApiClient.CreateLocal`）仍然可以，因為閘門只檢查 HTTP 請求。
 
 這條規則涵蓋所有金鑰管理方法：`CreateApiKey`、`ListApiKeys`、`SetApiKeyEnabled` 與
 `SetApiKeyExpiry`。它們全都要求 Encrypted 呼叫，其中 `CreateApiKey`、`SetApiKeyEnabled` 與

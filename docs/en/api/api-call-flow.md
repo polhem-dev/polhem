@@ -161,7 +161,8 @@ sequenceDiagram
 - **Whether this caller may call it.** `PolhemAccessFilter` reads only the `format` of the envelope and checks it
   against the attribute: an `Authenticated` method needs a live access token, and the format must reach the method's
   [`ApiProtectionLevel`](../../../src/Polhem.Definition/Security/ApiProtectionLevel.cs). A `LocalOnly` method refuses
-  every remote call. A local call skips the protection level, but one that carries an expired token is still refused.
+  every remote call. A local call skips the protection level only: an `Authenticated` method needs a live access token
+  in process too.
   Each framework method's settings are in the [API Method Reference](api-method-reference.md).
 - **The access filter runs first**, so a call that is refused costs no decryption or deserialization. A host that
   assembles its own server options must keep this order; a host that adds filters through `AddJsonRpcServer` gets them

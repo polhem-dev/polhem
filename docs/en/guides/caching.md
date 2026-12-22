@@ -485,7 +485,7 @@ previous tenant's result.
 
 A remote client reads only the definition types a UI needs: `SystemBusinessObject.GetDefine`
 refuses every other type to a non-local caller, so accessors such as `GetProgramSettingsAsync`
-work over a local connection only, and there only without a session or with an operator's. The allow-list is in the XML documentation of `GetDefine`.
+work over a local connection only, and there only with an operator's session. The allow-list is in the XML documentation of `GetDefine`.
 
 ---
 

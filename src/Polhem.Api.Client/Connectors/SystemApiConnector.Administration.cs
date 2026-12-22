@@ -24,8 +24,8 @@ namespace Polhem.Api.Client.Connectors
         /// outside the caller — the server keeps just a hash. Persist it here or issue a replacement.
         /// <para>
         /// The call requires deployment authorization (<c>IDeploymentAuthorizationService</c>), which only a
-        /// deployment operator's session holds (<see cref="OperatorLoginAsync"/>), in process as well as remotely. Only
-        /// an in-process call without an access token passes without it, so the host can still mint keys.
+        /// deployment operator's session holds (<see cref="OperatorLoginAsync"/>), in process as well as remotely. The
+        /// first key is issued the same way, by the operator that <c>db operator add</c> created on the host.
         /// </para>
         /// </remarks>
         public virtual async Task<CreateApiKeyResponse> CreateApiKeyAsync(string sysId, string sysName,
@@ -106,7 +106,7 @@ namespace Polhem.Api.Client.Connectors
         /// <remarks>
         /// The server restricts this to local calls, so it reaches the server through an in-process
         /// connector only — the maintenance tool runs on the host. A client signed in to a company is refused there too; it
-        /// needs an operator's session, or none.
+        /// needs an operator's session.
         /// </remarks>
         public virtual async Task<GetCustomizePluginSettingsResponse> GetCustomizePluginSettingsAsync(string customizeId,
             CancellationToken cancellationToken = default)
@@ -127,7 +127,7 @@ namespace Polhem.Api.Client.Connectors
         /// WARNING: these bindings decide which code runs inside the save and delete pipelines. The
         /// server restricts this to local calls for that reason, and validates every bound type
         /// before storing anything — one bad entry rejects the whole definition. A client signed in to a company is refused
-        /// there too; it needs an operator's session, or none.
+        /// there too; it needs an operator's session.
         /// </remarks>
         public virtual async Task<SaveCustomizePluginSettingsResponse> SaveCustomizePluginSettingsAsync(string customizeId, string xml,
             CancellationToken cancellationToken = default)

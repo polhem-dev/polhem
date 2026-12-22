@@ -201,15 +201,15 @@ namespace Polhem.Business.System
         /// </summary>
         /// <param name="args">The input arguments.</param>
         /// <remarks>
-        /// For a command run on the server itself (<c>db operator add</c>), which carries no access token. A call that
-        /// carries one needs the session of an operator. The password is stored hashed and never logged.
+        /// For a signed-in operator, and for a command run on the server itself (<c>db operator add</c>), which creates the
+        /// business object without an access token and is how the first operator comes to exist. The password is stored hashed and never logged.
         /// </remarks>
         /// <exception cref="NotSupportedException">Thrown when the business object was not constructed for a local call.</exception>
         /// <exception cref="AuthenticationRequiredException">Thrown when the call carries a token whose session has ended.</exception>
         /// <exception cref="UserMessageException">Thrown when the call carries a token whose session is not an operator's, or whose operator the deployment authorization denies.</exception>
         /// <exception cref="ArgumentException">Thrown when the id, the name or the password is not acceptable.</exception>
         /// <exception cref="InvalidOperationException">Thrown when an operator already has the id.</exception>
-        [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous)]
+        [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated)]
         public virtual AddOperatorResult AddOperator(AddOperatorArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
@@ -235,16 +235,16 @@ namespace Polhem.Business.System
         /// The change is announced on the cache-notify channel, so every node stops accepting the operator's sessions
         /// once it polls; this process stops at once. <see cref="ResetOperatorPassword"/> enables the account again.
         /// <para>
-        /// A call that carries an access token needs the session of an operator, as in <see cref="AddOperator"/>. An
+        /// An in-process client needs the session of an operator, as in <see cref="AddOperator"/>. An
         /// operator may disable their own account, the last one included; the session the call was made through ends
-        /// with it, and a call without a token on the host is the way back.
+        /// with it, and <c>db operator reset</c> on the host is the way back.
         /// </para>
         /// </remarks>
         /// <exception cref="NotSupportedException">Thrown when the business object was not constructed for a local call.</exception>
         /// <exception cref="AuthenticationRequiredException">Thrown when the call carries a token whose session has ended.</exception>
         /// <exception cref="UserMessageException">Thrown when the call carries a token whose session is not an operator's, or whose operator the deployment authorization denies.</exception>
         /// <exception cref="InvalidOperationException">Thrown when no operator has the id.</exception>
-        [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous)]
+        [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated)]
         public virtual DisableOperatorResult DisableOperator(DisableOperatorArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
@@ -267,7 +267,7 @@ namespace Polhem.Business.System
         /// <remarks>
         /// The way back in for an operator who lost the password, and for an account that was disabled. It ends every
         /// session the operator holds, the one the call was made through included when operators reset their own password;
-        /// <see cref="ChangeOperatorPassword"/> keeps that one. A call that carries an access token needs the session of
+        /// <see cref="ChangeOperatorPassword"/> keeps that one. An in-process client needs the session of
         /// an operator, as in <see cref="AddOperator"/>.
         /// <para>
         /// Failed sign-ins are counted in memory by each process, so a command run in a process of its own does not clear
@@ -279,7 +279,7 @@ namespace Polhem.Business.System
         /// <exception cref="UserMessageException">Thrown when the call carries a token whose session is not an operator's, or whose operator the deployment authorization denies.</exception>
         /// <exception cref="ArgumentException">Thrown when the id or the password is not acceptable.</exception>
         /// <exception cref="InvalidOperationException">Thrown when no operator has the id.</exception>
-        [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous)]
+        [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated)]
         public virtual ResetOperatorPasswordResult ResetOperatorPassword(ResetOperatorPasswordArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);

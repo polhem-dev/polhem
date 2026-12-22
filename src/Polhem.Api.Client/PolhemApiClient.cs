@@ -53,6 +53,11 @@ namespace Polhem.Api.Client
         /// <remarks>
         /// The provider must register <see cref="Polhem.Api.Core.JsonRpc.IInProcessTransportFactory"/>, as
         /// <c>AddPolhemFramework</c> does. Without it the first call throws <see cref="InvalidOperationException"/>.
+        /// <para>
+        /// The client starts signed out, like a remote one: a method that requires authentication refuses it until it
+        /// signs in through <see cref="System"/>. Running in process skips only the protection level
+        /// (<see cref="Polhem.Definition.Security.ApiProtectionLevel"/>).
+        /// </para>
         /// </remarks>
         public static PolhemApiClient CreateLocal(IServiceProvider services)
         {
@@ -73,6 +78,11 @@ namespace Polhem.Api.Client
         /// <remarks>
         /// The provider must register <see cref="Polhem.Api.Core.JsonRpc.IInProcessTransportFactory"/>, as
         /// <c>AddPolhemFramework</c> does. Without it the first call throws <see cref="InvalidOperationException"/>.
+        /// <para>
+        /// The client starts signed out, like a remote one: a method that requires authentication refuses it until it
+        /// signs in through <see cref="System"/>. Running in process skips only the protection level
+        /// (<see cref="Polhem.Definition.Security.ApiProtectionLevel"/>).
+        /// </para>
         /// </remarks>
         public static PolhemApiClient CreateLocal(IServiceProvider services, PayloadOptions payloadOptions)
         {

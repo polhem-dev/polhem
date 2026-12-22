@@ -41,21 +41,21 @@ namespace Polhem.Definition.Identity
         ReadCrossCompanyLog = 3,
 
         /// <summary>
-        /// Create, disable or reset operator accounts (<c>st_operator</c>). Checked for an in-process call that carries an
-        /// access token; a remote call is refused whatever it carries.
+        /// Create, disable or reset operator accounts (<c>st_operator</c>). Only an in-process call can hold it; a remote
+        /// call is refused whatever it carries.
         /// </summary>
         ManageOperator = 4,
 
         /// <summary>
         /// Save any definition, read the ones no client is served (the server settings among them), and read or save a
-        /// tenant's plugin bindings. Checked for an in-process call that carries an access token; a remote call is refused
+        /// tenant's plugin bindings. Only an in-process call can hold it; a remote call is refused
         /// whatever it carries.
         /// </summary>
         ManageDefinition = 5,
 
         /// <summary>
         /// Upgrade a table or test a connection through the system functions <c>UpgradeTableSchema</c> and
-        /// <c>TestConnection</c>. Checked for an in-process call that carries an access token; a remote call is refused
+        /// <c>TestConnection</c>. Only an in-process call can hold it; a remote call is refused
         /// whatever it carries.
         /// </summary>
         ManageDatabase = 6

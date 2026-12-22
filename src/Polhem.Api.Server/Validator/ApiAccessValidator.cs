@@ -32,8 +32,10 @@ namespace Polhem.Api.Server.Validator
         /// type, so a type-level attribute covers all of its methods. Analyzer rule POLHEM3001 reports an
         /// uncovered public business object method at build time, before a client discovers it.
         /// <para>
-        /// A local call skips the protection level, but one that carries an access token to a method that requires
-        /// authentication is validated like a remote one, so an expired session is refused in-process too.
+        /// Whether a method needs a signed-in caller and whether the call is local are separate questions. A method declared
+        /// <see cref="ApiAccessRequirement.Authenticated"/> needs a valid access token from every caller; a local call skips
+        /// only the protection level, because it crosses no network. Host code that acts without a session creates the
+        /// business object itself, which does not pass through this check.
         /// </para>
         /// </remarks>
         public static void ValidateAccess(MethodInfo method, ApiCallContext context, IAccessTokenValidator tokenValidator)
@@ -47,27 +49,16 @@ namespace Polhem.Api.Server.Validator
                     $"API method '{method.DeclaringType?.FullName}.{method.Name}' is not accessible without {nameof(ApiAccessControlAttribute)}.");
             }
 
-            // A local call is allowed whatever the protection level. One that carries an access token still has to
-            // carry a live one: a Blazor Server circuit in Local mode calls in-process for a signed-in browser user,
-            // and without this check that user's session never expired while the circuit kept using it. A local
-            // call with no token is the server's own code, which is trusted as before.
-            if (context.IsLocalCall)
-            {
-                if (attr.AccessRequirement == ApiAccessRequirement.Authenticated && context.AccessToken != Guid.Empty
-                    && !tokenValidator.Validate(context.AccessToken))
-                {
-                    throw new AuthenticationRequiredException(PolhemMessages.SessionAccessTokenInvalid, "AccessToken is required or invalid.");
-                }
-                return;
-            }
-
-            // Check whether an AccessToken is required
+            // IMPORTANT: this does not look at `IsLocalCall`. A front end that hosts the backend calls in process for its
+            // browser users, and a visitor who has not signed in, or has signed out, carries no token: a tokenless local
+            // call says nothing about who is behind it.
             if (attr.AccessRequirement == ApiAccessRequirement.Authenticated && !IsTokenValid(context.AccessToken, tokenValidator))
                 throw new AuthenticationRequiredException(PolhemMessages.SessionAccessTokenInvalid, "AccessToken is required or invalid.");
 
-            // No IsLocalCall test here: the early return above already sent every local call away,
-            // so reaching this line means the call is remote. The condition used to carry
-            // `&& !context.IsLocalCall`, which read as if it were deciding something.
+            // The rest is about the transport, which a local call does not have.
+            if (context.IsLocalCall)
+                return;
+
             if (attr.ProtectionLevel == ApiProtectionLevel.LocalOnly)
                 throw new UnauthorizedAccessException("This API is restricted to local calls only.");
 

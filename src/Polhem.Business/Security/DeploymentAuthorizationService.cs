@@ -13,9 +13,9 @@ namespace Polhem.Business.Security
     /// <para>
     /// Both checks read caches: the session flag is set when the session is created, and the account comes from
     /// <see cref="IOperatorInfoService"/>, which drops it on every node when it is disabled or its password changes. The account check repeats
-    /// the one the access token validator makes, for a host that replaces the validator. An in-process call
-    /// without an access token manages API keys, operator accounts, definitions and databases without asking this
-    /// service, so a host can mint its first key and create its first operator.
+    /// the one the access token validator makes, for a host that replaces the validator. Host code
+    /// that creates the system business object itself, without an access token, is not asked: that is how the
+    /// <c>db operator</c> commands create the first operator. A call through the API always is.
     /// </para>
     /// </remarks>
     public sealed class DeploymentAuthorizationService : IDeploymentAuthorizationService

@@ -60,15 +60,18 @@ and audit records by design, which is what makes "which application caused this"
 A key belongs to the **installation**, not to any company, so company roles do not govern it. Key
 management is gated on the deployment-level axis instead:
 
-- **A caller with a session needs deployment authorization** (`IDeploymentAuthorizationService`). Being merely
+- **The caller needs deployment authorization** (`IDeploymentAuthorizationService`). Being merely
   signed in is not enough, and a company administrator gains nothing here: an account belongs to a
   company. It belongs to the deployment operators, who manage keys in the shells' operator console.
   This holds in process as well, where a front end hosts the backend itself: a company's session is
-  refused, and one that has ended gets an `AuthenticationRequiredException`.
-- **An in-process (local) call without an access token passes without it.** That is how keys are
-  managed on the host, including the deployment's first key. A front end that hosts the backend must
-  therefore offer these methods only to a signed-in operator: a visitor who has not signed in carries
-  no token either.
+  refused, and a client that is not signed in, or whose session has ended, gets an
+  `AuthenticationRequiredException`.
+- **The first key needs an operator too.** Create the account on the host with `db operator add`
+  ([Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)), sign in
+  with it, and issue the key: in the operator console, or from code through `OperatorLoginAsync` and
+  `CreateApiKeyAsync`. A remote client can do this while the gate is not in force. Once it is, and no
+  working key is left, an in-process client (`PolhemApiClient.CreateLocal`) still can, because the
+  gate checks HTTP requests only.
 
 The rule covers every key management method: `CreateApiKey`, `ListApiKeys`, `SetApiKeyEnabled` and
 `SetApiKeyExpiry`. All of them require an Encrypted call, and `CreateApiKey`, `SetApiKeyEnabled` and

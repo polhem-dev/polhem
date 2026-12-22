@@ -99,13 +99,41 @@ namespace Polhem.Api.Server.UnitTests
         }
 
         [Fact]
-        [DisplayName("A local call with no access token, the server's own code, is still trusted")]
-        public void ValidateAccess_LocalCallWithoutToken_Passes()
+        [DisplayName("A local call with no access token is refused when Authenticated is required, whatever the validator says")]
+        public void ValidateAccess_LocalCallWithoutToken_Throws()
         {
             var method = typeof(DummyApi).GetMethod(nameof(DummyApi.Method_Authenticated));
             var context = new ApiCallContext { Format = PayloadFormat.Plain, IsLocalCall = true, AccessToken = Guid.Empty };
 
+            Assert.Throws<AuthenticationRequiredException>(
+                () => ApiAccessValidator.ValidateAccess(method!, context, new FakeTokenProvider { Result = true }));
+        }
+
+        [Fact]
+        [DisplayName("A local call with no access token passes a method that allows anonymous calls")]
+        public void ValidateAccess_LocalCallWithoutToken_AnonymousMethod_Passes()
+        {
+            var method = typeof(DummyApi).GetMethod(nameof(DummyApi.Method_LocalOnly));
+            var context = new ApiCallContext { Format = PayloadFormat.Plain, IsLocalCall = true, AccessToken = Guid.Empty };
+
             Assert.Null(Record.Exception(() => ApiAccessValidator.ValidateAccess(method!, context, s_denyAll)));
+        }
+
+        [Theory]
+        [InlineData(true, true, null)]
+        [InlineData(true, false, typeof(AuthenticationRequiredException))]
+        [InlineData(false, true, typeof(UnauthorizedAccessException))]
+        [InlineData(false, false, typeof(AuthenticationRequiredException))]
+        [DisplayName("A LocalOnly method that requires authentication takes only a local call with a live access token")]
+        public void ValidateAccess_LocalOnlyAuthenticated_NeedsBoth(bool isLocalCall, bool isTokenLive, Type? expected)
+        {
+            var method = typeof(DummyApi).GetMethod(nameof(DummyApi.Method_LocalOnlyAuthenticated));
+            var context = new ApiCallContext { Format = PayloadFormat.Encrypted, IsLocalCall = isLocalCall, AccessToken = Guid.NewGuid() };
+
+            var ex = Record.Exception(
+                () => ApiAccessValidator.ValidateAccess(method!, context, new FakeTokenProvider { Result = isTokenLive }));
+
+            Assert.Equal(expected, ex?.GetType());
         }
 
         [Fact]
@@ -272,6 +300,9 @@ namespace Polhem.Api.Server.UnitTests
 
             [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous)]
             public static void Method_LocalOnly() { }
+
+            [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated)]
+            public static void Method_LocalOnlyAuthenticated() { }
 
             public static void Method_NoAttribute() { }
 
