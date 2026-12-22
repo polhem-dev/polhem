@@ -28,6 +28,12 @@ namespace Polhem.UI.Core.Operators
         /// <summary>Gets the API method, or the database id of a database anomaly.</summary>
         public string Source { get; init; } = string.Empty;
 
+        /// <summary>Gets the operation that wrote the record, such as <c>System.Login</c>.</summary>
+        public string RecordedBy { get; init; } = string.Empty;
+
+        /// <summary>Gets why a sign-in was refused.</summary>
+        public string FailReason { get; init; } = string.Empty;
+
         /// <summary>Gets the kind of anomaly.</summary>
         public AnomalyKind Kind { get; init; }
 
@@ -69,6 +75,8 @@ namespace Polhem.UI.Core.Operators
                 UserName = Text(row, "user_name"),
                 Event = Number(row, "event") is { } loginEvent ? (LoginEvent)loginEvent : null,
                 Source = source.Length > 0 ? source : Text(row, "database_id"),
+                RecordedBy = Text(row, "source"),
+                FailReason = Text(row, "fail_reason"),
                 Kind = (AnomalyKind)(Number(row, "anomaly_kind") ?? 0),
                 ElapsedMs = Text(row, "elapsed_ms"),
                 ThresholdMs = Text(row, "threshold_ms"),

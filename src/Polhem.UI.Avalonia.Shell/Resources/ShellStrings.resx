@@ -270,6 +270,12 @@
   <data name="Operator_Threshold" xml:space="preserve">
     <value>Threshold (ms)</value>
   </data>
+  <data name="Operator_Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Operator_Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
   <data name="Operator_ErrorType" xml:space="preserve">
     <value>Error type</value>
   </data>

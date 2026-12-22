@@ -203,6 +203,8 @@ namespace Polhem.Hosting.UnitTests
                     UserId = userId,
                     CompanyId = companyId,
                     Event = LoginEvent.LoginFailed,
+                    Source = "System.Login",
+                    FailReason = "Credentials not accepted.",
                 }));
                 dbAccess.Execute(AuditLogWriteRepository.BuildInsert(new ApiAnomalyEntry
                 {
@@ -224,7 +226,9 @@ namespace Polhem.Hosting.UnitTests
             Assert.All(allLogins.Table.Rows.Cast<global::System.Data.DataRow>(), row => Assert.IsType<DateTime>(row["log_time"]));
             var operatorLogin = repository.GetCrossCompanyLoginLog(
                 new LoginLogQuery { UserId = userId, CompanyId = OperatorInfo.CompanyPlaceholder }, paging);
-            Assert.Equal(OperatorInfo.CompanyPlaceholder, Assert.Single(operatorLogin.Table.Rows.Cast<global::System.Data.DataRow>())["company_id"]);
+            var operatorRow = Assert.Single(operatorLogin.Table.Rows.Cast<global::System.Data.DataRow>());
+            Assert.Equal(OperatorInfo.CompanyPlaceholder, operatorRow["company_id"]);
+            Assert.Equal(("System.Login", "Credentials not accepted."), (operatorRow["source"], operatorRow["fail_reason"]));
 
             Assert.Equal(3, repository.GetCrossCompanyApiAnomalyLog(new ApiAnomalyLogQuery { UserId = userId }, paging).Paging.TotalCount);
             Assert.Single(repository.GetCrossCompanyApiAnomalyLog(new ApiAnomalyLogQuery { UserId = userId, CompanyId = "C2" }, paging).Table.Rows);

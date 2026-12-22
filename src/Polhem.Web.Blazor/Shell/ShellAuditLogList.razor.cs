@@ -4,8 +4,9 @@ using Polhem.UI.Core.Operators;
 namespace Polhem.Web.Blazor.Shell
 {
     /// <summary>
-    /// The operator console's audit records: a table on a wide screen, cards on a narrow one. A row of an anomaly opens
-    /// the complete error, the SQL template and the threshold under it.
+    /// The operator console's audit records: a table on a wide screen, cards on a narrow one. A sign-in opens its
+    /// source and the reason it was refused under it; an anomaly opens the complete error, the SQL template and the
+    /// threshold.
     /// </summary>
     public sealed partial class ShellAuditLogList : ComponentBase
     {

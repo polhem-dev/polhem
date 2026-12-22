@@ -22,7 +22,7 @@ else if (Page.IsNarrow)
                         <span class="polhem-card__value">@value</span>
                     </div>
                 }
-                @if (HasDetails)
+                @if (HasDetails(entry))
                 {
                     <button type="button" class="polhem-operator-card__toggle" aria-expanded="@(IsOpen(entry) ? "true" : "false")"
                             @onclick="() => Toggle(entry)">@(IsOpen(entry) ? "▾" : "▸") @PolhemShellText.Get(PolhemShellText.OperatorDetails)</button>
@@ -41,10 +41,7 @@ else
         <table class="polhem-operator-table">
             <thead>
                 <tr>
-                    @if (HasDetails)
-                    {
-                        <th></th>
-                    }
+                    <th></th>
                     @foreach (var (caption, _) in Cells(Page.Entries[0]))
                     {
                         <th scope="col">@caption</th>
@@ -55,20 +52,20 @@ else
                 @foreach (var entry in Page.Entries)
                 {
                     @* The button serves the keyboard and a screen reader; a click on it bubbles to the row, which toggles. *@
-                    <tr @key="entry" class="@(HasDetails ? "polhem-operator-table__row--expandable" : null)" @onclick="() => Toggle(entry)">
-                        @if (HasDetails)
-                        {
-                            <td class="polhem-operator-table__toggle">
+                    <tr @key="entry" class="@(HasDetails(entry) ? "polhem-operator-table__row--expandable" : null)" @onclick="() => Toggle(entry)">
+                        <td class="polhem-operator-table__toggle">
+                            @if (HasDetails(entry))
+                            {
                                 <button type="button" aria-expanded="@(IsOpen(entry) ? "true" : "false")"
                                         aria-label="@PolhemShellText.Get(PolhemShellText.OperatorDetails)">@(IsOpen(entry) ? "▾" : "▸")</button>
-                            </td>
-                        }
+                            }
+                        </td>
                         @foreach (var (_, value) in Cells(entry))
                         {
                             <td>@value</td>
                         }
                     </tr>
-                    @if (HasDetails && IsOpen(entry))
+                    @if (IsOpen(entry))
                     {
                         <tr class="polhem-operator-table__details">
                             <td></td>
@@ -82,11 +79,17 @@ else
 }
 
 @code {
-    private bool HasDetails => Page.View != AuditLogView.SignIn;
+    private bool HasDetails(AuditLogEntry entry) => DetailItems(entry).Any();
 
     private bool IsOpen(AuditLogEntry entry) => ReferenceEquals(_open, entry);
 
-    private void Toggle(AuditLogEntry entry) => _open = IsOpen(entry) || !HasDetails ? null : entry;
+    private void Toggle(AuditLogEntry entry)
+    {
+        if (HasDetails(entry))
+        {
+            _open = IsOpen(entry) ? null : entry;
+        }
+    }
 
     private IEnumerable<(string Caption, string Value)> Cells(AuditLogEntry entry)
     {
@@ -107,16 +110,25 @@ else
         yield return (PolhemShellText.Get(PolhemShellText.OperatorElapsed), entry.ElapsedMs);
     }
 
-    private static RenderFragment Details(AuditLogEntry entry) =>
+    private RenderFragment Details(AuditLogEntry entry) =>
         @<dl class="polhem-operator-details">
-            @foreach (var (caption, value) in DetailItems(entry).Where(i => i.Value.Length > 0))
+            @foreach (var (caption, value) in DetailItems(entry))
             {
                 <dt>@caption</dt>
                 <dd>@value</dd>
             }
         </dl>;
 
-    private static IEnumerable<(string Caption, string Value)> DetailItems(AuditLogEntry entry) =>
+    private IEnumerable<(string Caption, string Value)> DetailItems(AuditLogEntry entry)
+        => (Page.View == AuditLogView.SignIn ? SignInItems(entry) : AnomalyItems(entry)).Where(i => i.Value.Length > 0);
+
+    private static IEnumerable<(string Caption, string Value)> SignInItems(AuditLogEntry entry) =>
+    [
+        (PolhemShellText.Get(PolhemShellText.OperatorSource), entry.RecordedBy),
+        (PolhemShellText.Get(PolhemShellText.OperatorReason), entry.FailReason),
+    ];
+
+    private static IEnumerable<(string Caption, string Value)> AnomalyItems(AuditLogEntry entry) =>
     [
         (PolhemShellText.Get(PolhemShellText.OperatorErrorType), entry.ErrorType),
         (PolhemShellText.Get(PolhemShellText.OperatorErrorMessage), entry.ErrorMessage),
