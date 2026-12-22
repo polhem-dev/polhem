@@ -64,24 +64,40 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [Fact]
-        [DisplayName("Write falls back to a synchronous write when the queue is full and does not drop the entry")]
-        public void Write_QueueFull_FallsBackToSynchronous()
+        [DisplayName("Write persists synchronously in a process that never starts the service")]
+        public void Write_NotStarted_WritesSynchronously()
         {
             var sink = new FakeAuditLogSink();
-            var options = new AuditLogOptions { QueueCapacity = 1 };
+            var options = new AuditLogOptions { QueueCapacity = 100 };
             using var service = new AuditLogWriterService(sink, options, NullLogger<AuditLogWriterService>.Instance);
 
             var first = new TestAuditEntry();
-            var second = new TestAuditEntry();
 
-            // The service is not started, so nothing drains the queue: the first entry fills the
-            // bounded queue and the second overflows into the synchronous fallback.
+            // The `db` commands build the host's services but never start them, so nothing would drain the queue.
+            service.Write(first);
+
+            Assert.Same(first, Assert.Single(sink.Snapshot()));
+        }
+
+        [Fact]
+        [DisplayName("Write falls back to a synchronous write when the queue takes no more and does not drop the entry")]
+        public async Task Write_QueueUnavailable_FallsBackToSynchronous()
+        {
+            var sink = new FakeAuditLogSink();
+            using var service = new AuditLogWriterService(sink, new AuditLogOptions { QueueCapacity = 1 },
+                NullLogger<AuditLogWriterService>.Instance);
+            using var cancelled = new CancellationTokenSource();
+            await cancelled.CancelAsync();
+
+            // Started with a cancelled token, the drain loop ends at once, so the first entry stays in the bounded queue
+            // and the second overflows into the synchronous fallback.
+            await service.StartAsync(cancelled.Token);
+            var first = new TestAuditEntry();
+            var second = new TestAuditEntry();
             service.Write(first);
             service.Write(second);
 
-            var written = sink.Snapshot();
-            Assert.Single(written);
-            Assert.Same(second, written[0]);
+            Assert.Contains(second, sink.Snapshot());
         }
 
         [Fact]

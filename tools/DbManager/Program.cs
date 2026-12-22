@@ -34,6 +34,10 @@ internal static class Program
         "                               Add the company column to the company table schemas that lack it.\n" +
         "  seed-admin --company <id> [options]\n" +
         "                               Create the first administrator, a company and the access between them.\n" +
+        "  operator add|disable|reset --id <id> [--name <name>]\n" +
+        "                               Add a deployment operator account, disable one and end its sessions, or set\n" +
+        "                               a new password and enable it. The password is read from\n" +
+        "                               POLHEM_OPERATOR_PASSWORD or prompted for.\n" +
         "\n" +
         "Options:\n" +
         "  --define <DefinePath>        The definition folder (holds SystemSettings.xml). Default: the current directory.\n" +

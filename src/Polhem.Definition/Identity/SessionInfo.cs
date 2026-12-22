@@ -51,6 +51,27 @@ namespace Polhem.Definition.Identity
         public string OwnerCompanyId { get; set; } = string.Empty;
 
         /// <summary>
+        /// Gets the row id of the operator account (<c>st_operator.sys_rowid</c>) when this is a deployment operator's
+        /// session; otherwise <see cref="Guid.Empty"/>.
+        /// </summary>
+        /// <remarks>
+        /// Set when the session is created by <c>OperatorLogin</c> or rebuilt from its seed, and never changed. An
+        /// operator session enters no company: <see cref="CompanyId"/> stays <c>null</c> (ADR-071 decision 10).
+        /// </remarks>
+        public Guid OperatorRowId { get; init; } = Guid.Empty;
+
+        /// <summary>
+        /// Gets the stamp the operator account had when this session signed in (<see cref="OperatorInfo.SessionStamp"/>),
+        /// or an empty string for a company account's session. The session is refused once the account's stamp differs.
+        /// </summary>
+        public string OperatorStamp { get; init; } = string.Empty;
+
+        /// <summary>
+        /// Gets whether this is a deployment operator's session (<see cref="OperatorRowId"/> is set).
+        /// </summary>
+        public bool IsOperator => OperatorRowId != Guid.Empty;
+
+        /// <summary>
         /// Gets or sets the company-scoped values of this session as one snapshot.
         /// </summary>
         /// <remarks>

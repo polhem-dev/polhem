@@ -5,7 +5,30 @@
 @* Plain elements rather than FluentLayout: the shell needs only a header, a menu and a page, and its open state and its
    breakpoint are those of ShellLayoutBase. The layout places the providers, so a host only sets it as the router's default. *@
 <PolhemFluentProviders />
-@if (UserContext.Company is null)
+@if (IsOperatorRoute)
+{
+    @if (!UserContext.IsOperator)
+    {
+        <div class="polhem-shell-signin-page">
+            <PolhemShellOperatorSignIn OnSignedIn="StateHasChanged" />
+        </div>
+    }
+    else
+    {
+        @* No company and no menu: the operator works on the deployment, not in a company. *@
+        <div class="polhem-shell polhem-shell--operator">
+            <header class="polhem-shell__header">
+                <span class="polhem-shell-operator-badge">@ShellOperatorSignInBase.Badge</span>
+                <span class="polhem-shell__title">@Options.AppTitle</span>
+                <span class="polhem-shell__spacer"></span>
+                <span class="polhem-shell__user">@OperatorCaption</span>
+                <button type="button" class="polhem-shell__signout" @onclick="SignOutOperatorAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</button>
+            </header>
+            <main class="polhem-shell__main">@Body</main>
+        </div>
+    }
+}
+else if (UserContext.Company is null)
 {
     <div class="polhem-shell-signin-page">
         <PolhemShellSignIn OnSignedIn="StateHasChanged" />

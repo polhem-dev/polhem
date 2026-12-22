@@ -104,6 +104,7 @@ namespace Polhem.ObjectCaching
             CompanyAuditRules = new CompanyAuditRulesCache(dataSource, CachePrefix);
             ApiKey = new ApiKeyCache(dataSource, CachePrefix);
             ApiKeyGate = new ApiKeyGateCache(dataSource, CachePrefix);
+            OperatorInfo = new OperatorInfoCache(dataSource, CachePrefix);
         }
 
         /// <summary>
@@ -172,6 +173,9 @@ namespace Polhem.ObjectCaching
 
         /// <inheritdoc/>
         public ApiKeyGateCache ApiKeyGate { get; }
+
+        /// <inheritdoc/>
+        public OperatorInfoCache OperatorInfo { get; }
 
     }
 }

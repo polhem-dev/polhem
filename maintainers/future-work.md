@@ -95,17 +95,17 @@ scope; see `.claude/rules/database.md`.
 
 **Goal**: let the deploying side run deployment-time operations without writing code.
 
-**Why it is needed**: no session holds deployment authorization until operator accounts sign in (ADR-071 decision 10,
-[#772](https://github.com/polhem-dev/polhem/issues/772)), so deployment-time operations can only be called on the
-host, in process. The capabilities have all been
-delivered, but there is no "just run it on the host" entry point, so the deploying side has to write the calling code
-inside the host process itself.
+**Why it is needed**: deployment authorization belongs to the operator accounts (ADR-071 decision 10,
+[#772](https://github.com/polhem-dev/polhem/issues/772)). An operator signs in with `OperatorLogin` and may call the
+operations below remotely, but the operator console that would call them has no pages yet, and the accounts themselves
+are managed only by the host's `db operator` command. Without a console or a tool, the deploying side writes the
+calling code itself, on the host or against `/api` with an operator session.
 
 **Current consumers**:
 
 | Operation | Method | Status |
 |------|------|------|
-| Issue an API key | `SystemBO.CreateApiKey` | Delivered, no entry point. A remote call needs deployment authorization, which no session holds yet, so **only the local path works** |
+| Issue an API key | `SystemBO.CreateApiKey` | Delivered, no entry point. A remote call needs an operator session; a local call is allowed directly |
 | List, disable, set expiry | `SystemBO.ListApiKeys` / `SetApiKeyEnabled` / `SetApiKeyExpiry` | Delivered, no entry point. Authorization is the same as issuing: a local call is allowed directly, a remote one requires deployment authorization |
 
 **Two candidate homes**:
@@ -474,7 +474,7 @@ time once the customer grants it.
    or only reads.
 3. How the access is audited, so that the customer can see which operator entered, when, and what they changed.
 
-**What to wait for**: the operator accounts of ADR-071 implemented, and a support case where asking the customer for an
-account is not good enough.
+**What to wait for**: a support case where asking the customer for an account is not good enough. The operator
+accounts it builds on exist since [#772](https://github.com/polhem-dev/polhem/issues/772).
 
 **First step when it starts**: answer question 1, then write the plan.

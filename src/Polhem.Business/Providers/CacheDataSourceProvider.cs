@@ -71,6 +71,7 @@ namespace Polhem.Business.Providers
             if (!HasCommonDatabase()) { return null; }
 
             var seed = _repositoryFactory.Create<ISessionRepository>().GetSession(accessToken);
+            if (seed != null && seed.OperatorRowId != Guid.Empty) { return RebuildOperatorSession(seed, keyProvider); }
             // A seed that names no company or no account row cannot say whose session it is. A row written before
             // sign-in chose the company (ADR-071) reads back that way.
             if (seed == null || StringUtilities.IsEmpty(seed.CompanyId) || seed.UserRowId == Guid.Empty) { return null; }
@@ -96,6 +97,52 @@ namespace Polhem.Business.Providers
             sessionInfo.Culture = StringUtilities.IsNotEmpty(locale.Culture) ? locale.Culture : settings.CommonConfiguration.DefaultLanguage;
 
             return sessionInfo;
+        }
+
+        /// <summary>
+        /// Rebuilds a deployment operator's session from its seed, if the account is still enabled and has the
+        /// same password.
+        /// </summary>
+        /// <remarks>
+        /// IMPORTANT: a seed that names a company or a company account as well is not rebuilt. An operator session
+        /// enters no company (ADR-071 decision 10), and no write path produces a seed with both, so one that has them
+        /// was not written by sign-in.
+        /// </remarks>
+        private SessionInfo? RebuildOperatorSession(SessionUser seed, IApiEncryptionKeyProvider keyProvider)
+        {
+            if (StringUtilities.IsNotEmpty(seed.CompanyId) || seed.UserRowId != Guid.Empty) { return null; }
+
+            var repository = _repositoryFactory.Create<IOperatorRepository>();
+            var account = repository.FindByRowId(seed.OperatorRowId);
+            if (account is not { Enabled: true }) { return null; }
+            // The password changed since this session signed in, by a reset on the host or by the operator.
+            if (StringUtilities.IsEmpty(seed.OperatorStamp)
+                || !string.Equals(seed.OperatorStamp, account.SessionStamp, StringComparison.Ordinal)) { return null; }
+
+            var locale = repository.GetLocale(account.RowId);
+            var settings = _services.GetRequiredService<IDefineAccess>().GetSystemSettings();
+            return new SessionInfo
+            {
+                AccessToken = seed.AccessToken,
+                OperatorRowId = account.RowId,
+                OperatorStamp = seed.OperatorStamp,
+                UserId = account.OperatorId,
+                UserName = StringUtilities.IsNotEmpty(account.OperatorName) ? account.OperatorName : account.OperatorId,
+                ExpiredAt = seed.EndTime,
+                ApiEncryptionKey = keyProvider.GetKey(seed.AccessToken),
+                TimeZone = StringUtilities.IsNotEmpty(locale.TimeZone) ? locale.TimeZone : settings.BackendConfiguration.DefaultTimeZone,
+                Culture = StringUtilities.IsNotEmpty(locale.Culture) ? locale.Culture : settings.CommonConfiguration.DefaultLanguage,
+            };
+        }
+
+        /// <inheritdoc/>
+        public OperatorInfo? GetOperatorInfo(Guid rowId)
+        {
+            if (!HasCommonDatabase()) { return null; }
+            var account = _repositoryFactory.Create<IOperatorRepository>().FindByRowId(rowId);
+            return account is { Enabled: true }
+                ? new OperatorInfo(account.RowId, account.OperatorId, account.OperatorName, account.SessionStamp)
+                : null;
         }
 
         /// <inheritdoc/>

@@ -71,5 +71,8 @@ namespace Polhem.ObjectCaching
         /// <summary>The single-entry cache holding whether the API key gate is in force.</summary>
         ApiKeyGateCache ApiKeyGate { get; }
 
+        /// <summary>The enabled deployment operator account cache, keyed by row id.</summary>
+        OperatorInfoCache OperatorInfo { get; }
+
     }
 }

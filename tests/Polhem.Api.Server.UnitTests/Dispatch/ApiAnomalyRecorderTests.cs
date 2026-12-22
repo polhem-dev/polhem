@@ -33,6 +33,16 @@ namespace Polhem.Api.Server.UnitTests.Dispatch
             public void Remove(Guid accessToken) { }
         }
 
+        private sealed class OperatorSessionInfoService : ISessionInfoService
+        {
+            public SessionInfo Get(Guid accessToken)
+                => new() { AccessToken = accessToken, UserId = "ops01", OperatorRowId = Guid.NewGuid() };
+
+            public void Set(SessionInfo sessionInfo) { }
+
+            public void Remove(Guid accessToken) { }
+        }
+
         private static ServiceProvider Services(IAnomalyLogWriter? writer, AuditLogOptions? options)
         {
             var services = new ServiceCollection();
@@ -99,6 +109,23 @@ namespace Polhem.Api.Server.UnitTests.Dispatch
             Assert.Null(entry.UserId);
             Assert.Null(entry.UserName);
             Assert.Null(entry.CompanyId);
+        }
+
+        [Fact]
+        [DisplayName("A failed call of a deployment operator carries the operator placeholder as its company")]
+        public void RecordFailure_OperatorSession_CarriesPlaceholder()
+        {
+            var writer = new CapturingAnomalyLogWriter();
+            using var services = new ServiceCollection()
+                .AddSingleton<IAnomalyLogWriter>(writer)
+                .AddSingleton<ISessionInfoService>(new OperatorSessionInfoService())
+                .BuildServiceProvider();
+
+            ApiAnomalyRecorder.RecordFailure(services, Method, StartedState(), new InvalidOperationException("broken"));
+
+            var entry = Assert.Single(writer.Entries);
+            Assert.Equal("ops01", entry.UserId);
+            Assert.Equal(OperatorInfo.CompanyPlaceholder, entry.CompanyId);
         }
 
         [Fact]

@@ -257,6 +257,7 @@ namespace Polhem.Business.UnitTests
             public void InsertSession(SessionUser sessionUser) => throw new NotSupportedException();
             public void UpdateSession(SessionUser sessionUser) => throw new NotSupportedException();
             public void DeleteSession(Guid accessToken) => throw new NotSupportedException();
+            public int DeleteOperatorSessions(Guid operatorRowId) => throw new NotSupportedException();
             public int DeleteExpiredSessions() => throw new NotSupportedException();
         }
 

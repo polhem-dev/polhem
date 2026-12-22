@@ -172,6 +172,90 @@ namespace Polhem.Web.Blazor.BehaviorTests
             JSInterop.VerifyNotInvoke("localStorage.setItem");
         }
 
+        private IRenderedComponent<ContainerFragment> RenderOperatorPage()
+        {
+            _backend.Register(Services);
+            Services.GetRequiredService<NavigationManager>().NavigateTo(PolhemShellOperatorHome.Route.TrimStart('/'));
+            return Render(builder =>
+            {
+                builder.OpenComponent(0, LayoutType);
+                builder.AddAttribute(1, "Body", (RenderFragment)(b => b.AddContent(0, "the operator page")));
+                builder.CloseComponent();
+            });
+        }
+
+        private static void SignInOperator(IRenderedComponent<ContainerFragment> cut, string operatorId)
+        {
+            cut.Find(".polhem-shell-signin--operator input:not([type=password])").Change(operatorId);
+            cut.Find(Password).Change("secret");
+            cut.Find("form.polhem-login-panel").Submit();
+        }
+
+        [Fact]
+        [DisplayName("The regular sign-in page offers no way to the operator page")]
+        public void NotSignedIn_HasNoOperatorLink()
+        {
+            var cut = RenderLayout();
+
+            Assert.DoesNotContain("operator", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Fact]
+        [DisplayName("The operator page signs in with an id and a password, without a company, and shows the badge")]
+        public void OperatorPage_ShowsOperatorSignIn()
+        {
+            var cut = RenderOperatorPage();
+
+            Assert.NotEmpty(cut.FindAll(".polhem-shell-signin--operator .polhem-shell-operator-badge"));
+            Assert.Empty(cut.FindAll(Company));
+            Assert.DoesNotContain("the operator page", cut.Markup, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("An operator who signs in sees the console with their name, no menu, and the page")]
+        public void OperatorPage_SignIn_ShowsConsole()
+        {
+            var cut = RenderOperatorPage();
+
+            SignInOperator(cut, ShellTestBackend.OperatorId);
+
+            cut.WaitForAssertion(() => Assert.Equal("Ops (operator)", cut.Find(".polhem-shell__user").TextContent.Trim()));
+            Assert.Equal((ShellTestBackend.OperatorId, "secret"), _backend.LastOperatorLogin);
+            Assert.Equal(0, _backend.LoginCount);
+            Assert.True(Services.GetRequiredService<BlazorUserContext>().IsOperator);
+            Assert.Empty(cut.FindAll(LinkSelector));
+            Assert.Contains("the operator page", cut.Find(".polhem-shell__main").TextContent, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("An operator id the server refuses shows the error and stays signed out")]
+        public void OperatorPage_Refused_StaysSignedOut()
+        {
+            var cut = RenderOperatorPage();
+
+            SignInOperator(cut, "nobody");
+
+            cut.WaitForAssertion(() => Assert.Contains("Invalid username or password.",
+                cut.Find(".polhem-login-panel__error").TextContent, StringComparison.Ordinal));
+            Assert.False(Services.GetRequiredService<BlazorUserContext>().IsOperator);
+        }
+
+        [Fact]
+        [DisplayName("Signing out of the operator console returns to the operator sign-in")]
+        public void OperatorPage_SignOut_ReturnsToOperatorSignIn()
+        {
+            var cut = RenderOperatorPage();
+            SignInOperator(cut, ShellTestBackend.OperatorId);
+            cut.WaitForAssertion(() => cut.Find(".polhem-shell__user"));
+
+            cut.Find("button.polhem-shell__signout").Click();
+
+            cut.WaitForAssertion(() => cut.Find(".polhem-shell-signin--operator"));
+            Assert.Equal(1, _backend.LogoutCount);
+            Assert.False(Services.GetRequiredService<BlazorUserContext>().IsOperator);
+            Assert.EndsWith(PolhemShellOperatorHome.Route, Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+        }
+
         [Fact]
         [DisplayName("Signing out returns to the sign-in screen and clears the user")]
         public void SignOut_ReturnsToSignIn()

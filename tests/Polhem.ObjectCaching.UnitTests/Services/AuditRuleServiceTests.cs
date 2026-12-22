@@ -28,6 +28,8 @@ namespace Polhem.ObjectCaching.UnitTests.Services
             }
 
             public SessionInfo? GetSessionInfo(Guid accessToken) => null;
+
+            public OperatorInfo? GetOperatorInfo(Guid rowId) => null;
             public CompanyInfo? GetCompanyInfo(string companyId) => null;
             public CompanyRolePermissions? GetCompanyRolePermissions(string companyId) => null;
             public DepartmentTree? GetDepartmentTree(string companyId) => null;

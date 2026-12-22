@@ -1,4 +1,4 @@
-<!-- source: en/architecture/development-constraints.md blob: 5c4175e9ad17e4c4594ca4abb3d2852e4ac20a86 -->
+<!-- source: en/architecture/development-constraints.md blob: fff5c40415b20617fb488e32ee981916032557d8 -->
 # 開發限制與反模式
 
 [English](../../en/architecture/development-constraints.md) · [← 文件索引](../README.md)
@@ -58,7 +58,7 @@ cache-notify 表（而非 `SaveX` 呼叫）—— 但它們同樣存在於 proce
 `ICacheContainer`、同樣被所有 session 共用，所以同一條禁令一體適用。取用管道
 是 `ICacheContainer` slot 或包裝它的服務（`ICompanyInfoService`、
 `IRolePermissionService`、`IDepartmentTreeService`、`IAuditRuleService`、
-`IApiKeyValidator`）：
+`IApiKeyValidator`、`IOperatorInfoService`）：
 
 | 快取型別 | `ICacheContainer` slot | cache key |
 |---------|------------------------|-----------|
@@ -68,9 +68,10 @@ cache-notify 表（而非 `SaveX` 呼叫）—— 但它們同樣存在於 proce
 | `CompanyAuditRules` | `CompanyAuditRules` | 公司 id |
 | `ApiKeyInfo` | `ApiKey` | 金鑰 `sys_id` |
 | `ApiKeyGateState` | `ApiKeyGate` | `ApiKeyGateState.CacheKey` |
+| `OperatorInfo` | `OperatorInfo` | 維運帳號 `sys_rowid` |
 
 其中 `CompanyAuditRules` 與 `CompanyRolePermissions` 由結構本身保證 —— 不公開
-任何 setter，索引在建構子內一次建好。另外四個使用 init-only 屬性，建構後無法
+任何 setter，索引在建構子內一次建好；`OperatorInfo` 的每個值都在建構子內傳入。其餘的使用 init-only 屬性，建構後無法
 重新指派值，但其中部分型別持有的集合（`CompanyInfo.NumberFormats`、
 `DepartmentTree.Roots` 及其節點的子節點）是一般的可變集合。這條規則在它們身上
 編譯器管不到；請把 cache 交給你的實例一律視為凍結。

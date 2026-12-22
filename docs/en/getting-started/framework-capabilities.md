@@ -85,7 +85,7 @@ See [JSON-RPC Frontend Integration](../api/jsonrpc-frontend-integration.md) and 
 | **CreateSession** | Issues a token for a given user *without* verifying credentials, for trusted background jobs; local calls only |
 | **Login attempt tracking** | The default `LoginAttemptTracker` locks an account for a while after repeated failed sign-ins; a host can register its own `ILoginAttemptTracker` |
 | **API keys** | Identify the calling application, not the user: only the hash is stored, the plaintext is returned once, and keys can be disabled or expired. See [API Key Management](../security/api-key-management.md) |
-| **Deployment authorization** | Governs installation assets (API keys, the database anomaly log) separately from any company permission; until operator accounts arrive, no session holds it and these actions run only in process on the host |
+| **Deployment authorization** | Governs installation assets (API keys, the database anomaly log) separately from any company permission; only a deployment operator holds it, an account in common that signs in with `OperatorLogin` and belongs to no company. The host manages these accounts with `db operator` |
 
 ## 6. Security and Cryptography
 

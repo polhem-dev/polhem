@@ -91,6 +91,17 @@ export type PermissionActions = 'None' | 'Create' | 'Read' | 'Update' | 'Delete'
 
 export type SortDirection = 'Asc' | 'Desc';
 
+export interface AddOperatorRequest {
+  operatorId?: string;
+  operatorName?: string;
+  parameters?: Parameter[];
+  password?: string;
+}
+
+export interface AddOperatorResponse {
+  parameters?: Parameter[];
+}
+
 export interface AllowedCurrencyItem {
   code?: string;
 }
@@ -119,6 +130,16 @@ export interface AuditLogListResponse {
 export interface CashRoundingItem {
   currencyCode?: string;
   unit?: number;
+}
+
+export interface ChangeOperatorPasswordRequest {
+  currentPassword?: string;
+  newPassword?: string;
+  parameters?: Parameter[];
+}
+
+export interface ChangeOperatorPasswordResponse {
+  parameters?: Parameter[];
 }
 
 export interface CompanyInfo {
@@ -191,6 +212,15 @@ export interface DepartmentNode {
 export interface DepartmentTree {
   companyId?: string;
   roots?: DepartmentNode[];
+}
+
+export interface DisableOperatorRequest {
+  operatorId?: string;
+  parameters?: Parameter[];
+}
+
+export interface DisableOperatorResponse {
+  parameters?: Parameter[];
 }
 
 export interface ExecFuncRequest {
@@ -494,6 +524,24 @@ export interface NumberFormatItem {
   kind?: NumberKind;
 }
 
+export interface OperatorLoginRequest {
+  clientPublicKey?: string;
+  operatorId?: string;
+  parameters?: Parameter[];
+  password?: string;
+}
+
+export interface OperatorLoginResponse {
+  accessToken?: string;
+  apiEncryptionKey?: string;
+  culture?: string;
+  expiredAt?: string;
+  operatorId?: string;
+  operatorName?: string;
+  parameters?: Parameter[];
+  timeZone?: string;
+}
+
 export interface PagingInfo {
   hasMore?: boolean;
   page?: number;
@@ -534,6 +582,16 @@ export interface RecordFieldChange {
   rowKey?: string;
   rowState?: ChangeKind;
   tableName?: string;
+}
+
+export interface ResetOperatorPasswordRequest {
+  operatorId?: string;
+  parameters?: Parameter[];
+  password?: string;
+}
+
+export interface ResetOperatorPasswordResponse {
+  parameters?: Parameter[];
 }
 
 export interface SaveCustomizePluginSettingsRequest {

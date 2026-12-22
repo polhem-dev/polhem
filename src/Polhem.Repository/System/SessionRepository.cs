@@ -93,6 +93,28 @@ namespace Polhem.Repository.System
 
         /// <inheritdoc/>
         /// <remarks>
+        /// The seed is one XML column and the table has no operator column, so the rows are found by the element the
+        /// serializer writes for <see cref="SessionUser.OperatorRowId"/>. A row id is a GUID in its "D" format, which
+        /// holds no <c>LIKE</c> wildcard, and it is passed as a parameter.
+        /// <para>
+        /// WARNING: renaming <see cref="SessionUser.OperatorRowId"/> or changing how the serializer writes a GUID breaks
+        /// this match, and the ended sessions of an operator would then stay in the table until they expire.
+        /// <c>SessionRepositoryOperatorTests</c> covers the round trip.
+        /// </para>
+        /// </remarks>
+        public int DeleteOperatorSessions(Guid operatorRowId)
+        {
+            if (operatorRowId == Guid.Empty) { return 0; }
+            string pattern = "%<" + nameof(SessionUser.OperatorRowId) + ">" + operatorRowId.ToString("D") +
+                             "</" + nameof(SessionUser.OperatorRowId) + ">%";
+            string sql = "DELETE FROM st_session \n" +
+                         "WHERE session_user_xml LIKE {0}";
+            var command = new DbCommandSpec(DbCommandKind.NonQuery, sql, pattern);
+            return CreateDbAccess().Execute(command).RowsAffected;
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>
         /// A pure read: expired rows are filtered by the query rather than deleted on the way past.
         /// This runs on the request path, potentially on several nodes at once, and a read that
         /// writes turns every session lookup into a statement that can contend or fail outright on

@@ -1,0 +1,439 @@
+using System.ComponentModel;
+using Polhem.Business.Form;
+using Polhem.Business.System;
+using Polhem.Core.Exceptions;
+using Polhem.Core.Security;
+using Polhem.Db.Manager;
+using Polhem.Definition;
+using Polhem.Definition.Database;
+using Polhem.Definition.Identity;
+using Polhem.Definition.Language;
+using Polhem.Definition.Security;
+using Polhem.Repository.Abstractions.Factories;
+using Polhem.Repository.Abstractions.System;
+using Polhem.Tests.Shared;
+
+namespace Polhem.Business.UnitTests
+{
+    /// <summary>
+    /// Tests of the deployment operator methods of <see cref="SystemBusinessObject"/>: <c>OperatorLogin</c>, the
+    /// local-only account commands, the session they issue and how it is kept apart from company accounts.
+    /// </summary>
+    /// <remarks>
+    /// <c>st_operator</c> is in the common database, which the business object reaches through DI on SQL Server, so the
+    /// gate is <c>SQLServer</c>. Each test adds its own operator and deletes it, with its sessions, in finally.
+    /// </remarks>
+    public class SystemBusinessObjectOperatorTests : IClassFixture<SharedDbFixture>
+    {
+        private const string Password = "operator pass phrase";
+        private readonly SharedDbFixture _fx;
+
+        public SystemBusinessObjectOperatorTests(SharedDbFixture fx) { _fx = fx; }
+
+        private sealed class RecordingTracker : ILoginAttemptTracker
+        {
+            public bool LockedOut { get; set; }
+            public List<(string Scope, string Id)> FailureKeys { get; } = [];
+            public List<(string Scope, string Id)> ResetKeys { get; } = [];
+            public bool IsLockedOut(string companyId, string userId) => LockedOut;
+            public void RecordFailure(string companyId, string userId) => FailureKeys.Add((companyId, userId));
+            public void Reset(string companyId, string userId) => ResetKeys.Add((companyId, userId));
+        }
+
+        private SystemBusinessObject NewBo(bool isLocalCall = false, Guid accessToken = default, RecordingTracker? tracker = null)
+        {
+            var ctx = tracker is null
+                ? TestBusinessObjectContext.Create(_fx)
+                : TestBusinessObjectContext.CreateWithOverrides(_fx, (typeof(ILoginAttemptTracker), tracker));
+            return new SystemBusinessObject(ctx, accessToken, SysProgIds.System, isLocalCall);
+        }
+
+        private IOperatorRepository Operators => _fx.GetRequiredService<IRepositoryFactory>().Create<IOperatorRepository>();
+
+        private static string NewOperatorId() => "op" + Guid.NewGuid().ToString("N")[..16];
+
+        /// <summary>Adds an operator through the local command, runs <paramref name="test"/> and removes the account.</summary>
+        private void WithOperator(Action<string> test)
+        {
+            string operatorId = NewOperatorId();
+            NewBo(isLocalCall: true).AddOperator(new AddOperatorArgs { OperatorId = operatorId, OperatorName = "Ops", Password = Password });
+            Guid rowId = Operators.FindById(operatorId)!.RowId;
+            try
+            {
+                test(operatorId);
+            }
+            finally
+            {
+                _fx.GetRequiredService<IRepositoryFactory>().Create<ISessionRepository>().DeleteOperatorSessions(rowId);
+                _fx.GetRequiredService<IOperatorInfoService>().Remove(rowId);
+                var dbId = TestDbConventions.GetDatabaseId(DatabaseType.SQLServer, DbCategoryIds.Common);
+                _fx.NewDbAccess(dbId).Execute(new Polhem.Db.DbCommandSpec(Polhem.Db.DbCommandKind.NonQuery,
+                    "DELETE FROM st_operator WHERE sys_id = {0}", operatorId));
+            }
+        }
+
+        private void AssertEnded(Guid accessToken)
+        {
+            Assert.False(_fx.GetRequiredService<IDeploymentAuthorizationService>().Can(accessToken, DeploymentAction.ManageApiKey));
+            Assert.Throws<AuthenticationRequiredException>(
+                () => _fx.GetRequiredService<IAccessTokenValidator>().Validate(accessToken));
+            Assert.Null(_fx.GetRequiredService<ISessionInfoService>().Get(accessToken));
+        }
+
+        private void EndSession(Guid accessToken)
+        {
+            _fx.GetRequiredService<ISessionInfoService>().Remove(accessToken);
+            _fx.GetRequiredService<IRepositoryFactory>().Create<ISessionRepository>().DeleteSession(accessToken);
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("OperatorLogin with the right password issues an operator session with no company")]
+        public void OperatorLogin_CorrectPassword_IssuesOperatorSession()
+        {
+            WithOperator(operatorId =>
+            {
+                var result = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password });
+                try
+                {
+                    Assert.NotEqual(Guid.Empty, result.AccessToken);
+                    Assert.Equal(operatorId, result.OperatorId);
+                    Assert.Equal("Ops", result.OperatorName);
+                    var session = _fx.GetRequiredService<ISessionInfoService>().Get(result.AccessToken);
+                    Assert.True(session.IsOperator);
+                    Assert.Null(session.CompanyId);
+                    Assert.True(_fx.GetRequiredService<IDeploymentAuthorizationService>().Can(result.AccessToken, DeploymentAction.ManageApiKey));
+                }
+                finally
+                {
+                    EndSession(result.AccessToken);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("An operator session is rebuilt from its seed with the operator flag and no company")]
+        public void OperatorSession_RebuiltFromSeed_KeepsOperatorFlag()
+        {
+            WithOperator(operatorId =>
+            {
+                var result = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password });
+                try
+                {
+                    var sessions = _fx.GetRequiredService<ISessionInfoService>();
+                    sessions.Remove(result.AccessToken);
+
+                    var rebuilt = sessions.Get(result.AccessToken);
+
+                    Assert.NotNull(rebuilt);
+                    Assert.True(rebuilt.IsOperator);
+                    Assert.Null(rebuilt.CompanyId);
+                    Assert.Equal(operatorId, rebuilt.UserId);
+                }
+                finally
+                {
+                    EndSession(result.AccessToken);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("OperatorLogin with a wrong password fails and counts under the operator placeholder")]
+        public void OperatorLogin_WrongPassword_RecordsFailureUnderPlaceholder()
+        {
+            WithOperator(operatorId =>
+            {
+                var tracker = new RecordingTracker();
+
+                var ex = Assert.Throws<UserMessageException>(() => NewBo(tracker: tracker)
+                    .OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = "wrong " + Password }));
+
+                Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
+                Assert.Equal((OperatorInfo.CompanyPlaceholder, operatorId), Assert.Single(tracker.FailureKeys));
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("OperatorLogin refuses a locked operator before checking the password")]
+        public void OperatorLogin_LockedOut_Throws()
+        {
+            WithOperator(operatorId =>
+            {
+                var tracker = new RecordingTracker { LockedOut = true };
+
+                var ex = Assert.Throws<UserMessageException>(() => NewBo(tracker: tracker)
+                    .OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password }));
+
+                Assert.Equal(PolhemMessages.LoginAccountLocked, ex.MessageKey);
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("OperatorLogin does not accept a company account's id and password")]
+        public void OperatorLogin_CompanyAccount_Refused()
+        {
+            var connections = _fx.GetRequiredService<IDbConnectionManager>();
+            string userId = TestUsers.Create(connections, "opx");
+            try
+            {
+                TestUsers.SetPasswordHash(connections, userId, PasswordHasher.HashPassword(Password));
+
+                var ex = Assert.Throws<UserMessageException>(
+                    () => NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = userId, Password = Password }));
+
+                Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
+            }
+            finally
+            {
+                TestUsers.Delete(connections, userId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Login does not accept an operator account in any company")]
+        public void Login_OperatorAccount_Refused()
+        {
+            WithOperator(operatorId =>
+            {
+                var ex = Assert.Throws<UserMessageException>(() => NewBo().Login(new LoginArgs
+                {
+                    CompanyId = SharedDatabaseState.SeedCompanyId,
+                    UserId = operatorId,
+                    Password = Password,
+                }));
+
+                Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A form call with an operator session is refused because no company grants an operator anything")]
+        public void FormCall_OperatorSession_RefusedWithoutCompany()
+        {
+            WithOperator(operatorId =>
+            {
+                var result = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password });
+                try
+                {
+                    var form = _fx.GetRequiredService<IBusinessObjectFactory>().CreateFormBO(result.AccessToken, "prog01", isLocalCall: false);
+
+                    Assert.Throws<ForbiddenException>(() => form.GetList(new GetListArgs()));
+                }
+                finally
+                {
+                    EndSession(result.AccessToken);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("DisableOperator ends the operator's sessions and later sign-ins fail")]
+        public void DisableOperator_EndsSessionsAndRefusesSignIn()
+        {
+            WithOperator(operatorId =>
+            {
+                var result = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password });
+                try
+                {
+                    NewBo(isLocalCall: true).DisableOperator(new DisableOperatorArgs { OperatorId = operatorId });
+
+                    AssertEnded(result.AccessToken);
+                    Assert.Throws<UserMessageException>(
+                        () => NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password }));
+                }
+                finally
+                {
+                    EndSession(result.AccessToken);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Enabling a disabled operator again does not bring back a session this process still has cached")]
+        public void ResetOperatorPassword_AfterDisable_DoesNotReviveCachedSession()
+        {
+            WithOperator(operatorId =>
+            {
+                var result = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password });
+                try
+                {
+                    NewBo(isLocalCall: true).DisableOperator(new DisableOperatorArgs { OperatorId = operatorId });
+                    NewBo(isLocalCall: true).ResetOperatorPassword(new ResetOperatorPasswordArgs { OperatorId = operatorId, Password = Password });
+                    Assert.NotNull(_fx.GetRequiredService<ISessionInfoService>().Get(result.AccessToken));
+                    AssertEnded(result.AccessToken);
+                }
+                finally
+                {
+                    EndSession(result.AccessToken);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("ResetOperatorPassword ends the operator's sessions, even when it sets the same password")]
+        public void ResetOperatorPassword_EndsSessions()
+        {
+            WithOperator(operatorId =>
+            {
+                var result = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password });
+                try
+                {
+                    NewBo(isLocalCall: true).ResetOperatorPassword(new ResetOperatorPasswordArgs { OperatorId = operatorId, Password = Password });
+
+                    AssertEnded(result.AccessToken);
+                }
+                finally
+                {
+                    EndSession(result.AccessToken);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A session seed written with an outdated stamp is not rebuilt")]
+        public void OperatorSession_SeedWithOutdatedStamp_NotRebuilt()
+        {
+            WithOperator(operatorId =>
+            {
+                // A sign-in that verified the old password but wrote its seed after a reset had deleted the others.
+                var account = Operators.FindById(operatorId)!;
+                var seed = new SessionUser
+                {
+                    AccessToken = Guid.NewGuid(),
+                    UserId = operatorId,
+                    UserName = "Ops",
+                    EndTime = DateTime.UtcNow.AddHours(1),
+                    OperatorRowId = account.RowId,
+                    OperatorStamp = account.SessionStamp,
+                };
+                NewBo(isLocalCall: true).ResetOperatorPassword(new ResetOperatorPasswordArgs { OperatorId = operatorId, Password = Password });
+                _fx.GetRequiredService<IRepositoryFactory>().Create<ISessionRepository>().InsertSession(seed);
+                try
+                {
+                    Assert.Null(_fx.GetRequiredService<ISessionInfoService>().Get(seed.AccessToken));
+                }
+                finally
+                {
+                    EndSession(seed.AccessToken);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("OperatorLogin refuses an id the database matches but the lockout counts as another one")]
+        public void OperatorLogin_TrailingSpaceInId_Refused()
+        {
+            WithOperator(operatorId =>
+            {
+                // SQL Server ignores the trailing space, so the row is found.
+                Assert.NotNull(Operators.FindById(operatorId + " "));
+
+                Assert.Throws<UserMessageException>(
+                    () => NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId + " ", Password = Password }));
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("ResetOperatorPassword sets the new password and resets the operator's lockout")]
+        public void ResetOperatorPassword_NewPasswordSignsIn()
+        {
+            WithOperator(operatorId =>
+            {
+                var tracker = new RecordingTracker();
+                NewBo(isLocalCall: true, tracker: tracker)
+                    .ResetOperatorPassword(new ResetOperatorPasswordArgs { OperatorId = operatorId, Password = "brand new " + Password });
+
+                Assert.Contains((OperatorInfo.CompanyPlaceholder, operatorId), tracker.ResetKeys);
+                var result = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = "brand new " + Password });
+                EndSession(result.AccessToken);
+                Assert.Throws<UserMessageException>(
+                    () => NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password }));
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("ChangeOperatorPassword changes the signed-in operator's password after checking the current one")]
+        public void ChangeOperatorPassword_OperatorSession_ChangesPassword()
+        {
+            WithOperator(operatorId =>
+            {
+                var result = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password });
+                try
+                {
+                    var tracker = new RecordingTracker();
+                    var bo = NewBo(accessToken: result.AccessToken, tracker: tracker);
+                    var wrong = Assert.Throws<UserMessageException>(() => bo.ChangeOperatorPassword(
+                        new ChangeOperatorPasswordArgs { CurrentPassword = "wrong", NewPassword = "another " + Password }));
+                    Assert.Equal(PolhemMessages.OperatorPasswordIncorrect, wrong.MessageKey);
+                    // Counted apart from the sign-ins, so a stolen token cannot lock the operator out.
+                    var failure = Assert.Single(tracker.FailureKeys);
+                    Assert.Equal(OperatorInfo.CompanyPlaceholder, failure.Scope);
+                    Assert.NotEqual(operatorId, failure.Id);
+
+                    bo.ChangeOperatorPassword(new ChangeOperatorPasswordArgs { CurrentPassword = Password, NewPassword = "another " + Password });
+
+                    AssertEnded(result.AccessToken);
+                    var again = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = "another " + Password });
+                    EndSession(again.AccessToken);
+                }
+                finally
+                {
+                    EndSession(result.AccessToken);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("ChangeOperatorPassword refuses even the right password once too many wrong ones were given")]
+        public void ChangeOperatorPassword_LockedOut_Throws()
+        {
+            WithOperator(operatorId =>
+            {
+                var result = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password });
+                try
+                {
+                    var bo = NewBo(accessToken: result.AccessToken, tracker: new RecordingTracker { LockedOut = true });
+
+                    var ex = Assert.Throws<UserMessageException>(() => bo.ChangeOperatorPassword(
+                        new ChangeOperatorPasswordArgs { CurrentPassword = Password, NewPassword = "another " + Password }));
+
+                    Assert.Equal(PolhemMessages.LoginAccountLocked, ex.MessageKey);
+                }
+                finally
+                {
+                    EndSession(result.AccessToken);
+                }
+            });
+        }
+
+        [Fact]
+        [DisplayName("ChangeOperatorPassword refuses a session that is not an operator's")]
+        public void ChangeOperatorPassword_CompanySession_Refused()
+        {
+            var token = TestSessionFactory.CreateAccessToken(_fx);
+
+            var ex = Assert.Throws<UserMessageException>(() => NewBo(accessToken: token).ChangeOperatorPassword(
+                new ChangeOperatorPasswordArgs { CurrentPassword = Password, NewPassword = "another " + Password }));
+
+            Assert.Equal(PolhemMessages.OperatorSessionRequired, ex.MessageKey);
+        }
+
+        [Fact]
+        [DisplayName("The operator account commands refuse a call that is not local")]
+        public void OperatorCommands_RemoteCall_Refused()
+        {
+            var bo = NewBo(isLocalCall: false);
+
+            Assert.Throws<NotSupportedException>(() => bo.AddOperator(new AddOperatorArgs { OperatorId = "x", Password = Password }));
+            Assert.Throws<NotSupportedException>(() => bo.DisableOperator(new DisableOperatorArgs { OperatorId = "x" }));
+            Assert.Throws<NotSupportedException>(() => bo.ResetOperatorPassword(new ResetOperatorPasswordArgs { OperatorId = "x", Password = Password }));
+        }
+
+        [Fact]
+        [DisplayName("AddOperator refuses a password shorter than the minimum")]
+        public void AddOperator_ShortPassword_Refused()
+        {
+            Assert.Throws<ArgumentException>(() => NewBo(isLocalCall: true)
+                .AddOperator(new AddOperatorArgs { OperatorId = NewOperatorId(), Password = "short" }));
+        }
+    }
+}

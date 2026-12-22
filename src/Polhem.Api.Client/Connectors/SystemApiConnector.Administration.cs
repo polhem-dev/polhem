@@ -23,9 +23,9 @@ namespace Polhem.Api.Client.Connectors
         /// IMPORTANT: <see cref="CreateApiKeyResponse.ApiKey"/> is the only time the plaintext key exists
         /// outside the caller — the server keeps just a hash. Persist it here or issue a replacement.
         /// <para>
-        /// A remote call requires deployment authorization (<c>IDeploymentAuthorizationService</c>), which no
-        /// session holds until operator accounts exist; an in-process call passes without it, so the host can
-        /// still mint keys.
+        /// A remote call requires deployment authorization (<c>IDeploymentAuthorizationService</c>), which only a
+        /// deployment operator's session holds (<see cref="OperatorLoginAsync"/>); an in-process call passes without
+        /// it, so the host can still mint keys.
         /// </para>
         /// </remarks>
         public virtual async Task<CreateApiKeyResponse> CreateApiKeyAsync(string sysId, string sysName,

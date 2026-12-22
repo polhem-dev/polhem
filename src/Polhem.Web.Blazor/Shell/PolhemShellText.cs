@@ -29,6 +29,18 @@ namespace Polhem.Web.Blazor.Shell
         public const string MenuLoadFailed = nameof(MenuLoadFailed);
         /// <summary>The note for a menu with no form.</summary>
         public const string MenuEmpty = nameof(MenuEmpty);
+        /// <summary>The badge of the operator sign-in screen.</summary>
+        public const string OperatorBadge = nameof(OperatorBadge);
+        /// <summary>The title of the operator sign-in screen, formatted with the application title.</summary>
+        public const string OperatorSignInTitle = nameof(OperatorSignInTitle);
+        /// <summary>The note under the title of the operator sign-in screen.</summary>
+        public const string OperatorSignInHint = nameof(OperatorSignInHint);
+        /// <summary>The caption of the operator id input.</summary>
+        public const string OperatorId = nameof(OperatorId);
+        /// <summary>The top bar's caption of the signed-in operator, formatted with the operator's name.</summary>
+        public const string OperatorUser = nameof(OperatorUser);
+        /// <summary>The note on the operator page, which has nothing to show yet.</summary>
+        public const string OperatorConsolePending = nameof(OperatorConsolePending);
 
         private static readonly ResourceManager s_resources = new(
             "Polhem.Web.Blazor.Shell.Resources.PolhemShellStrings", typeof(PolhemShellText).Assembly);

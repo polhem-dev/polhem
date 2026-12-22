@@ -47,6 +47,7 @@ namespace Polhem.Repository.Factories
             [typeof(IDepartmentRepository)] = typeof(DepartmentRepository),
             [typeof(IEmployeeRepository)] = typeof(EmployeeRepository),
             [typeof(ICompanyUserRepository)] = typeof(CompanyUserRepository),
+            [typeof(IOperatorRepository)] = typeof(OperatorRepository),
             [typeof(IAuditRuleRepository)] = typeof(AuditRuleRepository),
             [typeof(IAuditLogRepository)] = typeof(AuditLogRepository),
             [typeof(IAuditLogWriteRepository)] = typeof(AuditLogWriteRepository),

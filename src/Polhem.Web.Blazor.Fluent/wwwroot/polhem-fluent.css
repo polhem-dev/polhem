@@ -66,6 +66,8 @@ fluent-text-input[readonly]::part(root), fluent-textarea[readonly]::part(root) {
 .polhem-shell__main { grid-area: main; min-width: 0; padding: 16px; }
 .polhem-shell--narrow { grid-template: "header" auto "main" 1fr / 1fr; }
 .polhem-shell--narrow:not(.polhem-shell--menu-open) { grid-template-columns: 1fr; }
+/* The operator page has no menu. */
+.polhem-shell.polhem-shell--operator { grid-template: "header" auto "main" 1fr / minmax(0, 1fr); }
 .polhem-shell--narrow .polhem-shell__nav { position: fixed; z-index: 2; top: 0; bottom: 0; left: 0; width: 200px; background: var(--colorNeutralBackground1); }
 .polhem-shell--narrow:not(.polhem-shell--menu-open) .polhem-shell__nav { transform: translateX(-100%); }
 .polhem-shell__overlay { position: fixed; z-index: 1; inset: 0; background: rgb(0 0 0 / 30%); }

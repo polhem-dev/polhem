@@ -84,4 +84,22 @@
   <data name="Forms_SignOut" xml:space="preserve">
     <value>Sign out</value>
   </data>
+  <data name="Login_OperatorBadge" xml:space="preserve">
+    <value>Deployment operations</value>
+  </data>
+  <data name="Login_OperatorTitle" xml:space="preserve">
+    <value>{0} operator sign-in</value>
+  </data>
+  <data name="Login_OperatorHint" xml:space="preserve">
+    <value>For deployment operators only. Company accounts sign in on the regular page.</value>
+  </data>
+  <data name="Login_OperatorId" xml:space="preserve">
+    <value>Operator ID</value>
+  </data>
+  <data name="Operator_User" xml:space="preserve">
+    <value>{0} (operator)</value>
+  </data>
+  <data name="Operator_ConsolePending" xml:space="preserve">
+    <value>The operator console has no pages yet.</value>
+  </data>
 </root>

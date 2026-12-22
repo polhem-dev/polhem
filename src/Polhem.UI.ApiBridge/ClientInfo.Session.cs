@@ -143,6 +143,45 @@ namespace Polhem.UI.ApiBridge
         }
 
         /// <summary>
+        /// Applies a deployment operator's sign-in: populates <see cref="UserInfo"/> and the session's time zone, discards
+        /// the previous identity's cached state, and makes the operator's culture this process's culture, as
+        /// <see cref="ApplyLoginResult"/> does.
+        /// </summary>
+        /// <param name="loginResponse">Result returned from the operator login API.</param>
+        /// <remarks>
+        /// An operator session belongs to no company, so <see cref="Company"/> and <see cref="Identity"/> are
+        /// <c>null</c>, and the capabilities are empty rather than <c>null</c>: every element is degraded, because the
+        /// server refuses every company call of such a session.
+        /// </remarks>
+        public static void ApplyOperatorLoginResult(OperatorLoginResponse loginResponse)
+        {
+            ArgumentNullException.ThrowIfNull(loginResponse);
+
+            UserInfo = new UserInfo()
+            {
+                UserId = loginResponse.OperatorId,
+                UserName = loginResponse.OperatorName,
+                TimeZone = StringUtilities.IsNotEmpty(loginResponse.TimeZone)
+                    ? loginResponse.TimeZone
+                    : new UserInfo().TimeZone,
+                Culture = loginResponse.Culture ?? string.Empty,
+            };
+            var session = ApiClient.Session;
+            var current = session.Credentials;
+            lock (s_stateGate)
+            {
+                session.SignIn(new ApiSessionCredentials(loginResponse.AccessToken,
+                    current.AccessToken == loginResponse.AccessToken ? current.ApiEncryptionKey : [],
+                    UserInfo.TimeZone));
+                DiscardIdentityState();
+                s_capabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal);
+                s_programCapabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal);
+                s_company = null;
+            }
+            ApplyCulture(UserInfo.Culture);
+        }
+
+        /// <summary>
         /// Makes <paramref name="culture"/> the current and default culture of this process.
         /// </summary>
         /// <param name="culture">A BCP-47 culture name; empty or unknown leaves the culture unchanged.</param>

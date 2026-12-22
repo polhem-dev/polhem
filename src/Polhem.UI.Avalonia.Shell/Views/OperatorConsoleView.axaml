@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Polhem.UI.Avalonia.Shell.ViewModels"
+             xmlns:l="clr-namespace:Polhem.UI.Avalonia.Shell.Localization"
+             x:Class="Polhem.UI.Avalonia.Shell.Views.OperatorConsoleView"
+             x:ClassModifier="internal"
+             x:DataType="vm:OperatorConsoleViewModel">
+
+  <UserControl.Styles>
+    <!-- The badge that marks the deployment operator's screens. -->
+    <Style Selector="Border.operatorbadge">
+      <Setter Property="Background" Value="#FDF0DC" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Padding" Value="10,2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.operatorbadge > TextBlock">
+      <Setter Property="Foreground" Value="#7A4A0C" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- No menu and no forms: an operator session belongs to no company. -->
+  <DockPanel>
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource SemiColorBackground1}"
+            BorderBrush="{DynamicResource SemiColorBorder}"
+            BorderThickness="0,0,0,1"
+            Padding="12,6">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" VerticalAlignment="Center">
+        <Border Grid.Column="0" Classes="operatorbadge" VerticalAlignment="Center">
+          <TextBlock Text="{l:ShellText Login_OperatorBadge}" />
+        </Border>
+        <TextBlock Grid.Column="1" Text="{Binding AppTitle}" FontSize="16" FontWeight="SemiBold"
+                   VerticalAlignment="Center" Margin="10,0,0,0" />
+        <TextBlock Grid.Column="3" x:Name="OperatorCaption" Text="{Binding OperatorCaption}" VerticalAlignment="Center" />
+        <Button Grid.Column="4"
+                x:Name="SignOutButton"
+                Command="{Binding SignOutCommand}"
+                Classes="Tertiary"
+                Padding="8,4"
+                Margin="12,0,0,0"
+                Content="{l:ShellText Forms_SignOut}" />
+      </Grid>
+    </Border>
+    <TextBlock Margin="24" Text="{l:ShellText Operator_ConsolePending}" TextWrapping="Wrap"
+               Foreground="{DynamicResource SemiColorText2}" />
+  </DockPanel>
+
+</UserControl>

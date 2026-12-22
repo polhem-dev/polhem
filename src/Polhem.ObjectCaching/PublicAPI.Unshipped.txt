@@ -6,3 +6,14 @@ Polhem.ObjectCaching.CacheDefineAccess.CacheDefineAccess(Polhem.Definition.Stora
 Polhem.ObjectCaching.Services.PermissionModelService
 Polhem.ObjectCaching.Services.PermissionModelService.Get(string! companyId) -> Polhem.Definition.Settings.ComposedPermissionModels?
 Polhem.ObjectCaching.Services.PermissionModelService.PermissionModelService(Polhem.Definition.Storage.IDefineAccess! defineAccess, Polhem.Definition.Identity.IRolePermissionService! rolePermissions) -> void
+Polhem.ObjectCaching.CacheContainerService.OperatorInfo.get -> Polhem.ObjectCaching.Database.OperatorInfoCache!
+Polhem.ObjectCaching.Database.OperatorInfoCache
+Polhem.ObjectCaching.Database.OperatorInfoCache.Get(System.Guid rowId) -> Polhem.Definition.Identity.OperatorInfo?
+Polhem.ObjectCaching.Database.OperatorInfoCache.OperatorInfoCache(string! cachePrefix = "") -> void
+Polhem.ObjectCaching.Database.OperatorInfoCache.Remove(System.Guid rowId) -> void
+Polhem.ObjectCaching.ICacheContainer.OperatorInfo.get -> Polhem.ObjectCaching.Database.OperatorInfoCache!
+Polhem.ObjectCaching.Services.OperatorInfoService
+Polhem.ObjectCaching.Services.OperatorInfoService.Get(System.Guid rowId) -> Polhem.Definition.Identity.OperatorInfo?
+Polhem.ObjectCaching.Services.OperatorInfoService.OperatorInfoService(Polhem.ObjectCaching.ICacheContainer! cache) -> void
+Polhem.ObjectCaching.Services.OperatorInfoService.Remove(System.Guid rowId) -> void
+static readonly Polhem.ObjectCaching.Database.OperatorInfoCache.AbsoluteMinutes -> int

@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Components;
+using Polhem.Api.Client;
 using Polhem.Web.Blazor.Identity;
 
 namespace Polhem.Web.Blazor.Shell
@@ -8,11 +10,20 @@ namespace Polhem.Web.Blazor.Shell
     /// company, then a top bar, the server's menu and the routed page.
     /// </summary>
     /// <remarks>
+    /// On the operator page (<see cref="PolhemShellOperatorHome.Route"/>) it draws the deployment operator's sign-in
+    /// instead, then a top bar with the operator and the routed page, with no company and no menu. The regular sign-in
+    /// screen has no link to it.
+    /// <para>
     /// The menu button collapses the menu on a wide screen and slides it over the page on a narrow one; picking a form
     /// closes the narrow overlay.
+    /// </para>
     /// </remarks>
     public abstract class ShellLayoutBase : LayoutComponentBase, IDisposable
     {
+        private static readonly TimeSpan s_signOutTimeout = TimeSpan.FromSeconds(5);
+
+        private bool _isSigningOut;
+
         /// <summary>Gets the user context the layout follows.</summary>
         [Inject]
         internal BlazorUserContext UserContext { get; private set; } = default!;
@@ -23,6 +34,9 @@ namespace Polhem.Web.Blazor.Shell
 
         [Inject]
         private NavigationManager Navigation { get; set; } = default!;
+
+        [Inject]
+        private PolhemApiClient Client { get; set; } = default!;
 
         /// <summary>
         /// Gets whether the menu is toggled. One switch for both widths: a wide screen shows the menu until it is
@@ -41,6 +55,25 @@ namespace Polhem.Web.Blazor.Shell
         /// Gets whether the menu is shown: on a wide screen unless it is toggled, on a narrow one only while it is toggled.
         /// </summary>
         internal bool IsDrawerOpen => IsNarrow ? IsMenuToggled : !IsMenuToggled;
+
+        /// <summary>Gets whether the routed page is the operator page.</summary>
+        internal bool IsOperatorRoute => IsOperatorPath(Navigation.ToBaseRelativePath(Navigation.Uri));
+
+        /// <summary>Gets the top bar's caption of the signed-in operator.</summary>
+        internal string OperatorCaption => PolhemShellText.Format(PolhemShellText.OperatorUser, UserContext.User?.UserName);
+
+        /// <summary>Returns whether a base-relative path, query and fragment included, is the operator page.</summary>
+        /// <param name="relativePath">The path relative to the application's base address.</param>
+        /// <returns><see langword="true"/> for the operator page.</returns>
+        internal static bool IsOperatorPath(string relativePath)
+        {
+            var end = relativePath.IndexOfAny(['?', '#']);
+            var path = (end < 0 ? relativePath : relativePath[..end]).TrimEnd('/');
+            return string.Equals(path, PolhemShellOperatorHome.Route.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Signing out, or a session the server ended, returns to the sign-in screen of the page the user was on.
+        private string SignInUri => IsOperatorRoute ? PolhemShellOperatorHome.Route.TrimStart('/') : string.Empty;
 
         /// <summary>Follows a change of width and clears the toggle, so the menu starts in its default state.</summary>
         /// <param name="compact">Whether the screen is now narrow.</param>
@@ -74,9 +107,10 @@ namespace Polhem.Web.Blazor.Shell
         // cleared here, on the dispatcher, because a render reads it.
         private void OnSessionRejected(object? sender, EventArgs e) => _ = InvokeAsync(() =>
         {
+            var signInUri = SignInUri;
             UserContext.SignOut();
             IsMenuToggled = false;
-            Navigation.NavigateTo("");
+            Navigation.NavigateTo(signInUri);
             StateHasChanged();
         });
 
@@ -101,9 +135,36 @@ namespace Polhem.Web.Blazor.Shell
         /// <remarks>The client and the context are the circuit's, so signing out is local to this browser tab.</remarks>
         internal void SignOut()
         {
+            var signInUri = SignInUri;
             UserContext.SignOut();
             IsMenuToggled = false;
-            Navigation.NavigateTo("");
+            Navigation.NavigateTo(signInUri);
+        }
+
+        /// <summary>
+        /// Ends the deployment operator's session on the server, then signs out here. The session holds the deployment's
+        /// privileges, so signing out does not leave it to expire.
+        /// </summary>
+        internal async Task SignOutOperatorAsync()
+        {
+            if (_isSigningOut) { return; }
+            _isSigningOut = true;
+            // A server that does not answer must not keep the console on the screen.
+            using var timeout = new CancellationTokenSource(s_signOutTimeout);
+            try
+            {
+                await Client.System.LogoutAsync(timeout.Token).ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                // Boundary: an escaped exception ends the circuit, and the operator is signed out here either way.
+                Trace.TraceWarning("Operator sign-out did not reach the server: {0}", ex.Message);
+            }
+            finally
+            {
+                _isSigningOut = false;
+            }
+            SignOut();
         }
     }
 }

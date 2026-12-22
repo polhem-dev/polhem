@@ -59,7 +59,7 @@ call — but they live in the same process-wide `ICacheContainer` and are shared
 every session in exactly the same way, so the same prohibition applies. Reach
 them through the `ICacheContainer` slot or the service that wraps it
 (`ICompanyInfoService`, `IRolePermissionService`, `IDepartmentTreeService`,
-`IAuditRuleService`, `IApiKeyValidator`):
+`IAuditRuleService`, `IApiKeyValidator`, `IOperatorInfoService`):
 
 | Cached type | `ICacheContainer` slot | Cache key |
 |-------------|------------------------|-----------|
@@ -69,10 +69,11 @@ them through the `ICacheContainer` slot or the service that wraps it
 | `CompanyAuditRules` | `CompanyAuditRules` | company id |
 | `ApiKeyInfo` | `ApiKey` | key `sys_id` |
 | `ApiKeyGateState` | `ApiKeyGate` | `ApiKeyGateState.CacheKey` |
+| `OperatorInfo` | `OperatorInfo` | operator `sys_rowid` |
 
 `CompanyAuditRules` and `CompanyRolePermissions` enforce the rule structurally —
-they expose no setters and build their indexes once in the constructor. The other
-four use init-only properties, so their values cannot be reassigned after
+they expose no setters and build their indexes once in the constructor, and
+`OperatorInfo` takes every value in its constructor. The others use init-only properties, so their values cannot be reassigned after
 construction, but the collections some of them hold (`CompanyInfo.NumberFormats`,
 `DepartmentTree.Roots` and its nodes' children) are ordinary mutable collections.
 On those the rule is a convention the compiler cannot check; treat an instance

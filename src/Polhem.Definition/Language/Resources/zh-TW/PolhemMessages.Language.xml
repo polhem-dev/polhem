@@ -10,6 +10,9 @@
   <Items>
     <LanguageItem Key="Login.AccountLocked" Value="登入失敗次數過多，帳號已暫時鎖定，請稍後再試。" />
     <LanguageItem Key="Login.InvalidCredentials" Value="帳號或密碼錯誤。" />
+    <LanguageItem Key="Operator.SessionRequired" Value="此操作僅限已登入的部署維運人員。" />
+    <LanguageItem Key="Operator.PasswordIncorrect" Value="目前的密碼不正確。" />
+    <LanguageItem Key="Operator.PasswordLength" Value="密碼長度須介於 {0} 到 {1} 個字元。" />
     <LanguageItem Key="Session.AccessTokenRequired" Value="需要存取權杖。" />
     <LanguageItem Key="Session.AccessTokenInvalid" Value="存取權杖缺少或無效。" />
     <LanguageItem Key="Session.NotFound" Value="找不到工作階段，或工作階段已過期。" />

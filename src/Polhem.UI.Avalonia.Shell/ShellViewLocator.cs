@@ -17,10 +17,11 @@ namespace Polhem.UI.Avalonia.Shell
             ConnectionViewModel => new ConnectionView(),
             LoginViewModel => new LoginView(),
             FormsViewModel => new FormsView(),
+            OperatorConsoleViewModel => new OperatorConsoleView(),
             _ => null,
         };
 
         /// <inheritdoc/>
-        public bool Match(object? data) => data is ConnectionViewModel or LoginViewModel or FormsViewModel;
+        public bool Match(object? data) => data is ConnectionViewModel or LoginViewModel or FormsViewModel or OperatorConsoleViewModel;
     }
 }

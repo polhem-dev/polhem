@@ -38,10 +38,26 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 
         /// <summary>Initializes the shell on the connection step.</summary>
         public ShellViewModel(PolhemShellOptions options, IShellPreferenceStorage preferences)
+            : this(options, preferences, operatorSignIn: false)
+        {
+        }
+
+        /// <summary>
+        /// Initializes the shell on the connection step, then either the company sign-in and the forms, or the
+        /// deployment operator's sign-in and console.
+        /// </summary>
+        /// <param name="options">The application's options.</param>
+        /// <param name="preferences">Stores the language chosen in the switch.</param>
+        /// <param name="operatorSignIn">Whether the shell signs in a deployment operator (<c>--operator</c>).</param>
+        public ShellViewModel(PolhemShellOptions options, IShellPreferenceStorage preferences, bool operatorSignIn)
             : this(options, preferences, ShellLocalizer.Current,
                 onConnected => new ConnectionViewModel(options, onConnected),
-                onLoggedIn => new LoginViewModel(options, preferences, onLoggedIn),
-                onSignedOut => new FormsViewModel(options, onSignedOut))
+                onLoggedIn => operatorSignIn
+                    ? new LoginViewModel(options, preferences, onLoggedIn, operatorSignIn: true)
+                    : new LoginViewModel(options, preferences, onLoggedIn),
+                onSignedOut => operatorSignIn
+                    ? new OperatorConsoleViewModel(options, onSignedOut)
+                    : new FormsViewModel(options, onSignedOut))
         {
         }
 
@@ -86,7 +102,8 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         public IReadOnlyList<ShellLanguageOption> Languages { get; } = ShellLanguage.Options;
 
         /// <summary>Gets whether the language switch is shown.</summary>
-        public bool IsLanguageSwitchVisible => _options.AllowLanguageSwitch && CurrentView is not FormsViewModel;
+        public bool IsLanguageSwitchVisible
+            => _options.AllowLanguageSwitch && CurrentView is not (FormsViewModel or OperatorConsoleViewModel);
 
         partial void OnSelectedLanguageChanged(ShellLanguageOption value)
         {

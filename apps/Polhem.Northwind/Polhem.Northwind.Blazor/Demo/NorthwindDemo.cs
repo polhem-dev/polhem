@@ -254,6 +254,8 @@ public static class NorthwindDemo
     {
         ArgumentNullException.ThrowIfNull(app);
 
+        EnsureNoOperator(app.Services.GetRequiredService<IDbAccessFactory>());
+
         app.UseForwardedHeaders();
         app.UseRateLimiter();
 
@@ -263,5 +265,24 @@ public static class NorthwindDemo
         app.UseBrowserBundle(NorthwindDemoSite.FluentWasmPath,
             app.Services.GetRequiredKeyedService<IFileProvider>(FluentWasmBundleKey), hasClientRoutes: true);
         app.MapJsonRpc(ApiPath);
+    }
+
+    /// <summary>
+    /// Refuses to start the public site while the deployment has any operator account.
+    /// </summary>
+    /// <param name="dbAccessFactory">Opens the common database, which holds <c>st_operator</c>.</param>
+    /// <remarks>
+    /// IMPORTANT: an operator manages the installation, its API keys included, from <c>/api</c>, and the public site
+    /// takes sign-ins from anyone. The demo needs no operator, so one added by mistake stops the site instead of
+    /// waiting to be guessed.
+    /// </remarks>
+    private static void EnsureNoOperator(IDbAccessFactory dbAccessFactory)
+    {
+        var count = dbAccessFactory.Create(DbCategoryIds.Common).ExecuteScalar("SELECT COUNT(*) FROM st_operator");
+        if (ValueUtilities.CInt(count ?? 0) != 0)
+        {
+            throw new InvalidOperationException(
+                "The demo site takes sign-ins from anyone, so the deployment may have no operator account.");
+        }
     }
 }

@@ -8,3 +8,16 @@ Polhem.Web.Blazor.Components.LoginPanelBase.CompanyRequiredMessage.set -> void
 Polhem.Web.Blazor.Shell.PolhemShellOptions.HideCompanyField.get -> bool
 Polhem.Web.Blazor.Shell.PolhemShellOptions.HideCompanyField.set -> void
 override Polhem.Web.Blazor.Shell.ShellSignInBase.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+Polhem.Web.Blazor.Components.LoginPanelBase.OnOperatorLoggedIn.get -> Microsoft.AspNetCore.Components.EventCallback<Polhem.Api.Core.Messages.System.OperatorLoginResponse!>
+Polhem.Web.Blazor.Components.LoginPanelBase.OnOperatorLoggedIn.set -> void
+Polhem.Web.Blazor.Components.LoginPanelBase.OperatorSignIn.get -> bool
+Polhem.Web.Blazor.Components.LoginPanelBase.OperatorSignIn.set -> void
+Polhem.Web.Blazor.Identity.BlazorUserContext.ApplyOperatorLoginResult(Polhem.Api.Core.Messages.System.OperatorLoginResponse! response) -> void
+Polhem.Web.Blazor.Identity.BlazorUserContext.IsOperator.get -> bool
+Polhem.Web.Blazor.Shell.PolhemShellOperatorHome
+Polhem.Web.Blazor.Shell.PolhemShellOperatorHome.PolhemShellOperatorHome() -> void
+Polhem.Web.Blazor.Shell.ShellOperatorSignInBase
+Polhem.Web.Blazor.Shell.ShellOperatorSignInBase.OnSignedIn.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Shell.ShellOperatorSignInBase.OnSignedIn.set -> void
+Polhem.Web.Blazor.Shell.ShellOperatorSignInBase.ShellOperatorSignInBase() -> void
+const Polhem.Web.Blazor.Shell.PolhemShellOperatorHome.Route = "/operator/sign-in" -> string!

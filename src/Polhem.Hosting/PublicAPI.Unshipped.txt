@@ -77,3 +77,4 @@ const Polhem.Hosting.Database.AdministratorSeed.AdministratorRoleId = "Administr
 *REMOVED*Polhem.Hosting.Database.AdministratorSeed.DeploymentAdmin.set -> void
 *REMOVED*Polhem.Hosting.Database.AdministratorSeedResult.AccessGranted.get -> bool
 *REMOVED*Polhem.Hosting.Database.AdministratorSeedResult.AccessGranted.init -> void
+const Polhem.Hosting.Database.DatabaseCommandLine.OperatorPasswordVariable = "POLHEM_OPERATOR_PASSWORD" -> string!

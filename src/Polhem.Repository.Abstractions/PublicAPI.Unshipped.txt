@@ -82,3 +82,20 @@ Polhem.Repository.Abstractions.System.ICompanyUserRepository.FindAccount(string!
 Polhem.Repository.Abstractions.System.ICompanyUserRepository.FindAccount(string! databaseId, string! companyId, System.Guid userRowId) -> Polhem.Repository.Abstractions.System.CompanyUserRow?
 Polhem.Repository.Abstractions.System.ICompanyUserRepository.VerifyPassword(string! databaseId, System.Guid userRowId, string! password) -> bool
 Polhem.Repository.Abstractions.System.ICompanyUserRepository.GetLocale(string! databaseId, System.Guid userRowId) -> Polhem.Repository.Abstractions.System.UserLocale
+Polhem.Repository.Abstractions.System.IOperatorRepository
+Polhem.Repository.Abstractions.System.IOperatorRepository.ChangePassword(System.Guid rowId, string! verifiedStamp, string! passwordHash) -> bool
+Polhem.Repository.Abstractions.System.IOperatorRepository.Disable(string! operatorId) -> System.Guid
+Polhem.Repository.Abstractions.System.IOperatorRepository.FindById(string! operatorId) -> Polhem.Repository.Abstractions.System.OperatorRow?
+Polhem.Repository.Abstractions.System.IOperatorRepository.FindByRowId(System.Guid rowId) -> Polhem.Repository.Abstractions.System.OperatorRow?
+Polhem.Repository.Abstractions.System.IOperatorRepository.GetLocale(System.Guid rowId) -> Polhem.Repository.Abstractions.System.UserLocale
+Polhem.Repository.Abstractions.System.IOperatorRepository.Insert(string! operatorId, string! operatorName, string! passwordHash) -> System.Guid
+Polhem.Repository.Abstractions.System.IOperatorRepository.ResetPassword(string! operatorId, string! passwordHash) -> System.Guid
+Polhem.Repository.Abstractions.System.IOperatorRepository.VerifyPassword(System.Guid rowId, string! password, out string! sessionStamp) -> bool
+Polhem.Repository.Abstractions.System.OperatorRow
+Polhem.Repository.Abstractions.System.OperatorRow.Enabled.get -> bool
+Polhem.Repository.Abstractions.System.OperatorRow.OperatorId.get -> string!
+Polhem.Repository.Abstractions.System.OperatorRow.OperatorName.get -> string!
+Polhem.Repository.Abstractions.System.OperatorRow.OperatorRow(System.Guid rowId, string! operatorId, string! operatorName, bool enabled, string! sessionStamp) -> void
+Polhem.Repository.Abstractions.System.OperatorRow.RowId.get -> System.Guid
+Polhem.Repository.Abstractions.System.OperatorRow.SessionStamp.get -> string!
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteOperatorSessions(System.Guid operatorRowId) -> int

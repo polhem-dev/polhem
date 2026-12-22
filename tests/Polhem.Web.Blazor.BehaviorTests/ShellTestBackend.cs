@@ -48,13 +48,33 @@ namespace Polhem.Web.Blazor.BehaviorTests
                         }
                         : throw new UserMessageException("Invalid username or password.");
                 })
+                .On<OperatorLoginRequest>($"{SysProgIds.System}.{SystemActions.OperatorLogin}", request =>
+                {
+                    LastOperatorLogin = (request.OperatorId, request.Password);
+                    return request.OperatorId == OperatorId
+                        ? new OperatorLoginResponse { AccessToken = Guid.NewGuid(), OperatorId = OperatorId, OperatorName = "Ops" }
+                        : throw new UserMessageException("Invalid username or password.");
+                })
+                .On<LogoutRequest>($"{SysProgIds.System}.{SystemActions.Logout}", _ =>
+                {
+                    LogoutCount++;
+                    return new LogoutResponse();
+                })
                 .On<GetDefineRequest>($"{SysProgIds.System}.{SystemActions.GetDefine}",
                     _ => MenuFailure is not null
                         ? throw new UserMessageException(MenuFailure)
                         : new GetDefineResponse { Xml = XmlCodec.Serialize(Menu ?? BuildMenu()) });
         }
 
+        /// <summary>The id of the one deployment operator the backend signs in.</summary>
+        public const string OperatorId = "ops1";
+
+        /// <summary>How many sessions were ended on the server.</summary>
+        public int LogoutCount { get; private set; }
+
         public FakeApiServer Server { get; }
+
+        public (string OperatorId, string Password)? LastOperatorLogin { get; private set; }
 
         public (string CompanyId, string UserId, string Password)? LastLogin { get; private set; }
 
