@@ -388,7 +388,7 @@ public class CustomerBo : FormBusinessObject
 
 Incremental adoption is still safe, because **declaring nothing is not a failure**: a progId the registry does not mention, or one whose `BusinessObject` is empty, resolves to `FormBusinessObject` as before. Only declare `BusinessObject` for the progIds you actually customise.
 
-The **reserved progIds** (`ReservedProgIds.All`: `System`, `AuditLog`, `AuditRule`, `PermissionModel`, `Role`) follow the same policy with a tighter base-type constraint: `System` and `AuditLog` must resolve to the framework object for that axis or a subclass of it, and `AuditRule`, `PermissionModel` and `Role` to a `FormBusinessObject`. When one of them has no entry, the resolver uses the framework's own type, and at startup a Generic Host writes the missing entries to the registry (`SaveProgramSettings`), so an existing `ProgramSettings.xml` needs no manual edit.
+The **reserved progIds** (`ReservedProgIds.All`: `System`, `AuditLog`, `AuditRule`, `PermissionModel`, `Role`, `User`) follow the same policy with a tighter base-type constraint: `System` and `AuditLog` must resolve to the framework object for that axis or a subclass of it, and `AuditRule`, `PermissionModel`, `Role` and `User` to a `FormBusinessObject`. When one of them has no entry, the resolver uses the framework's own type, and at startup a Generic Host writes the missing entries to the registry (`SaveProgramSettings`), so an existing `ProgramSettings.xml` needs no manual edit.
 
 A resolved type is reused only while the `ProgramSettings` instance it was resolved from is still the cached one; after the file changes and the definition cache loads a new instance, the next call resolves again.
 

@@ -177,10 +177,6 @@ namespace Polhem.Business.System
 
         private const string LoginSource = "System.Login";
 
-        // Far above any password a person types; the bound only keeps an anonymous caller from handing the key
-        // derivation a value of any size.
-        private const int MaxLoginPasswordLength = 1024;
-
         /// <summary>
         /// Gets the longest user id <see cref="Login"/> accepts, in characters. A longer one is refused as invalid
         /// credentials before the lockout tracker or <see cref="AuthenticateUser"/> sees it, and the failed sign-in is
@@ -196,7 +192,7 @@ namespace Polhem.Business.System
         // outside the BMP still signs in. The UTF-16 length is checked first and bounds the cost of counting.
         private bool IsAcceptableCredential(LoginArgs args)
             => WithinCharacters(args.UserId, MaxLoginUserIdLength)
-               && WithinCharacters(args.Password, MaxLoginPasswordLength);
+               && WithinCharacters(args.Password, PasswordPolicy.MaxLength);
 
         private static bool WithinCharacters(string? value, int max)
         {
@@ -236,7 +232,8 @@ namespace Polhem.Business.System
         /// </param>
         /// <returns>
         /// The session, already persisted and cached, with its binding; <c>null</c> when the account may not work in
-        /// the company (<see cref="SessionCompanyBinder.Bind"/>) or is not listed, in which case nothing is persisted.
+        /// the company (<see cref="SessionCompanyBinder.Bind"/>) or is not listed, or was disabled or given another
+        /// password meanwhile, in which case no session is left behind.
         /// </returns>
         /// <remarks>
         /// WARNING: the seed is written before the cache entry, and that order is not incidental.
@@ -261,6 +258,9 @@ namespace Polhem.Business.System
             };
             var binding = Services.GetRequiredService<SessionCompanyBinder>().Bind(sessionInfo, companyId, userRowId);
             if (binding?.Account is null) { return null; }
+            // The password was given another value after it was verified: whoever signed in with the old one stays out.
+            if (_verifiedAccount is { } verified && verified.UserRowId == userRowId
+                && !string.Equals(verified.Stamp, sessionInfo.AccountStamp, StringComparison.Ordinal)) { return null; }
             // The bound account's stored id is checked, not the requested one, which the database may match by its own
             // rules, and not an earlier read, which a rename could have made stale.
             if (allowList is not null && !allowList.Contains(binding.Company.CompanyId, binding.Account.UserId)) { return null; }
@@ -276,7 +276,28 @@ namespace Polhem.Business.System
 
             SessionRepository.InsertSession(CreateSeed(sessionInfo));
             SessionInfoService.Set(sessionInfo);
+            if (!IsAccountUnchanged(binding, sessionInfo.AccountStamp))
+            {
+                SessionRepository.DeleteSession(accessToken);
+                SessionInfoService.Remove(accessToken);
+                return null;
+            }
             return (sessionInfo, binding);
+        }
+
+        /// <summary>
+        /// Reads the account again once its session is stored: still enabled, with the same password.
+        /// </summary>
+        /// <remarks>
+        /// IMPORTANT: the read has to follow the insert of the seed. Disabling an account and resetting its password store
+        /// the change first and then end the sessions they find, so a sign-in under way is either found there or sees the
+        /// change here. Read any earlier, both could miss each other and leave a session of the old password in the cache.
+        /// </remarks>
+        private bool IsAccountUnchanged(SessionCompanyBinding binding, string stamp)
+        {
+            var account = Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>()
+                .FindAccount(binding.Company.CompanyDatabaseId, binding.Company.CompanyId, binding.Account!.RowId);
+            return account is { Enabled: true } && string.Equals(account.SessionStamp, stamp, StringComparison.Ordinal);
         }
 
         /// <summary>
@@ -301,6 +322,7 @@ namespace Polhem.Business.System
                 CompanyId = sessionInfo.CompanyId,
                 OwnerCompanyId = sessionInfo.OwnerCompanyId,
                 UserRowId = sessionInfo.UserRowId,
+                AccountStamp = sessionInfo.AccountStamp,
             };
         }
 
@@ -379,8 +401,14 @@ namespace Polhem.Business.System
                 ? null
                 : repo.FindAccount(company.CompanyDatabaseId, company.CompanyId, args.UserId);
             var rowId = account?.RowId ?? Guid.Empty;
-            return repo.VerifyPassword(company.CompanyDatabaseId, rowId, args.Password ?? string.Empty) ? rowId : Guid.Empty;
+            if (!repo.VerifyPassword(company.CompanyDatabaseId, rowId, args.Password ?? string.Empty, out string stamp)) { return Guid.Empty; }
+            _verifiedAccount = (rowId, stamp);
+            return rowId;
         }
+
+        // The account and the password the default authentication verified. An override that checks another directory
+        // leaves it unset, and the session then goes by the password stored when it is bound.
+        private (Guid UserRowId, string Stamp)? _verifiedAccount;
 
         /// <summary>
         /// Fills <see cref="SessionInfo.TimeZone"/> and <see cref="SessionInfo.Culture"/> from the account's

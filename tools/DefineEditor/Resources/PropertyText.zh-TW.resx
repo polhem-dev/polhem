@@ -111,6 +111,8 @@
   <data name="PropDesc_SessionUser_UserRowId" xml:space="preserve"><value>帳號的資料列識別碼。</value><comment>Row id of the account.</comment></data>
   <data name="PropDesc_SessionUser_OperatorRowId" xml:space="preserve"><value>維運帳號的資料列識別碼。</value><comment>Row id of the operator account.</comment></data>
   <data name="PropDesc_SessionUser_OperatorStamp" xml:space="preserve"><value>維運帳號登入時的戳記。</value><comment>Stamp of the operator account at sign-in.</comment></data>
+  <data name="PropDesc_SessionUser_AccountStamp" xml:space="preserve"><value>登入時帳號密碼的戳記。</value><comment>Stamp of the account's password at sign-in.</comment></data>
+  <data name="PropDesc_SessionUser_ReplacedAccountStamp" xml:space="preserve"><value>此 session 變更密碼前，舊密碼的戳記。</value><comment>Stamp of the password the session replaced.</comment></data>
   <data name="PropDesc_LanguageEnum_Name" xml:space="preserve"><value>列舉名稱，在所屬資源內不可重複。</value><comment>Enum name, unique within the parent resource.</comment></data>
   <data name="PropDesc_LanguageEnumEntry_Code" xml:space="preserve"><value>儲存在資料庫中的代碼。</value><comment>Persisted code stored in the database.</comment></data>
   <data name="PropDesc_LanguageEnumEntry_Text" xml:space="preserve"><value>在地化的顯示文字。</value><comment>Localized display text.</comment></data>

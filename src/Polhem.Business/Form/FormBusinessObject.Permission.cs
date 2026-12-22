@@ -62,7 +62,7 @@ namespace Polhem.Business.Form
         /// </summary>
         /// <param name="action">The single <see cref="PermissionActions"/> flag to require.</param>
         /// <exception cref="ForbiddenException">The form does not offer the action or the caller is not granted it.</exception>
-        private void Authorize(PermissionActions action)
+        private protected void Authorize(PermissionActions action)
         {
             var authorization = Services.GetRequiredService<ICompanyAuthorizationService>();
             if (!IsPermitted(action, authorization))
@@ -85,7 +85,7 @@ namespace Polhem.Business.Form
         /// permission model. Returns <c>null</c> when the effective scope is unrestricted.
         /// </summary>
         /// <param name="action">The action whose read scope is resolved (typically <c>Read</c>).</param>
-        private FilterNode? ResolveScopeFilter(PermissionActions action)
+        private protected FilterNode? ResolveScopeFilter(PermissionActions action)
         {
             var schema = DefineAccess.GetFormSchema(ProgId);
             var resolver = Services.GetRequiredService<IScopeResolver>();

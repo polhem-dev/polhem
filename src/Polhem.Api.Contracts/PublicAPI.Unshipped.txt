@@ -66,3 +66,13 @@ Polhem.Api.Contracts.System.IResetOperatorPasswordRequest
 Polhem.Api.Contracts.System.IResetOperatorPasswordRequest.OperatorId.get -> string!
 Polhem.Api.Contracts.System.IResetOperatorPasswordRequest.Password.get -> string!
 Polhem.Api.Contracts.System.IResetOperatorPasswordResponse
+Polhem.Api.Contracts.Form.IUserPasswordConnector
+Polhem.Api.Contracts.Form.IResetUserPasswordResponse
+Polhem.Api.Contracts.Form.IResetUserPasswordRequest.NewPassword.get -> string!
+Polhem.Api.Contracts.System.IChangePasswordRequest
+Polhem.Api.Contracts.System.IChangePasswordRequest.NewPassword.get -> string!
+Polhem.Api.Contracts.Form.IUserPasswordConnector.ResetUserPasswordAsync(System.Guid rowId, string! newPassword, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.IResetUserPasswordResponse!>!
+Polhem.Api.Contracts.Form.IResetUserPasswordRequest.RowId.get -> System.Guid
+Polhem.Api.Contracts.System.IChangePasswordResponse
+Polhem.Api.Contracts.System.IChangePasswordRequest.CurrentPassword.get -> string!
+Polhem.Api.Contracts.Form.IResetUserPasswordRequest

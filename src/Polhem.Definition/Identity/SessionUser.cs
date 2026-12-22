@@ -107,6 +107,41 @@ namespace Polhem.Definition.Identity
         public string OperatorStamp { get; set; } = string.Empty;
 
         /// <summary>
+        /// Gets or sets the stamp of the company account's password at sign-in
+        /// (<see cref="Polhem.Core.Security.PasswordHasher.ComputeStamp"/>), or an empty string for an account with no
+        /// password and for an operator's session.
+        /// </summary>
+        /// <remarks>
+        /// A seed whose account has since been given another password does not rebuild, so a sign-in that was under way
+        /// with the old password leaves no session behind.
+        /// </remarks>
+        [Category("Session")]
+        [Description("Stamp of the account's password at sign-in.")]
+        public string AccountStamp { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the stamp of the password that <see cref="AccountStamp"/> replaces, in the session a password was
+        /// changed through; otherwise an empty string.
+        /// </summary>
+        /// <remarks>
+        /// The seed and the account are in different databases, so no transaction covers both. The seed is written first
+        /// and names both passwords, which keeps the session valid whether or not the account's change then succeeds.
+        /// </remarks>
+        [Category("Session")]
+        [Description("Stamp of the password the session replaced.")]
+        public string ReplacedAccountStamp { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Determines whether the session vouches for the account's stored password.
+        /// </summary>
+        /// <param name="stamp">The stamp of the account's stored password; empty when it has none.</param>
+        /// <returns><c>true</c> when the session was signed in with that password or changed it.</returns>
+        public bool MatchesAccountStamp(string stamp)
+            => string.Equals(AccountStamp, stamp, StringComparison.Ordinal)
+               || (!string.IsNullOrEmpty(ReplacedAccountStamp)
+                   && string.Equals(ReplacedAccountStamp, stamp, StringComparison.Ordinal));
+
+        /// <summary>
         /// Returns a string representation of this object.
         /// </summary>
         public override string ToString()

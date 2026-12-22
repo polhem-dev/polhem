@@ -31,10 +31,10 @@ namespace Polhem.Definition.Language
 
         /// <summary>The operation is open to a signed-in deployment operator only.</summary>
         public const string OperatorSessionRequired = Namespace + ".Operator.SessionRequired";
-        /// <summary>The operator's current password is wrong.</summary>
-        public const string OperatorPasswordIncorrect = Namespace + ".Operator.PasswordIncorrect";
-        /// <summary>A new operator password is too short or too long; arguments are the minimum and maximum length.</summary>
-        public const string OperatorPasswordLength = Namespace + ".Operator.PasswordLength";
+        /// <summary>The current password given to change one's own password is wrong.</summary>
+        public const string PasswordIncorrect = Namespace + ".Password.Incorrect";
+        /// <summary>A new password is too short or too long; arguments are the minimum and maximum length.</summary>
+        public const string PasswordLength = Namespace + ".Password.Length";
 
         /// <summary>A call that needs a session carried no access token.</summary>
         public const string SessionAccessTokenRequired = Namespace + ".Session.AccessTokenRequired";
@@ -136,6 +136,26 @@ namespace Polhem.Definition.Language
         public const string RoleUserUnknown = Namespace + ".Role.UserUnknown";
         /// <summary>A role lists a user twice; the argument is the user id.</summary>
         public const string RoleUserDuplicated = Namespace + ".Role.UserDuplicated";
+
+        /// <summary>A save or a call names an account that the company does not maintain.</summary>
+        public const string UserNotMaintained = Namespace + ".User.NotMaintained";
+        /// <summary>An account cannot be deleted, only disabled.</summary>
+        public const string UserDeleteRefused = Namespace + ".User.DeleteRefused";
+        /// <summary>A save changes the login id of a saved account.</summary>
+        public const string UserIdChanged = Namespace + ".User.IdChanged";
+        /// <summary>A new account has a login id that is taken; the argument is the login id.</summary>
+        public const string UserIdDuplicated = Namespace + ".User.IdDuplicated";
+        /// <summary>The caller disables their own account.</summary>
+        public const string UserDisablesSelf = Namespace + ".User.DisablesSelf";
+        /// <summary>An account names a time zone that does not exist; the argument is the time zone id.</summary>
+        public const string UserTimeZoneUnknown = Namespace + ".User.TimeZoneUnknown";
+        /// <summary>The signed-in account cannot change its password in this company.</summary>
+        public const string UserPasswordNotChangeable = Namespace + ".User.PasswordNotChangeable";
+
+        /// <summary>An employee is linked to an account the company does not have.</summary>
+        public const string EmployeeUserUnknown = Namespace + ".Employee.UserUnknown";
+        /// <summary>An account is already linked to another employee; the argument is the login id.</summary>
+        public const string EmployeeUserLinked = Namespace + ".Employee.UserLinked";
 
         /// <summary>The API key id is malformed; arguments are the minimum and maximum length.</summary>
         public const string ApiKeyInvalidId = Namespace + ".ApiKey.InvalidId";

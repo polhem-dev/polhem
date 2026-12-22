@@ -50,7 +50,8 @@ namespace Polhem.Business.Providers
         /// Rebuilding re-runs the derivations sign-in performed rather than restoring a snapshot:
         /// the seed carries only the token, the account, the expiry and the company, and roles, customization code
         /// and record-scope identity are recomputed here. That is what keeps a permission revoked
-        /// after sign-in from surviving in the rebuilt session.
+        /// after sign-in from surviving in the rebuilt session. An account whose password was changed since does not
+        /// come back either, unless this session changed it.
         /// </remarks>
         public SessionInfo? GetSessionInfo(Guid accessToken)
         {
@@ -89,6 +90,14 @@ namespace Polhem.Business.Providers
             // into the company on the next rebuild.
             var binding = _services.GetRequiredService<SessionCompanyBinder>().Bind(sessionInfo, seed.CompanyId!, seed.UserRowId);
             if (binding == null) { return null; }
+            if (!seed.MatchesAccountStamp(sessionInfo.AccountStamp))
+            {
+                // Either the account was given another password since this session signed in, or this session is changing
+                // it right now and the seed was read just before. The second read tells the two apart.
+                var latest = _repositoryFactory.Create<ISessionRepository>().GetSession(accessToken);
+                if (latest == null || latest.UserRowId != seed.UserRowId
+                    || !latest.MatchesAccountStamp(sessionInfo.AccountStamp)) { return null; }
+            }
 
             var locale = _repositoryFactory.Create<ICompanyUserRepository>()
                 .GetLocale(binding.Company.CompanyDatabaseId, seed.UserRowId);

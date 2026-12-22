@@ -199,7 +199,7 @@ The two calls of step 4 are the whole endpoint: `AddJsonRpcServer()` builds on t
 
 ## 6. Write your first business object
 
-A business object is reached by its **progId**. The framework reserves `System`, `AuditLog`, `AuditRule`, `PermissionModel` and `Role` (`ReservedProgIds`); any other progId is dispatched as a form business object, so inherit `FormBusinessObject` and mirror its constructor signature. Put the code in `BusinessObjects/EchoBusinessObject.cs`:
+A business object is reached by its **progId**. The framework reserves `System`, `AuditLog`, `AuditRule`, `PermissionModel`, `Role` and `User` (`ReservedProgIds`); any other progId is dispatched as a form business object, so inherit `FormBusinessObject` and mirror its constructor signature. Put the code in `BusinessObjects/EchoBusinessObject.cs`:
 
 ```csharp
 using Polhem.Business;
@@ -255,7 +255,7 @@ The same entry can also bind a dedicated repository through the `Repository` att
 attributes are independent.
 
 At startup the framework adds any reserved progId the file is missing and writes the file back (it creates the
-file when it is absent), so you will find `System`, `AuditLog`, `AuditRule`, `PermissionModel` and `Role` entries
+file when it is absent), so you will find `System`, `AuditLog`, `AuditRule`, `PermissionModel`, `Role` and `User` entries
 next to `Echo` after the first run. See [ADR-034](../../../maintainers/adr/adr-034-progid-type-registry.md).
 
 → Naming rules for `Args` / `Result` and the three-tier contract separation: [API ↔ BO Contract Design](../api/api-bo-contract-design.md). Which methods belong on an interface: [Development Constraints](../architecture/development-constraints.md).

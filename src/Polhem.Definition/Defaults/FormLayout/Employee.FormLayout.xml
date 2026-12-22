@@ -8,6 +8,8 @@
         <LayoutField FieldName="dept_rowid" Caption="Department Row Id" ControlType="ButtonEdit" DisplayFields="ref_dept_id,ref_dept_name" />
         <LayoutField FieldName="ref_supervisor_id" Caption="Supervisor No." />
         <LayoutField FieldName="ref_supervisor_name" Caption="Supervisor Name" />
+        <LayoutField FieldName="user_rowid" Caption="Login Account" ControlType="ButtonEdit" DisplayFields="ref_user_id" />
+        <LayoutField FieldName="ref_user_name" Caption="Account Name" />
       </Fields>
     </LayoutSection>
   </Sections>

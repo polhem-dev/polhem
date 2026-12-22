@@ -137,5 +137,15 @@
         <PermissionModelMember ProgId="Role" />
       </Members>
     </PermissionModel>
+    <PermissionModel ModelId="User" DisplayName="User">
+      <Rules>
+        <PermissionRule Action="Create" Scope="All" />
+        <PermissionRule Action="Read" Scope="All" />
+        <PermissionRule Action="Update" Scope="All" />
+      </Rules>
+      <Members>
+        <PermissionModelMember ProgId="User" />
+      </Members>
+    </PermissionModel>
   </Models>
 </PermissionModels>

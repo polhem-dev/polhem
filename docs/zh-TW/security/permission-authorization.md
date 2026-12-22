@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 7a4700edb816f438ebaba2b52b4775789e3e48df -->
+<!-- source: en/security/permission-authorization.md blob: 8ff9ece4067f87ab7b836ee01d52e430a1d2b640 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -154,15 +154,46 @@ model 的每個動作，範圍一律為 `All`（見[初始化新部署](../datab
 `st_role_grant` 與 `st_user_role` 也帶有 `sys_master_rowid`，也就是所屬角色的 row id，表單靠它連結明細。沒有這個值的資料列
 （手寫的，或 1.17.0 之前寫入的）會由 `db upgrade` 依 `role_id` 連到同一家公司裡的角色。
 
+### 維護公司的帳號
+
+公司在框架的 `User` 表單（`UserBusinessObject`）維護帳號。這張表單只列出、讀取與儲存登入公司擁有的帳號，多家公司共用資料庫時也一樣；
+其他公司授權給它的帳號不在其中。不論用戶端送來什麼，伺服器都會拒絕下列操作：
+
+- 刪除帳號。請改為取消 `enabled`：該帳號無法登入，它在這家公司的 session 也會結束。
+- 變更已儲存帳號的登入代號，或讓新帳號使用公司已有的登入代號。
+- 停用自己登入中的帳號。
+- 儲存其他公司的帳號或重設其密碼；別處維護之帳號的副本（`is_projection`）也一樣。
+
+以 `st_user` 為資料表的自有表單也受同樣的規則約束：除非它的 business object 衍生自 `UserBusinessObject`，且以 `st_user` 為主表，
+否則伺服器會拒絕它對帳號的儲存與刪除。
+
+密碼不是表單的欄位，由 `UserBusinessObject.ResetUserPassword` 設定：帳號必須在呼叫者的 record scope 內，設定後該帳號在這家公司的
+session 會結束，重設自己的密碼時也包含自己的 session。沒有密碼的帳號無法登入。使用者以 `SystemBusinessObject.ChangePassword`
+變更自己的密碼：它會驗證目前的密碼，保留發出呼叫的 session，並結束其他 session。目前密碼輸入錯誤會累計鎖定，與登入的鎖定分開計算。
+新密碼的長度為 8 到 1024 個字元。
+
+> **`User` 模型只應授予管理員。** 持有 `Update` 的人可以設定管理員的密碼，再以該管理員的身分登入，所以這項授權等同公司內的所有權限。
+> 這張表單是該模型唯一的成員，`db seed-admin` 會把模型授予 `Administrator`。它的動作有 `Create`、`Read` 與 `Update`。
+
+session 會記住登入時使用的是哪一組密碼。登入進行到一半時，若密碼被重設或帳號被停用，不會留下 session。登入時若替換了強度較弱的既存雜湊，
+該 session 不受影響；同一帳號較早的 session 在伺服器不再快取它之後，可能需要重新登入。
+
+這張表單的儲存與密碼重設一律記在變更軸並標為敏感，不受公司的稽核規則與 `AuditLogOptions.ChangeEnabled` 影響，除非關掉
+`AuditLogOptions.Enabled`。稽核紀錄不含密碼或其雜湊。
+
 ## 4. 連結使用者與員工（部門 scope 需要）
 
-部門／擁有者 scope 需解析**當前使用者 → 所屬部門**。使用者（`st_user`，common DB）透過 `st_employee.user_rowid` 連到員工（`st_employee`，company DB）：
+部門／擁有者 scope 需解析**當前使用者 → 所屬部門**。使用者（`st_user`）透過 `st_employee.user_rowid` 連到員工（`st_employee`，company DB）：
 
 ```
 st_user.sys_rowid  ──(st_employee.user_rowid)──▶  st_employee  ──(dept_rowid)──▶  st_department
 ```
 
 登入時框架一次性解析 `user → employee → 部門`，把 `UserRowId`、`EmployeeRowId`、`DeptRowId` 快照進 session，之後 scope 過濾零 DB。未綁員工的使用者其 employee/部門為空——`Own` 仍會比對 `UserRowId`，`Dept`/`DeptAndSub` 則不匹配任何列（fail-closed）。
+
+`Employee` 表單以登入帳號欄位連結兩者，查詢視窗從 `User` 表單挑選帳號。儲存時，公司未擁有的帳號與已連到另一位員工的帳號都會被拒絕；
+先前已儲存的連結可以保留。這項檢查適用於所有以 `st_employee` 為資料表的表單。它先讀取再寫入，而該欄位沒有唯一索引，所以兩筆同時進行的
+儲存仍可能把同一個帳號連結兩次。查詢視窗會套用 `User` 模型的 `Read` 記錄範圍，所以負責連結帳號的人需要該模型的 `Read`，但不需要 `Update`。
 
 由於這些資料列決定記錄範圍，框架的 `Department` 與 `Employee` 表單屬於 `Department` 與 `Employee` 權限模型，兩者隨框架的
 `PermissionModels.xml` 提供；框架的 `ProgramSettings.xml` 登記了這兩張表單。能編輯它們的使用者，可以把自己的員工資料移到最上層部門，擴大他持有的每個 `Dept`／`DeptAndSub`
@@ -361,9 +392,9 @@ UserContext.SignOut();                                // 讓 circuit 的 client 
 
 ## 12. `st_user` 的受保護欄位
 
-框架在 runtime 讓 FormSchema 驅動的資料路徑碰不到 `st_user.password`，不是靠約定：`ProtectedFields` 列有該欄，寫入路徑（`DataFormRepository.Save`）會把它從所有 INSERT / UPDATE 剔除，**即使表單宣告了它**。該欄給的是「成為那個使用者」的權限，而且它的內容是有結構的 ——`PasswordHasher.VerifyPassword` 會從儲存字串裡剖析出迭代次數、鹽與雜湊，表單寫入該欄，存進去的會是驗證器從來不會產生的值。讀取也受保護，因為可以被篩選或排序的欄位，就能一次比對一點地被讀出來：在選取清單、篩選或排序中指名受保護欄位的查詢會被拒絕，要求所有欄位的查詢則會略過它。框架自己只在登入成功後、用來替換強度較弱的既存雜湊時寫入該欄；框架沒有變更 `st_user` 密碼的作業。`ProtectedFields` 以相同方式保護 `st_operator.password`，只有第三部分開頭所述的維運帳號方法會寫入它。
+框架在 runtime 讓 FormSchema 驅動的資料路徑碰不到 `st_user.password`，不是靠約定：`ProtectedFields` 列有該欄，寫入路徑（`DataFormRepository.Save`）會把它從所有 INSERT / UPDATE 剔除，**即使表單宣告了它**。該欄給的是「成為那個使用者」的權限，而且它的內容是有結構的 ——`PasswordHasher.VerifyPassword` 會從儲存字串裡剖析出迭代次數、鹽與雜湊，表單寫入該欄，存進去的會是驗證器從來不會產生的值。讀取也受保護，因為可以被篩選或排序的欄位，就能一次比對一點地被讀出來：在選取清單、篩選或排序中指名受保護欄位的查詢會被拒絕，要求所有欄位的查詢則會略過它。框架自己只在登入成功後、用來替換強度較弱的既存雜湊時，以及在 `ResetUserPassword` 與 `ChangePassword`（第 3 節）中寫入該欄。`ProtectedFields` 也列有 `st_user.is_projection`（標示別處維護之帳號的副本），並以相同方式保護 `st_operator.password`，只有第三部分開頭所述的維運帳號方法會寫入它。
 
-> **升級注意：** 若部署端原本是透過自建的 `st_user` 維護表單設定密碼，該欄會在存檔時被靜默剔除。請改走專門的密碼操作、由它負責雜湊；表單無法產生 `VerifyPassword` 接受的值。
+> **升級注意：** 若部署端原本是透過自建的 `st_user` 維護表單設定密碼，該欄會在存檔時被靜默剔除。請改用 `User` 表單的重設密碼指令；表單無法產生 `VerifyPassword` 接受的值。
 
 框架不出貨任何 `st_user` 資料列。全新部署的第一位使用者由主機的 `db seed-admin` 指令建立（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)），它會在指定的公司建立這位使用者；除非指定 `--no-admin-role`，也會給這位使用者第 3 節的 `Administrator` 角色。它不會變更既有使用者，也不寫稽核紀錄，因為它在沒有 session 的情況下執行。
 
@@ -413,7 +444,7 @@ if (errors.Count > 0)
 
 ## 傳輸與憑證強化（正式環境）
 
-- **強制 HTTPS。** `Login` 宣告為 `ApiProtectionLevel.Public`：`SystemApiConnector.LoginAsync` 以 `PayloadFormat.Encoded`（序列化 + 壓縮 + Base64，**非加密**）承載密碼，JavaScript 用戶端也可能以 Plain 送出。RSA 握手只保護 server 回傳的 session key，而瀏覽器（WebAssembly）用戶端會略過它。因此傳輸機密性完全仰賴 TLS。正式環境所有端點務必以 HTTPS 提供（並啟用 HSTS），切勿以純 HTTP 暴露 JSON-RPC 端點。
+- **強制 HTTPS。** `Login` 宣告為 `ApiProtectionLevel.Public`：`SystemApiConnector.LoginAsync` 以 `PayloadFormat.Encoded`（序列化 + 壓縮 + Base64，**非加密**）承載密碼，JavaScript 用戶端也可能以 Plain 送出。`ChangePassword` 與 `ResetUserPassword` 為了 WebAssembly 用戶端也接受 encoded 酬載：其他 .NET 用戶端都會加密，但伺服器不強制。RSA 握手只保護 server 回傳的 session key，而瀏覽器（WebAssembly）用戶端會略過它。因此傳輸機密性完全仰賴 TLS。正式環境所有端點務必以 HTTPS 提供（並啟用 HSTS），切勿以純 HTTP 暴露 JSON-RPC 端點。
 - **發放 API 金鑰。** 在 `st_api_key` 有任一把啟用中的金鑰之前，預設 `ApiAuthorizationValidator` 接受任何非空的 `X-Api-Key`；有了之後，只有已發放、啟用中、未到期的金鑰能通過。呼叫了 `AddPolhemApiKeyGateCheck` 的宿主會在啟動時回報閘門未生效，在 Development 以外的環境以錯誤等級記錄。API 金鑰識別的是呼叫的應用程式；使用者認證無論如何都走 Bearer access token。見 [API 金鑰管理](api-key-management.md)。需要不同傳輸層檢查的宿主，在 service collection 註冊自己的 `IApiAuthorizationValidator`。
 
 ## 非目標

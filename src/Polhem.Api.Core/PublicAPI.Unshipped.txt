@@ -134,3 +134,19 @@ Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest.Password.set -> voi
 Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest.ResetOperatorPasswordRequest() -> void
 Polhem.Api.Core.Messages.System.ResetOperatorPasswordResponse
 Polhem.Api.Core.Messages.System.ResetOperatorPasswordResponse.ResetOperatorPasswordResponse() -> void
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.ResetUserPasswordRequest() -> void
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.RowId.set -> void
+Polhem.Api.Core.Messages.System.ChangePasswordRequest.CurrentPassword.get -> string!
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.NewPassword.get -> string!
+Polhem.Api.Core.Messages.System.ChangePasswordResponse.ChangePasswordResponse() -> void
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.NewPassword.set -> void
+Polhem.Api.Core.Messages.System.ChangePasswordRequest.NewPassword.get -> string!
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.RowId.get -> System.Guid
+Polhem.Api.Core.Messages.System.ChangePasswordRequest.CurrentPassword.set -> void
+Polhem.Api.Core.Messages.System.ChangePasswordRequest.NewPassword.set -> void
+Polhem.Api.Core.Messages.System.ChangePasswordResponse
+Polhem.Api.Core.Messages.Form.ResetUserPasswordResponse.ResetUserPasswordResponse() -> void
+Polhem.Api.Core.Messages.System.ChangePasswordRequest.ChangePasswordRequest() -> void
+Polhem.Api.Core.Messages.Form.ResetUserPasswordResponse
+Polhem.Api.Core.Messages.System.ChangePasswordRequest

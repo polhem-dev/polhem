@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/getting-started.md blob: 1c4fcba0fd34bdca587416e8e2dd72c5562f4523 -->
+<!-- source: en/getting-started/getting-started.md blob: 531ff79f487d447f73de7fb36fb9cd4fa8f18a95 -->
 # 快速上手
 
 [English](../../en/getting-started/getting-started.md) · [← 文件索引](../README.md)
@@ -191,7 +191,7 @@ app.Run();
 
 ## 6. 寫第一個商業物件
 
-商業物件以 **progId** 定位。框架保留了 `System`、`AuditLog`、`AuditRule`、`PermissionModel` 與 `Role`（`ReservedProgIds`）；其他 progId 一律走 form business object 派發，故繼承 `FormBusinessObject` 並比照其建構子簽章。程式碼放在 `BusinessObjects/EchoBusinessObject.cs`：
+商業物件以 **progId** 定位。框架保留了 `System`、`AuditLog`、`AuditRule`、`PermissionModel`、`Role` 與 `User`（`ReservedProgIds`）；其他 progId 一律走 form business object 派發，故繼承 `FormBusinessObject` 並比照其建構子簽章。程式碼放在 `BusinessObjects/EchoBusinessObject.cs`：
 
 ```csharp
 using Polhem.Business;
@@ -246,7 +246,7 @@ progId 與型別的綁定寫在 `ProgramSettings.xml` —— 它是全框架的�
 Repository，兩個屬性彼此獨立。
 
 啟動時框架會補上檔案中缺少的保留 progId 並寫回檔案（檔案不存在時就建立它），所以第一次執行後，
-你會在 `Echo` 旁邊看到 `System`、`AuditLog`、`AuditRule`、`PermissionModel` 與 `Role`。詳見 [ADR-034](../../../maintainers/adr/adr-034-progid-type-registry.md)。
+你會在 `Echo` 旁邊看到 `System`、`AuditLog`、`AuditRule`、`PermissionModel`、`Role` 與 `User`。詳見 [ADR-034](../../../maintainers/adr/adr-034-progid-type-registry.md)。
 
 → `Args` / `Result` 的命名規則與契約三層分離：[API ↔ BO 契約設計](../api/api-bo-contract-design.md)。哪些方法該放介面：[開發限制與反模式](../architecture/development-constraints.md)。
 

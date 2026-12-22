@@ -17,5 +17,15 @@ namespace Polhem.Repository.Abstractions.System
         /// <param name="companyId">The company whose rows are read; a company database may hold several companies.</param>
         /// <param name="userRowId">The user row id (common <c>st_user.sys_rowid</c>).</param>
         EmployeeRow? GetByUserRowId(string databaseId, string companyId, Guid userRowId);
+
+        /// <summary>
+        /// Lists the row ids of the employees of a company linked to the given user. A company links an account to at
+        /// most one employee, which the save of an employee checks with this list.
+        /// </summary>
+        /// <param name="databaseId">The company database id.</param>
+        /// <param name="companyId">The company whose rows are read; a company database may hold several companies.</param>
+        /// <param name="userRowId">The user row id (<c>st_user.sys_rowid</c>).</param>
+        /// <returns>The row ids, empty when no employee is linked.</returns>
+        IReadOnlyList<Guid> ListRowIdsByUser(string databaseId, string companyId, Guid userRowId);
     }
 }

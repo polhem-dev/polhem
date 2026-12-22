@@ -1,4 +1,4 @@
-<!-- source: en/guides/development-cookbook.md blob: 137f66032e0dbce4ab630148e1cbb986e0ff3b6e -->
+<!-- source: en/guides/development-cookbook.md blob: 0dd849c29376a3c5279d295161de60c236a38d2f -->
 # 端到端開發指引
 
 [English](../../en/guides/development-cookbook.md) · [← 文件索引](../README.md)
@@ -379,7 +379,7 @@ public class CustomerBo : FormBusinessObject
 
 漸進採用仍然安全，因為**「沒宣告」不是失敗**：註冊表沒這筆 progId、或 `BusinessObject` 留空，仍如舊解析為 `FormBusinessObject`。只需要為真的要客製的 progId 填 `BusinessObject`。
 
-**保留字 progId**（`ReservedProgIds.All`：`System`、`AuditLog`、`AuditRule`、`PermissionModel`、`Role`）適用同一策略，只是基底約束更緊：`System` 與 `AuditLog` 必須解析為該軸的框架物件或其子類，`AuditRule`、`PermissionModel` 與 `Role` 則須為 `FormBusinessObject`。它們沒有項目時，resolver 會使用框架自己的型別，而 Generic Host 啟動時會把缺少的項目寫進註冊表（`SaveProgramSettings`），既有的 `ProgramSettings.xml` 不需手動修改。
+**保留字 progId**（`ReservedProgIds.All`：`System`、`AuditLog`、`AuditRule`、`PermissionModel`、`Role`、`User`）適用同一策略，只是基底約束更緊：`System` 與 `AuditLog` 必須解析為該軸的框架物件或其子類，`AuditRule`、`PermissionModel`、`Role` 與 `User` 則須為 `FormBusinessObject`。它們沒有項目時，resolver 會使用框架自己的型別，而 Generic Host 啟動時會把缺少的項目寫進註冊表（`SaveProgramSettings`），既有的 `ProgramSettings.xml` 不需手動修改。
 
 解析出的型別只有在「它所依據的 `ProgramSettings` 實例仍是快取中的那一個」時才會重用；檔案變更、定義快取載入新實例之後，下一次呼叫會重新解析。
 

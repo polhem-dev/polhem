@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Reflection;
 using Polhem.Business.AuditLog;
 using Polhem.Business.Form;
+using Polhem.Business.Permission;
 using Polhem.Business.System;
 using Polhem.Definition;
 using Polhem.Definition.Attributes;
@@ -47,6 +48,7 @@ namespace Polhem.Business.UnitTests.Contracts
             (typeof(SystemActions), typeof(SystemBusinessObject)),
             (typeof(FormActions), typeof(FormBusinessObject)),
             (typeof(AuditLogActions), typeof(AuditLogBusinessObject)),
+            (typeof(UserActions), typeof(UserBusinessObject)),
         ];
 
         [Fact]

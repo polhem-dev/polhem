@@ -9,6 +9,14 @@ namespace Polhem.Api.Core.MessagePack
         /// </summary>
         private static void AddFormMessages(List<IMessagePackFormatter> list)
         {
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.RowId), static x => x.RowId, static (x, v) => x.RowId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.NewPassword), static x => x.NewPassword, static (x, v) => x.NewPassword = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.ResetUserPasswordResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.Form.ResetUserPasswordResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
             list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.DeleteRequest>()
                 .Member(nameof(Polhem.Api.Core.Messages.Form.DeleteRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Member(nameof(Polhem.Api.Core.Messages.Form.DeleteRequest.RowId), static x => x.RowId, static (x, v) => x.RowId = v)

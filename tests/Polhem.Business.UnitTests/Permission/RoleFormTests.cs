@@ -97,7 +97,9 @@ namespace Polhem.Business.UnitTests.Permission
                 => databaseId == CompanyDatabaseId && userRowId == s_knownUserRowId ? KnownUser : string.Empty;
             public IReadOnlyList<CompanyUserRow> ListAccessible(string databaseId, string companyId) => throw new NotSupportedException();
             public IReadOnlyList<CompanyUserRow> ListOwned(string databaseId, string companyId) => throw new NotSupportedException();
-            public bool VerifyPassword(string databaseId, Guid userRowId, string password) => throw new NotSupportedException();
+            public bool VerifyPassword(string databaseId, Guid userRowId, string password, out string sessionStamp) => throw new NotSupportedException();
+            public bool ResetPassword(string databaseId, string ownerCompanyId, Guid userRowId, string passwordHash) => throw new NotSupportedException();
+            public bool ChangePassword(string databaseId, string ownerCompanyId, Guid userRowId, string verifiedStamp, string passwordHash) => throw new NotSupportedException();
             public UserLocale GetLocale(string databaseId, Guid userRowId) => throw new NotSupportedException();
         }
 

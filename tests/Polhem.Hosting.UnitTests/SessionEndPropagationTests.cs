@@ -313,6 +313,39 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A company account that changes the password keeps the calling session on both servers and loses the others")]
+        public void ChangePassword_OtherServer_KeepsCallingSession()
+        {
+            var connections = _fx.GetRequiredService<Polhem.Db.Manager.IDbConnectionManager>();
+            string userId = TestUsers.Create(connections, "prop");
+            Guid rowId = TestUsers.GetRowId(connections, userId);
+            try
+            {
+                TestUsers.SetPasswordHash(connections, userId, PasswordHasher.HashPassword(Password));
+                var login = new LoginArgs { CompanyId = CompanyId, UserId = userId, Password = Password };
+                Guid calling = NewBo().Login(login).AccessToken, ended = NewBo().Login(login).AccessToken;
+                var other = new OtherServer(_fx, _commonId);
+                Assert.True(other.Accepts(calling));
+                Assert.True(other.Accepts(ended));
+
+                NewBo(calling).ChangePassword(new ChangePasswordArgs { CurrentPassword = Password, NewPassword = Password + " new" });
+                other.Poll();
+
+                Assert.True(LocalAccepts(calling));
+                Assert.True(other.Accepts(calling));
+                other.Sessions.Remove(calling);
+                Assert.True(other.Accepts(calling));
+                Assert.False(LocalAccepts(ended));
+                Assert.False(other.Accepts(ended));
+            }
+            finally
+            {
+                Repository.DeleteUserSessions(rowId, LocalSessions.RemoveByStorageKey);
+                TestUsers.Delete(connections, userId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
         [DisplayName("The announcement of an ended session carries the storage key and never the token")]
         public void Logout_Announcement_HoldsNoToken()
         {

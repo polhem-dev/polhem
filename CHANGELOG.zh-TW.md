@@ -38,6 +38,8 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - 權限模型以成員列出它的功能，公司可以在自己的資料庫保存自己的模型，`ProgramItem.Actions` 宣告每個功能提供的動作。
 - 公司在框架的 `PermissionModel` 表單維護自己的權限模型，每次儲存都會檢查，並清除該公司的權限快照。
 - 公司在框架的 `Role` 表單維護角色、其授權與使用者；`db upgrade` 會把既有資料庫的授權與使用者角色連到所屬角色。
+- **Breaking：** ProgId `User` 保留給框架的帳號表單，公司在此維護帳號並重設密碼；使用者以 `System.ChangePassword` 變更自己的密碼，`ICompanyUserRepository`、`ISessionRepository` 與 `IEmployeeRepository` 新增或變更成員。
+- 框架的 `Employee` 表單可把員工連到登入帳號，儲存時會拒絕其他公司的帳號與已被連結的帳號。
 - 新的分析器規則檢查權限定義：POLHEM1009 回報殘留的 `PermissionModelId`，POLHEM2009 至 POLHEM2011 回報未登記的模型成員、同時屬於兩個模型的 ProgId，以及所屬模型沒有涵蓋其 `Actions` 的功能。
 - 後端主機可改從 common 資料庫的 `st_define` 讀取 `SystemSettings` 與 `DatabaseSettings`（在 `Polhem:CommonDatabase` 設定中指定），讓多台主機共用同一份；`polhem-db import` 把定義資料夾寫入該處，其他 `polhem-db` 指令也改讀它。
 - business object 不公開串流方法：`PolhemMethodPolicy` 只放行一個參數的方法。

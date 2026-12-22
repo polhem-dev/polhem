@@ -36,5 +36,18 @@ namespace Polhem.Repository.Abstractions.System
 
         /// <summary>Gets whether the account itself is enabled.</summary>
         public bool Enabled { get; }
+
+        /// <summary>
+        /// Gets the stamp of the account's stored password
+        /// (<see cref="Polhem.Core.Security.PasswordHasher.ComputeStamp"/>), or an empty string when it has none. Only
+        /// a single-account lookup fills it; a listed account leaves it empty.
+        /// </summary>
+        public string SessionStamp { get; init; } = string.Empty;
+
+        /// <summary>
+        /// Gets whether the row is a copy of an account kept in another database (<c>is_projection</c>), which nothing
+        /// may edit here.
+        /// </summary>
+        public bool IsProjection { get; init; }
     }
 }

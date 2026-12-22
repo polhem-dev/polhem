@@ -14,6 +14,6 @@ namespace Polhem.Analyzers.Definitions
         /// <summary>
         /// All program identifiers the framework registers at startup.
         /// </summary>
-        public static readonly ImmutableArray<string> All = ImmutableArray.Create("System", "AuditLog", "AuditRule", "PermissionModel", "Role");
+        public static readonly ImmutableArray<string> All = ImmutableArray.Create("System", "AuditLog", "AuditRule", "PermissionModel", "Role", "User");
     }
 }

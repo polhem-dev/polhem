@@ -65,7 +65,7 @@ namespace Polhem.Repository.UnitTests
         // The account under test and the repository that reads it.
         private sealed record UserAccount(CompanyUserRepository Repository, string DatabaseId, string UserId, Guid RowId)
         {
-            public bool Verify(string password) => Repository.VerifyPassword(DatabaseId, RowId, password);
+            public bool Verify(string password) => Repository.VerifyPassword(DatabaseId, RowId, password, out _);
         }
 
         private void RunCorrectPassword(DatabaseType databaseType)
@@ -80,9 +80,9 @@ namespace Polhem.Repository.UnitTests
         {
             var repo = CreateRepo();
             string databaseId = TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Company);
-            Assert.False(repo.VerifyPassword(databaseId, Guid.NewGuid(), Password));
+            Assert.False(repo.VerifyPassword(databaseId, Guid.NewGuid(), Password, out _));
             // An empty row id is what the sign-in passes when no account was found; it still runs the decoy hash.
-            Assert.False(repo.VerifyPassword(databaseId, Guid.Empty, Password));
+            Assert.False(repo.VerifyPassword(databaseId, Guid.Empty, Password, out _));
         }
 
         private void RunBlankHash(DatabaseType databaseType)

@@ -33,6 +33,7 @@ namespace Polhem.Business.Form
         /// times of day        outside the transaction
         /// DoBeforeSave        outside the transaction
         /// new-value scope     outside the transaction
+        /// employee account    outside the transaction
         /// times of day        outside the transaction
         /// required fields     outside the transaction
         /// DoSave              INSIDE the transaction
@@ -100,6 +101,7 @@ namespace Polhem.Business.Form
             EnforceWriteScope(args.DataSet, repository);
 
             var schema = DefineAccess.GetFormSchema(ProgId);
+            AccountTableGuard.CheckSave(this, schema, args.DataSet);
             var context = new SaveContext(args, args.DataSet, repository, schema);
 
             // Before any rule, plugin or audit capture reads the data set, so all of them see UTC.
@@ -120,10 +122,16 @@ namespace Polhem.Business.Form
             // Plugins run after the step's final implementation — which may be an override in a
             // custom business object — so both extension routes can be used together.
             plugins.RunBeforeSave(context);
+            // Again, for the rows that a custom business object or a plugin changed.
+            AccountTableGuard.CheckSave(this, schema, args.DataSet);
 
             // Layer-2 record scope on the values being stored. After BeforeSave, so the owner and
             // department values checked are the ones defaults and plugins leave behind.
             EnforceNewValueScope(args.DataSet);
+
+            // After BeforeSave for the same reason, and here rather than in a business object, so a deployment's own
+            // employee form is held to it too.
+            EmployeeAccountLink.Check(Services, CompanyScope.CompanyId, schema, args.DataSet);
 
             // A time of day that a custom business object or a plugin wrote is stored in the same form.
             SaveTimeOfDayNormalizer.Normalize(schema, args.DataSet, fromCaller: false);
@@ -360,6 +368,7 @@ namespace Polhem.Business.Form
             var repository = CreateDataFormRepository(ProgId);
             var scopeFilter = ResolveScopeFilter(PermissionActions.Delete);
             var schema = DefineAccess.GetFormSchema(ProgId);
+            AccountTableGuard.CheckDelete(this, schema);
             var context = new DeleteContext(args, repository, scopeFilter, schema);
 
             var plugins = CreatePluginRunner();

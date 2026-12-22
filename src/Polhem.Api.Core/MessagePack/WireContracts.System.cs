@@ -9,6 +9,14 @@ namespace Polhem.Api.Core.MessagePack
         /// </summary>
         private static void AddSystemMessages(List<IMessagePackFormatter> list)
         {
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ChangePasswordRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.ChangePasswordRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ChangePasswordRequest.CurrentPassword), static x => x.CurrentPassword, static (x, v) => x.CurrentPassword = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ChangePasswordRequest.NewPassword), static x => x.NewPassword, static (x, v) => x.NewPassword = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ChangePasswordResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.ChangePasswordResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.CreateApiKeyRequest>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.CreateApiKeyRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.CreateApiKeyRequest.SysId), static x => x.SysId, static (x, v) => x.SysId = v)

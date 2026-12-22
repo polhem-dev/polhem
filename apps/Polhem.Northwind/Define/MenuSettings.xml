@@ -33,6 +33,7 @@
       <Items>
         <MenuEntry Id="audit-rule" Caption="Audit Rules" Order="10" ProgId="AuditRule" />
         <MenuEntry Id="permission-model" Caption="Permission Models" Order="20" ProgId="PermissionModel" />
+        <MenuEntry Id="user" Caption="Users" Order="25" ProgId="User" />
         <MenuEntry Id="role" Caption="Roles" Order="30" ProgId="Role" />
       </Items>
     </MenuFolder>

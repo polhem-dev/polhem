@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Company accounts: the people who sign in to the company, maintained per company at run time. The form lists the
+  accounts the signed-in company owns.
+
+  Whoever may update accounts can set an administrator's password and sign in as that person, so the form is the
+  only member of its own `User` model (PermissionModels.xml): grant it to administrators only. Enforcement is
+  fail-closed: the model must be granted to a role before anyone can open the form; `db seed-admin` grants it to
+  the administrator role.
+
+  The password is not a field here, and the framework refuses to read or write its column through a form
+  (ProtectedFields). An administrator sets it with the form's reset password command. The framework's own
+  UserBusinessObject refuses to delete an account, to change the login id of a saved one, and to disable the
+  caller's own. Roles are assigned in the Role form.
+
+  The language and time zone drop-downs offer common values; add the ones the deployment needs. An empty value
+  uses the deployment's default. LookupFields bounds what a form that relates to an account can read of it.
+-->
+<FormSchema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" ProgId="User" DisplayName="User" CategoryId="company" ListFields="sys_id,sys_name,email,enabled" LookupFields="sys_id,sys_name">
+  <Tables>
+    <FormTable TableName="User" DbTableName="st_user" DisplayName="User">
+      <Fields>
+        <FormField FieldName="sys_no" Caption="Sequence No." DbType="AutoIncrement" Visible="false" />
+        <FormField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" Visible="false" />
+        <FormField FieldName="sys_id" Caption="Login Id" DbType="String" MaxLength="20" Required="true" />
+        <FormField FieldName="sys_name" Caption="Name" DbType="String" MaxLength="20" Required="true" />
+        <FormField FieldName="email" Caption="Email" DbType="String" MaxLength="100" />
+        <FormField FieldName="enabled" Caption="Enabled" DbType="Boolean" ControlType="CheckEdit" DefaultValueExpression="true" />
+        <FormField FieldName="culture" Caption="Language" DbType="String" MaxLength="10" ControlType="DropDownEdit" LangEnumName="UserCulture">
+          <ListItems>
+            <ListItem Value="" Text="Default" />
+            <ListItem Value="en-US" Text="English" />
+            <ListItem Value="zh-TW" Text="Chinese (Traditional)" />
+          </ListItems>
+        </FormField>
+        <FormField FieldName="time_zone" Caption="Time Zone" DbType="String" MaxLength="50" ControlType="DropDownEdit" LangEnumName="UserTimeZone">
+          <ListItems>
+            <ListItem Value="" Text="Default" />
+            <ListItem Value="Pacific/Auckland" Text="Auckland (Pacific/Auckland)" />
+            <ListItem Value="Australia/Sydney" Text="Sydney (Australia/Sydney)" />
+            <ListItem Value="Asia/Tokyo" Text="Tokyo (Asia/Tokyo)" />
+            <ListItem Value="Asia/Seoul" Text="Seoul (Asia/Seoul)" />
+            <ListItem Value="Asia/Taipei" Text="Taipei (Asia/Taipei)" />
+            <ListItem Value="Asia/Shanghai" Text="Shanghai (Asia/Shanghai)" />
+            <ListItem Value="Asia/Hong_Kong" Text="Hong Kong (Asia/Hong_Kong)" />
+            <ListItem Value="Asia/Singapore" Text="Singapore (Asia/Singapore)" />
+            <ListItem Value="Asia/Manila" Text="Manila (Asia/Manila)" />
+            <ListItem Value="Asia/Kuala_Lumpur" Text="Kuala Lumpur (Asia/Kuala_Lumpur)" />
+            <ListItem Value="Asia/Bangkok" Text="Bangkok (Asia/Bangkok)" />
+            <ListItem Value="Asia/Ho_Chi_Minh" Text="Ho Chi Minh City (Asia/Ho_Chi_Minh)" />
+            <ListItem Value="Asia/Jakarta" Text="Jakarta (Asia/Jakarta)" />
+            <ListItem Value="Asia/Kolkata" Text="Kolkata (Asia/Kolkata)" />
+            <ListItem Value="Asia/Dubai" Text="Dubai (Asia/Dubai)" />
+            <ListItem Value="Europe/Istanbul" Text="Istanbul (Europe/Istanbul)" />
+            <ListItem Value="Europe/Berlin" Text="Berlin (Europe/Berlin)" />
+            <ListItem Value="Europe/Paris" Text="Paris (Europe/Paris)" />
+            <ListItem Value="Europe/London" Text="London (Europe/London)" />
+            <ListItem Value="UTC" Text="UTC" />
+            <ListItem Value="America/Sao_Paulo" Text="Sao Paulo (America/Sao_Paulo)" />
+            <ListItem Value="America/New_York" Text="New York (America/New_York)" />
+            <ListItem Value="America/Chicago" Text="Chicago (America/Chicago)" />
+            <ListItem Value="America/Denver" Text="Denver (America/Denver)" />
+            <ListItem Value="America/Los_Angeles" Text="Los Angeles (America/Los_Angeles)" />
+            <ListItem Value="Pacific/Honolulu" Text="Honolulu (Pacific/Honolulu)" />
+          </ListItems>
+        </FormField>
+        <FormField FieldName="note" Caption="Note" DbType="String" MaxLength="200" />
+        <FormField FieldName="sys_insert_time" Caption="Created At" DbType="DateTime" Visible="false" ReadOnly="true" />
+      </Fields>
+    </FormTable>
+  </Tables>
+</FormSchema>

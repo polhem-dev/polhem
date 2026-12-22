@@ -72,12 +72,42 @@ namespace Polhem.Repository.Abstractions.System
         /// <param name="databaseId">The company database id.</param>
         /// <param name="userRowId">The account's row id; <see cref="Guid.Empty"/> stands for an unknown account.</param>
         /// <param name="password">The password to verify.</param>
+        /// <param name="sessionStamp">
+        /// The stamp of the password now stored (<see cref="CompanyUserRow.SessionStamp"/>), after a rehash; an empty
+        /// string when the password does not match.
+        /// </param>
         /// <returns><c>true</c> when the password matches.</returns>
         /// <remarks>
         /// An unknown account, or one with no password set, still runs a key derivation at the current iteration
         /// count, so the two failures take about as long as a wrong password.
         /// </remarks>
-        bool VerifyPassword(string databaseId, Guid userRowId, string password);
+        bool VerifyPassword(string databaseId, Guid userRowId, string password, out string sessionStamp);
+
+        /// <summary>
+        /// Stores a new password on an account the company owns, without checking the current one.
+        /// </summary>
+        /// <param name="databaseId">The company database id.</param>
+        /// <param name="ownerCompanyId">The company that must own the account.</param>
+        /// <param name="userRowId">The account's row id.</param>
+        /// <param name="passwordHash">The hash of the new password; never the password itself.</param>
+        /// <returns>
+        /// <c>false</c> when the company owns no such account or the row is a projection; nothing is changed then.
+        /// </returns>
+        bool ResetPassword(string databaseId, string ownerCompanyId, Guid userRowId, string passwordHash);
+
+        /// <summary>
+        /// Replaces the password of an enabled account whose current password was just verified.
+        /// </summary>
+        /// <param name="databaseId">The company database id.</param>
+        /// <param name="ownerCompanyId">The company that must own the account.</param>
+        /// <param name="userRowId">The account's row id.</param>
+        /// <param name="verifiedStamp">The stamp <see cref="VerifyPassword"/> returned for the current password.</param>
+        /// <param name="passwordHash">The hash of the new password; never the password itself.</param>
+        /// <returns>
+        /// <c>false</c> when the stored password is no longer the verified one, the account is disabled or not the
+        /// company's, or the row is a projection; nothing is changed then.
+        /// </returns>
+        bool ChangePassword(string databaseId, string ownerCompanyId, Guid userRowId, string verifiedStamp, string passwordHash);
 
         /// <summary>
         /// Reads an account's time zone and culture.

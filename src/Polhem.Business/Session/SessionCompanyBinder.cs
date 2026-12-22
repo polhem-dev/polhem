@@ -62,7 +62,7 @@ namespace Polhem.Business.Session
         /// a single <c>null</c> on purpose: distinguishing them would let a caller enumerate companies by probing which
         /// error comes back.
         /// <para>
-        /// The account's login id and owner company are written onto the session from the row read here.
+        /// The account's login id, owner company and password stamp are written onto the session from the row read here.
         /// </para>
         /// </remarks>
         public SessionCompanyBinding? Bind(SessionInfo sessionInfo, string companyId, Guid userRowId)
@@ -79,6 +79,7 @@ namespace Polhem.Business.Session
             if (account is not { Enabled: true }) { return null; }
             sessionInfo.UserId = account.UserId;
             sessionInfo.OwnerCompanyId = account.OwnerCompanyId;
+            sessionInfo.AccountStamp = account.SessionStamp;
 
             // WARNING: Everything is resolved into locals first and published at the end as one
             // `SessionCompanyScope`. The same `SessionInfo` instance is shared by every concurrent

@@ -120,12 +120,12 @@ would behave generically for a while, and on the data-access side it would run t
 and writes through the generic SQL its author replaced on purpose, surfacing later with the data
 already wrong.
 
-`System`, `AuditLog`, `AuditRule`, `PermissionModel` and `Role` are reserved progIds
+`System`, `AuditLog`, `AuditRule`, `PermissionModel`, `Role` and `User` are reserved progIds
 (`ReservedProgIds`) and are entries like any other. The host registers them at startup if they are
 absent, and they carry a tighter base-type constraint than ordinary progIds: `System` must resolve to
 `SystemBusinessObject` and `AuditLog` to `AuditLogBusinessObject`, or a subclass; `AuditRule`,
-`PermissionModel` and `Role`, forms whose default business objects are `AuditRuleBusinessObject`,
-`PermissionModelBusinessObject` and `RoleBusinessObject`, must resolve to a `FormBusinessObject`. A
+`PermissionModel`, `Role` and `User`, forms whose default business objects are `AuditRuleBusinessObject`,
+`PermissionModelBusinessObject`, `RoleBusinessObject` and `UserBusinessObject`, must resolve to a `FormBusinessObject`. A
 binding outside that base stops the host from starting. The registration leaves their `Repository`
 empty: `System` and `AuditLog` reach data through the framework repositories, and the forms use the
 schema-driven default.

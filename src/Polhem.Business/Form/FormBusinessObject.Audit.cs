@@ -1,6 +1,7 @@
 using System.Data;
 using Polhem.Core;
 using Polhem.Business.AuditLog;
+using Polhem.Business.Permission;
 using Polhem.Core.Security;
 using Polhem.Definition;
 using Polhem.Definition.Logging;
@@ -28,7 +29,7 @@ namespace Polhem.Business.Form
         /// <see cref="AuditRuleMode.On"/> is therefore recorded even where the deployment default
         /// is off, which is the point of per-form rules.
         /// </remarks>
-        private bool ChangeAuditEnabled()
+        private protected bool ChangeAuditEnabled()
         {
             var options = Services.GetService<AuditLogOptions>();
             if (options is not { Enabled: true }) { return false; }
@@ -100,7 +101,7 @@ namespace Polhem.Business.Form
         /// Builds a <see cref="ChangeAuditEntry"/> from the session (denormalised who / company) and
         /// the supplied change payload, and writes it best-effort through <see cref="IAuditLogWriter"/>.
         /// </summary>
-        private void WriteChangeAudit(ChangeKind changeKind, string? rowKey, string changesXml, string masterTableName, string source)
+        private protected void WriteChangeAudit(ChangeKind changeKind, string? rowKey, string changesXml, string masterTableName, string source)
         {
             var (userId, userName, companyId, companyName) = ResolveAuditIdentity();
             Services.GetService<IAuditLogWriter>()?.Write(new ChangeAuditEntry
@@ -159,10 +160,17 @@ namespace Polhem.Business.Form
             if (IsAuditPolicyForm) { return s_auditPolicyRule; }
 
             string? companyId = CompanyScope.CompanyId;
-            if (string.IsNullOrEmpty(companyId)) { return null; }
-
-            return Services.GetService<IAuditRuleService>()?.Get(companyId)?.Find(ProgId);
+            var rule = string.IsNullOrEmpty(companyId)
+                ? null
+                : Services.GetService<IAuditRuleService>()?.Get(companyId)?.Find(ProgId);
+            if (this is not UserBusinessObject) { return rule; }
+            // Who may sign in, and with which password, is a grant of capability: its changes are recorded whatever the
+            // company's rules say. Whether views are recorded stays with the rule.
+            return rule is null ? s_accountRule : rule with { ChangeMode = AuditRuleMode.On, IsSensitive = true };
         }
+
+        private static readonly AuditRule s_accountRule =
+            new(SysProgIds.User, AuditRuleMode.On, AuditRuleMode.Inherit, IsSensitive: true);
 
         /// <summary>
         /// Gets the progId written to audit entries: the loaded FormSchema's own spelling.

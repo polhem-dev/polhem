@@ -61,7 +61,7 @@ await host.RunAsync();
 - **The API key is public.** Everything in the bundle can be read by anyone who can open the page. The key names the
   application and protects nothing.
 - **Calls are not encrypted by the framework.** The browser runtime has no RSA, so the client skips the key exchange and
-  sends `Encoded` payloads. The sign-in password is protected by HTTPS alone, so serve the site and the API over HTTPS.
+  sends `Encoded` payloads. A password, at sign-in or when it is changed or reset, is protected by HTTPS alone, so serve the site and the API over HTTPS.
 - **Methods that require `ApiProtectionLevel.Encrypted` are refused**, such as the audit log and API key management
   actions. `ApiAccessValidator` does not accept an `Encoded` call for them.
 - **A server on another origin must allow the page through CORS.** Serving the bundle from the API's own origin needs no

@@ -38,6 +38,19 @@ namespace Polhem.Repository.Abstractions.System
         void UpdateSession(SessionUser sessionUser);
 
         /// <summary>
+        /// Overwrites the seed of an existing session, provided that it still carries the given account stamps.
+        /// </summary>
+        /// <param name="sessionUser">The seed to write.</param>
+        /// <param name="expectedStamp">The <see cref="SessionUser.AccountStamp"/> the stored seed must have.</param>
+        /// <param name="expectedReplacedStamp">The <see cref="SessionUser.ReplacedAccountStamp"/> the stored seed must have.</param>
+        /// <returns><c>false</c> when the session is gone or its stamps differ, and nothing was written.</returns>
+        /// <remarks>
+        /// The comparison and the write hold the row's lock, so of two password changes made through one session at the
+        /// same time, one sees what the other wrote.
+        /// </remarks>
+        bool TryUpdateSession(SessionUser sessionUser, string expectedStamp, string expectedReplacedStamp);
+
+        /// <summary>
         /// Deletes the seed for the specified access token and announces it, so the other servers drop the session they
         /// have cached. Idempotent.
         /// </summary>
@@ -95,6 +108,22 @@ namespace Polhem.Repository.Abstractions.System
         /// <returns>The number of sessions ended.</returns>
         /// <exception cref="ArgumentException">Thrown when <paramref name="companyId"/> is blank.</exception>
         int DeleteUserSessions(Guid userRowId, string companyId, Action<Guid> ended);
+
+        /// <summary>
+        /// Deletes the seeds of the sessions a company account holds in one company, except those that vouch for its
+        /// present password, and announces them.
+        /// </summary>
+        /// <param name="userRowId">The account's row id (<c>st_user.sys_rowid</c>).</param>
+        /// <param name="companyId">The company the sessions signed in to.</param>
+        /// <param name="currentStamp">
+        /// Reads the stamp of the password the account has now. It is asked for each session while that session's row is
+        /// locked, and not once before: the password can change again meanwhile, and a session signed in with the newest
+        /// one must not end.
+        /// </param>
+        /// <param name="ended">Called with the storage key of each session right after it ended.</param>
+        /// <returns>The number of sessions ended.</returns>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="companyId"/> is blank.</exception>
+        int DeleteOutdatedUserSessions(Guid userRowId, string companyId, Func<string> currentStamp, Action<Guid> ended);
 
         /// <summary>
         /// Deletes the seeds of the sessions a deployment operator holds and announces them to the other servers.
