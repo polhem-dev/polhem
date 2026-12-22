@@ -29,6 +29,13 @@ namespace Polhem.Definition.Language
         /// <summary>The user id or password is wrong.</summary>
         public const string LoginInvalidCredentials = Namespace + ".Login.InvalidCredentials";
 
+        /// <summary>The operation is open to a signed-in deployment operator only.</summary>
+        public const string OperatorSessionRequired = Namespace + ".Operator.SessionRequired";
+        /// <summary>The operator's current password is wrong.</summary>
+        public const string OperatorPasswordIncorrect = Namespace + ".Operator.PasswordIncorrect";
+        /// <summary>A new operator password is too short or too long; arguments are the minimum and maximum length.</summary>
+        public const string OperatorPasswordLength = Namespace + ".Operator.PasswordLength";
+
         /// <summary>A call that needs a session carried no access token.</summary>
         public const string SessionAccessTokenRequired = Namespace + ".Session.AccessTokenRequired";
         /// <summary>The access token is missing or not valid.</summary>

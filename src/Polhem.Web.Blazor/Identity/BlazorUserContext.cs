@@ -74,6 +74,15 @@ namespace Polhem.Web.Blazor.Identity
         public UserIdentity? Identity { get; private set; }
 
         /// <summary>
+        /// Gets whether the circuit is signed in with a deployment operator account (<see cref="ApplyOperatorLoginResult"/>).
+        /// </summary>
+        /// <remarks>
+        /// An operator session belongs to no company, so <see cref="Company"/> stays <c>null</c> and the capabilities
+        /// are empty.
+        /// </remarks>
+        public bool IsOperator { get; private set; }
+
+        /// <summary>
         /// Records the user a sign-in returned, the company the session is bound to, the capabilities the server
         /// returned and the row ids that stand for the user there. They replace whatever a previous sign-in recorded.
         /// </summary>
@@ -92,6 +101,30 @@ namespace Polhem.Web.Blazor.Identity
             Capabilities = new Dictionary<string, PermissionActions>(response.Capabilities, StringComparer.Ordinal);
             ProgramCapabilities = new Dictionary<string, PermissionActions>(response.ProgramCapabilities, StringComparer.Ordinal);
             Identity = new UserIdentity(response.UserRowId, response.EmployeeRowId);
+            IsOperator = false;
+        }
+
+        /// <summary>
+        /// Records the deployment operator an operator sign-in returned. It replaces whatever a previous sign-in recorded:
+        /// the session belongs to no company, so the company is cleared and the capabilities are empty.
+        /// </summary>
+        /// <param name="response">The response of the operator sign-in.</param>
+        public void ApplyOperatorLoginResult(OperatorLoginResponse response)
+        {
+            ArgumentNullException.ThrowIfNull(response);
+            User = new UserInfo
+            {
+                UserId = response.OperatorId,
+                UserName = response.OperatorName,
+                TimeZone = response.TimeZone ?? string.Empty,
+                Culture = response.Culture ?? string.Empty,
+            };
+            Company = null;
+            // Empty rather than null: a null set means "not recorded", which the pages read as unrestricted.
+            Capabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal);
+            ProgramCapabilities = new Dictionary<string, PermissionActions>(StringComparer.Ordinal);
+            Identity = null;
+            IsOperator = true;
         }
 
         /// <summary>
@@ -105,6 +138,7 @@ namespace Polhem.Web.Blazor.Identity
             Capabilities = null;
             ProgramCapabilities = null;
             Identity = null;
+            IsOperator = false;
         }
     }
 }

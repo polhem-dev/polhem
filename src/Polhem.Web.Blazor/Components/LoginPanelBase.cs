@@ -86,6 +86,21 @@ namespace Polhem.Web.Blazor.Components
         [Parameter]
         public EventCallback<LoginResponse> OnLoggedIn { get; set; }
 
+        /// <summary>
+        /// Gets or sets whether the panel signs in with a deployment operator account
+        /// (<see cref="SystemApiConnector.OperatorLoginAsync"/>) instead of a company account. Such a sign-in takes no
+        /// company, ignores <see cref="CompanyId"/>, and raises <see cref="OnOperatorLoggedIn"/> instead of
+        /// <see cref="OnLoggedIn"/>.
+        /// </summary>
+        [Parameter]
+        public bool OperatorSignIn { get; set; }
+
+        /// <summary>
+        /// Gets or sets the callback invoked after a successful operator login (<see cref="OperatorSignIn"/>).
+        /// </summary>
+        [Parameter]
+        public EventCallback<OperatorLoginResponse> OnOperatorLoggedIn { get; set; }
+
         [Inject]
         private PolhemApiClient Client { get; set; } = default!;
 
@@ -129,6 +144,11 @@ namespace Polhem.Web.Blazor.Components
         internal async Task OnSubmitAsync(CancellationToken cancellationToken = default)
         {
             if (_isBusy) return;
+            if (OperatorSignIn)
+            {
+                await SignInOperatorAsync(cancellationToken).ConfigureAwait(true);
+                return;
+            }
             string companyId = CompanyId?.Trim() ?? string.Empty;
             if (companyId.Length == 0 && CompanyRequiredMessage is not null)
             {
@@ -165,6 +185,41 @@ namespace Polhem.Web.Blazor.Components
                 // the SignalR circuit. The backend already classifies the
                 // error (bad credentials, locked account, network) into the
                 // exception message, which is what the user sees.
+                _error = ex.Message;
+            }
+            finally
+            {
+                _isBusy = false;
+            }
+        }
+
+        private async Task SignInOperatorAsync(CancellationToken cancellationToken)
+        {
+            _isBusy = true;
+            _error = null;
+            try
+            {
+                var response = await Client.System.OperatorLoginAsync(UserId, Password, cancellationToken).ConfigureAwait(true);
+                if (response.AccessToken == Guid.Empty)
+                {
+                    _error = Text(PolhemUIText.SignInEmptyToken);
+                    return;
+                }
+
+                Password = string.Empty;
+                Services?.GetService<BlazorUserContext>()?.ApplyOperatorLoginResult(response);
+                if (OnOperatorLoggedIn.HasDelegate)
+                {
+                    await OnOperatorLoggedIn.InvokeAsync(response).ConfigureAwait(true);
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // Boundary: as for a company sign-in, the failure is shown inline rather than tearing down the circuit.
                 _error = ex.Message;
             }
             finally

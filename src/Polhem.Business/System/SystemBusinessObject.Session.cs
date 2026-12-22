@@ -52,8 +52,12 @@ namespace Polhem.Business.System
             // queued for the audit whole.
             if (!IsAcceptableCredential(args) || !CompanyInfo.IsValidId(companyId))
             {
+                // The operator placeholder is left out: a caller naming it as a company must not write an entry that
+                // reads as an operator's.
+                string? auditedCompanyId = companyId.Trim() == OperatorInfo.CompanyPlaceholder
+                    ? null : Truncate(companyId, CompanyInfo.CompanyIdMaxLength);
                 WriteLoginAudit(LoginEvent.LoginFailed, Truncate(args.UserId, MaxLoginUserIdLength),
-                    Truncate(companyId, CompanyInfo.CompanyIdMaxLength), null, null, null, "Credentials not accepted.", LoginSource);
+                    auditedCompanyId, null, null, null, "Credentials not accepted.", LoginSource);
                 throw new UserMessageException(PolhemMessages.LoginInvalidCredentials, "Invalid username or password.");
             }
 
@@ -150,7 +154,11 @@ namespace Polhem.Business.System
                 SessionInfoService.Set(sessionInfo);
             }
 
-            WriteLoginAudit(LoginEvent.Logout, sessionInfo?.UserId, sessionInfo?.CompanyId, null, sessionInfo?.UserName,
+            // An operator's session has no company; its entries carry the placeholder in its place.
+            bool isOperator = sessionInfo is { IsOperator: true };
+            WriteLoginAudit(LoginEvent.Logout, sessionInfo?.UserId,
+                isOperator ? OperatorInfo.CompanyPlaceholder : sessionInfo?.CompanyId,
+                isOperator ? OperatorInfo.CompanyPlaceholder : null, sessionInfo?.UserName,
                 AccessToken, null, LogoutSource);
             // WARNING: the seed must go before the cache entry, and it must go at all. Sessions are
             // rebuilt from `st_session`, so clearing only the cache would let the very next request

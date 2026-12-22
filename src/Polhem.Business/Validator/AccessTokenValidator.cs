@@ -1,3 +1,4 @@
+using Polhem.Business.Security;
 using Polhem.Definition.Security;
 using Polhem.Core;
 using Polhem.Core.Exceptions;
@@ -13,14 +14,19 @@ namespace Polhem.Business.Validator
     public sealed class AccessTokenValidator : IAccessTokenValidator
     {
         private readonly ISessionInfoService _sessionInfoService;
+        private readonly IOperatorInfoService _operatorInfoService;
 
         /// <summary>
-        /// Initializes a new <see cref="AccessTokenValidator"/>.
+        /// Initializes a new instance of the <see cref="AccessTokenValidator"/> class.
         /// </summary>
-        /// <param name="sessionInfoService">The session info access service.</param>
-        public AccessTokenValidator(ISessionInfoService sessionInfoService)
+        /// <param name="sessionInfoService">The session lookup.</param>
+        /// <param name="operatorInfoService">
+        /// The enabled operator accounts, which a deployment operator's session must still have.
+        /// </param>
+        public AccessTokenValidator(ISessionInfoService sessionInfoService, IOperatorInfoService operatorInfoService)
         {
             _sessionInfoService = sessionInfoService ?? throw new ArgumentNullException(nameof(sessionInfoService));
+            _operatorInfoService = operatorInfoService ?? throw new ArgumentNullException(nameof(operatorInfoService));
         }
 
         /// <summary>
@@ -42,6 +48,15 @@ namespace Polhem.Business.Validator
 
             if (sessionInfo.ExpiredAt < DateTime.UtcNow)
                 throw new AuthenticationRequiredException(PolhemMessages.SessionExpired, "Session has expired.");
+
+            // IMPORTANT: an operator session lives only while its account is enabled and keeps the password it signed in
+            // with. The cached account is dropped on every node when either changes (cache-notify), so the session ends
+            // with it instead of at its expiry (ADR-071 decision 10). The session is removed as well.
+            if (sessionInfo.IsOperator && !OperatorSessionCheck.IsCurrent(sessionInfo, _operatorInfoService))
+            {
+                _sessionInfoService.Remove(accessToken);
+                throw new AuthenticationRequiredException(PolhemMessages.SessionNotFound, "Session key not found or expired.");
+            }
 
             return sessionInfo.AccessToken == accessToken;
         }

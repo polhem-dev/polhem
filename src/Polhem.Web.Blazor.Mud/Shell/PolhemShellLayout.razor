@@ -4,7 +4,30 @@
 
 @* The layout places the providers, so a host only sets it as the router's default layout. *@
 <PolhemMudProviders />
-@if (UserContext.Company is null)
+@if (IsOperatorRoute)
+{
+    @if (!UserContext.IsOperator)
+    {
+        <div class="polhem-shell-signin-page">
+            <PolhemShellOperatorSignIn OnSignedIn="StateHasChanged" />
+        </div>
+    }
+    else
+    {
+        @* No company and no menu: the operator works on the deployment, not in a company. *@
+        <MudLayout Class="polhem-shell">
+            <MudAppBar Dense="true" Elevation="1" Class="polhem-shell__header">
+                <span class="polhem-shell-operator-badge">@ShellOperatorSignInBase.Badge</span>
+                <span class="polhem-shell__title">@Options.AppTitle</span>
+                <MudSpacer />
+                <span class="polhem-shell__user">@OperatorCaption</span>
+                <MudButton Class="polhem-shell__signout" Color="Color.Inherit" Size="Size.Small" OnClick="SignOutOperatorAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</MudButton>
+            </MudAppBar>
+            <MudMainContent Class="polhem-shell__main">@Body</MudMainContent>
+        </MudLayout>
+    }
+}
+else if (UserContext.Company is null)
 {
     <div class="polhem-shell-signin-page">
         <PolhemShellSignIn OnSignedIn="StateHasChanged" />

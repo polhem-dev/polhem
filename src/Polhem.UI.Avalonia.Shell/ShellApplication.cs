@@ -100,7 +100,7 @@ namespace Polhem.UI.Avalonia.Shell
                 ClientInfo.ApplyCulture(ShellLocalizer.Current.Culture.Name);
             };
 
-            var viewModel = new ShellViewModel(options, preferences);
+            var viewModel = new ShellViewModel(options, preferences, IsOperatorRequested(Environment.GetCommandLineArgs()));
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 desktop.MainWindow = new ShellWindow(viewModel);
@@ -111,6 +111,18 @@ namespace Polhem.UI.Avalonia.Shell
             }
 
             base.OnFrameworkInitializationCompleted();
+        }
+
+        /// <summary>The startup argument that opens the deployment operator's sign-in instead of the company one.</summary>
+        internal const string OperatorArgument = "--operator";
+
+        /// <summary>Returns whether the command line asks for the operator sign-in.</summary>
+        /// <param name="args">The command line, the program path first.</param>
+        /// <returns><see langword="true"/> when an argument after the program path is <see cref="OperatorArgument"/>.</returns>
+        internal static bool IsOperatorRequested(IReadOnlyList<string> args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+            return args.Skip(1).Any(a => string.Equals(a, OperatorArgument, StringComparison.OrdinalIgnoreCase));
         }
     }
 }

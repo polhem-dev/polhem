@@ -151,7 +151,7 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor --launch-prof
 `wwwroot`）；`Demo` launch profile 已指向上面指令的輸出，任一資料夾裡沒有 `index.html` 時 host 會拒絕啟動。
 
 因為所有帳號的密碼都是公開的，Demo 環境也照公開網站的方式運作：登入失敗不會鎖住帳號、錯誤回應只帶固定訊息而不帶例外內容、`/api` 與 Blazor 連線的建立（兩個 Blazor Server head 都算）依用戶端位址限速（位址取自
-主機前方 Cloudflare 節點的 `CF-Connecting-IP` 標頭），`/api` 不接受批次請求與超過 1 MB 的內容。細節在 `Demo/NorthwindDemo.cs`。
+主機前方 Cloudflare 節點的 `CF-Connecting-IP` 標頭），`/api` 不接受批次請求與超過 1 MB 的內容。維運人員管理的是整個安裝，所以部署裡只要有任何維運帳號（`db operator add`），主機就拒絕啟動。細節在 `Demo/NorthwindDemo.cs`。
 
 同一個網站也能以單一容器執行，在 repo 根目錄用 [`Dockerfile`](Dockerfile) 建置。資料庫放在容器裡、啟動時灌種子，
 所以每個新容器都從種子資料重新開始：

@@ -26,7 +26,7 @@ uses the components, not the bases. New field editors are the exception and deri
   editor open in it; its editing model is `GridEditMode` from `Polhem.UI.Core.Editing`.
 - `FormLayoutPresenterBase` (`Polhem.Web.Blazor.Controls`), the rules of a record rendered from a `FormLayout`.
 - `RelatedRecordDialogBase`, `LoginPanelBase` and `CompactViewportObserver` (`Polhem.Web.Blazor.Components`).
-- `PolhemShellOptions`, `PolhemShellHome`, `PolhemShellSignInLinks`, `ShellLayoutBase`, `ShellNavMenuBase`, `ShellSignInBase` and `PolhemShellLanguage` (`Polhem.Web.Blazor.Shell`), the shell's state; a host package supplies the language switch.
+- `PolhemShellOptions`, `PolhemShellHome`, `PolhemShellSignInLinks`, `ShellLayoutBase`, `ShellNavMenuBase`, `ShellSignInBase`, `ShellOperatorSignInBase`, `PolhemShellOperatorHome` and `PolhemShellLanguage` (`Polhem.Web.Blazor.Shell`), the shell's state; a host package supplies the language switch.
 - `BlazorUserContext` (`Polhem.Web.Blazor.Identity`), the signed-in user's context for one scope.
 
 ## Data objects and the user context
@@ -34,13 +34,27 @@ uses the components, not the bases. New field editors are the exception and deri
 - `BlazorUserContext` -- the signed-in user, company and capabilities of one circuit. The host records a sign-in
   with `ApplyLoginResult` and signs out with `SignOut`, which keep the context and the client in step. Signing in
   through the client without recording the result leaves the context without capabilities, so the pages treat the
-  user as unrestricted.
+  user as unrestricted. A deployment operator's sign-in is recorded with `ApplyOperatorLoginResult`, which sets
+  `IsOperator`, leaves the company empty and records empty capabilities, so the form pages refuse everything.
 - `FormDataObject` (`Polhem.UI.Core.DataObjects`) -- the pages construct it with a connector of the circuit's
   client and the circuit's time zone (`Client.Session.Credentials.UserTimeZoneId`), which a new row's dates default
   to. A page of its own does the same; never pass a process-wide time zone.
 - `FormLiveComputation` -- recomputes a form's computed fields and evaluates new-row default expressions, with the
   same rules as the Avalonia head (the engine both heads share in `Polhem.UI.Core`). A page of its own subscribes
   `FieldValueChanged` and calls `Recompute`; pass the circuit's time zone, never a process-wide one.
+
+## The operator sign-in page
+
+Deployment operators sign in on a page of their own, not on the regular sign-in page, which has no link to it. The
+shell layout shows the operator sign-in, with an id and a password and no company, while the address is
+`PolhemShellOperatorHome.Route` (`/operator/sign-in`), and the operator console once an operator has signed in: a
+header with the operator's name and a sign-out button over the page's body. A host enables it by adding a page with
+that route that renders `PolhemShellOperatorHome`, which has no pages of its own yet:
+
+```razor
+@attribute [Route(PolhemShellOperatorHome.Route)]
+<PolhemShellOperatorHome />
+```
 
 ## Dependency Constraints
 

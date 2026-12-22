@@ -59,7 +59,7 @@ namespace Polhem.Api.Server.Dispatch
             {
                 UserId = session?.UserId,
                 UserName = session?.UserName,
-                CompanyId = session?.CompanyId,
+                CompanyId = session is { IsOperator: true } ? OperatorInfo.CompanyPlaceholder : session?.CompanyId,
                 TokenFingerprint = AccessTokenHasher.ComputeFingerprint(state.AccessToken),
                 ApiKeyId = NullIfEmpty(state.ApiKeyValidation.SysId),
                 ApiKeyName = NullIfEmpty(state.ApiKeyValidation.SysName),

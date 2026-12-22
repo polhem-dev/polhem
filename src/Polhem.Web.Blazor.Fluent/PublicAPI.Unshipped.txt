@@ -1,1 +1,4 @@
 #nullable enable
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorSignIn
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorSignIn.PolhemShellOperatorSignIn() -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorSignIn.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

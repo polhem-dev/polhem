@@ -27,6 +27,9 @@
 | 登入 | 公司代號、帳號、密碼，以一次 `Login` 完成。公司代號預設為這台裝置上次登入的公司；`PolhemShellOptions.HideCompanyField` 會隱藏它，並一律登入 `DefaultCompanyId`。下方列出 `PolhemShellOptions.SignInLinks`，透過平台的 launcher 開啟。 |
 | 表單 | 選單由伺服器的 `MenuSettings` 產生；每個項目以分頁開啟表單，先顯示 `ListView`，選取記錄後換成 `FormView`。iOS 與 Android 改為整個畫面只放一個表單：選另一個項目就取代目前的表單，選單從表單上方滑出，選好後自動收起。**登出**回到登入畫面；再次登入會重新取得所有定義，所以程式執行中改了定義，不必重新啟動就看得到。 |
 
+桌面端以 `--operator` 引數啟動時，殼改為讓部署維運人員登入：登入畫面只要求維運帳號與密碼，沒有公司欄位，也沒有登入連結；
+登入後顯示維運主控台，有維運人員的名稱與登出按鈕，內容區目前還沒有任何頁面。不帶這個引數時，一般登入畫面上沒有任何東西通往那裡。
+
 登入前的介面語言：應用程式設了 `PolhemShellOptions.DefaultLanguage` 就用它，否則跟隨作業系統（英文或繁體中文；其他語言退回英文），可在連線與登入畫面切換，選擇會被記住。
 命令列加上 `Language=en` 或 `Language=zh-TW` 可指定單次執行的語言，不會改動記住的選擇；smoke test 這類自動化執行就是用它。
 登入後改由帳號的 culture 決定：`ClientInfo.ApplyLoginResult` 會把它設為整個 process 的 culture；登出後回到語言選單上顯示的語言。

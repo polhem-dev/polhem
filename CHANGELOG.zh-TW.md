@@ -22,9 +22,11 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 前端改以 `ProgramCapabilities`（`Login` 新回傳的每個功能的動作）決定表單命令：`IElementCapabilityResolver.Can` 改為 `CanPerform`，`SessionCompanyBinder` 改接收 `IPermissionModelService`。
 - **破壞性：** `System.Login` 與 `System.CreateSession` 改為帶公司，並把工作階段在整個生命週期綁定於該公司；移除 `EnterCompany`、`LeaveCompany` 與 `ClientInfo.ApplyEnterCompanyResult`，登入鎖定改以公司加登入帳號為鍵。
 - **破壞性：** 帳號改存於各公司資料庫的 `st_user`，屬於一家公司，經 `st_user_access` 授權給其他公司；移除 common 的 `st_user` 與 `st_user_company`，既有資料庫要重建，不提供移轉。
-- **破壞性：** 移除部署管理員旗標：`SetDeploymentAdmin`、`db seed-admin --no-deployment-admin` 與 `IUserRepository` 一併移除，營運帳號上線前沒有任何工作階段具備部署授權。
+- **破壞性：** 移除部署管理員旗標：`SetDeploymentAdmin`、`db seed-admin --no-deployment-admin` 與 `IUserRepository` 一併移除，部署授權改屬於維運帳號。
 - **破壞性（wire）：** `LoginRequest` 與 `CreateSessionRequest` 帶 `companyId`，`LoginResponse` 帶公司與能力，並移除 `EnterCompany`、`LeaveCompany` 與 `SetDeploymentAdmin` 的訊息。
 - **破壞性：** `st_user_role`、`st_user_query` 與 `st_user_query_default` 改以 row id（`user_rowid`）指向使用者，不再用登入帳號；`UserRoleRow`、`UserQueryOwner`、`CompanyRolePermissions.GetUserRoleIds` 與 `IUserQueryRepository` 隨之調整，既有資料列要在升級前刪除。
+- **破壞性：** 部署維運人員有自己的帳號，存於 common 的 `st_operator`，以 `OperatorLogin` 登入且不屬於任何公司；`ICacheDataSourceProvider`、`ICacheContainer`、`ISessionRepository` 與 `ISystemBusinessObject` 新增成員，`AccessTokenValidator` 與 `DeploymentAuthorizationService` 改接收 `IOperatorInfoService`。
+- 主機以 `db operator add|disable|reset` 管理維運帳號；Blazor 殼層在 `/operator/sign-in`、Avalonia 殼層以 `--operator` 讓維運人員登入；`SystemApiConnector` 新增 `OperatorLoginAsync` 與 `ChangeOperatorPasswordAsync`。
 - Avalonia 與 Blazor 殼層預先填入上次登入的公司；`PolhemShellOptions.HideCompanyField` 隱藏公司欄位並登入 `DefaultCompanyId`。
 - `db seed-admin` 會給管理員 `Administrator` 角色，持有每個權限模型的每個動作；再執行一次會補上之後登記的表單。
 - 權限模型以成員列出它的功能，公司可以在自己的資料庫保存自己的模型，`ProgramItem.Actions` 宣告每個功能提供的動作。

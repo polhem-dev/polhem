@@ -36,4 +36,22 @@
   <data name="MenuEmpty" xml:space="preserve">
     <value>There are no forms in the menu yet.</value>
   </data>
+  <data name="OperatorBadge" xml:space="preserve">
+    <value>Deployment operations</value>
+  </data>
+  <data name="OperatorSignInTitle" xml:space="preserve">
+    <value>{0} operator sign-in</value>
+  </data>
+  <data name="OperatorSignInHint" xml:space="preserve">
+    <value>For deployment operators only. Company accounts sign in on the regular page.</value>
+  </data>
+  <data name="OperatorId" xml:space="preserve">
+    <value>Operator ID</value>
+  </data>
+  <data name="OperatorUser" xml:space="preserve">
+    <value>{0} (operator)</value>
+  </data>
+  <data name="OperatorConsolePending" xml:space="preserve">
+    <value>The operator console has no pages yet.</value>
+  </data>
 </root>

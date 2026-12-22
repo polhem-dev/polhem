@@ -300,6 +300,9 @@ namespace Polhem.Business
         private protected (string? UserId, string? UserName, string? CompanyId, string? CompanyName) ResolveAuditIdentity()
         {
             var session = SessionInfoService.Get(AccessToken);
+            // A deployment operator works in no company; the log records the placeholder (ADR-071 decision 10).
+            if (session is { IsOperator: true })
+                return (session.UserId, session.UserName, OperatorInfo.CompanyPlaceholder, OperatorInfo.CompanyPlaceholder);
             var companyId = CompanyScope.CompanyId;
             string? companyName = null;
             if (!string.IsNullOrEmpty(companyId))

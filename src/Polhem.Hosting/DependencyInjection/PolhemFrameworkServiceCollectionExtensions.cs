@@ -350,6 +350,10 @@ namespace Polhem.Hosting.DependencyInjection
                     sp.GetRequiredService<IRolePermissionService>()));
             // Deployment-level authorization: a separate axis from the company-scoped service above.
             // The two never fall back to one another — see IDeploymentAuthorizationService.
+            // The enabled deployment operators (ADR-071 decision 10), which the access token validator and the
+            // deployment authorization read to end a disabled operator's sessions.
+            services.AddSingleton<IOperatorInfoService>(sp =>
+                new OperatorInfoService(sp.GetRequiredService<ICacheContainer>()));
             services.AddSingleton<IDeploymentAuthorizationService, DeploymentAuthorizationService>();
 
             // API key validation (application identity). Registered plainly rather than through the

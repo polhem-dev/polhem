@@ -18,6 +18,27 @@ namespace Polhem.Definition
         /// </summary>
         public const string Login = "Login";
         /// <summary>
+        /// Signs a deployment operator in with an operator account (<c>st_operator</c>); the session enters no
+        /// company. Encryption is not enabled for this method.
+        /// </summary>
+        public const string OperatorLogin = "OperatorLogin";
+        /// <summary>
+        /// Changes the signed-in operator's own password.
+        /// </summary>
+        public const string ChangeOperatorPassword = "ChangeOperatorPassword";
+        /// <summary>
+        /// Creates an operator account. Restricted to local calls.
+        /// </summary>
+        public const string AddOperator = "AddOperator";
+        /// <summary>
+        /// Disables an operator account and ends its sessions. Restricted to local calls.
+        /// </summary>
+        public const string DisableOperator = "DisableOperator";
+        /// <summary>
+        /// Sets a new password on an operator account and enables it. Restricted to local calls.
+        /// </summary>
+        public const string ResetOperatorPassword = "ResetOperatorPassword";
+        /// <summary>
         /// Destroys the current session.
         /// </summary>
         public const string Logout = "Logout";

@@ -125,6 +125,54 @@ namespace Polhem.Api.Core.MessagePack
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.LogoutResponse>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.LogoutResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.OperatorLoginRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginRequest.OperatorId), static x => x.OperatorId, static (x, v) => x.OperatorId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginRequest.Password), static x => x.Password, static (x, v) => x.Password = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginRequest.ClientPublicKey), static x => x.ClientPublicKey, static (x, v) => x.ClientPublicKey = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.OperatorLoginResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginResponse.AccessToken), static x => x.AccessToken, static (x, v) => x.AccessToken = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginResponse.ExpiredAt), static x => x.ExpiredAt, static (x, v) => x.ExpiredAt = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginResponse.ApiEncryptionKey), static x => x.ApiEncryptionKey, static (x, v) => x.ApiEncryptionKey = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginResponse.OperatorId), static x => x.OperatorId, static (x, v) => x.OperatorId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginResponse.OperatorName), static x => x.OperatorName, static (x, v) => x.OperatorName = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginResponse.TimeZone), static x => x.TimeZone, static (x, v) => x.TimeZone = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.OperatorLoginResponse.Culture), static x => x.Culture, static (x, v) => x.Culture = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ChangeOperatorPasswordRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.ChangeOperatorPasswordRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ChangeOperatorPasswordRequest.CurrentPassword), static x => x.CurrentPassword, static (x, v) => x.CurrentPassword = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ChangeOperatorPasswordRequest.NewPassword), static x => x.NewPassword, static (x, v) => x.NewPassword = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ChangeOperatorPasswordResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.ChangeOperatorPasswordResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.AddOperatorRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddOperatorRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddOperatorRequest.OperatorId), static x => x.OperatorId, static (x, v) => x.OperatorId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddOperatorRequest.OperatorName), static x => x.OperatorName, static (x, v) => x.OperatorName = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddOperatorRequest.Password), static x => x.Password, static (x, v) => x.Password = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.AddOperatorResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddOperatorResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.DisableOperatorRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.DisableOperatorRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.DisableOperatorRequest.OperatorId), static x => x.OperatorId, static (x, v) => x.OperatorId = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.DisableOperatorResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.DisableOperatorResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest.OperatorId), static x => x.OperatorId, static (x, v) => x.OperatorId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest.Password), static x => x.Password, static (x, v) => x.Password = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ResetOperatorPasswordResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.ResetOperatorPasswordResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.PingRequest>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.PingRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.PingRequest.ClientName), static x => x.ClientName, static (x, v) => x.ClientName = v)

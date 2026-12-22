@@ -9,8 +9,8 @@ namespace Polhem.Hosting.Audit
     /// <summary>
     /// Background writer: entries are enqueued onto a bounded in-memory channel and drained in
     /// batches by the hosted service, keeping the log-database write off the business request's
-    /// critical path. When the queue is saturated the write degrades to synchronous rather than
-    /// dropping the entry.
+    /// critical path. When the queue is saturated, or the service has not been started, the write
+    /// degrades to synchronous rather than dropping the entry.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -31,6 +31,7 @@ namespace Polhem.Hosting.Audit
         private readonly ILogger<AuditLogWriterService> _logger;
         private readonly Channel<AuditEntry> _channel;
         private readonly int _batchSize;
+        private volatile bool _started;
 
         /// <summary>
         /// Initializes a new <see cref="AuditLogWriterService"/>.
@@ -57,15 +58,23 @@ namespace Polhem.Hosting.Audit
         public void Write(AuditEntry entry)
         {
             ArgumentNullException.ThrowIfNull(entry);
-            if (!_channel.Writer.TryWrite(entry))
+            if (!_started || !_channel.Writer.TryWrite(entry))
             {
-                // Queue saturated — persist synchronously so the entry is not lost.
+                // Nothing drains the queue in a process that does not run its hosted services (the `db` commands), and
+                // a saturated queue takes no more: persist synchronously so the entry is not lost.
                 _sink.WriteBatch(new[] { entry });
             }
         }
 
         /// <inheritdoc cref="IAnomalyLogWriter.Write(AnomalyEntry)"/>
         public void Write(AnomalyEntry entry) => Write((AuditEntry)entry);
+
+        /// <inheritdoc/>
+        public override Task StartAsync(CancellationToken cancellationToken)
+        {
+            _started = true;
+            return base.StartAsync(cancellationToken);
+        }
 
         /// <inheritdoc/>
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)

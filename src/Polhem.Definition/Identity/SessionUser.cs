@@ -83,6 +83,30 @@ namespace Polhem.Definition.Identity
         public Guid UserRowId { get; set; } = Guid.Empty;
 
         /// <summary>
+        /// Gets or sets the row id of the operator account (<c>st_operator.sys_rowid</c>) for a deployment operator's
+        /// session, or <see cref="Guid.Empty"/> for a company account's.
+        /// </summary>
+        /// <remarks>
+        /// An operator session has no company: its seed carries this row id and no <see cref="CompanyId"/> or
+        /// <see cref="UserRowId"/>, and a seed that carries both kinds is not rebuilt (ADR-071 decision 10).
+        /// </remarks>
+        [Category("Session")]
+        [Description("Row id of the operator account.")]
+        public Guid OperatorRowId { get; set; } = Guid.Empty;
+
+        /// <summary>
+        /// Gets or sets the stamp the operator account had at sign-in (<see cref="OperatorInfo.SessionStamp"/>), or an
+        /// empty string for a company account's session.
+        /// </summary>
+        /// <remarks>
+        /// A digest derived from the stored password hash, so a seed whose account has since changed its password does
+        /// not rebuild. Neither the password nor its hash can be read from it.
+        /// </remarks>
+        [Category("Session")]
+        [Description("Stamp of the operator account at sign-in.")]
+        public string OperatorStamp { get; set; } = string.Empty;
+
+        /// <summary>
         /// Returns a string representation of this object.
         /// </summary>
         public override string ToString()

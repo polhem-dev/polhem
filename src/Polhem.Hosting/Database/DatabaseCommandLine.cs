@@ -1,14 +1,20 @@
 using System.Data.Common;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using Polhem.Business;
+using Polhem.Core.Exceptions;
+using Polhem.Business.System;
 using Polhem.Db.Manager;
+using Polhem.Definition;
 using Polhem.Db.Schema;
 
 namespace Polhem.Hosting.Database
 {
     /// <summary>
     /// Runs the <c>db</c> commands of a host: <c>db create</c>, <c>db check</c>, <c>db upgrade</c>,
-    /// <c>db add-company-column</c> and <c>db seed-admin</c>, backed by <see cref="IDatabaseInitializer"/>.
+    /// <c>db add-company-column</c> and <c>db seed-admin</c>, backed by <see cref="IDatabaseInitializer"/>, and
+    /// <c>db operator</c>, which manages the deployment operator accounts through the local-only methods of
+    /// <see cref="ISystemBusinessObject"/>.
     /// </summary>
     /// <remarks>
     /// A host calls <see cref="TryRun(IServiceProvider, string[])"/> after building its service
@@ -18,15 +24,18 @@ namespace Polhem.Hosting.Database
     /// </code>
     /// The commands do not start the host, so its hosted services never run.
     /// <para>
-    /// The administrator password is never taken from the command line, where it would stay in the
-    /// shell history. It is read from the <see cref="PasswordVariable"/> environment variable, or
-    /// typed at a prompt that does not echo it.
+    /// A password is never taken from the command line, where it would stay in the shell history. It is
+    /// read from an environment variable (<see cref="PasswordVariable"/> for the administrator,
+    /// <see cref="OperatorPasswordVariable"/> for an operator), or typed at a prompt that does not echo it.
     /// </para>
     /// </remarks>
     public static class DatabaseCommandLine
     {
         /// <summary>The environment variable <c>db seed-admin</c> reads the password from.</summary>
         public const string PasswordVariable = "POLHEM_ADMIN_PASSWORD";
+
+        /// <summary>The environment variable <c>db operator add</c> and <c>db operator reset</c> read the password from.</summary>
+        public const string OperatorPasswordVariable = "POLHEM_OPERATOR_PASSWORD";
 
         /// <summary>The exit code for a command that completed.</summary>
         public const int Success = 0;
@@ -58,7 +67,15 @@ namespace Polhem.Hosting.Database
             "                                and give the administrator the Administrator role, holding every action\n" +
             "                                of every permission model. Running it again adds the grants of forms\n" +
             "                                registered since; --no-admin-role leaves roles alone.\n" +
-            "                                The password is read from " + PasswordVariable + " or prompted for.\n";
+            "                                The password is read from " + PasswordVariable + " or prompted for.\n" +
+            "  db operator add --id <id> [--name <name>]\n" +
+            "  db operator disable --id <id>\n" +
+            "  db operator reset --id <id>\n" +
+            "                                Manage the deployment operator accounts, which sign in with\n" +
+            "                                OperatorLogin and belong to no company: add one, disable one and end\n" +
+            "                                its sessions, or set a new password, which ends its\n" +
+            "                                sessions too and enables the account again.\n" +
+            "                                The password is read from " + OperatorPasswordVariable + " or prompted for.\n";
 
         /// <summary>
         /// Runs a <c>db</c> command when the arguments start with <c>db</c>.
@@ -99,6 +116,7 @@ namespace Polhem.Hosting.Database
                     "upgrade" => RunUpgrade(services, options, output),
                     "add-company-column" => RunAddCompanyColumn(services, options, output),
                     "seed-admin" => RunSeedAdmin(services, options, output, readSecret, getEnvironmentVariable),
+                    "operator" => RunOperator(services, options, output, readSecret, getEnvironmentVariable),
                     _ => WriteUsage(output, command.Length == 0 || command == "help"
                         ? null : $"Unknown command 'db {command}'."),
                 };
@@ -299,7 +317,7 @@ namespace Polhem.Hosting.Database
             if (string.IsNullOrWhiteSpace(seed.CompanyId))
                 throw new ArgumentException("--company is required.");
 
-            seed.Password = ReadPassword(output, readSecret, getEnvironmentVariable);
+            seed.Password = ReadPassword(output, readSecret, getEnvironmentVariable, PasswordVariable, "Administrator password: ");
 
             var result = services.GetRequiredService<IDatabaseInitializer>().SeedAdministrator(seed);
             output.WriteLine($"  user {seed.UserId}: " + (result.UserCreated
@@ -318,15 +336,78 @@ namespace Polhem.Hosting.Database
             return Success;
         }
 
-        private static string ReadPassword(
-            TextWriter output, Func<string, string?> readSecret, Func<string, string?> getEnvironmentVariable)
+        private static int RunOperator(
+            IServiceProvider services, string[] options, TextWriter output,
+            Func<string, string?> readSecret, Func<string, string?> getEnvironmentVariable)
         {
-            var fromEnvironment = getEnvironmentVariable(PasswordVariable);
+            var action = options.Length > 0 && !options[0].StartsWith("--", StringComparison.Ordinal) ? options[0] : string.Empty;
+            options = options.Skip(action.Length == 0 ? 0 : 1).ToArray();
+            if (action is not ("add" or "disable" or "reset"))
+                throw new ArgumentException(action.Length == 0
+                    ? "db operator needs add, disable or reset."
+                    : $"Unknown command 'db operator {action}'.");
+
+            var operatorId = TakeValue(ref options, "--id");
+            var operatorName = action == "add" ? TakeValue(ref options, "--name") : null;
+            RejectUnknown(options, OperatorPasswordVariable);
+            if (string.IsNullOrWhiteSpace(operatorId))
+                throw new ArgumentException("--id is required.");
+
+            // A local call with no session: the operator methods refuse any other caller.
+            var system = services.GetRequiredService<IBusinessObjectFactory>().CreateSystemBO(Guid.Empty, isLocalCall: true);
+            try
+            {
+                RunOperatorAction(system, action, operatorId, operatorName, output, readSecret, getEnvironmentVariable);
+            }
+            catch (UserMessageException ex)
+            {
+                // A password of an unacceptable length: the message is meant for the person at the prompt.
+                return WriteFailure(output, ex);
+            }
+            output.WriteLine("Done.");
+            return Success;
+        }
+
+        private static void RunOperatorAction(
+            ISystemBusinessObject system, string action, string operatorId, string? operatorName, TextWriter output,
+            Func<string, string?> readSecret, Func<string, string?> getEnvironmentVariable)
+        {
+            switch (action)
+            {
+                case "add":
+                    system.AddOperator(new AddOperatorArgs
+                    {
+                        OperatorId = operatorId,
+                        OperatorName = operatorName ?? string.Empty,
+                        Password = ReadPassword(output, readSecret, getEnvironmentVariable, OperatorPasswordVariable, "Operator password: "),
+                    });
+                    output.WriteLine($"  operator {operatorId}: {CreatedText}");
+                    break;
+                case "disable":
+                    system.DisableOperator(new DisableOperatorArgs { OperatorId = operatorId });
+                    output.WriteLine($"  operator {operatorId}: disabled, its sessions ended");
+                    break;
+                default:
+                    system.ResetOperatorPassword(new ResetOperatorPasswordArgs
+                    {
+                        OperatorId = operatorId,
+                        Password = ReadPassword(output, readSecret, getEnvironmentVariable, OperatorPasswordVariable, "New operator password: "),
+                    });
+                    output.WriteLine($"  operator {operatorId}: password set, enabled, its sessions ended");
+                    break;
+            }
+        }
+
+        private static string ReadPassword(
+            TextWriter output, Func<string, string?> readSecret, Func<string, string?> getEnvironmentVariable,
+            string variable, string prompt)
+        {
+            var fromEnvironment = getEnvironmentVariable(variable);
             if (!string.IsNullOrEmpty(fromEnvironment)) return fromEnvironment;
 
-            var first = readSecret("Administrator password: ")
+            var first = readSecret(prompt)
                 ?? throw new ArgumentException(
-                    $"No password: set {PasswordVariable}, or run the command in an interactive terminal.");
+                    $"No password: set {variable}, or run the command in an interactive terminal.");
             var second = readSecret("Repeat the password: ") ?? string.Empty;
             if (!string.Equals(first, second, StringComparison.Ordinal))
                 throw new ArgumentException("The two passwords do not match.");
@@ -378,14 +459,16 @@ namespace Polhem.Hosting.Database
             return value;
         }
 
-        private static void RejectUnknown(string[] options)
+        private static void RejectUnknown(string[] options) => RejectUnknown(options, PasswordVariable);
+
+        private static void RejectUnknown(string[] options, string passwordVariable)
         {
             if (options.Length == 0) return;
             // Only an option name is echoed, never a value: a password typed on the command line by
             // mistake (`--password=x`, or a bare argument) must not reach the terminal or a CI log.
             var first = options[0];
             if (first.StartsWith("--password", StringComparison.Ordinal))
-                throw new ArgumentException($"There is no --password option; set {PasswordVariable} or answer the prompt.");
+                throw new ArgumentException($"There is no --password option; set {passwordVariable} or answer the prompt.");
             if (!first.StartsWith("--", StringComparison.Ordinal))
                 throw new ArgumentException("Unexpected argument; values follow the option they belong to.");
             var equals = first.IndexOf('=', StringComparison.Ordinal);

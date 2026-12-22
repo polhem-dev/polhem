@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Polhem.Business.UnitTests.Security;
 using Polhem.Business.Validator;
 using Polhem.Definition.Identity;
 using Polhem.Tests.Shared;
@@ -16,7 +17,7 @@ namespace Polhem.Business.UnitTests
 
         public AccessTokenValidatorTests(SharedDbFixture fx) { _fx = fx; }
         private AccessTokenValidator CreateValidator()
-            => new(_fx.GetRequiredService<ISessionInfoService>());
+            => new(_fx.GetRequiredService<ISessionInfoService>(), _fx.GetRequiredService<IOperatorInfoService>());
 
         [Fact]
         [DisplayName("Validate(Guid.Empty) throws AuthenticationRequiredException")]
@@ -41,7 +42,7 @@ namespace Polhem.Business.UnitTests
         public void Validate_ExpiredSession_ThrowsUnauthorized()
         {
             var sessionService = _fx.GetRequiredService<ISessionInfoService>();
-            var provider = new AccessTokenValidator(sessionService);
+            var provider = new AccessTokenValidator(sessionService, _fx.GetRequiredService<IOperatorInfoService>());
             var token = Guid.NewGuid();
             var expired = new SessionInfo
             {
@@ -68,7 +69,7 @@ namespace Polhem.Business.UnitTests
         public void Validate_ValidSession_ReturnsTrue()
         {
             var sessionService = _fx.GetRequiredService<ISessionInfoService>();
-            var provider = new AccessTokenValidator(sessionService);
+            var provider = new AccessTokenValidator(sessionService, _fx.GetRequiredService<IOperatorInfoService>());
             var token = Guid.NewGuid();
             var session = new SessionInfo
             {
@@ -89,5 +90,62 @@ namespace Polhem.Business.UnitTests
                 sessionService.Remove(token);
             }
         }
+
+        [Fact]
+        [DisplayName("Validate accepts an operator session whose account is enabled")]
+        public void Validate_OperatorSessionOfEnabledAccount_ReturnsTrue()
+        {
+            var sessions = new InMemorySessionInfoService();
+            var operators = new InMemoryOperatorInfoService();
+            var account = operators.Add("ops01");
+            var token = Guid.NewGuid();
+            sessions.Set(OperatorSession(token, account));
+
+            Assert.True(new AccessTokenValidator(sessions, operators).Validate(token));
+        }
+
+        [Fact]
+        [DisplayName("Validate ends an operator session whose account is no longer enabled")]
+        public void Validate_OperatorSessionOfDisabledAccount_ThrowsAndRemovesSession()
+        {
+            var sessions = new InMemorySessionInfoService();
+            var operators = new InMemoryOperatorInfoService();
+            var account = operators.Add("ops01");
+            var token = Guid.NewGuid();
+            sessions.Set(OperatorSession(token, account));
+            operators.Remove(account.RowId);
+
+            var ex = Assert.Throws<AuthenticationRequiredException>(() => new AccessTokenValidator(sessions, operators).Validate(token));
+
+            Assert.Equal(Polhem.Definition.Language.PolhemMessages.SessionNotFound, ex.MessageKey);
+            Assert.Null(sessions.Get(token));
+        }
+
+        [Fact]
+        [DisplayName("Validate ends an operator session signed in before the account's password changed")]
+        public void Validate_OperatorPasswordChanged_ThrowsAndRemovesSession()
+        {
+            var sessions = new InMemorySessionInfoService();
+            var operators = new InMemoryOperatorInfoService();
+            var account = operators.Add("ops01");
+            var token = Guid.NewGuid();
+            sessions.Set(OperatorSession(token, account));
+            operators.ChangeStamp(account);
+
+            Assert.Throws<AuthenticationRequiredException>(() => new AccessTokenValidator(sessions, operators).Validate(token));
+
+            Assert.Null(sessions.Get(token));
+        }
+
+        private static SessionInfo OperatorSession(Guid token, OperatorInfo account) => new()
+        {
+            AccessToken = token,
+            OperatorRowId = account.RowId,
+            OperatorStamp = account.SessionStamp,
+            UserId = "ops01",
+            UserName = "ops01",
+            ExpiredAt = DateTime.UtcNow.AddHours(1),
+            ApiEncryptionKey = new byte[64],
+        };
     }
 }

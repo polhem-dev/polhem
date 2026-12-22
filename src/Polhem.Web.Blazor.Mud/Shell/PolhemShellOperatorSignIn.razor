@@ -1,0 +1,23 @@
+@namespace Polhem.Web.Blazor.Mud.Shell
+@inherits ShellOperatorSignInBase
+@using Polhem.Web.Blazor.Mud.Components
+
+@* No company input, no demonstration credentials and no sign-in links: the account belongs to the deployment. *@
+<MudPaper Outlined="true" Class="polhem-shell-signin polhem-shell-signin--operator">
+    <span class="polhem-shell-operator-badge">@Badge</span>
+    <MudText Typo="Typo.h5" Class="polhem-shell-signin__title">@Title</MudText>
+    <MudText Typo="Typo.body2" Class="polhem-shell-signin__hint">@Hint</MudText>
+    <PolhemLoginPanel OperatorSignIn="true"
+                      UserIdLabel="@OperatorIdLabel"
+                      OnOperatorLoggedIn="_ => OnLoggedInAsync()" />
+    @if (OffersLanguages)
+    {
+        <div class="polhem-shell-signin__languages" role="group" aria-label="@PolhemShellText.Get(PolhemShellText.Language)">
+            @foreach (var language in Options.Languages)
+            {
+                <MudButton Class="polhem-shell-signin__language" Size="Size.Small" Variant="Variant.Outlined"
+                           Disabled="@IsCurrent(language)" OnClick="() => SwitchLanguage(language)">@language.DisplayName</MudButton>
+            }
+        </div>
+    }
+</MudPaper>

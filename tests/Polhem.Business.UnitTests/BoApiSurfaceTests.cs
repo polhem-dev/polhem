@@ -71,12 +71,18 @@ namespace Polhem.Business.UnitTests
             new ApiSurfaceEntry("FormBusinessObject", "SetDefaultUserQuery", ApiProtectionLevel.Public, ApiAccessRequirement.Authenticated),
 
             // System axis — SystemBusinessObject (system-level operations).
+            // LocalOnly: managing operator accounts is a deployment-time operation, run by the host's `db operator` command.
+            // A remote caller, even a signed-in operator, must not be able to create or re-enable an operator.
+            new ApiSurfaceEntry("SystemBusinessObject", "AddOperator",            ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous),
+            // Encrypted: an operator changes only their own password, and the method refuses any session that is not an operator's.
+            new ApiSurfaceEntry("SystemBusinessObject", "ChangeOperatorPassword", ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             // Encrypted (formerly LocalOnly): the gate is handed to `IDeploymentAuthorizationService`. A remote caller must be a
-            // deployment-level administrator; being authenticated is not enough. Local calls need no administrator, which keeps the bootstrap path for the first key.
+            // deployment operator; being authenticated is not enough. Local calls need no operator, which keeps the bootstrap path for the first key.
             new ApiSurfaceEntry("SystemBusinessObject", "CreateApiKey",           ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             // LocalOnly: it issues a token directly from a UserId without checking credentials, so it is a trusted-caller operation.
             // It used to be Public + Anonymous, and was only unexploited because `SessionInfoCache.CreateInstance` was not yet implemented.
             new ApiSurfaceEntry("SystemBusinessObject", "CreateSession",          ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous),
+            new ApiSurfaceEntry("SystemBusinessObject", "DisableOperator",        ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous),
             new ApiSurfaceEntry("SystemBusinessObject", "GetCommonConfiguration", ApiProtectionLevel.Public,  ApiAccessRequirement.Anonymous),
             new ApiSurfaceEntry("SystemBusinessObject", "GetCustomizeFormLayout", ApiProtectionLevel.Public,  ApiAccessRequirement.Authenticated),
             new ApiSurfaceEntry("SystemBusinessObject", "GetCustomizeLanguage",   ApiProtectionLevel.Public,  ApiAccessRequirement.Authenticated),
@@ -87,19 +93,20 @@ namespace Polhem.Business.UnitTests
             new ApiSurfaceEntry("SystemBusinessObject", "GetFormSchema",          ApiProtectionLevel.Public,  ApiAccessRequirement.Authenticated),
             new ApiSurfaceEntry("SystemBusinessObject", "GetLanguage",            ApiProtectionLevel.Public,  ApiAccessRequirement.Authenticated),
             // `ListApiKeys`, `SetApiKeyEnabled` and `SetApiKeyExpiry` share the gate of `CreateApiKey`: keys belong to the whole deployment, a remote caller
-            // must be a deployment-level administrator, and local calls pass through to keep the bootstrap. `ListApiKeys` returns no hashes.
+            // must be a deployment operator, and local calls pass through to keep the bootstrap. `ListApiKeys` returns no hashes.
             new ApiSurfaceEntry("SystemBusinessObject", "ListApiKeys",           ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated),
             new ApiSurfaceEntry("SystemBusinessObject", "Login",                  ApiProtectionLevel.Public,  ApiAccessRequirement.Anonymous),
             new ApiSurfaceEntry("SystemBusinessObject", "Logout",                 ApiProtectionLevel.Public,  ApiAccessRequirement.Authenticated),
+            // Public + Anonymous like `Login`: signing in needs no session. It reads only `st_operator`, never a company's accounts.
+            new ApiSurfaceEntry("SystemBusinessObject", "OperatorLogin",          ApiProtectionLevel.Public,  ApiAccessRequirement.Anonymous),
             new ApiSurfaceEntry("SystemBusinessObject", "Ping",                   ApiProtectionLevel.Public,  ApiAccessRequirement.Anonymous),
+            new ApiSurfaceEntry("SystemBusinessObject", "ResetOperatorPassword",  ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous),
             // LocalOnly for `SaveCustomizePluginSettings` and `SaveDefine`: writing definitions is a deployment-time operation. `SaveDefine` used to block only SystemSettings / DatabaseSettings,
             // so any authenticated account could overwrite the other definition types (including PermissionModels, DbCategorySettings and FormSchema).
             new ApiSurfaceEntry("SystemBusinessObject", "SaveCustomizePluginSettings", ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated),
             new ApiSurfaceEntry("SystemBusinessObject", "SaveDefine",             ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated),
             new ApiSurfaceEntry("SystemBusinessObject", "SetApiKeyEnabled",      ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             new ApiSurfaceEntry("SystemBusinessObject", "SetApiKeyExpiry",       ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
-            // LocalOnly: appointing a deployment-level administrator is a privilege change and a deployment-time operation. For the same reason as SaveDefine / CreateApiKey,
-            // a remote account that is merely authenticated must not be able to promote itself or others to administrator.
         };
 
         [Fact]

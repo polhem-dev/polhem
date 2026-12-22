@@ -166,7 +166,8 @@ no `index.html`.
 Because every account's password is public there, the Demo environment also behaves like a public site: failed sign-ins never lock an account,
 error responses carry the fixed messages rather than exception text, `/api` and the opening of a Blazor connection (on either Blazor Server head) are
 rate-limited per client address (read from the `CF-Connecting-IP` header of the Cloudflare edge in front of the host), and `/api` refuses
-batches and bodies over 1 MB. `Demo/NorthwindDemo.cs` has the details.
+batches and bodies over 1 MB. Since an operator manages the installation, the host also refuses to start while the
+deployment has any operator account (`db operator add`). `Demo/NorthwindDemo.cs` has the details.
 
 The same site runs as one container, built from the repository root with [`Dockerfile`](Dockerfile). The database
 lives inside the container and is seeded at startup, so a new container starts from the seed data again:

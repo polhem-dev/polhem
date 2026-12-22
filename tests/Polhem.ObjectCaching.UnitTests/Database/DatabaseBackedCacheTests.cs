@@ -38,6 +38,8 @@ namespace Polhem.ObjectCaching.UnitTests.Database
 
             public SessionInfo? GetSessionInfo(Guid accessToken) => null;
 
+            public OperatorInfo? GetOperatorInfo(Guid rowId) => null;
+
             public CompanyInfo? GetCompanyInfo(string companyId)
             { CompanyInfoCalls++; return new CompanyInfo { CompanyId = companyId }; }
 

@@ -68,6 +68,16 @@ namespace Polhem.Definition.UnitTests
         }
 
         [Fact]
+        [DisplayName("OperatorInfo's id and name widths equal the widths of st_operator in the shipped TableSchema")]
+        public void OperatorWidths_MatchStOperatorWidths()
+        {
+            var schema = XmlCodec.Deserialize<TableSchema>(ReadEmbedded("TableSchema/common/st_operator.TableSchema.xml"));
+
+            Assert.Equal(OperatorInfo.OperatorIdMaxLength, schema!.Fields!.GetOrDefault("sys_id")!.Length);
+            Assert.Equal(OperatorInfo.OperatorNameMaxLength, schema.Fields.GetOrDefault("sys_name")!.Length);
+        }
+
+        [Fact]
         [DisplayName("OpenEmbedded of AuditRule.FormSchema.xml declares localized dropdown sources")]
         public void OpenEmbedded_AuditRuleFormSchema_DeclaresLangEnum()
         {

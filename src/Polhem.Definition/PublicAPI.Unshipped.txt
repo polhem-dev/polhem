@@ -175,3 +175,34 @@ Polhem.Definition.Security.ILoginAttemptTracker.Reset(string! companyId, string!
 *REMOVED*const Polhem.Definition.Language.PolhemMessages.DeploymentAdminUserNotFound = "PolhemMessages.DeploymentAdmin.UserNotFound" -> string!
 *REMOVED*const Polhem.Definition.ProtectedFields.DeploymentAdmin = "deployment_admin" -> string!
 *REMOVED*const Polhem.Definition.SystemActions.SetDeploymentAdmin = "SetDeploymentAdmin" -> string!
+Polhem.Definition.ICacheDataSourceProvider.GetOperatorInfo(System.Guid rowId) -> Polhem.Definition.Identity.OperatorInfo?
+Polhem.Definition.Identity.IOperatorInfoService
+Polhem.Definition.Identity.IOperatorInfoService.Get(System.Guid rowId) -> Polhem.Definition.Identity.OperatorInfo?
+Polhem.Definition.Identity.IOperatorInfoService.Remove(System.Guid rowId) -> void
+Polhem.Definition.Identity.OperatorInfo
+Polhem.Definition.Identity.OperatorInfo.GetKey() -> string!
+Polhem.Definition.Identity.OperatorInfo.OperatorId.get -> string!
+Polhem.Definition.Identity.OperatorInfo.OperatorInfo(System.Guid rowId, string! operatorId, string! operatorName, string! sessionStamp) -> void
+Polhem.Definition.Identity.OperatorInfo.SessionStamp.get -> string!
+Polhem.Definition.Identity.OperatorInfo.OperatorName.get -> string!
+Polhem.Definition.Identity.OperatorInfo.RowId.get -> System.Guid
+Polhem.Definition.Identity.SessionInfo.IsOperator.get -> bool
+Polhem.Definition.Identity.SessionInfo.OperatorRowId.get -> System.Guid
+Polhem.Definition.Identity.SessionInfo.OperatorRowId.init -> void
+Polhem.Definition.Identity.SessionInfo.OperatorStamp.get -> string!
+Polhem.Definition.Identity.SessionInfo.OperatorStamp.init -> void
+Polhem.Definition.Identity.SessionUser.OperatorRowId.get -> System.Guid
+Polhem.Definition.Identity.SessionUser.OperatorRowId.set -> void
+Polhem.Definition.Identity.SessionUser.OperatorStamp.get -> string!
+Polhem.Definition.Identity.SessionUser.OperatorStamp.set -> void
+const Polhem.Definition.SystemActions.AddOperator = "AddOperator" -> string!
+const Polhem.Definition.SystemActions.ChangeOperatorPassword = "ChangeOperatorPassword" -> string!
+const Polhem.Definition.SystemActions.DisableOperator = "DisableOperator" -> string!
+const Polhem.Definition.SystemActions.OperatorLogin = "OperatorLogin" -> string!
+const Polhem.Definition.SystemActions.ResetOperatorPassword = "ResetOperatorPassword" -> string!
+const Polhem.Definition.Identity.OperatorInfo.CompanyPlaceholder = "*" -> string!
+const Polhem.Definition.Identity.OperatorInfo.OperatorIdMaxLength = 20 -> int
+const Polhem.Definition.Identity.OperatorInfo.OperatorNameMaxLength = 50 -> int
+const Polhem.Definition.Language.PolhemMessages.OperatorPasswordIncorrect = "PolhemMessages.Operator.PasswordIncorrect" -> string!
+const Polhem.Definition.Language.PolhemMessages.OperatorPasswordLength = "PolhemMessages.Operator.PasswordLength" -> string!
+const Polhem.Definition.Language.PolhemMessages.OperatorSessionRequired = "PolhemMessages.Operator.SessionRequired" -> string!

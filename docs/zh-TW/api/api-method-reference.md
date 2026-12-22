@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: 854c9afb981da5434d47407d5a9fda729715d28f -->
+<!-- source: en/api/api-method-reference.md blob: 63b6e4c14125478667407e364e67b40bb78c15da -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -33,6 +33,7 @@ BO 層 Args / Result 型別、`[ApiAccessControl]` 設定，與一行用途說�
 polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽器用戶端無法呼叫這些方法。行程內呼叫不受檢查。
 其他格式為何無法防護，見 `ApiReplayProtection` 的 XML doc。
 
+- `ChangeOperatorPassword`
 - `CreateApiKey`
 - `Delete`
 - `ExecFunc`
@@ -85,11 +86,16 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 | `Login` | Public | Anonymous | 讓帳號登入一家公司，並把 session 綁定到該公司；回傳 access token、以 RSA 加密的 session 加密金鑰、使用者的時區與語系、公司，以及[權限與授權](../security/permission-authorization.md)第 6 節的 capability 快照。帳號必須屬於該公司，或持有該公司的已啟用授權；公司不存在或已停用時，回應的錯誤與密碼錯誤相同。要在另一家公司工作，請重新登入。 |
 | `CreateSession` | LocalOnly | Anonymous | 為指定 user id 在某家公司發行 session，**不驗憑證** —— 這正是它與 `Login` 的差異。屬受信任呼叫端操作，遠端呼叫一律拒絕。 |
 | `Logout` | Public | Authenticated | 銷毀目前 session。 |
+| `OperatorLogin` | Public | Anonymous | 部署維運人員以帳號與密碼登入，不帶公司；回傳 access token、以 RSA 加密的 session 加密金鑰，以及維運人員的名稱、時區與 culture。只讀取 `st_operator`：公司帳號無法在此登入，維運帳號也無法經 `Login` 登入。這個 session 具備部署層授權，沒有公司。 |
+| `ChangeOperatorPassword` | Encrypted | Authenticated | 先檢查目前的密碼，再變更已登入維運人員自己的密碼，並結束該維運人員的所有 session，包括呼叫的這一個。目前密碼輸入錯誤另有自己的鎖定計數。不是維運人員的 session 一律拒絕。 |
+| `AddOperator` | LocalOnly | Anonymous | 建立部署維運帳號；由主機的 `db operator add` 呼叫。遠端呼叫一律拒絕。 |
+| `DisableOperator` | LocalOnly | Anonymous | 停用維運帳號並結束它的 session；由主機的 `db operator disable` 呼叫。遠端呼叫一律拒絕。 |
+| `ResetOperatorPassword` | LocalOnly | Anonymous | 為維運帳號設定新密碼、啟用它並結束它的 session；由主機的 `db operator reset` 呼叫。遠端呼叫一律拒絕。 |
 | `GetDefine` | Public | Authenticated | 以 XML 原樣回傳任一定義型別（選單則套用 session 租戶的覆寫）。遠端呼叫者只能讀取 client 渲染表單與選單所需的型別 —— `FormSchema`、`FormLayout`、`Language`、`MenuSettings`、`CurrencySettings`、`UnitSettings`；其餘型別遠端一律拒絕。本機呼叫可讀取任何型別。 |
 | `SaveDefine` | LocalOnly | Authenticated | XML envelope 持久化定義資料；同時失效對應 cache slot。寫入定義屬部署期作業，遠端呼叫一律拒絕 —— 讀取請用 `GetDefine`。 |
 | `GetCustomizePluginSettings` | LocalOnly | Authenticated | 以 XML 讀回單一租戶的業務 plugin 綁定；該租戶沒有客製時回空字串。LocalOnly 的理由同 `SaveCustomizePluginSettings`。 |
 | `SaveCustomizePluginSettings` | LocalOnly | Authenticated | 儲存單一租戶的業務 plugin 綁定，整份取代。寫入前逐一驗證每個綁定型別——必須可載入、繼承 `FormBusinessPlugin`、且恰好 override 綁定宣告的那個時點——一筆不合格就整份拒存。這些綁定決定「哪些程式碼會在存檔與刪除流程裡執行」，因此遠端呼叫一律拒絕。 |
-| `CreateApiKey` | Encrypted | Authenticated | 發放 API 金鑰，完整明文金鑰**只回傳一次** —— 伺服端只存雜湊，無法再次顯示。金鑰屬於整個部署、不屬於任何公司，因此遠端呼叫者需要部署層授權（`IDeploymentAuthorizationService`）；公司的帳號永遠不會持有它，僅「已登入」也不足。框架目前不授予任何 session 這項授權，所以金鑰透過主機上的本機呼叫管理，本機呼叫不需要它。 |
+| `CreateApiKey` | Encrypted | Authenticated | 發放 API 金鑰，完整明文金鑰**只回傳一次** —— 伺服端只存雜湊，無法再次顯示。金鑰屬於整個部署、不屬於任何公司，因此遠端呼叫者需要部署層授權（`IDeploymentAuthorizationService`）；只有部署維運人員的 session（`OperatorLogin`）持有它，公司的帳號永遠不會持有，僅「已登入」也不足。主機上的本機呼叫不需要它。 |
 | `ListApiKeys` | Encrypted | Authenticated | 列出已發放的金鑰（含已停用），回傳的摘要**不帶任何憑證素材** —— 儲存的雜湊絕不離開伺服端。把關同 `CreateApiKey`。 |
 | `SetApiKeyEnabled` | Encrypted | Authenticated | 啟用或停用金鑰。停用即撤銷路徑，**立即**在所有伺服器行程生效，不等快取過期。把關同 `CreateApiKey`。 |
 | `SetApiKeyExpiry` | Encrypted | Authenticated | 設定或清除金鑰的到期時間。與 `CreateApiKey` 不同，此處接受已過去的時間（退役既有金鑰的正當手段）。把關同 `CreateApiKey`。 |

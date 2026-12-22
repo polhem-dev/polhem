@@ -20,7 +20,7 @@ namespace Polhem.Definition
     public static class ProtectedFields
     {
         /// <summary>
-        /// The password hash on <c>st_user</c>. Written only by the dedicated password operations,
+        /// The password hash on <c>st_user</c> and <c>st_operator</c>. Written only by the dedicated password operations,
         /// which hash what they store.
         /// </summary>
         /// <remarks>
@@ -35,6 +35,7 @@ namespace Polhem.Definition
         private static readonly HashSet<string> s_protected = new(StringComparer.OrdinalIgnoreCase)
         {
             $"st_user.{Password}",
+            $"st_operator.{Password}",
         };
 
         /// <summary>

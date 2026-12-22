@@ -92,5 +92,12 @@ namespace Polhem.Definition
         /// table is a definitive schema answer and does report not-in-force.
         /// </remarks>
         ApiKeyGateState GetApiKeyGateState();
+
+        /// <summary>
+        /// Gets the enabled deployment operator account with the given row id.
+        /// </summary>
+        /// <param name="rowId">The account's row id (<c>st_operator.sys_rowid</c>).</param>
+        /// <returns>The account, or <c>null</c> when no enabled operator has that row id.</returns>
+        OperatorInfo? GetOperatorInfo(Guid rowId);
     }
 }

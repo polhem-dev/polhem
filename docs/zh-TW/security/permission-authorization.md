@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: f8858a143b34469ed438e484125b504ff2d722f5 -->
+<!-- source: en/security/permission-authorization.md blob: b614b4972f851634e0bd0cd70bcd5e49135dd3b7 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -319,12 +319,16 @@ UserContext.SignOut();                                                          
 |---|---|---|
 | 介面 | `ICompanyAuthorizationService.Can(companyScope, modelId, action)`；business object 傳入自己的 `CompanyScope` | `IDeploymentAuthorizationService.Can(token, action)` |
 | 問題 | 這位使用者能不能**在公司 C 內**做 X？ | 這位呼叫者能不能對**整個部署**做 X？ |
-| 身分來源 | 公司資料庫中屬於該公司的 `st_role` / `st_role_grant` / `st_user_role` 資料列 | 目前沒有：沒有任何 session 持有它（見下文） |
+| 身分來源 | 公司資料庫中屬於該公司的 `st_role` / `st_role_grant` / `st_user_role` 資料列 | common 的 `st_operator` 中的維運帳號，以 `OperatorLogin` 登入（見下文） |
 | 需要公司脈絡 | 需要 —— 沒進公司就無權 | 不需要 —— 依定義本來就沒有 |
 
 > **兩者互不授予。** 讀寫某公司的資料走第一部分的動作與列邊界，那兩道閘只查該公司的角色。公司管理員在部署層什麼都不是。兩條判定不互相 fallback。
 
-帳號屬於某家公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)），而公司的帳號對整個部署不代表任何身分，所以沒有任何客戶 session 持有部署層授權。框架的 `DeploymentAuthorizationService` 目前對每個 session 都回答 `false`；API 金鑰方法仍可透過主機上的行程內呼叫使用，見第 11 節。
+帳號屬於某家公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)），而公司的帳號對整個部署不代表任何身分，所以沒有任何公司 session 持有部署層授權。部署層授權屬於**部署維運人員**：common 資料表 `st_operator` 中的帳號，以 `SystemBusinessObject.OperatorLogin` 登入（帳號與密碼，不帶公司），永遠不經過 `Login`。公司帳號無法在那裡登入，維運帳號也無法登入任何公司。
+
+框架的 `DeploymentAuthorizationService` 只對「未過期、帳號仍為啟用，且帳號密碼仍是登入當時那一組」的維運 session 回答 `true`。它從行程內快取（`OperatorInfo`）讀取帳號，而不是每次呼叫都查資料庫。停用帳號或設定密碼都會通知該快取，該帳號的 session 因此結束，之後重新啟用帳號也不會恢復。執行中的伺服端在下一次 cache-notify 輪詢時得知變更；快取本身也會在幾分鐘後到期，這限定了漏接通知的節點還能接受舊 session 的時間。維運 session 沒有公司，所以每個需要公司的呼叫都會被拒絕，和任何尚未進入公司的 session 一樣。
+
+維運帳號只能在主機上建立、停用與重設密碼，透過 `LocalOnly` 方法 `AddOperator`、`DisableOperator` 與 `ResetOperatorPassword`，由主機的 `db operator` 指令呼叫（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。設定新密碼也會重新啟用帳號。維運人員可遠端以 `ChangeOperatorPassword` 變更自己的密碼，變更後所有裝置都會登出。這個呼叫需要加密的 payload，在瀏覽器內執行的用戶端（WebAssembly）無法送出，所以伺服端在那裡會拒絕，API 金鑰方法也一樣。維運帳號的登入失敗另有自己的鎖定計數，由各行程保存在記憶體中：`db operator reset` 在自己的行程執行，不會清除執行中伺服端的鎖定，請等它自行解除。此外，維運人員的稽核紀錄以 `*` 作為公司。API 金鑰方法也仍可透過主機上的行程內呼叫使用，見第 11 節。
 
 ## 11. 部署層授權涵蓋哪些作業
 
@@ -339,7 +343,7 @@ API 金鑰方法**只對遠端呼叫**做這道判定。行程內呼叫不需要
 
 ## 12. `st_user` 的受保護欄位
 
-框架在 runtime 讓 FormSchema 驅動的資料路徑碰不到 `st_user.password`，不是靠約定：`ProtectedFields` 列有該欄，寫入路徑（`DataFormRepository.Save`）會把它從所有 INSERT / UPDATE 剔除，**即使表單宣告了它**。該欄給的是「成為那個使用者」的權限，而且它的內容是有結構的 ——`PasswordHasher.VerifyPassword` 會從儲存字串裡剖析出迭代次數、鹽與雜湊，表單寫入該欄，存進去的會是驗證器從來不會產生的值。讀取也受保護，因為可以被篩選或排序的欄位，就能一次比對一點地被讀出來：在選取清單、篩選或排序中指名受保護欄位的查詢會被拒絕，要求所有欄位的查詢則會略過它。框架自己只在登入成功後、用來替換強度較弱的既存雜湊時寫入該欄；框架沒有變更密碼的作業。
+框架在 runtime 讓 FormSchema 驅動的資料路徑碰不到 `st_user.password`，不是靠約定：`ProtectedFields` 列有該欄，寫入路徑（`DataFormRepository.Save`）會把它從所有 INSERT / UPDATE 剔除，**即使表單宣告了它**。該欄給的是「成為那個使用者」的權限，而且它的內容是有結構的 ——`PasswordHasher.VerifyPassword` 會從儲存字串裡剖析出迭代次數、鹽與雜湊，表單寫入該欄，存進去的會是驗證器從來不會產生的值。讀取也受保護，因為可以被篩選或排序的欄位，就能一次比對一點地被讀出來：在選取清單、篩選或排序中指名受保護欄位的查詢會被拒絕，要求所有欄位的查詢則會略過它。框架自己只在登入成功後、用來替換強度較弱的既存雜湊時寫入該欄；框架沒有變更 `st_user` 密碼的作業。`ProtectedFields` 以相同方式保護 `st_operator.password`，只有第三部分開頭所述的維運帳號方法會寫入它。
 
 > **升級注意：** 若部署端原本是透過自建的 `st_user` 維護表單設定密碼，該欄會在存檔時被靜默剔除。請改走專門的密碼操作、由它負責雜湊；表單無法產生 `VerifyPassword` 接受的值。
 
@@ -347,7 +351,7 @@ API 金鑰方法**只對遠端呼叫**做這道判定。行程內呼叫不需要
 
 ## 13. 稽核留痕
 
-部署層作業記在變更軸（`st_log_change`），`prog_id` 為 `System`，`source` 標明作業（例如 `System.CreateApiKey`、`System.SetApiKeyEnabled`、`System.SetApiKeyExpiry`），操作者一如其他稽核列去正規化寫進 `user_id` / `user_name`。`changes_xml` 帶前後值，因此追蹤得出是啟用還是停用金鑰 —— 兩者同為 `Update`，沒有前後值就分不出來。
+部署層作業記在變更軸（`st_log_change`），`prog_id` 為 `System`，`source` 標明作業（例如 `System.CreateApiKey`、`System.SetApiKeyEnabled`、`System.SetApiKeyExpiry`），操作者一如其他稽核列去正規化寫進 `user_id` / `user_name`。`changes_xml` 帶前後值，因此追蹤得出是啟用還是停用金鑰 —— 兩者同為 `Update`，沒有前後值就分不出來。維運帳號的變更以相同方式記錄；以 `db operator` 進行的變更會記下帳號，但沒有操作者，因為該指令在沒有 session 的情況下執行。
 
 兩個值得知道的性質：
 

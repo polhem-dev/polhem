@@ -84,4 +84,22 @@
   <data name="Forms_SignOut" xml:space="preserve">
     <value>登出</value>
   </data>
+  <data name="Login_OperatorBadge" xml:space="preserve">
+    <value>部署維運</value>
+  </data>
+  <data name="Login_OperatorTitle" xml:space="preserve">
+    <value>{0} 維運登入</value>
+  </data>
+  <data name="Login_OperatorHint" xml:space="preserve">
+    <value>僅供部署維運人員使用。公司帳號請在一般登入頁登入。</value>
+  </data>
+  <data name="Login_OperatorId" xml:space="preserve">
+    <value>維運帳號</value>
+  </data>
+  <data name="Operator_User" xml:space="preserve">
+    <value>{0}（維運）</value>
+  </data>
+  <data name="Operator_ConsolePending" xml:space="preserve">
+    <value>維運主控台還沒有任何頁面。</value>
+  </data>
 </root>

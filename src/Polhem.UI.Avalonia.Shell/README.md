@@ -27,6 +27,11 @@
 | Sign in | Company ID, user ID and password, in one `Login`. The company starts as the last one signed in to on this device; `PolhemShellOptions.HideCompanyField` hides it and signs in to `DefaultCompanyId`. `PolhemShellOptions.SignInLinks` are listed at the foot and open through the platform's launcher. |
 | Forms | A menu built from the server's `MenuSettings`; each entry opens its form in a tab, as a `ListView` that swaps in a `FormView` for the selected record. On iOS and Android one form fills the screen instead: the next entry replaces it, and the menu slides over the form and closes once an entry is picked. **Sign out** returns to sign-in; signing in again fetches every definition anew, so a definition changed while the application runs shows without restarting it. |
 
+Started with the `--operator` argument on the desktop, the shell signs in a deployment operator instead: the sign-in
+screen asks only for the operator id and the password, with no company and no sign-in links, and after sign-in an
+operator console shows the operator's name and a sign-out button over a body that has no pages yet. Without the
+argument nothing on the regular sign-in screen leads there.
+
 The interface language before sign-in is `PolhemShellOptions.DefaultLanguage` when the application sets one, and otherwise
 follows the operating system (English or Traditional Chinese; anything else falls back to English). It can be switched on the connection and sign-in screens; the choice is remembered. A
 `Language=en` or `Language=zh-TW` argument on the command line sets it for one run without changing the remembered

@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: b7934e3a5c185c8d2329beef2bbbca1a9625f591 -->
+<!-- source: en/database/database-settings-guide.md blob: 2b4375156f7819105b9cd019f6b372a809cd77f3 -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -600,6 +600,7 @@ dotnet run -- db seed-admin --company ACME
 | `db upgrade [--dry-run] [--allow-narrowing] [--full-compare] [--table <名稱>]...` | 對 `DbCategorySettings` 的每個分類，在每個 `CategoryId` 為該分類的 `DatabaseItem` 中建立或升級每張表。`--table` 只處理指定的資料表，可重複；沒有任何分類登記的名稱會被列出，指令以失敗結束。`--dry-run` 只列出陳述式、不執行；`--allow-narrowing` 允許縮短欄位的變更。`st_table_upgrade` 的升級紀錄顯示已是目前定義的資料表，不再和資料庫比對；`--full-compare` 會比對每一張表，找得出手動對資料表做的變更。依紀錄判定沒有變更的表，該行顯示 `unchanged (upgrade record)`；上一次升級失敗或沒有完成時，該行也會註明。 |
 | `db add-company-column [--dry-run]` | 對登記在 `company` 分類下、缺少 `sys_company_id` 的每個 table schema，加上這一欄與以它為首欄的唯一索引，並存回定義。`--dry-run` 只列出、不存檔。之後執行 `db upgrade` 套用到資料庫。 |
 | `db seed-admin --company <id> [選項]` | 在 common 資料庫建立一家公司，在該公司的資料庫建立它的第一位使用者，並在該公司給這位使用者 `Administrator` 角色。公司代號最多 10 個 ASCII 英文字母或數字，一律以小寫儲存（`ACME` 會存成 `acme`）；登入該公司時大小寫皆可。選項：`--user`（預設 `admin`）、`--name`、`--company-name`、`--company-database`、`--currency`（預設 `USD`）、`--no-admin-role`。 |
+| `db operator add --id <id> [--name <name>]`、`db operator disable --id <id>`、`db operator reset --id <id>` | 管理 common 資料表 `st_operator` 中的部署維運帳號；這類帳號在維運登入頁登入，不屬於任何公司（[權限與授權指南第三部分](../security/permission-authorization.md#第三部分--部署層管理公司模型之外)）。`add` 建立帳號，`disable` 停用帳號並結束它的 session，`reset` 設定新密碼、結束它的 session 並重新啟用帳號。帳號最多 20 個字元。 |
 
 **各引擎的 `db create`。** 連線字串中的登入帳號需要建立資料庫的權限；沒有的話，請 DBA 建好資料庫後直接執行
 `db upgrade`。
@@ -622,6 +623,9 @@ dotnet run -- db seed-admin --company ACME
 `sys_company_id` 的資料列，會指派給 `company_database_id` 指向其資料庫的那家公司，並輸出筆數。有多家公司指向該資料庫時，
 這些資料列會列為問題，留給你自行指派；沒有任何公司指向的資料庫則不處理。
 
+**`db operator`** 的 `add` 與 `reset` 從環境變數 `POLHEM_OPERATOR_PASSWORD` 讀取密碼，或以不回顯的提示輸入；沒有對應的
+命令列選項。這些指令在行程內呼叫 business object，不需要 session，也不經過網路：只有能執行主機的人才能管理維運帳號。
+
 **`db seed-admin`** 不會變更任何已存在的資料列，尤其不會取代既有使用者的密碼。密碼從環境變數
 `POLHEM_ADMIN_PASSWORD` 讀取，或以不回顯的提示輸入；沒有對應的命令列選項。`company` 分類恰有一個 `DatabaseItem`
 時，可以省略 `--company-database`。使用者屬於該公司，因此以公司代號、自己的帳號與密碼登入。
@@ -635,7 +639,8 @@ dotnet run -- db seed-admin --company ACME
 
 結束碼：成功為 `0`，有項目失敗為 `1`，無法解讀命令列為 `2`。
 `db create` 與 `db upgrade` 不會等待輸入；`db upgrade` 每處理完一張表就輸出一行，最後一行是摘要，因此其他程式可以
-執行它們並即時顯示輸出。`db seed-admin` 只有在沒有設定 `POLHEM_ADMIN_PASSWORD` 時才會等待輸入。DefineEditor 就是這樣透過
+執行它們並即時顯示輸出。`db seed-admin` 只有在沒有設定 `POLHEM_ADMIN_PASSWORD` 時才會等待輸入，`db operator add` 與 `reset` 只有在沒有設定
+`POLHEM_OPERATOR_PASSWORD` 時才會等待輸入。DefineEditor 就是這樣透過
 Polhem.DbManager 執行 `db check` 與 `db upgrade`（見[它的 README](../../../tools/DefineEditor/README.zh-TW.md#資料庫相關工作)）。
 
 ---

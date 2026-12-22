@@ -57,5 +57,17 @@ namespace Polhem.Repository.Abstractions.System
         /// themselves, which is why this exists.
         /// </remarks>
         int DeleteExpiredSessions();
+
+        /// <summary>
+        /// Deletes the seeds of every session a deployment operator holds.
+        /// </summary>
+        /// <param name="operatorRowId">The operator account's row id (<c>st_operator.sys_rowid</c>).</param>
+        /// <returns>The number of seeds deleted.</returns>
+        /// <remarks>
+        /// Clears away sessions that ended when the account was disabled or its password changed. The seeds are already
+        /// unusable by then: <see cref="Polhem.Definition.Identity.SessionUser.OperatorStamp"/> no longer matches the
+        /// account.
+        /// </remarks>
+        int DeleteOperatorSessions(Guid operatorRowId);
     }
 }

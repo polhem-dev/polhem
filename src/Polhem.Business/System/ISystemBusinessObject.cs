@@ -43,6 +43,30 @@ namespace Polhem.Business.System
         CreateSessionResult CreateSession(CreateSessionArgs args);
 
         /// <summary>
+        /// Signs a deployment operator in; the session enters no company.
+        /// </summary>
+        /// <param name="args">The input arguments.</param>
+        OperatorLoginResult OperatorLogin(OperatorLoginArgs args);
+
+        /// <summary>
+        /// Creates a deployment operator account. Restricted to local calls.
+        /// </summary>
+        /// <param name="args">The input arguments.</param>
+        AddOperatorResult AddOperator(AddOperatorArgs args);
+
+        /// <summary>
+        /// Disables a deployment operator account and ends its sessions. Restricted to local calls.
+        /// </summary>
+        /// <param name="args">The input arguments.</param>
+        DisableOperatorResult DisableOperator(DisableOperatorArgs args);
+
+        /// <summary>
+        /// Sets a new password on a deployment operator account and enables it. Restricted to local calls.
+        /// </summary>
+        /// <param name="args">The input arguments.</param>
+        ResetOperatorPasswordResult ResetOperatorPassword(ResetOperatorPasswordArgs args);
+
+        /// <summary>
         /// Destroys the current session.
         /// </summary>
         /// <param name="args">The input arguments (currently carries no fields).</param>

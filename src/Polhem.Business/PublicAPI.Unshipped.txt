@@ -87,4 +87,73 @@ virtual Polhem.Business.System.SystemBusinessObject.ApplyUserLocale(Polhem.Defin
 *REMOVED*Polhem.Business.System.SetDeploymentAdminResult.UserId.get -> string!
 *REMOVED*Polhem.Business.System.SetDeploymentAdminResult.UserId.set -> void
 *REMOVED*virtual Polhem.Business.System.SystemBusinessObject.SetDeploymentAdmin(Polhem.Business.System.SetDeploymentAdminArgs! args) -> Polhem.Business.System.SetDeploymentAdminResult!
-Polhem.Business.Security.DeploymentAuthorizationService.DeploymentAuthorizationService() -> void
+Polhem.Business.Providers.CacheDataSourceProvider.GetOperatorInfo(System.Guid rowId) -> Polhem.Definition.Identity.OperatorInfo?
+Polhem.Business.Security.DeploymentAuthorizationService.DeploymentAuthorizationService(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService, Polhem.Definition.Identity.IOperatorInfoService! operatorInfoService) -> void
+Polhem.Business.System.AddOperatorArgs
+Polhem.Business.System.AddOperatorArgs.AddOperatorArgs() -> void
+Polhem.Business.System.AddOperatorArgs.OperatorId.get -> string!
+Polhem.Business.System.AddOperatorArgs.OperatorId.set -> void
+Polhem.Business.System.AddOperatorArgs.OperatorName.get -> string!
+Polhem.Business.System.AddOperatorArgs.OperatorName.set -> void
+Polhem.Business.System.AddOperatorArgs.Password.get -> string!
+Polhem.Business.System.AddOperatorArgs.Password.set -> void
+Polhem.Business.System.AddOperatorResult
+Polhem.Business.System.AddOperatorResult.AddOperatorResult() -> void
+Polhem.Business.System.ChangeOperatorPasswordArgs
+Polhem.Business.System.ChangeOperatorPasswordArgs.ChangeOperatorPasswordArgs() -> void
+Polhem.Business.System.ChangeOperatorPasswordArgs.CurrentPassword.get -> string!
+Polhem.Business.System.ChangeOperatorPasswordArgs.CurrentPassword.set -> void
+Polhem.Business.System.ChangeOperatorPasswordArgs.NewPassword.get -> string!
+Polhem.Business.System.ChangeOperatorPasswordArgs.NewPassword.set -> void
+Polhem.Business.System.ChangeOperatorPasswordResult
+Polhem.Business.System.ChangeOperatorPasswordResult.ChangeOperatorPasswordResult() -> void
+Polhem.Business.System.DisableOperatorArgs
+Polhem.Business.System.DisableOperatorArgs.DisableOperatorArgs() -> void
+Polhem.Business.System.DisableOperatorArgs.OperatorId.get -> string!
+Polhem.Business.System.DisableOperatorArgs.OperatorId.set -> void
+Polhem.Business.System.DisableOperatorResult
+Polhem.Business.System.DisableOperatorResult.DisableOperatorResult() -> void
+Polhem.Business.System.ISystemBusinessObject.AddOperator(Polhem.Business.System.AddOperatorArgs! args) -> Polhem.Business.System.AddOperatorResult!
+Polhem.Business.System.ISystemBusinessObject.DisableOperator(Polhem.Business.System.DisableOperatorArgs! args) -> Polhem.Business.System.DisableOperatorResult!
+Polhem.Business.System.ISystemBusinessObject.OperatorLogin(Polhem.Business.System.OperatorLoginArgs! args) -> Polhem.Business.System.OperatorLoginResult!
+Polhem.Business.System.ISystemBusinessObject.ResetOperatorPassword(Polhem.Business.System.ResetOperatorPasswordArgs! args) -> Polhem.Business.System.ResetOperatorPasswordResult!
+Polhem.Business.System.OperatorLoginArgs
+Polhem.Business.System.OperatorLoginArgs.ClientPublicKey.get -> string!
+Polhem.Business.System.OperatorLoginArgs.ClientPublicKey.set -> void
+Polhem.Business.System.OperatorLoginArgs.OperatorId.get -> string!
+Polhem.Business.System.OperatorLoginArgs.OperatorId.set -> void
+Polhem.Business.System.OperatorLoginArgs.OperatorLoginArgs() -> void
+Polhem.Business.System.OperatorLoginArgs.Password.get -> string!
+Polhem.Business.System.OperatorLoginArgs.Password.set -> void
+Polhem.Business.System.OperatorLoginResult
+Polhem.Business.System.OperatorLoginResult.AccessToken.get -> System.Guid
+Polhem.Business.System.OperatorLoginResult.AccessToken.set -> void
+Polhem.Business.System.OperatorLoginResult.ApiEncryptionKey.get -> string!
+Polhem.Business.System.OperatorLoginResult.ApiEncryptionKey.set -> void
+Polhem.Business.System.OperatorLoginResult.Culture.get -> string!
+Polhem.Business.System.OperatorLoginResult.Culture.set -> void
+Polhem.Business.System.OperatorLoginResult.ExpiredAt.get -> System.DateTime
+Polhem.Business.System.OperatorLoginResult.ExpiredAt.set -> void
+Polhem.Business.System.OperatorLoginResult.OperatorId.get -> string!
+Polhem.Business.System.OperatorLoginResult.OperatorId.set -> void
+Polhem.Business.System.OperatorLoginResult.OperatorLoginResult() -> void
+Polhem.Business.System.OperatorLoginResult.OperatorName.get -> string!
+Polhem.Business.System.OperatorLoginResult.OperatorName.set -> void
+Polhem.Business.System.OperatorLoginResult.TimeZone.get -> string!
+Polhem.Business.System.OperatorLoginResult.TimeZone.set -> void
+Polhem.Business.System.ResetOperatorPasswordArgs
+Polhem.Business.System.ResetOperatorPasswordArgs.OperatorId.get -> string!
+Polhem.Business.System.ResetOperatorPasswordArgs.OperatorId.set -> void
+Polhem.Business.System.ResetOperatorPasswordArgs.Password.get -> string!
+Polhem.Business.System.ResetOperatorPasswordArgs.Password.set -> void
+Polhem.Business.System.ResetOperatorPasswordArgs.ResetOperatorPasswordArgs() -> void
+Polhem.Business.System.ResetOperatorPasswordResult
+Polhem.Business.System.ResetOperatorPasswordResult.ResetOperatorPasswordResult() -> void
+Polhem.Business.Validator.AccessTokenValidator.AccessTokenValidator(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService, Polhem.Definition.Identity.IOperatorInfoService! operatorInfoService) -> void
+const Polhem.Business.System.SystemBusinessObject.MinOperatorPasswordLength = 8 -> int
+virtual Polhem.Business.System.SystemBusinessObject.AddOperator(Polhem.Business.System.AddOperatorArgs! args) -> Polhem.Business.System.AddOperatorResult!
+virtual Polhem.Business.System.SystemBusinessObject.ChangeOperatorPassword(Polhem.Business.System.ChangeOperatorPasswordArgs! args) -> Polhem.Business.System.ChangeOperatorPasswordResult!
+virtual Polhem.Business.System.SystemBusinessObject.DisableOperator(Polhem.Business.System.DisableOperatorArgs! args) -> Polhem.Business.System.DisableOperatorResult!
+virtual Polhem.Business.System.SystemBusinessObject.OperatorLogin(Polhem.Business.System.OperatorLoginArgs! args) -> Polhem.Business.System.OperatorLoginResult!
+virtual Polhem.Business.System.SystemBusinessObject.ResetOperatorPassword(Polhem.Business.System.ResetOperatorPasswordArgs! args) -> Polhem.Business.System.ResetOperatorPasswordResult!
+*REMOVED*Polhem.Business.Validator.AccessTokenValidator.AccessTokenValidator(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService) -> void
