@@ -51,7 +51,271 @@
   <data name="OperatorUser" xml:space="preserve">
     <value>{0}（維運）</value>
   </data>
-  <data name="OperatorConsolePending" xml:space="preserve">
-    <value>維運主控台還沒有任何頁面。</value>
+  <data name="OperatorApiKeys" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="OperatorAuditLog" xml:space="preserve">
+    <value>稽核紀錄</value>
+  </data>
+  <data name="OperatorChangePassword" xml:space="preserve">
+    <value>變更密碼</value>
+  </data>
+  <data name="OperatorPages" xml:space="preserve">
+    <value>主控台頁面</value>
+  </data>
+  <data name="OperatorKeySearch" xml:space="preserve">
+    <value>搜尋代號或名稱</value>
+  </data>
+  <data name="OperatorKeyIssue" xml:space="preserve">
+    <value>發行 API key</value>
+  </data>
+  <data name="OperatorKeyId" xml:space="preserve">
+    <value>代號</value>
+  </data>
+  <data name="OperatorKeyIdHint" xml:space="preserve">
+    <value>小寫英文字母、數字與連字號。</value>
+  </data>
+  <data name="OperatorKeyName" xml:space="preserve">
+    <value>名稱</value>
+  </data>
+  <data name="OperatorKeyType" xml:space="preserve">
+    <value>類型</value>
+  </data>
+  <data name="OperatorKeyTypeInternal" xml:space="preserve">
+    <value>內部</value>
+  </data>
+  <data name="OperatorKeyTypeThirdParty" xml:space="preserve">
+    <value>外部</value>
+  </data>
+  <data name="OperatorKeyContact" xml:space="preserve">
+    <value>聯絡人</value>
+  </data>
+  <data name="OperatorKeyStatus" xml:space="preserve">
+    <value>狀態</value>
+  </data>
+  <data name="OperatorKeyEnabled" xml:space="preserve">
+    <value>啟用</value>
+  </data>
+  <data name="OperatorKeyDisabled" xml:space="preserve">
+    <value>停用</value>
+  </data>
+  <data name="OperatorKeyExpires" xml:space="preserve">
+    <value>到期日</value>
+  </data>
+  <data name="OperatorKeyExpiresHint" xml:space="preserve">
+    <value>金鑰在這一天結束前有效。留空表示不會到期。</value>
+  </data>
+  <data name="OperatorKeyIssued" xml:space="preserve">
+    <value>發行日</value>
+  </data>
+  <data name="OperatorKeyEmpty" xml:space="preserve">
+    <value>沒有 API key。</value>
+  </data>
+  <data name="OperatorKeyEnable" xml:space="preserve">
+    <value>啟用</value>
+  </data>
+  <data name="OperatorKeyDisable" xml:space="preserve">
+    <value>停用</value>
+  </data>
+  <data name="OperatorKeyExpiry" xml:space="preserve">
+    <value>到期日</value>
+  </data>
+  <data name="OperatorKeyDisableTitle" xml:space="preserve">
+    <value>要停用「{0}」嗎？</value>
+  </data>
+  <data name="OperatorKeyDisableMessage" xml:space="preserve">
+    <value>停用後，伺服器會立即拒絕使用這把金鑰的呼叫。之後可以再啟用。</value>
+  </data>
+  <data name="OperatorKeyDisableLast" xml:space="preserve">
+    <value>這是最後一把啟用中的金鑰。停用後 API key 閘門會立即失效：在再次啟用任何一把金鑰之前，伺服器會接受任何非空白的 X-Api-Key。</value>
+  </data>
+  <data name="OperatorKeyExpiryTitle" xml:space="preserve">
+    <value>「{0}」的到期日</value>
+  </data>
+  <data name="OperatorKeySecret" xml:space="preserve">
+    <value>完整金鑰</value>
+  </data>
+  <data name="OperatorKeySecretHint" xml:space="preserve">
+    <value>完整金鑰只會顯示這一次。請複製並妥善保存，之後無法再查看。</value>
+  </data>
+  <data name="OperatorKeyCopy" xml:space="preserve">
+    <value>複製</value>
+  </data>
+  <data name="OperatorKeyCopied" xml:space="preserve">
+    <value>已複製</value>
+  </data>
+  <data name="OperatorKeyCopyFailed" xml:space="preserve">
+    <value>無法複製金鑰，請自行選取後複製。</value>
+  </data>
+  <data name="OperatorKeyStored" xml:space="preserve">
+    <value>我已保存這把金鑰</value>
+  </data>
+  <data name="OperatorSave" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="OperatorCancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="OperatorClose" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="OperatorSignIns" xml:space="preserve">
+    <value>登入</value>
+  </data>
+  <data name="OperatorApiAnomalies" xml:space="preserve">
+    <value>API 異常</value>
+  </data>
+  <data name="OperatorDatabaseAnomalies" xml:space="preserve">
+    <value>資料庫異常</value>
+  </data>
+  <data name="OperatorFrom" xml:space="preserve">
+    <value>起始日</value>
+  </data>
+  <data name="OperatorTo" xml:space="preserve">
+    <value>結束日</value>
+  </data>
+  <data name="OperatorDateInvalid" xml:space="preserve">
+    <value>請輸入完整的日期，或留空。</value>
+  </data>
+  <data name="OperatorPeriodInvalid" xml:space="preserve">
+    <value>起始日晚於結束日。</value>
+  </data>
+  <data name="OperatorCompany" xml:space="preserve">
+    <value>公司</value>
+  </data>
+  <data name="OperatorCompanyAll" xml:space="preserve">
+    <value>所有公司</value>
+  </data>
+  <data name="OperatorCompanyOperators" xml:space="preserve">
+    <value>*（維運紀錄）</value>
+  </data>
+  <data name="OperatorUserId" xml:space="preserve">
+    <value>帳號</value>
+  </data>
+  <data name="OperatorUserName" xml:space="preserve">
+    <value>姓名</value>
+  </data>
+  <data name="OperatorEvent" xml:space="preserve">
+    <value>事件</value>
+  </data>
+  <data name="OperatorEventAll" xml:space="preserve">
+    <value>所有事件</value>
+  </data>
+  <data name="OperatorKind" xml:space="preserve">
+    <value>種類</value>
+  </data>
+  <data name="OperatorKindAll" xml:space="preserve">
+    <value>所有種類</value>
+  </data>
+  <data name="OperatorSearch" xml:space="preserve">
+    <value>查詢</value>
+  </data>
+  <data name="OperatorTime" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="OperatorMethod" xml:space="preserve">
+    <value>方法</value>
+  </data>
+  <data name="OperatorDatabase" xml:space="preserve">
+    <value>資料庫</value>
+  </data>
+  <data name="OperatorElapsed" xml:space="preserve">
+    <value>耗時（毫秒）</value>
+  </data>
+  <data name="OperatorThreshold" xml:space="preserve">
+    <value>門檻值（毫秒）</value>
+  </data>
+  <data name="OperatorErrorType" xml:space="preserve">
+    <value>錯誤類型</value>
+  </data>
+  <data name="OperatorErrorMessage" xml:space="preserve">
+    <value>訊息</value>
+  </data>
+  <data name="OperatorCommand" xml:space="preserve">
+    <value>SQL 範本</value>
+  </data>
+  <data name="OperatorAffectedRows" xml:space="preserve">
+    <value>影響筆數</value>
+  </data>
+  <data name="OperatorResultRows" xml:space="preserve">
+    <value>回傳筆數</value>
+  </data>
+  <data name="OperatorDetails" xml:space="preserve">
+    <value>顯示或隱藏明細</value>
+  </data>
+  <data name="OperatorAuditEmpty" xml:space="preserve">
+    <value>沒有紀錄。</value>
+  </data>
+  <data name="OperatorAuditHint" xml:space="preserve">
+    <value>資料異動與資料檢視紀錄由各公司自行查閱。</value>
+  </data>
+  <data name="OperatorPrevious" xml:space="preserve">
+    <value>上一頁</value>
+  </data>
+  <data name="OperatorNext" xml:space="preserve">
+    <value>下一頁</value>
+  </data>
+  <data name="OperatorPageNumber" xml:space="preserve">
+    <value>第 {0} 頁</value>
+  </data>
+  <data name="OperatorEvent_LoginSucceeded" xml:space="preserve">
+    <value>登入成功</value>
+  </data>
+  <data name="OperatorEvent_LoginFailed" xml:space="preserve">
+    <value>登入失敗</value>
+  </data>
+  <data name="OperatorEvent_LockedOut" xml:space="preserve">
+    <value>帳號鎖定</value>
+  </data>
+  <data name="OperatorEvent_Logout" xml:space="preserve">
+    <value>登出</value>
+  </data>
+  <data name="OperatorEvent_ServiceSessionCreated" xml:space="preserve">
+    <value>建立服務工作階段</value>
+  </data>
+  <data name="OperatorKind_Error" xml:space="preserve">
+    <value>錯誤</value>
+  </data>
+  <data name="OperatorKind_Timeout" xml:space="preserve">
+    <value>逾時</value>
+  </data>
+  <data name="OperatorKind_Slow" xml:space="preserve">
+    <value>執行過久</value>
+  </data>
+  <data name="OperatorKind_LargeAffected" xml:space="preserve">
+    <value>影響筆數過多</value>
+  </data>
+  <data name="OperatorKind_LargeResult" xml:space="preserve">
+    <value>回傳筆數過多</value>
+  </data>
+  <data name="OperatorKind_Unauthorized" xml:space="preserve">
+    <value>API key 遭拒</value>
+  </data>
+  <data name="OperatorKind_Replay" xml:space="preserve">
+    <value>重送遭拒</value>
+  </data>
+  <data name="OperatorPasswordCurrent" xml:space="preserve">
+    <value>目前的密碼</value>
+  </data>
+  <data name="OperatorPasswordNew" xml:space="preserve">
+    <value>新密碼</value>
+  </data>
+  <data name="OperatorPasswordConfirm" xml:space="preserve">
+    <value>確認新密碼</value>
+  </data>
+  <data name="OperatorPasswordHint" xml:space="preserve">
+    <value>會結束您的其他工作階段，這裡維持登入。</value>
+  </data>
+  <data name="OperatorPasswordRequired" xml:space="preserve">
+    <value>請輸入目前的密碼與新密碼。</value>
+  </data>
+  <data name="OperatorPasswordMismatch" xml:space="preserve">
+    <value>兩次輸入的新密碼不一致。</value>
+  </data>
+  <data name="OperatorPasswordChanged" xml:space="preserve">
+    <value>密碼已變更，您的其他工作階段已結束。</value>
+  </data>
+  <data name="OperatorUnsupported" xml:space="preserve">
+    <value>維運主控台無法在瀏覽器版執行：它需要這個版本沒有的加密通道。請改用 Blazor Server 版或桌面 App。</value>
   </data>
 </root>

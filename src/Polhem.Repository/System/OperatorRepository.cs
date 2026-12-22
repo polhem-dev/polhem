@@ -153,10 +153,12 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
-        public bool ChangePassword(Guid rowId, string verifiedStamp, string passwordHash)
+        public string ChangePassword(SessionUser currentSession, string verifiedStamp, string passwordHash)
         {
+            ArgumentNullException.ThrowIfNull(currentSession);
             ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
-            if (rowId == Guid.Empty || StringUtilities.IsEmpty(verifiedStamp)) { return false; }
+            var rowId = currentSession.OperatorRowId;
+            if (rowId == Guid.Empty || StringUtilities.IsEmpty(verifiedStamp)) { return string.Empty; }
 
             var dbType = DatabaseType;
             string password = dbType.QuoteIdentifier(ProtectedFields.Password);
@@ -178,12 +180,20 @@ namespace Polhem.Repository.System
                     transaction).RowsAffected == 0)
             {
                 transaction.Rollback();
-                return false;
+                return string.Empty;
+            }
+
+            string newStamp = DeriveStamp(passwordHash);
+            currentSession.OperatorStamp = newStamp;
+            if (dbAccess.Execute(SessionRepository.BuildUpdate(currentSession), transaction).RowsAffected == 0)
+            {
+                transaction.Rollback();
+                return string.Empty;
             }
 
             Context.CacheNotify?.Touch(NotifyKey(rowId), transaction, dbType);
             transaction.Commit();
-            return true;
+            return newStamp;
         }
 
         /// <summary>

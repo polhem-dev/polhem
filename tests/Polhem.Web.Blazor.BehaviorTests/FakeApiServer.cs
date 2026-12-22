@@ -27,6 +27,14 @@ namespace Polhem.Web.Blazor.BehaviorTests
         /// <summary>Gets the method of every call received, in order.</summary>
         public List<string> Calls { get; } = [];
 
+        private readonly Dictionary<string, Task> _holds = new(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Keeps the answers of <paramref name="method"/> (<c>progId.action</c>) back until <paramref name="until"/>
+        /// has completed. The request is still handled at once, as a server that answers late does.
+        /// </summary>
+        public void Hold(string method, Task until) => _holds[method] = until;
+
         /// <summary>
         /// Answers <paramref name="method"/> (<c>progId.action</c>) with what <paramref name="respond"/> returns for
         /// the request. A <see cref="UserMessageException"/> thrown by the handler reaches the client as the server
@@ -51,7 +59,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             return (TRequest)value!;
         }
 
-        public Task<JsonRpcResponse?> SendAsync(JsonRpcRequest request, CancellationToken cancellationToken = default)
+        public async Task<JsonRpcResponse?> SendAsync(JsonRpcRequest request, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             Calls.Add(request.Method);
@@ -72,7 +80,8 @@ namespace Polhem.Web.Blazor.BehaviorTests
                 response = JsonRpcResponse.Failure(request.Id,
                     new JsonRpcErrorException((int)JsonRpcErrorCode.UserMessage, ex.Message).Error);
             }
-            return Task.FromResult<JsonRpcResponse?>(response);
+            if (_holds.TryGetValue(request.Method, out var until)) { await until.ConfigureAwait(false); }
+            return response;
         }
 
         public Task<IReadOnlyList<JsonRpcResponse>> SendBatchAsync(IReadOnlyList<JsonRpcRequest> requests,

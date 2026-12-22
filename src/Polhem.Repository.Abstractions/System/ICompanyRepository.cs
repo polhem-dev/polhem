@@ -27,5 +27,10 @@ namespace Polhem.Repository.Abstractions.System
         /// </summary>
         /// <param name="databaseId">A database item of the common category.</param>
         IReadOnlyList<CompanyDatabase> GetCompanyDatabases(string databaseId);
+
+        /// <summary>
+        /// Returns the id and name of every company, enabled or not, ordered by id.
+        /// </summary>
+        IReadOnlyList<CompanyListItem> GetCompanies();
     }
 }

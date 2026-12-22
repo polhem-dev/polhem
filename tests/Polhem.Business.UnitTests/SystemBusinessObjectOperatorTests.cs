@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Polhem.Business.AuditLog;
 using Polhem.Business.Form;
 using Polhem.Business.System;
 using Polhem.Core.Exceptions;
@@ -26,6 +27,7 @@ namespace Polhem.Business.UnitTests
     public class SystemBusinessObjectOperatorTests : IClassFixture<SharedDbFixture>
     {
         private const string Password = "operator pass phrase";
+        private static readonly bool[] s_callOrigins = [false, true];
         private readonly SharedDbFixture _fx;
 
         public SystemBusinessObjectOperatorTests(SharedDbFixture fx) { _fx = fx; }
@@ -64,7 +66,7 @@ namespace Polhem.Business.UnitTests
             }
             finally
             {
-                _fx.GetRequiredService<IRepositoryFactory>().Create<ISessionRepository>().DeleteOperatorSessions(rowId);
+                _fx.GetRequiredService<IRepositoryFactory>().Create<ISessionRepository>().DeleteOperatorSessions(rowId, string.Empty);
                 _fx.GetRequiredService<IOperatorInfoService>().Remove(rowId);
                 var dbId = TestDbConventions.GetDatabaseId(DatabaseType.SQLServer, DbCategoryIds.Common);
                 _fx.NewDbAccess(dbId).Execute(new Polhem.Db.DbCommandSpec(Polhem.Db.DbCommandKind.NonQuery,
@@ -78,6 +80,12 @@ namespace Polhem.Business.UnitTests
             Assert.Throws<AuthenticationRequiredException>(
                 () => _fx.GetRequiredService<IAccessTokenValidator>().Validate(accessToken));
             Assert.Null(_fx.GetRequiredService<ISessionInfoService>().Get(accessToken));
+        }
+
+        private void AssertLive(Guid accessToken)
+        {
+            Assert.True(_fx.GetRequiredService<IAccessTokenValidator>().Validate(accessToken));
+            Assert.True(_fx.GetRequiredService<IDeploymentAuthorizationService>().Can(accessToken, DeploymentAction.ManageApiKey));
         }
 
         private void EndSession(Guid accessToken)
@@ -371,7 +379,7 @@ namespace Polhem.Business.UnitTests
 
                     bo.ChangeOperatorPassword(new ChangeOperatorPasswordArgs { CurrentPassword = Password, NewPassword = "another " + Password });
 
-                    AssertEnded(result.AccessToken);
+                    AssertLive(result.AccessToken);
                     var again = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = "another " + Password });
                     EndSession(again.AccessToken);
                 }
@@ -381,6 +389,147 @@ namespace Polhem.Business.UnitTests
                 }
             });
         }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("ChangeOperatorPassword keeps the session it is called through and ends the operator's others, on every node")]
+        public void ChangeOperatorPassword_KeepsOnlyThisSession()
+        {
+            WithOperator(operatorId =>
+            {
+                var args = new OperatorLoginArgs { OperatorId = operatorId, Password = Password };
+                Guid current = NewBo().OperatorLogin(args).AccessToken;
+                Guid other = NewBo().OperatorLogin(args).AccessToken;
+                var sessions = _fx.GetRequiredService<ISessionInfoService>();
+                // What another node still has cached: the session with the stamp it signed in with.
+                string oldStamp = sessions.Get(current).OperatorStamp;
+                var cachedElsewhere = CopyWithStamp(sessions.Get(current), oldStamp);
+                try
+                {
+                    NewBo(accessToken: current).ChangeOperatorPassword(
+                        new ChangeOperatorPasswordArgs { CurrentPassword = Password, NewPassword = "another " + Password });
+
+                    AssertEnded(other);
+                    AssertLive(current);
+                    Assert.NotEqual(oldStamp, sessions.Get(current).OperatorStamp);
+
+                    sessions.Remove(current);
+                    AssertLive(current);
+
+                    sessions.Set(cachedElsewhere);
+                    AssertLive(current);
+
+                    // The old stamp vouches for nothing any more, whichever token carries it.
+                    var forged = CopyWithStamp(cachedElsewhere, oldStamp, Guid.NewGuid());
+                    sessions.Set(forged);
+                    AssertEnded(forged.AccessToken);
+                }
+                finally
+                {
+                    EndSession(current);
+                    EndSession(other);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("ChangeOperatorPassword through a session that signed out meanwhile changes nothing")]
+        public void ChangeOperatorPassword_SessionSignedOut_ChangesNothing()
+        {
+            WithOperator(operatorId =>
+            {
+                Guid token = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password }).AccessToken;
+                _fx.GetRequiredService<IRepositoryFactory>().Create<ISessionRepository>().DeleteSession(token);
+                try
+                {
+                    Assert.Throws<UserMessageException>(() => NewBo(accessToken: token).ChangeOperatorPassword(
+                        new ChangeOperatorPasswordArgs { CurrentPassword = Password, NewPassword = "another " + Password }));
+
+                    var again = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password });
+                    EndSession(again.AccessToken);
+                }
+                finally
+                {
+                    EndSession(token);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A local call with a disabled operator's token manages no API key")]
+        public void ListApiKeys_LocalCallOfDisabledOperator_Refused()
+        {
+            WithOperator(operatorId =>
+            {
+                Guid token = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password }).AccessToken;
+                try
+                {
+                    Assert.NotNull(NewBo(isLocalCall: true, accessToken: token).ListApiKeys(new ListApiKeysArgs()));
+
+                    NewBo(isLocalCall: true).DisableOperator(new DisableOperatorArgs { OperatorId = operatorId });
+
+                    var bo = NewBo(isLocalCall: true, accessToken: token);
+                    Assert.Throws<AuthenticationRequiredException>(() => bo.ListApiKeys(new ListApiKeysArgs()));
+                    Assert.Throws<AuthenticationRequiredException>(() => bo.CreateApiKey(new CreateApiKeyArgs { SysId = "never", SysName = "x" }));
+                }
+                finally
+                {
+                    EndSession(token);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("An operator session reads the cross-company logs but neither the change log nor the access log")]
+        public void AuditLog_OperatorSession_ReadsNoBusinessData()
+        {
+            WithOperator(operatorId =>
+            {
+                Guid token = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password }).AccessToken;
+                try
+                {
+                    foreach (bool isLocalCall in s_callOrigins)
+                    {
+                        var bo = new AuditLogBusinessObject(TestBusinessObjectContext.Create(_fx), token, SysProgIds.AuditLog, isLocalCall);
+
+                        Assert.Contains(bo.GetAuditCompanies(new GetAuditCompaniesArgs()).Companies,
+                            c => c.CompanyId == SharedDatabaseState.SeedCompanyId);
+                        Assert.Throws<UserMessageException>(() => bo.GetChangeLog(new GetChangeLogArgs()));
+                        Assert.Throws<UserMessageException>(() => bo.GetChangeDetail(new GetChangeDetailArgs { SysRowId = Guid.NewGuid() }));
+                        Assert.Throws<UserMessageException>(() => bo.GetAccessLog(new GetAccessLogArgs()));
+                    }
+                }
+                finally
+                {
+                    EndSession(token);
+                }
+            });
+        }
+
+        [Fact]
+        [DisplayName("A company session reads no cross-company log and no company list")]
+        public void CrossCompanyLog_CompanySession_Refused()
+        {
+            var token = TestSessionFactory.CreateAccessToken(_fx);
+            foreach (bool isLocalCall in s_callOrigins)
+            {
+                var bo = new AuditLogBusinessObject(TestBusinessObjectContext.Create(_fx), token, SysProgIds.AuditLog, isLocalCall);
+
+                Assert.Throws<UserMessageException>(() => bo.GetCrossCompanyLoginLog(new GetCrossCompanyLoginLogArgs()));
+                Assert.Throws<UserMessageException>(() => bo.GetCrossCompanyApiAnomalyLog(new GetCrossCompanyApiAnomalyLogArgs()));
+                Assert.Throws<UserMessageException>(() => bo.GetAuditCompanies(new GetAuditCompaniesArgs()));
+            }
+        }
+
+        private static SessionInfo CopyWithStamp(SessionInfo session, string stamp, Guid? accessToken = null) => new()
+        {
+            AccessToken = accessToken ?? session.AccessToken,
+            UserId = session.UserId,
+            UserName = session.UserName,
+            ExpiredAt = session.ExpiredAt,
+            OperatorRowId = session.OperatorRowId,
+            OperatorStamp = stamp,
+            ApiEncryptionKey = session.ApiEncryptionKey,
+        };
 
         [DbFact(DatabaseType.SQLServer)]
         [DisplayName("ChangeOperatorPassword refuses even the right password once too many wrong ones were given")]

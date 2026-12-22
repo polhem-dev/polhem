@@ -115,9 +115,16 @@ namespace Polhem.Business.Providers
             var repository = _repositoryFactory.Create<IOperatorRepository>();
             var account = repository.FindByRowId(seed.OperatorRowId);
             if (account is not { Enabled: true }) { return null; }
-            // The password changed since this session signed in, by a reset on the host or by the operator.
-            if (StringUtilities.IsEmpty(seed.OperatorStamp)
-                || !string.Equals(seed.OperatorStamp, account.SessionStamp, StringComparison.Ordinal)) { return null; }
+            if (!string.Equals(seed.OperatorStamp, account.SessionStamp, StringComparison.Ordinal))
+            {
+                // Either the password changed since this session signed in, or this session is changing it right now and
+                // the seed was read just before the change committed. The second read tells the two apart.
+                var latest = _repositoryFactory.Create<ISessionRepository>().GetSession(seed.AccessToken);
+                if (latest == null || latest.OperatorRowId != seed.OperatorRowId
+                    || !string.Equals(latest.OperatorStamp, account.SessionStamp, StringComparison.Ordinal)) { return null; }
+                seed = latest;
+            }
+            if (StringUtilities.IsEmpty(seed.OperatorStamp)) { return null; }
 
             var locale = repository.GetLocale(account.RowId);
             var settings = _services.GetRequiredService<IDefineAccess>().GetSystemSettings();

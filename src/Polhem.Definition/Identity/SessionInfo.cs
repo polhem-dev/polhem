@@ -61,10 +61,14 @@ namespace Polhem.Definition.Identity
         public Guid OperatorRowId { get; init; } = Guid.Empty;
 
         /// <summary>
-        /// Gets the stamp the operator account had when this session signed in (<see cref="OperatorInfo.SessionStamp"/>),
+        /// Gets or sets the stamp of the operator password this session vouches for (<see cref="OperatorInfo.SessionStamp"/>),
         /// or an empty string for a company account's session. The session is refused once the account's stamp differs.
         /// </summary>
-        public string OperatorStamp { get; init; } = string.Empty;
+        /// <remarks>
+        /// Set at sign-in, and again when the operator changes the password through this very session, which is how that
+        /// session outlives the change while the others end.
+        /// </remarks>
+        public string OperatorStamp { get; set; } = string.Empty;
 
         /// <summary>
         /// Gets whether this is a deployment operator's session (<see cref="OperatorRowId"/> is set).

@@ -1,0 +1,161 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Polhem.UI.Avalonia.Shell.ViewModels"
+             xmlns:op="clr-namespace:Polhem.UI.Avalonia.Shell.Operators"
+             xmlns:core="using:Polhem.UI.Core.Operators"
+             xmlns:l="clr-namespace:Polhem.UI.Avalonia.Shell.Localization"
+             x:Class="Polhem.UI.Avalonia.Shell.Views.AuditLogView"
+             x:ClassModifier="internal"
+             x:DataType="vm:AuditLogViewModel">
+
+  <UserControl.Styles>
+    <StyleInclude Source="avares://Polhem.UI.Avalonia.Shell/Views/OperatorStyles.axaml" />
+    <Style Selector="Button.logtab.current">
+      <Setter Property="Theme" Value="{DynamicResource SolidButton}" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel Margin="16,12">
+    <WrapPanel DockPanel.Dock="Top" IsEnabled="{Binding IsNotBusy}">
+      <Button x:Name="SignInView" Classes="logtab" Classes.current="{Binding IsSignIn}" Margin="0,0,8,8"
+              Command="{Binding ShowViewCommand}" CommandParameter="{x:Static core:AuditLogView.SignIn}" Content="{l:ShellText Operator_SignIns}" />
+      <Button x:Name="ApiAnomalyView" Classes="logtab" Classes.current="{Binding IsApiAnomaly}" Margin="0,0,8,8"
+              Command="{Binding ShowViewCommand}" CommandParameter="{x:Static core:AuditLogView.ApiAnomaly}" Content="{l:ShellText Operator_ApiAnomalies}" />
+      <Button x:Name="DatabaseAnomalyView" Classes="logtab" Classes.current="{Binding IsDatabaseAnomaly}" Margin="0,0,8,8"
+              Command="{Binding ShowViewCommand}" CommandParameter="{x:Static core:AuditLogView.DatabaseAnomaly}" Content="{l:ShellText Operator_DatabaseAnomalies}" />
+    </WrapPanel>
+    <WrapPanel DockPanel.Dock="Top">
+      <StackPanel Classes="filter">
+        <TextBlock Classes="caption" Text="{l:ShellText Operator_From}" />
+        <CalendarDatePicker SelectedDate="{Binding FromDay, Mode=TwoWay}" />
+      </StackPanel>
+      <StackPanel Classes="filter">
+        <TextBlock Classes="caption" Text="{l:ShellText Operator_To}" />
+        <CalendarDatePicker SelectedDate="{Binding ToDay, Mode=TwoWay}" />
+      </StackPanel>
+      <StackPanel Classes="filter" x:Name="CompanyFilter" IsVisible="{Binding HasCompanyAndUser}">
+        <TextBlock Classes="caption" Text="{l:ShellText Operator_Company}" />
+        <ComboBox ItemsSource="{Binding Companies}" SelectedItem="{Binding Company, Mode=TwoWay}" />
+      </StackPanel>
+      <StackPanel Classes="filter" IsVisible="{Binding HasCompanyAndUser}">
+        <TextBlock Classes="caption" Text="{l:ShellText Operator_UserId}" />
+        <TextBox Text="{Binding UserId, Mode=TwoWay}" />
+      </StackPanel>
+      <StackPanel Classes="filter">
+        <TextBlock Classes="caption" Text="{Binding KindLabel}" />
+        <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind, Mode=TwoWay}" />
+      </StackPanel>
+      <Button x:Name="SearchButton" VerticalAlignment="Bottom" Margin="0,0,0,8" IsDefault="True" Content="{l:ShellText Operator_Search}"
+              Command="{Binding SearchCommand}" IsEnabled="{Binding IsNotBusy}" Classes="Primary" Theme="{DynamicResource SolidButton}" />
+    </WrapPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}"
+               IsVisible="{Binding IsError}" Margin="0,0,0,8" />
+    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,8,0,0">
+      <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsNotBusy}">
+        <Button Content="{l:ShellText Operator_Previous}" Command="{Binding PreviousCommand}" />
+        <TextBlock Text="{Binding PageCaption}" VerticalAlignment="Center" />
+        <Button Content="{l:ShellText Operator_Next}" Command="{Binding NextCommand}" />
+      </StackPanel>
+      <TextBlock Classes="caption" Text="{l:ShellText Operator_AuditHint}" />
+    </StackPanel>
+    <Panel>
+      <TextBlock Classes="caption" Text="{l:ShellText Operator_AuditEmpty}" IsVisible="{Binding IsEmpty}" />
+      <DockPanel IsVisible="{Binding IsWide}">
+        <Border DockPanel.Dock="Top" Classes="listrow" IsVisible="{Binding !IsEmpty}">
+          <Panel Margin="28,0,0,0">
+            <ItemsControl ItemsSource="{Binding Headers}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="op:LabeledValue">
+                  <TextBlock Classes="cell header" Text="{Binding Caption}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Panel>
+        </Border>
+        <ScrollViewer>
+          <ItemsControl x:Name="LogTable" ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="op:AuditLogRow">
+                <Border Classes="listrow">
+                  <StackPanel>
+                    <Button Theme="{DynamicResource BorderlessButton}" Classes="Tertiary" Padding="0" Command="{Binding ToggleCommand}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Focusable="{Binding HasDetails}" IsHitTestVisible="{Binding HasDetails}"
+                            ToolTip.Tip="{l:ShellText Operator_Details}">
+                      <Grid ColumnDefinitions="28,*">
+                        <TextBlock Text="{Binding Marker}" IsVisible="{Binding HasDetails}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Panel Grid.Column="1">
+                          <ItemsControl ItemsSource="{Binding Cells}">
+                            <ItemsControl.ItemsPanel>
+                              <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                              </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="op:LabeledValue">
+                                <TextBlock Classes="cell" Text="{Binding Value}" />
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </Panel>
+                      </Grid>
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding Details}" IsVisible="{Binding IsOpen}" Margin="28,4,0,4">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="op:LabeledValue">
+                          <Grid ColumnDefinitions="120,*" Margin="0,2">
+                            <TextBlock Classes="caption" Text="{Binding Caption}" />
+                            <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+      <ScrollViewer IsVisible="{Binding IsNarrow}">
+        <ItemsControl x:Name="LogCards" ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="op:AuditLogRow">
+              <Border Classes="card">
+                <StackPanel Spacing="4">
+                  <ItemsControl ItemsSource="{Binding Cells}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="op:LabeledValue">
+                        <Grid ColumnDefinitions="120,*" Margin="0,2">
+                          <TextBlock Classes="caption" Text="{Binding Caption}" />
+                          <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Button Content="{l:ShellText Operator_Details}" Command="{Binding ToggleCommand}" IsVisible="{Binding HasDetails}" />
+                  <ItemsControl ItemsSource="{Binding Details}" IsVisible="{Binding IsOpen}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="op:LabeledValue">
+                        <Grid ColumnDefinitions="120,*" Margin="0,2">
+                          <TextBlock Classes="caption" Text="{Binding Caption}" />
+                          <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Panel>
+  </DockPanel>
+
+</UserControl>

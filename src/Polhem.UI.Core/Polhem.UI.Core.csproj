@@ -16,6 +16,8 @@
        ADR-059 decision 4 describes the cost. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Polhem.UI.Avalonia" />
+    <InternalsVisibleTo Include="Polhem.UI.Avalonia.Shell" />
+    <InternalsVisibleTo Include="Polhem.UI.Avalonia.Shell.UnitTests" />
     <InternalsVisibleTo Include="Polhem.Web.Blazor" />
     <InternalsVisibleTo Include="Polhem.Web.Blazor.Mud" />
     <InternalsVisibleTo Include="Polhem.Web.Blazor.Fluent" />

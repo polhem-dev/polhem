@@ -71,6 +71,37 @@ namespace Polhem.Repository.UnitTests
 
         #endregion
 
+        #region GetCompanies
+
+        private void RunGetCompanies(DatabaseType databaseType)
+        {
+            var companies = CreateRepo(databaseType).GetCompanies();
+
+            Assert.Equal("測試公司", Assert.Single(companies, c => c.CompanyId == SharedDatabaseState.SeedCompanyId).CompanyName);
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("GetCompanies lists the seed company with its name on SQL Server")]
+        public void GetCompanies_SqlServer() => RunGetCompanies(DatabaseType.SQLServer);
+
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("GetCompanies lists the seed company with its name on PostgreSQL")]
+        public void GetCompanies_PostgreSQL() => RunGetCompanies(DatabaseType.PostgreSQL);
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("GetCompanies lists the seed company with its name on SQLite")]
+        public void GetCompanies_Sqlite() => RunGetCompanies(DatabaseType.SQLite);
+
+        [DbFact(DatabaseType.MySQL)]
+        [DisplayName("GetCompanies lists the seed company with its name on MySQL")]
+        public void GetCompanies_MySql() => RunGetCompanies(DatabaseType.MySQL);
+
+        [DbFact(DatabaseType.Oracle)]
+        [DisplayName("GetCompanies lists the seed company with its name on Oracle")]
+        public void GetCompanies_Oracle() => RunGetCompanies(DatabaseType.Oracle);
+
+        #endregion
+
         #region GetById — NonExistent
 
         private void RunGetByIdNotFound(DatabaseType databaseType)

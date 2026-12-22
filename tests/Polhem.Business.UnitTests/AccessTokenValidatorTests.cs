@@ -137,6 +137,34 @@ namespace Polhem.Business.UnitTests
             Assert.Null(sessions.Get(token));
         }
 
+        [Fact]
+        [DisplayName("Validate accepts a session whose password was changed through it on another node, and refuses it once its seed is outdated too")]
+        public void Validate_SeedMovedToNewPassword_ReloadsSession()
+        {
+            var sessions = new InMemorySessionInfoService();
+            var operators = new ReloadingOperatorInfoService();
+            var token = Guid.NewGuid();
+            var validator = new AccessTokenValidator(sessions, operators);
+            sessions.Set(OperatorSession(token, operators.Account));
+            operators.ChangePassword();
+            sessions.Seeds[token] = OperatorSession(token, operators.Account);
+
+            Assert.True(validator.Validate(token));
+            Assert.Equal(operators.Account.SessionStamp, sessions.Get(token).OperatorStamp);
+
+            operators.ChangePassword();
+            Assert.Throws<AuthenticationRequiredException>(() => validator.Validate(token));
+        }
+
+        /// <summary>Loads its one account again after it is dropped, as the real service does.</summary>
+        private sealed class ReloadingOperatorInfoService : IOperatorInfoService
+        {
+            public OperatorInfo Account { get; private set; } = new(Guid.NewGuid(), "ops01", "ops01", Guid.NewGuid().ToString("N"));
+            public void ChangePassword() => Account = new(Account.RowId, "ops01", "ops01", Guid.NewGuid().ToString("N"));
+            public OperatorInfo? Get(Guid rowId) => rowId == Account.RowId ? Account : null;
+            public void Remove(Guid rowId) { /* The next lookup returns the current account anyway. */ }
+        }
+
         private static SessionInfo OperatorSession(Guid token, OperatorInfo account) => new()
         {
             AccessToken = token,

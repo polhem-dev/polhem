@@ -36,7 +36,7 @@ public class ShellStringsGateTests
             .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .SelectMany(p => System.Text.RegularExpressions.Regex.Matches(
                 File.ReadAllText(p),
-                @"ShellText (\w+)\}|""((?:Shell|Connection|Login|Forms|Status)_\w+)""",
+                @"ShellText (\w+)\}|""((?:Shell|Connection|Login|Forms|Status|Operator)_\w+)""",
                 System.Text.RegularExpressions.RegexOptions.None,
                 TimeSpan.FromSeconds(1)))
             .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)

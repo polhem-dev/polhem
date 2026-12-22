@@ -9,6 +9,7 @@ using Polhem.Definition.Security;
 using Polhem.Definition.Settings;
 using Polhem.Repository.Abstractions.AuditLog;
 using Polhem.Repository.Abstractions.Factories;
+using Polhem.Repository.Abstractions.System;
 using Polhem.Definition.Language;
 
 namespace Polhem.Business.AuditLog
@@ -243,6 +244,73 @@ namespace Polhem.Business.AuditLog
             return new AuditLogAggregateResult { Table = table };
         }
 
+        /// <summary>
+        /// Gets a filtered, paged list of <c>st_log_login</c> event headers of every company.
+        /// </summary>
+        /// <param name="args">The input arguments carrying the typed filter and optional paging.</param>
+        /// <remarks>
+        /// The deployment operator's counterpart of <see cref="GetLoginLog"/>. It is gated on
+        /// <see cref="IDeploymentAuthorizationService"/> (<see cref="DeploymentAction.ReadCrossCompanyLog"/>) alone, so no
+        /// company permission opens it. The change and access logs have no counterpart: they hold the companies'
+        /// business data.
+        /// </remarks>
+        [ApiAccessControl(ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated)]
+        public virtual AuditLogListResult GetCrossCompanyLoginLog(GetCrossCompanyLoginLogArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+            EnsureCrossCompanyReadAllowed();
+
+            var query = new LoginLogQuery
+            {
+                FromUtc = args.FromUtc,
+                ToUtc = args.ToUtc,
+                CompanyId = args.CompanyId,
+                UserId = args.UserId,
+                Event = args.Event,
+            };
+            return ToResult(Repository().GetCrossCompanyLoginLog(query, args.Paging ?? new PagingOptions()));
+        }
+
+        /// <summary>
+        /// Gets a filtered, paged list of <c>st_log_anomaly_api</c> API-anomaly headers of every company.
+        /// </summary>
+        /// <param name="args">The input arguments carrying the typed filter and optional paging.</param>
+        /// <remarks>
+        /// The deployment operator's counterpart of <see cref="GetApiAnomalyLog"/>, gated like
+        /// <see cref="GetCrossCompanyLoginLog"/>.
+        /// </remarks>
+        [ApiAccessControl(ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated)]
+        public virtual AuditLogListResult GetCrossCompanyApiAnomalyLog(GetCrossCompanyApiAnomalyLogArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+            EnsureCrossCompanyReadAllowed();
+
+            var query = new ApiAnomalyLogQuery
+            {
+                FromUtc = args.FromUtc,
+                ToUtc = args.ToUtc,
+                CompanyId = args.CompanyId,
+                UserId = args.UserId,
+                Kind = args.Kind,
+            };
+            return ToResult(Repository().GetCrossCompanyApiAnomalyLog(query, args.Paging ?? new PagingOptions()));
+        }
+
+        /// <summary>
+        /// Gets the id and name of every company, enabled or not, so a deployment operator can filter the cross-company
+        /// logs by one.
+        /// </summary>
+        /// <param name="args">The input arguments; carries no criteria.</param>
+        /// <remarks>Gated like <see cref="GetCrossCompanyLoginLog"/>.</remarks>
+        [ApiAccessControl(ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated)]
+        public virtual GetAuditCompaniesResult GetAuditCompanies(GetAuditCompaniesArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+            EnsureCrossCompanyReadAllowed();
+            var repository = Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyRepository>();
+            return new GetAuditCompaniesResult { Companies = [.. repository.GetCompanies()] };
+        }
+
         /// <summary>Maps a repository <see cref="AuditLogPage"/> to the shared list result.</summary>
         private static AuditLogListResult ToResult(AuditLogPage page)
             => new AuditLogListResult { Table = page.Table, Paging = page.Paging };
@@ -279,7 +347,25 @@ namespace Polhem.Business.AuditLog
         {
             var authorization = Services.GetRequiredService<IDeploymentAuthorizationService>();
             if (!authorization.Can(AccessToken, DeploymentAction.ReadDbAnomalyLog))
+            {
+                RequireLiveSession();
                 throw new UserMessageException(PolhemMessages.AuditLogAnomalyReadDenied, "Not authorized to read the database anomaly log.");
+            }
+        }
+
+        /// <summary>
+        /// Enforces the deployment-level gate on the logs of every company. Like
+        /// <see cref="EnsureDbAnomalyReadAllowed"/>, it never falls back to the company permission, and a local call is
+        /// held to it as well.
+        /// </summary>
+        private void EnsureCrossCompanyReadAllowed()
+        {
+            var authorization = Services.GetRequiredService<IDeploymentAuthorizationService>();
+            if (!authorization.Can(AccessToken, DeploymentAction.ReadCrossCompanyLog))
+            {
+                RequireLiveSession();
+                throw new UserMessageException(PolhemMessages.AuditLogReadDenied, "Not authorized to read the audit log.");
+            }
         }
 
         /// <summary>Reads a log-time column as a UTC <see cref="DateTime"/> (the write side stores UTC).</summary>

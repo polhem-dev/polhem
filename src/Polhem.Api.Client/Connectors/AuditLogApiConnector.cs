@@ -143,5 +143,49 @@ namespace Polhem.Api.Client.Connectors
                 .ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Asynchronously gets a filtered, paged list of <c>st_log_login</c> event headers of every company.
+        /// </summary>
+        /// <param name="request">The list request (typed filter + optional paging).</param>
+        /// <param name="cancellationToken">A token that cancels the call.</param>
+        /// <remarks>
+        /// Only a deployment operator's session may call it (<see cref="SystemApiConnector.OperatorLoginAsync"/>). A
+        /// company's own sign-in log is read with <see cref="GetLoginLogAsync"/>.
+        /// </remarks>
+        public virtual async Task<AuditLogListResponse> GetCrossCompanyLoginLogAsync(GetCrossCompanyLoginLogRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync<AuditLogListResponse>(AuditLogActions.GetCrossCompanyLoginLog, request, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Asynchronously gets a filtered, paged list of <c>st_log_anomaly_api</c> API-anomaly headers of every company.
+        /// </summary>
+        /// <param name="request">The list request (typed filter + optional paging).</param>
+        /// <param name="cancellationToken">A token that cancels the call.</param>
+        /// <remarks>
+        /// Only a deployment operator's session may call it. A company's own anomalies are read with
+        /// <see cref="GetApiAnomalyLogAsync"/>.
+        /// </remarks>
+        public virtual async Task<AuditLogListResponse> GetCrossCompanyApiAnomalyLogAsync(GetCrossCompanyApiAnomalyLogRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync<AuditLogListResponse>(AuditLogActions.GetCrossCompanyApiAnomalyLog, request, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Asynchronously gets the companies whose logs a deployment operator can read, enabled and disabled alike.
+        /// </summary>
+        /// <param name="request">The request; carries no criteria.</param>
+        /// <param name="cancellationToken">A token that cancels the call.</param>
+        /// <remarks>Only a deployment operator's session may call it.</remarks>
+        public virtual async Task<GetAuditCompaniesResponse> GetAuditCompaniesAsync(GetAuditCompaniesRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            return await ExecuteAsync<GetAuditCompaniesResponse>(AuditLogActions.GetAuditCompanies, request,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
     }
 }

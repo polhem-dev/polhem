@@ -81,5 +81,31 @@ namespace Polhem.Repository.Abstractions.AuditLog
         /// <c>method</c> / <c>event_count</c> / <c>max_elapsed_ms</c>, busiest first.
         /// </summary>
         DataTable GetTopApiMethods(DateTime? fromUtc, DateTime? toUtc, int topN, string? companyId);
+
+        /// <summary>
+        /// Reads a page of <c>st_log_login</c> event headers across companies, newest first.
+        /// </summary>
+        /// <param name="query">
+        /// The typed, AND-combined filter. Its company is an ordinary filter here: empty reads every company.
+        /// </param>
+        /// <param name="paging">The page request.</param>
+        /// <remarks>
+        /// WARNING: this crosses the tenant boundary that <see cref="GetLoginLog"/> enforces. The caller must have
+        /// checked a deployment authorization, never a company permission.
+        /// </remarks>
+        AuditLogPage GetCrossCompanyLoginLog(LoginLogQuery query, PagingOptions paging);
+
+        /// <summary>
+        /// Reads a page of <c>st_log_anomaly_api</c> API-anomaly headers across companies, newest first.
+        /// </summary>
+        /// <param name="query">
+        /// The typed, AND-combined filter. Its company is an ordinary filter here: empty reads every company.
+        /// </param>
+        /// <param name="paging">The page request.</param>
+        /// <remarks>
+        /// WARNING: this crosses the tenant boundary that <see cref="GetApiAnomalyLog"/> enforces. The caller must have
+        /// checked a deployment authorization, never a company permission.
+        /// </remarks>
+        AuditLogPage GetCrossCompanyApiAnomalyLog(ApiAnomalyLogQuery query, PagingOptions paging);
     }
 }

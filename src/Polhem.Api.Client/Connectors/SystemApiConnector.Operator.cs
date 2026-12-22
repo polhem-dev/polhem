@@ -61,8 +61,8 @@ namespace Polhem.Api.Client.Connectors
         /// <param name="cancellationToken">A token that cancels the call.</param>
         /// <remarks>
         /// Only an operator session may call it. A wrong current password, or a new one of an unacceptable length, is
-        /// refused with a message for the user. A changed password ends every session of the operator, this one
-        /// included: sign in again with <see cref="OperatorLoginAsync"/>.
+        /// refused with a message for the user. A changed password ends every other session of the operator; this one
+        /// stays signed in.
         /// <para>
         /// The call needs an encrypted payload, which a client running in the browser (WebAssembly) cannot send, so the
         /// server refuses it there.

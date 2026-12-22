@@ -18,6 +18,13 @@
       <Setter Property="Foreground" Value="#7A4A0C" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <Style Selector="Button.consoletab">
+      <Setter Property="Theme" Value="{DynamicResource BorderlessButton}" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+    <Style Selector="Button.consoletab.current">
+      <Setter Property="Theme" Value="{DynamicResource SolidButton}" />
+    </Style>
   </UserControl.Styles>
 
   <!-- No menu and no forms: an operator session belongs to no company. -->
@@ -37,14 +44,24 @@
         <Button Grid.Column="4"
                 x:Name="SignOutButton"
                 Command="{Binding SignOutCommand}"
+                IsEnabled="{Binding CanLeavePage}"
                 Classes="Tertiary"
                 Padding="8,4"
                 Margin="12,0,0,0"
                 Content="{l:ShellText Forms_SignOut}" />
       </Grid>
     </Border>
-    <TextBlock Margin="24" Text="{l:ShellText Operator_ConsolePending}" TextWrapping="Wrap"
-               Foreground="{DynamicResource SemiColorText2}" />
+    <WrapPanel DockPanel.Dock="Top" Margin="16,12,16,0" IsEnabled="{Binding CanLeavePage}"
+               AutomationProperties.Name="{l:ShellText Operator_Pages}">
+        <Button x:Name="ApiKeysTab" Classes="consoletab" Classes.current="{Binding IsApiKeys}" Command="{Binding ShowApiKeysCommand}"
+                Content="{l:ShellText Operator_ApiKeys}" />
+        <Button x:Name="AuditLogTab" Classes="consoletab" Classes.current="{Binding IsAuditLog}" Command="{Binding ShowAuditLogCommand}"
+                Content="{l:ShellText Operator_AuditLog}" />
+        <Button x:Name="ChangePasswordTab" Classes="consoletab" Classes.current="{Binding IsChangePassword}" Command="{Binding ShowChangePasswordCommand}"
+                Content="{l:ShellText Operator_ChangePassword}" />
+    </WrapPanel>
+    <ContentControl x:Name="PageHost" Content="{Binding Page}"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
   </DockPanel>
 
 </UserControl>

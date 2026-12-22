@@ -62,6 +62,17 @@ namespace Polhem.Web.Blazor.Shell
         /// <summary>Gets the top bar's caption of the signed-in operator.</summary>
         internal string OperatorCaption => PolhemShellText.Format(PolhemShellText.OperatorUser, UserContext.User?.UserName);
 
+        /// <summary>Gets whether the operator console is changing something on the server, so signing out waits.</summary>
+        internal bool IsOperatorHeld { get; private set; }
+
+        /// <summary>Keeps the operator signed in, or lets the operator sign out again.</summary>
+        /// <param name="held">Whether the console is changing something on the server.</param>
+        internal void HoldOperator(bool held)
+        {
+            IsOperatorHeld = held;
+            StateHasChanged();
+        }
+
         /// <summary>Returns whether a base-relative path, query and fragment included, is the operator page.</summary>
         /// <param name="relativePath">The path relative to the application's base address.</param>
         /// <returns><see langword="true"/> for the operator page.</returns>
@@ -147,7 +158,7 @@ namespace Polhem.Web.Blazor.Shell
         /// </summary>
         internal async Task SignOutOperatorAsync()
         {
-            if (_isSigningOut) { return; }
+            if (_isSigningOut || IsOperatorHeld) { return; }
             _isSigningOut = true;
             // A server that does not answer must not keep the console on the screen.
             using var timeout = new CancellationTokenSource(s_signOutTimeout);

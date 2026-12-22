@@ -7,7 +7,15 @@ namespace Polhem.Business.UnitTests.Security
     {
         private readonly Dictionary<Guid, SessionInfo> _sessions = [];
 
-        public SessionInfo Get(Guid accessToken) => _sessions.GetValueOrDefault(accessToken)!;
+        /// <summary>Gets what a lookup loads once the cached session is gone, as the seed in the database does.</summary>
+        public Dictionary<Guid, SessionInfo> Seeds { get; } = [];
+
+        public SessionInfo Get(Guid accessToken)
+        {
+            if (!_sessions.TryGetValue(accessToken, out var session) && Seeds.TryGetValue(accessToken, out session))
+                _sessions[accessToken] = session;
+            return session!;
+        }
 
         public void Set(SessionInfo sessionInfo) => _sessions[sessionInfo.AccessToken] = sessionInfo;
 
@@ -27,7 +35,7 @@ namespace Polhem.Business.UnitTests.Security
         }
 
         /// <summary>Gives the account a new stamp, as a changed password does.</summary>
-        public void ChangeStamp(OperatorInfo account)
+        public OperatorInfo ChangeStamp(OperatorInfo account)
             => _operators[account.RowId] = new OperatorInfo(account.RowId, account.OperatorId, account.OperatorName, Guid.NewGuid().ToString("N"));
 
         public OperatorInfo? Get(Guid rowId) => _operators.GetValueOrDefault(rowId);

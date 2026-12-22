@@ -132,7 +132,9 @@ namespace Polhem.Business.System
         /// caller names. The current password is checked first, and wrong ones count towards a lockout of their own, so
         /// whoever holds a stolen token can neither guess on nor lock the operator's sign-in.
         /// <para>
-        /// A changed password ends every session of the operator, this one included; the operator signs in again.
+        /// A changed password ends the operator's other sessions, on every node. The session the change is made through
+        /// goes on: its seed moves to the new password in the same transaction. The new password replaces the old one or
+        /// nothing changes; the change never succeeds with this session ended.
         /// </para>
         /// </remarks>
         /// <exception cref="UserMessageException">
@@ -144,6 +146,7 @@ namespace Polhem.Business.System
         public virtual ChangeOperatorPasswordResult ChangeOperatorPassword(ChangeOperatorPasswordArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
+            RequireLiveSession();
             var session = SessionInfoService.Get(AccessToken);
             if (session is not { IsOperator: true })
             {
@@ -174,16 +177,22 @@ namespace Polhem.Business.System
                     "The current password is incorrect.", ChangeOperatorPasswordSource);
                 throw new UserMessageException(PolhemMessages.OperatorPasswordIncorrect, "The current password is incorrect.");
             }
-            if (!repository.ChangePassword(session.OperatorRowId, verifiedStamp, PasswordHasher.HashPassword(args.NewPassword)))
+            string newStamp = repository.ChangePassword(CreateOperatorSeed(session), verifiedStamp,
+                PasswordHasher.HashPassword(args.NewPassword));
+            if (newStamp.Length == 0)
             {
-                // Disabled, or reset on the host, between the two statements: the session no longer validates either way.
+                // Disabled, reset on the host or signed out between the two statements: the session has ended either way.
                 throw new UserMessageException(PolhemMessages.OperatorSessionRequired,
                     "This operation is only available to a signed-in operator.");
             }
 
+            // IMPORTANT: changed on the cached session itself, not stored through `Set`, which would bring back a session
+            // that signed out meanwhile. It comes before the cached account is dropped, so this node does not find the
+            // session outdated in between.
+            session.OperatorStamp = newStamp;
             tracker?.Reset(scope, trackerId);
             WriteOperatorAudit(session.UserId, SystemActions.ChangeOperatorPassword, ChangeKind.Update, null, null);
-            EndOperatorSessions(session.OperatorRowId);
+            EndOperatorSessions(session.OperatorRowId, verifiedStamp);
             return new ChangeOperatorPasswordResult();
         }
 
@@ -238,7 +247,7 @@ namespace Polhem.Business.System
                 throw new InvalidOperationException($"No operator has id '{operatorId}'.");
 
             WriteOperatorAudit(operatorId, SystemActions.DisableOperator, ChangeKind.Update, "enabled", false);
-            EndOperatorSessions(rowId);
+            EndOperatorSessions(rowId, string.Empty);
             return new DisableOperatorResult();
         }
 
@@ -271,23 +280,25 @@ namespace Polhem.Business.System
 
             WriteOperatorAudit(operatorId, SystemActions.ResetOperatorPassword, ChangeKind.Update, "enabled", true);
             Services.GetService<ILoginAttemptTracker>()?.Reset(OperatorInfo.CompanyPlaceholder, operatorId);
-            EndOperatorSessions(rowId);
+            EndOperatorSessions(rowId, string.Empty);
             return new ResetOperatorPasswordResult();
         }
 
         /// <summary>
-        /// Drops the cached account and deletes the seeds of its sessions, after the account change has committed.
+        /// Drops the cached account and deletes the seeds of its ended sessions, after the account change has committed.
         /// </summary>
+        /// <param name="rowId">The operator account's row id.</param>
+        /// <param name="endedStamp">The stamp whose sessions ended, or an empty string when all of them did.</param>
         /// <remarks>
         /// The stamp is what ends the sessions, so the delete is only a tidy-up: when it fails, the change still stands
         /// and is not reported as failed.
         /// </remarks>
-        private void EndOperatorSessions(Guid rowId)
+        private void EndOperatorSessions(Guid rowId, string endedStamp)
         {
             Services.GetRequiredService<IOperatorInfoService>().Remove(rowId);
             try
             {
-                SessionRepository.DeleteOperatorSessions(rowId);
+                SessionRepository.DeleteOperatorSessions(rowId, endedStamp);
             }
             catch (DbException ex)
             {
@@ -324,18 +335,20 @@ namespace Polhem.Business.System
             };
             sessionInfo.ApiEncryptionKey = Services.GetRequiredService<IApiEncryptionKeyProvider>().GenerateKeyForLogin(accessToken);
 
-            SessionRepository.InsertSession(new SessionUser
-            {
-                AccessToken = sessionInfo.AccessToken,
-                UserId = sessionInfo.UserId,
-                UserName = sessionInfo.UserName,
-                EndTime = sessionInfo.ExpiredAt,
-                OperatorRowId = sessionInfo.OperatorRowId,
-                OperatorStamp = sessionInfo.OperatorStamp,
-            });
+            SessionRepository.InsertSession(CreateOperatorSeed(sessionInfo));
             SessionInfoService.Set(sessionInfo);
             return sessionInfo;
         }
+
+        private static SessionUser CreateOperatorSeed(SessionInfo session) => new()
+        {
+            AccessToken = session.AccessToken,
+            UserId = session.UserId,
+            UserName = session.UserName,
+            EndTime = session.ExpiredAt,
+            OperatorRowId = session.OperatorRowId,
+            OperatorStamp = session.OperatorStamp,
+        };
 
         // Defence in depth, as in CreateSession: the access validator only runs on the JSON-RPC dispatch path.
         private void RequireLocalCall(string method)

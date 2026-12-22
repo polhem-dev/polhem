@@ -52,5 +52,21 @@ namespace Polhem.Definition
         /// Gets the top API methods by anomaly count (monitoring hot-spots).
         /// </summary>
         public const string GetTopApiMethods = "GetTopApiMethods";
+
+        /// <summary>
+        /// Gets a filtered, paged list of <c>st_log_login</c> event headers of every company, for a deployment operator.
+        /// </summary>
+        public const string GetCrossCompanyLoginLog = "GetCrossCompanyLoginLog";
+
+        /// <summary>
+        /// Gets a filtered, paged list of <c>st_log_anomaly_api</c> API-anomaly headers of every company, for a
+        /// deployment operator.
+        /// </summary>
+        public const string GetCrossCompanyApiAnomalyLog = "GetCrossCompanyApiAnomalyLog";
+
+        /// <summary>
+        /// Gets the companies whose logs a deployment operator can read.
+        /// </summary>
+        public const string GetAuditCompanies = "GetAuditCompanies";
     }
 }

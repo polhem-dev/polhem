@@ -61,6 +61,7 @@ fluent-text-input[readonly]::part(root), fluent-textarea[readonly]::part(root) {
 .polhem-shell__header { grid-area: header; display: flex; align-items: center; gap: 8px; padding: 6px 12px; color: var(--colorNeutralForegroundOnBrand); background: var(--colorBrandBackground); }
 .polhem-shell__spacer { flex: 1; }
 .polhem-shell__menu-button, .polhem-shell__signout { padding: 4px 8px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.polhem-shell__signout:disabled { opacity: 0.6; cursor: default; }
 .polhem-shell__nav { grid-area: nav; overflow: hidden; border-right: 1px solid var(--colorNeutralStroke1); }
 .polhem-shell:not(.polhem-shell--menu-open) .polhem-shell__nav { visibility: hidden; border: 0; }
 .polhem-shell__main { grid-area: main; min-width: 0; padding: 16px; }
@@ -111,3 +112,12 @@ fluent-text-input[readonly]::part(root), fluent-textarea[readonly]::part(root) {
   --pmd-rule: var(--colorNeutralStroke2);
   --pmd-code-bg: var(--colorNeutralBackground3);
 }
+
+/* The operator console. */
+.polhem-operator-table th { font-weight: 600; color: var(--colorNeutralForeground3); border-bottom: 1px solid var(--colorNeutralStroke2); }
+.polhem-operator-table td { border-bottom: 1px solid var(--colorNeutralStroke2); }
+.polhem-operator-table__row--expandable:hover { background: var(--colorNeutralBackground1Hover); }
+.polhem-operator__enabled { color: var(--colorStatusSuccessForeground1); }
+.polhem-operator__disabled, .polhem-operator__empty, .polhem-operator__hint { color: var(--colorNeutralForeground3); }
+.polhem-operator-dialog__secret input { color: inherit; background: var(--colorNeutralBackground3); border: 1px solid var(--colorNeutralStroke1); border-radius: 4px; }
+.polhem-operator-dialog__stored { display: flex; gap: 8px; align-items: center; }

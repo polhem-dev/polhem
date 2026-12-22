@@ -262,6 +262,53 @@ namespace Polhem.Business.UnitTests.AuditLog
             Assert.Equal(DeploymentAction.ReadDbAnomalyLog, deploymentAuth.LastAction);
         }
 
+        // ---- cross-company lists (deployment operator) ----
+
+        [Fact]
+        [DisplayName("The cross-company lists pass the caller's company filter through and keep an empty one empty")]
+        public void CrossCompanyLists_Authorized_PassFilter()
+        {
+            var repo = new StubAuditLogRepository(HeaderPage(1));
+            var bo = Bo(repo, authorized: false, deploymentAdmin: true);
+
+            bo.GetCrossCompanyLoginLog(new GetCrossCompanyLoginLogArgs { CompanyId = "C002", UserId = "u", Event = LoginEvent.LockedOut });
+            var login = Assert.IsType<LoginLogQuery>(repo.LastCrossCompanyQuery);
+            Assert.Equal(("C002", "u", LoginEvent.LockedOut), (login.CompanyId, login.UserId, login.Event));
+
+            bo.GetCrossCompanyApiAnomalyLog(new GetCrossCompanyApiAnomalyLogArgs { Kind = AnomalyKind.Slow });
+            var api = Assert.IsType<ApiAnomalyLogQuery>(repo.LastCrossCompanyQuery);
+            Assert.Null(api.CompanyId);
+            Assert.Equal(AnomalyKind.Slow, api.Kind);
+        }
+
+        [Fact]
+        [DisplayName("The cross-company methods refuse a company audit reader without deployment authorization")]
+        public void CrossCompanyMethods_CompanyAuditReader_Throw()
+        {
+            var repo = new StubAuditLogRepository(HeaderPage(1));
+            var bo = Bo(repo, authorized: true, deploymentAdmin: false);
+
+            Assert.Throws<UserMessageException>(() => bo.GetCrossCompanyLoginLog(new GetCrossCompanyLoginLogArgs { CompanyId = "C002" }));
+            Assert.Throws<UserMessageException>(() => bo.GetCrossCompanyApiAnomalyLog(new GetCrossCompanyApiAnomalyLogArgs { CompanyId = "C002" }));
+            Assert.Throws<UserMessageException>(() => bo.GetAuditCompanies(new GetAuditCompaniesArgs()));
+            Assert.Null(repo.LastCrossCompanyQuery);
+        }
+
+        [Fact]
+        [DisplayName("The cross-company methods ask the deployment authorization for ReadCrossCompanyLog, for a local call as well")]
+        public void CrossCompanyMethods_AskForReadCrossCompanyLog()
+        {
+            var deploymentAuth = new FakeDeploymentAuth(false);
+            var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx,
+                (typeof(IDeploymentAuthorizationService), deploymentAuth),
+                (typeof(IRepositoryFactory), new StubAuditLogRepositoryFactory(new StubAuditLogRepository(HeaderPage(0)))));
+            var bo = new AuditLogBusinessObject(ctx, TestSessionFactory.CreateAccessToken(_fx), SysProgIds.AuditLog, isLocalCall: true);
+
+            Assert.Throws<UserMessageException>(() => bo.GetCrossCompanyLoginLog(new GetCrossCompanyLoginLogArgs()));
+
+            Assert.Equal(DeploymentAction.ReadCrossCompanyLog, deploymentAuth.LastAction);
+        }
+
         // ---- anomaly aggregates ----
 
         [Fact]
@@ -409,6 +456,9 @@ namespace Polhem.Business.UnitTests.AuditLog
             public AuditLogPage GetLoginLog(LoginLogQuery query, PagingOptions paging) { LastListQuery = query; LastPaging = paging; return _page; }
             public AuditLogPage GetAccessLog(AccessLogQuery query, PagingOptions paging) { LastListQuery = query; LastPaging = paging; return _page; }
             public AuditLogPage GetApiAnomalyLog(ApiAnomalyLogQuery query, PagingOptions paging) { LastListQuery = query; LastPaging = paging; return _page; }
+            public AuditLogPage GetCrossCompanyLoginLog(LoginLogQuery query, PagingOptions paging) { LastCrossCompanyQuery = query; LastPaging = paging; return _page; }
+            public AuditLogPage GetCrossCompanyApiAnomalyLog(ApiAnomalyLogQuery query, PagingOptions paging) { LastCrossCompanyQuery = query; LastPaging = paging; return _page; }
+            public object? LastCrossCompanyQuery { get; private set; }
             public AuditLogPage GetDbAnomalyLog(DbAnomalyLogQuery query, PagingOptions paging) { LastListQuery = query; LastPaging = paging; return _page; }
 
             public DataTable AggregateResult { get; } = new DataTable("agg");

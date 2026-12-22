@@ -1,0 +1,59 @@
+@namespace Polhem.Web.Blazor.Fluent.Shell
+@inherits ShellAuditLogBase
+
+@* Native inputs, as in the query pane: a Fluent input can overwrite what is typed just after it takes the focus, and Enter
+   submits the form only from a native input. *@
+<nav class="polhem-operator__tabs" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorAuditLog)">
+    @foreach (var (view, caption) in Views)
+    {
+        <FluentButton Class="polhem-operator__view" Appearance="@(view == View ? ButtonAppearance.Primary : ButtonAppearance.Default)"
+                      aria-current="@(view == View ? "true" : null)" Disabled="@IsBusy" OnClick="() => ShowAsync(view)">@caption</FluentButton>
+    }
+</nav>
+<form class="polhem-operator__toolbar" @onsubmit="() => SearchAsync()" @onsubmit:preventDefault>
+    <label class="polhem-operator__filter polhem-operator__from">
+        <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorFrom)</span>
+        <input class="polhem-native-input" type="date" max="@OperatorConsoleRules.MaxDay" value="@FromDay" @onchange="e => FromDay = e.Value as string" />
+    </label>
+    <label class="polhem-operator__filter polhem-operator__to">
+        <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorTo)</span>
+        <input class="polhem-native-input" type="date" max="@OperatorConsoleRules.MaxDay" value="@ToDay" @onchange="e => ToDay = e.Value as string" />
+    </label>
+    @if (HasCompanyAndUser)
+    {
+        <label class="polhem-operator__filter polhem-operator__company">
+            <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorCompany)</span>
+            <select class="polhem-native-input" @bind="CompanyId">
+                @foreach (var choice in CompanyChoices)
+                {
+                    <option value="@choice.Key">@choice.Value</option>
+                }
+            </select>
+        </label>
+        <label class="polhem-operator__filter polhem-operator__user">
+            <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorUserId)</span>
+            <input class="polhem-native-input" @bind="UserId" />
+        </label>
+    }
+    <label @key="View" class="polhem-operator__filter polhem-operator__kind">
+        <span class="polhem-native-input__label">@KindLabel</span>
+        <select class="polhem-native-input" @bind="Kind">
+            @foreach (var choice in KindChoices)
+            {
+                <option value="@choice.Key">@choice.Value</option>
+            }
+        </select>
+    </label>
+    <button type="submit" class="polhem-native-button polhem-operator__run" disabled="@IsBusy">@PolhemShellText.Get(PolhemShellText.OperatorSearch)</button>
+</form>
+@if (Error is not null)
+{
+    <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Error" Class="polhem-operator__error">@Error</FluentMessageBar>
+}
+<ShellAuditLogList Page="this" />
+<div class="polhem-operator__pager">
+    <FluentButton Class="polhem-operator__previous" Disabled="@(IsBusy || PageNumber <= 1)" OnClick="() => GoToPageAsync(PageNumber - 1)">@PolhemShellText.Get(PolhemShellText.OperatorPrevious)</FluentButton>
+    <span class="polhem-operator__page">@PageCaption</span>
+    <FluentButton Class="polhem-operator__next" Disabled="@(IsBusy || !HasMore)" OnClick="() => GoToPageAsync(PageNumber + 1)">@PolhemShellText.Get(PolhemShellText.OperatorNext)</FluentButton>
+</div>
+<div class="polhem-operator__hint">@PolhemShellText.Get(PolhemShellText.OperatorAuditHint)</div>

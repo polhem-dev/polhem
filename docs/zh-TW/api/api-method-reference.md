@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: 63b6e4c14125478667407e364e67b40bb78c15da -->
+<!-- source: en/api/api-method-reference.md blob: e32da352bcf503ff6a65e4c53940e05cbce5ae1b -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -61,7 +61,8 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 `ExecFuncAnonymous` 用 `ExecFuncArgs` / `ExecFuncRequest`，`GetCustomizeFormLayout` 用
 `GetFormLayoutArgs`，`GetCustomizeLanguage` 用 `GetLanguageArgs`（結果型別亦同）。
 多個 action 回應形狀相同時共用同一個回應型別，不各自宣告一份一模一樣的。AuditLog 軸全軸如此：
-清單查詢（`GetChangeLog`、`GetLoginLog`、`GetAccessLog`、`GetApiAnomalyLog`、`GetDbAnomalyLog`）回
+清單查詢（`GetChangeLog`、`GetLoginLog`、`GetAccessLog`、`GetApiAnomalyLog`、`GetDbAnomalyLog`、
+`GetCrossCompanyLoginLog`、`GetCrossCompanyApiAnomalyLog`）回
 `AuditLogListResponse` / `AuditLogListResult`，聚合查詢（`GetApiAnomalySummary`、`GetDbAnomalySummary`、
 `GetTopApiMethods`）回 `AuditLogAggregateResponse` / `AuditLogAggregateResult`，只有 `GetChangeDetail`
 的回應型別與 action 同名。不確定時，請看 BO 方法簽章。
@@ -87,7 +88,7 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 | `CreateSession` | LocalOnly | Anonymous | 為指定 user id 在某家公司發行 session，**不驗憑證** —— 這正是它與 `Login` 的差異。屬受信任呼叫端操作，遠端呼叫一律拒絕。 |
 | `Logout` | Public | Authenticated | 銷毀目前 session。 |
 | `OperatorLogin` | Public | Anonymous | 部署維運人員以帳號與密碼登入，不帶公司；回傳 access token、以 RSA 加密的 session 加密金鑰，以及維運人員的名稱、時區與 culture。只讀取 `st_operator`：公司帳號無法在此登入，維運帳號也無法經 `Login` 登入。這個 session 具備部署層授權，沒有公司。 |
-| `ChangeOperatorPassword` | Encrypted | Authenticated | 先檢查目前的密碼，再變更已登入維運人員自己的密碼，並結束該維運人員的所有 session，包括呼叫的這一個。目前密碼輸入錯誤另有自己的鎖定計數。不是維運人員的 session 一律拒絕。 |
+| `ChangeOperatorPassword` | Encrypted | Authenticated | 先檢查目前的密碼，再變更已登入維運人員自己的密碼，並結束該維運人員的其他 session，呼叫的這一個保持登入。目前密碼輸入錯誤另有自己的鎖定計數。不是維運人員的 session 一律拒絕。 |
 | `AddOperator` | LocalOnly | Anonymous | 建立部署維運帳號；由主機的 `db operator add` 呼叫。遠端呼叫一律拒絕。 |
 | `DisableOperator` | LocalOnly | Anonymous | 停用維運帳號並結束它的 session；由主機的 `db operator disable` 呼叫。遠端呼叫一律拒絕。 |
 | `ResetOperatorPassword` | LocalOnly | Anonymous | 為維運帳號設定新密碼、啟用它並結束它的 session；由主機的 `db operator reset` 呼叫。遠端呼叫一律拒絕。 |
@@ -147,6 +148,9 @@ change 軸採**清單 / 明細**二段式：`GetChangeLog` 只回輕量事件**�
 | `GetApiAnomalySummary` | Encrypted | Authenticated | 依 `anomaly_kind` 彙總 API 異常筆數（可帶時間窗，監控摘要）。回傳聚合 `DataTable`（`anomaly_kind` / `event_count`），無分頁。 |
 | `GetDbAnomalySummary` | Encrypted | Authenticated | 依 `anomaly_kind` 彙總 DB 異常筆數（可帶時間窗）。跨公司基礎設施摘要；需要部署層授權。回傳聚合 `DataTable`（`anomaly_kind` / `event_count`），無分頁。 |
 | `GetTopApiMethods` | Encrypted | Authenticated | 依異常筆數取最忙的 API 方法（可帶時間窗，監控熱點）。回傳聚合 `DataTable`（`method` / `event_count` / `max_elapsed_ms`），前 N 筆。 |
+| `GetCrossCompanyLoginLog` | Encrypted | Authenticated | **所有**公司的 `st_log_login` 事件標頭，可篩選、分頁（時間 / 公司 / 使用者 / 事件；公司填 `*` 為部署維運者自己的紀錄）。需要部署層級授權（`ReadCrossCompanyLog`），只有維運者的 session 具備。回傳標頭 `DataTable` + `PagingInfo`。 |
+| `GetCrossCompanyApiAnomalyLog` | Encrypted | Authenticated | **所有**公司的 `st_log_anomaly_api` 標頭，可篩選、分頁（時間 / 公司 / 使用者 / 異常種類）。需要部署層級授權（`ReadCrossCompanyLog`）。回傳標頭 `DataTable` + `PagingInfo`。 |
+| `GetAuditCompanies` | Encrypted | Authenticated | 所有公司（含停用）的代號與名稱，供上面兩個清單篩選。需要部署層級授權（`ReadCrossCompanyLog`）。 |
 
 ## 稽核副作用
 

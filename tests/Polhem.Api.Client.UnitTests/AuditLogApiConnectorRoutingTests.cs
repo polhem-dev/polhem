@@ -40,6 +40,9 @@ namespace Polhem.Api.Client.UnitTests
             { nameof(AuditLogApiConnector.GetApiAnomalySummaryAsync),  AuditLogActions.GetApiAnomalySummary },
             { nameof(AuditLogApiConnector.GetDbAnomalySummaryAsync),   AuditLogActions.GetDbAnomalySummary },
             { nameof(AuditLogApiConnector.GetTopApiMethodsAsync),      AuditLogActions.GetTopApiMethods },
+            { nameof(AuditLogApiConnector.GetCrossCompanyLoginLogAsync), AuditLogActions.GetCrossCompanyLoginLog },
+            { nameof(AuditLogApiConnector.GetCrossCompanyApiAnomalyLogAsync), AuditLogActions.GetCrossCompanyApiAnomalyLog },
+            { nameof(AuditLogApiConnector.GetAuditCompaniesAsync),     AuditLogActions.GetAuditCompanies },
         };
 
         [Theory]

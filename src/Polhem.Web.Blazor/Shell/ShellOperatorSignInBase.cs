@@ -12,6 +12,8 @@ namespace Polhem.Web.Blazor.Shell
     /// <remarks>
     /// Unlike the regular screen (<see cref="ShellSignInBase"/>) it has no company input, no demonstration credentials
     /// and no sign-in links: an operator account belongs to the deployment, not to a company (ADR-071 decision 10).
+    /// A client running in the browser (WebAssembly) has no session key, and the server refuses every call of the console
+    /// from it, so the screen says that before anyone types a password.
     /// The login panel signs in with <c>OperatorLogin</c> and records the operator on the user context.
     /// </remarks>
     public abstract class ShellOperatorSignInBase : ComponentBase
@@ -32,6 +34,14 @@ namespace Polhem.Web.Blazor.Shell
 
         /// <summary>Gets the screen's title.</summary>
         internal string Title => PolhemShellText.Format(PolhemShellText.OperatorSignInTitle, Options.AppTitle);
+
+        /// <summary>
+        /// Gets whether an operator can sign in here. Where not, the screen shows <see cref="UnsupportedText"/> and no input.
+        /// </summary>
+        internal bool IsSupported => Options.SupportsOperatorConsole;
+
+        /// <summary>Gets the note of a client the operator console cannot run in.</summary>
+        internal static string UnsupportedText => PolhemShellText.Get(PolhemShellText.OperatorUnsupported);
 
         /// <summary>Gets the note under the title.</summary>
         internal static string Hint => PolhemShellText.Get(PolhemShellText.OperatorSignInHint);

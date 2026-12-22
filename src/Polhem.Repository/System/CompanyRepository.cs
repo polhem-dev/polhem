@@ -96,5 +96,20 @@ namespace Polhem.Repository.System
             return [.. table.Rows.Cast<global::System.Data.DataRow>()
                 .Select(row => new CompanyDatabase(ValueUtilities.CStr(row[0]), ValueUtilities.CStr(row[1])))];
         }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<CompanyListItem> GetCompanies()
+        {
+            var dbType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
+            string sql = $"SELECT {dbType.QuoteIdentifier(SysFields.Id)}, {dbType.QuoteIdentifier(SysFields.Name)} " +
+                         $"FROM {dbType.QuoteIdentifier("st_company")} ORDER BY {dbType.QuoteIdentifier(SysFields.Id)}";
+            var table = CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!;
+            return [.. table.Rows.Cast<global::System.Data.DataRow>()
+                .Select(row => new CompanyListItem
+                {
+                    CompanyId = ValueUtilities.CStr(row[0]),
+                    CompanyName = ValueUtilities.CStr(row[1]),
+                })];
+        }
     }
 }

@@ -22,9 +22,9 @@
                 <span class="polhem-shell__title">@Options.AppTitle</span>
                 <span class="polhem-shell__spacer"></span>
                 <span class="polhem-shell__user">@OperatorCaption</span>
-                <button type="button" class="polhem-shell__signout" @onclick="SignOutOperatorAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</button>
+                <button type="button" class="polhem-shell__signout" disabled="@IsOperatorHeld" @onclick="SignOutOperatorAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</button>
             </header>
-            <main class="polhem-shell__main">@Body</main>
+            <main class="polhem-shell__main"><CascadingValue TValue="ShellLayoutBase" Value="this" IsFixed="true"><CascadingValue Value="_operatorConsole" IsFixed="true">@Body</CascadingValue></CascadingValue></main>
         </div>
     }
 }
@@ -58,6 +58,8 @@ else
 }
 
 @code {
+    private readonly ShellOperatorConsoleContent _operatorConsole = new(@<PolhemShellOperatorConsole />);
+
     private string ShellClass
     {
         get

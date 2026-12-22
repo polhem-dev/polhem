@@ -31,6 +31,13 @@ namespace Polhem.Definition.Identity
         /// every tenant's database ids, SQL command templates and provider error messages, so it is an
         /// installation-wide view rather than part of any one company's audit trail.
         /// </summary>
-        ReadDbAnomalyLog = 2
+        ReadDbAnomalyLog = 2,
+
+        /// <summary>
+        /// Read the sign-in log (<c>st_log_login</c>) and the API anomaly log (<c>st_log_anomaly_api</c>) of every
+        /// company, and the list of companies to filter them by. The change and access logs hold the companies'
+        /// business data and are not part of it: no deployment action opens them.
+        /// </summary>
+        ReadCrossCompanyLog = 3
     }
 }

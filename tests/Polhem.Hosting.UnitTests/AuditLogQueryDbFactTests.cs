@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Polhem.Db.Manager;
 using Polhem.Definition.Database;
+using Polhem.Definition.Identity;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Paging;
 using Polhem.Repository.AuditLog;
@@ -184,6 +185,74 @@ namespace Polhem.Hosting.UnitTests
         [DbFact(DatabaseType.PostgreSQL)]
         [DisplayName("PostgreSQL: GetLoginLog, GetAccessLog, GetApiAnomalyLog and GetDbAnomalyLog filter correctly")]
         public void OtherAxes_PostgreSQL() => RunOtherAxisQueries(DatabaseType.PostgreSQL);
+
+        private void RunCrossCompanyQueries(DatabaseType databaseType)
+        {
+            var databaseId = TestDbConventions.GetDatabaseId(databaseType, "log");
+            var connectionManager = _fx.GetRequiredService<IDbConnectionManager>();
+            var dbAccess = new Polhem.Db.DbAccess(databaseId, connectionManager);
+            var repository = new AuditLogRepository(TestRepositoryContext.Create(connectionManager), databaseId);
+            string userId = "x" + Guid.NewGuid().ToString("N")[..15];
+            string[] companies = ["C1", "C2", OperatorInfo.CompanyPlaceholder];
+            foreach (string companyId in companies)
+            {
+                dbAccess.Execute(AuditLogWriteRepository.BuildInsert(new LoginAuditEntry
+                {
+                    SysRowId = Guid.NewGuid(),
+                    LogTimeUtc = DateTime.UtcNow,
+                    UserId = userId,
+                    CompanyId = companyId,
+                    Event = LoginEvent.LoginFailed,
+                }));
+                dbAccess.Execute(AuditLogWriteRepository.BuildInsert(new ApiAnomalyEntry
+                {
+                    SysRowId = Guid.NewGuid(),
+                    LogTimeUtc = DateTime.UtcNow,
+                    UserId = userId,
+                    CompanyId = companyId,
+                    Method = "Order.Save",
+                    Kind = AnomalyKind.Slow,
+                }));
+            }
+            var paging = new PagingOptions { PageSize = 2, IncludeTotalCount = true };
+
+            var allLogins = repository.GetCrossCompanyLoginLog(new LoginLogQuery { UserId = userId }, paging);
+            Assert.Equal(2, allLogins.Table.Rows.Count);
+            Assert.Equal(3, allLogins.Paging.TotalCount);
+            // A provider without a date type must not hand the time over as text.
+            Assert.Equal(typeof(DateTime), allLogins.Table.Columns["log_time"]!.DataType);
+            Assert.All(allLogins.Table.Rows.Cast<global::System.Data.DataRow>(), row => Assert.IsType<DateTime>(row["log_time"]));
+            var operatorLogin = repository.GetCrossCompanyLoginLog(
+                new LoginLogQuery { UserId = userId, CompanyId = OperatorInfo.CompanyPlaceholder }, paging);
+            Assert.Equal(OperatorInfo.CompanyPlaceholder, Assert.Single(operatorLogin.Table.Rows.Cast<global::System.Data.DataRow>())["company_id"]);
+
+            Assert.Equal(3, repository.GetCrossCompanyApiAnomalyLog(new ApiAnomalyLogQuery { UserId = userId }, paging).Paging.TotalCount);
+            Assert.Single(repository.GetCrossCompanyApiAnomalyLog(new ApiAnomalyLogQuery { UserId = userId, CompanyId = "C2" }, paging).Table.Rows);
+
+            // The company-scoped methods still refuse to run without a company.
+            Assert.Throws<InvalidOperationException>(() => repository.GetLoginLog(new LoginLogQuery { UserId = userId }, paging));
+            Assert.Throws<InvalidOperationException>(() => repository.GetApiAnomalyLog(new ApiAnomalyLogQuery { UserId = userId }, paging));
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("SQL Server: the cross-company login and API anomaly lists read every company and filter by one")]
+        public void CrossCompany_SqlServer() => RunCrossCompanyQueries(DatabaseType.SQLServer);
+
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("PostgreSQL: the cross-company login and API anomaly lists read every company and filter by one")]
+        public void CrossCompany_PostgreSQL() => RunCrossCompanyQueries(DatabaseType.PostgreSQL);
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("SQLite: the cross-company login and API anomaly lists read every company and filter by one")]
+        public void CrossCompany_Sqlite() => RunCrossCompanyQueries(DatabaseType.SQLite);
+
+        [DbFact(DatabaseType.MySQL)]
+        [DisplayName("MySQL: the cross-company login and API anomaly lists read every company and filter by one")]
+        public void CrossCompany_MySql() => RunCrossCompanyQueries(DatabaseType.MySQL);
+
+        [DbFact(DatabaseType.Oracle)]
+        [DisplayName("Oracle: the cross-company login and API anomaly lists read every company and filter by one")]
+        public void CrossCompany_Oracle() => RunCrossCompanyQueries(DatabaseType.Oracle);
 
         private void RunAggregateQueries(DatabaseType databaseType)
         {

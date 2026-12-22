@@ -97,16 +97,15 @@ scope; see `.claude/rules/database.md`.
 
 **Why it is needed**: deployment authorization belongs to the operator accounts (ADR-071 decision 10,
 [#772](https://github.com/polhem-dev/polhem/issues/772)). An operator signs in with `OperatorLogin` and may call the
-operations below remotely, but the operator console that would call them has no pages yet, and the accounts themselves
-are managed only by the host's `db operator` command. Without a console or a tool, the deploying side writes the
-calling code itself, on the host or against `/api` with an operator session.
+operations below remotely. Both shells' operator consoles do that for a person; a script still has no entry point, and
+the accounts themselves are managed only by the host's `db operator` command.
 
 **Current consumers**:
 
 | Operation | Method | Status |
 |------|------|------|
-| Issue an API key | `SystemBO.CreateApiKey` | Delivered, no entry point. A remote call needs an operator session; a local call is allowed directly |
-| List, disable, set expiry | `SystemBO.ListApiKeys` / `SetApiKeyEnabled` / `SetApiKeyExpiry` | Delivered, no entry point. Authorization is the same as issuing: a local call is allowed directly, a remote one requires deployment authorization |
+| Issue an API key | `SystemBO.CreateApiKey` | Delivered; the operator console calls it, a script has no entry point. A remote call needs an operator session; a local call is allowed directly |
+| List, disable, set expiry | `SystemBO.ListApiKeys` / `SetApiKeyEnabled` / `SetApiKeyExpiry` | Delivered; the operator console calls them, a script has no entry point. Authorization is the same as issuing: a local call is allowed directly, a remote one requires deployment authorization |
 
 **Two candidate homes**:
 

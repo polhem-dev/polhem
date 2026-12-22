@@ -10,6 +10,14 @@ namespace Polhem.Web.Blazor.Fluent.BrowserTests
         /// <summary>Gets the shell's backend.</summary>
         public ShellTestBackend ShellBackend { get; } = new();
 
+        /// <summary>Gets what the operator console asks.</summary>
+        public OperatorConsoleTestBackend OperatorBackend { get; }
+
+        /// <summary>
+        /// Initializes a new instance of <see cref="FluentShellFixture"/>.
+        /// </summary>
+        public FluentShellFixture() => OperatorBackend = new OperatorConsoleTestBackend(ShellBackend);
+
         /// <inheritdoc />
         protected override void RegisterBackend(IServiceCollection services) => ShellBackend.Register(services);
     }

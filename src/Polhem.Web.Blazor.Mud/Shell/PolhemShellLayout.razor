@@ -21,9 +21,9 @@
                 <span class="polhem-shell__title">@Options.AppTitle</span>
                 <MudSpacer />
                 <span class="polhem-shell__user">@OperatorCaption</span>
-                <MudButton Class="polhem-shell__signout" Color="Color.Inherit" Size="Size.Small" OnClick="SignOutOperatorAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</MudButton>
+                <MudButton Class="polhem-shell__signout" Color="Color.Inherit" Size="Size.Small" Disabled="@IsOperatorHeld" OnClick="SignOutOperatorAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</MudButton>
             </MudAppBar>
-            <MudMainContent Class="polhem-shell__main">@Body</MudMainContent>
+            <MudMainContent Class="polhem-shell__main"><CascadingValue TValue="ShellLayoutBase" Value="this" IsFixed="true"><CascadingValue Value="_operatorConsole" IsFixed="true">@Body</CascadingValue></CascadingValue></MudMainContent>
         </MudLayout>
     }
 }
@@ -59,5 +59,7 @@ else
 }
 
 @code {
+    private readonly ShellOperatorConsoleContent _operatorConsole = new(@<PolhemShellOperatorConsole />);
+
     private const string DrawerWidth = "200px";
 }

@@ -18,10 +18,14 @@ namespace Polhem.UI.Avalonia.Shell
             LoginViewModel => new LoginView(),
             FormsViewModel => new FormsView(),
             OperatorConsoleViewModel => new OperatorConsoleView(),
+            ApiKeysViewModel => new ApiKeysView(),
+            AuditLogViewModel => new AuditLogView(),
+            ChangePasswordViewModel => new ChangePasswordView(),
             _ => null,
         };
 
         /// <inheritdoc/>
-        public bool Match(object? data) => data is ConnectionViewModel or LoginViewModel or FormsViewModel or OperatorConsoleViewModel;
+        public bool Match(object? data) => data is ConnectionViewModel or LoginViewModel or FormsViewModel or OperatorConsoleViewModel
+            or ApiKeysViewModel or AuditLogViewModel or ChangePasswordViewModel;
     }
 }

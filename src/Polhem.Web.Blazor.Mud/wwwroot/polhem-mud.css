@@ -48,3 +48,12 @@
   --pmd-rule: var(--mud-palette-lines-default);
   --pmd-code-bg: var(--mud-palette-background-gray);
 }
+
+/* The operator console. */
+.polhem-operator__toolbar .mud-input-control.mud-input-control-margin-dense { margin: 8px 0 0; }
+.polhem-operator-table th { font-weight: 600; color: var(--mud-palette-text-secondary); border-bottom: 1px solid var(--mud-palette-table-lines); }
+.polhem-operator-table td { border-bottom: 1px solid var(--mud-palette-table-lines); }
+.polhem-operator-table__row--expandable:hover { background: var(--mud-palette-action-default-hover); }
+.polhem-operator__enabled { color: var(--mud-palette-success-darken); }
+.polhem-operator__disabled, .polhem-operator__empty, .polhem-operator__hint { color: var(--mud-palette-text-secondary); }
+.polhem-operator-dialog__secret input { color: inherit; background: var(--mud-palette-background-gray); border: 1px solid var(--mud-palette-lines-inputs); border-radius: 4px; }

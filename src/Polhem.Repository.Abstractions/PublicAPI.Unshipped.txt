@@ -1,4 +1,8 @@
 #nullable enable
+Polhem.Repository.Abstractions.AuditLog.IAuditLogRepository.GetCrossCompanyApiAnomalyLog(Polhem.Repository.Abstractions.AuditLog.ApiAnomalyLogQuery! query, Polhem.Definition.Paging.PagingOptions! paging) -> Polhem.Repository.Abstractions.AuditLog.AuditLogPage!
+Polhem.Repository.Abstractions.AuditLog.IAuditLogRepository.GetCrossCompanyLoginLog(Polhem.Repository.Abstractions.AuditLog.LoginLogQuery! query, Polhem.Definition.Paging.PagingOptions! paging) -> Polhem.Repository.Abstractions.AuditLog.AuditLogPage!
+Polhem.Repository.Abstractions.System.ICompanyRepository.GetCompanies() -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanyListItem!>!
+Polhem.Repository.Abstractions.System.IOperatorRepository.ChangePassword(Polhem.Definition.Identity.SessionUser! currentSession, string! verifiedStamp, string! passwordHash) -> string!
 Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModelMembers(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelMemberRow!>!
 Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModelRules(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRuleRow!>!
 Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModels(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRow!>!
@@ -29,6 +33,7 @@ Polhem.Repository.Abstractions.System.AdministratorRoleRecord.UserId.get -> stri
 Polhem.Repository.Abstractions.System.AdministratorRoleRecord.UserId.init -> void
 Polhem.Repository.Abstractions.System.IAdministratorSeedRepository.SeedAdministratorRole(Polhem.Repository.Abstractions.System.AdministratorRoleRecord! record) -> Polhem.Repository.Abstractions.System.AdministratorRoleOutcome
 override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.GetHashCode() -> int
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteOperatorSessions(System.Guid operatorRowId, string! endedStamp) -> int
 static Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.operator !=(Polhem.Repository.Abstractions.System.AdministratorRoleOutcome left, Polhem.Repository.Abstractions.System.AdministratorRoleOutcome right) -> bool
 static Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.operator ==(Polhem.Repository.Abstractions.System.AdministratorRoleOutcome left, Polhem.Repository.Abstractions.System.AdministratorRoleOutcome right) -> bool
 ~override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.Equals(object obj) -> bool
@@ -83,7 +88,6 @@ Polhem.Repository.Abstractions.System.ICompanyUserRepository.FindAccount(string!
 Polhem.Repository.Abstractions.System.ICompanyUserRepository.VerifyPassword(string! databaseId, System.Guid userRowId, string! password) -> bool
 Polhem.Repository.Abstractions.System.ICompanyUserRepository.GetLocale(string! databaseId, System.Guid userRowId) -> Polhem.Repository.Abstractions.System.UserLocale
 Polhem.Repository.Abstractions.System.IOperatorRepository
-Polhem.Repository.Abstractions.System.IOperatorRepository.ChangePassword(System.Guid rowId, string! verifiedStamp, string! passwordHash) -> bool
 Polhem.Repository.Abstractions.System.IOperatorRepository.Disable(string! operatorId) -> System.Guid
 Polhem.Repository.Abstractions.System.IOperatorRepository.FindById(string! operatorId) -> Polhem.Repository.Abstractions.System.OperatorRow?
 Polhem.Repository.Abstractions.System.IOperatorRepository.FindByRowId(System.Guid rowId) -> Polhem.Repository.Abstractions.System.OperatorRow?
@@ -98,4 +102,3 @@ Polhem.Repository.Abstractions.System.OperatorRow.OperatorName.get -> string!
 Polhem.Repository.Abstractions.System.OperatorRow.OperatorRow(System.Guid rowId, string! operatorId, string! operatorName, bool enabled, string! sessionStamp) -> void
 Polhem.Repository.Abstractions.System.OperatorRow.RowId.get -> System.Guid
 Polhem.Repository.Abstractions.System.OperatorRow.SessionStamp.get -> string!
-Polhem.Repository.Abstractions.System.ISessionRepository.DeleteOperatorSessions(System.Guid operatorRowId) -> int

@@ -33,8 +33,10 @@ body:has(.polhem-shell) { overflow: auto; }
 .polhem-shell-signin--operator { border-color: #b7791f; }
 .polhem-shell-operator-badge { align-self: flex-start; display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; background: #fdf0dc; color: #7a4a0c; font-size: 13px; font-weight: 600; }
 .polhem-shell__header .polhem-shell-operator-badge { align-self: center; flex-shrink: 0; margin-right: 12px; white-space: nowrap; }
-/* On a phone the operator's caption is cut on one line rather than wrapped past the bar's height. */
+/* On a phone the bar keeps one line: the app title is cut and the caption is left out, so the sign-out stays in view. */
 .polhem-shell-operator-badge ~ .polhem-shell__user { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.polhem-shell-operator-badge ~ .polhem-shell__title { min-width: 0; margin-right: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) { .polhem-shell-operator-badge ~ .polhem-shell__user { display: none; } }
 .polhem-shell-operator-badge ~ .polhem-shell__signout { flex-shrink: 0; white-space: nowrap; }
 .polhem-login-panel { display: flex; flex-direction: column; gap: 12px; }
 .polhem-shell__title { font-weight: 600; }
@@ -72,3 +74,28 @@ body:has(.polhem-shell) { overflow: auto; }
 .polhem-user-query-bar { display: flex; gap: 4px; align-items: center; }
 .polhem-user-query-bar__picker { flex: 1 1 auto; min-width: 0; }
 .polhem-name-prompt-dialog__form { display: flex; flex-direction: column; gap: 8px; }
+/* The operator console. The lists are plain tables and cards; a UI package adds its colors. */
+.polhem-operator { display: flex; flex-direction: column; gap: 12px; }
+.polhem-operator__tabs, .polhem-operator__toolbar, .polhem-operator__pager, .polhem-operator-card__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.polhem-operator__toolbar { align-items: flex-end; }
+.polhem-operator__spacer { flex: 1; }
+.polhem-operator__filter { flex: 0 1 180px; min-width: 140px; }
+.polhem-operator__empty, .polhem-operator__hint { font-size: 13px; }
+.polhem-operator-table-frame { overflow-x: auto; }
+.polhem-operator-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.polhem-operator-table th, .polhem-operator-table td { padding: 6px 8px; text-align: left; vertical-align: middle; }
+.polhem-operator-table td { overflow-wrap: anywhere; }
+.polhem-operator-table__actions { white-space: nowrap; text-align: right; }
+.polhem-operator-table__actions > * + * { margin-left: 8px; }
+.polhem-operator-table__toggle { width: 24px; }
+.polhem-operator-table__toggle button, .polhem-operator-card__toggle { padding: 4px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.polhem-operator-table__row--expandable { cursor: pointer; }
+.polhem-card.polhem-operator-card { cursor: default; }
+.polhem-operator-card__actions { margin-top: 8px; }
+.polhem-operator-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 4px 0; font-size: 13px; }
+.polhem-operator-details dt { font-weight: 600; opacity: 0.7; }
+.polhem-operator-details dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.polhem-operator-password, .polhem-operator-dialog { display: flex; flex-direction: column; gap: 12px; }
+.polhem-operator-password { max-width: 380px; align-items: stretch; }
+.polhem-operator-dialog__secret { display: flex; gap: 8px; align-items: center; }
+.polhem-operator-dialog__secret input { flex: 1; min-width: 0; box-sizing: border-box; padding: 6px 8px; font-family: monospace; font-size: 13px; }

@@ -1,0 +1,27 @@
+@namespace Polhem.Web.Blazor.Fluent.Shell
+@inherits ShellOperatorConsoleBase
+
+<CompactViewportObserver CompactChanged="OnCompactChanged" />
+<div class="polhem-operator">
+    <nav class="polhem-operator__tabs" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorPages)">
+        @foreach (var (page, caption) in Pages)
+        {
+            <FluentButton Class="polhem-operator__tab" Appearance="@(page == Page ? ButtonAppearance.Primary : ButtonAppearance.Default)"
+                          aria-current="@(page == Page ? "page" : null)" Disabled="@IsPageHeld" OnClick="() => Show(page)">@caption</FluentButton>
+        }
+    </nav>
+    <CascadingValue TValue="ShellOperatorConsoleBase" Value="this" IsFixed="true">
+        @switch (Page)
+        {
+            case ShellOperatorPage.ApiKeys:
+                <PolhemShellApiKeys IsNarrow="IsNarrow" />
+                break;
+            case ShellOperatorPage.AuditLog:
+                <PolhemShellAuditLog IsNarrow="IsNarrow" />
+                break;
+            default:
+                <PolhemShellChangePassword />
+                break;
+        }
+    </CascadingValue>
+</div>

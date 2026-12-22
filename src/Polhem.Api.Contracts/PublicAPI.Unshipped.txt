@@ -8,6 +8,23 @@
 *REMOVED*Polhem.Api.Contracts.System.IEnterCompanyResponse.UserRowId.get -> System.Guid
 *REMOVED*Polhem.Api.Contracts.System.ILeaveCompanyRequest
 *REMOVED*Polhem.Api.Contracts.System.ILeaveCompanyResponse
+Polhem.Api.Contracts.AuditLog.IGetAuditCompaniesRequest
+Polhem.Api.Contracts.AuditLog.IGetAuditCompaniesResponse
+Polhem.Api.Contracts.AuditLog.IGetAuditCompaniesResponse.Companies.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanyListItem!>!
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.CompanyId.get -> string?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.FromUtc.get -> System.DateTime?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.Kind.get -> Polhem.Definition.Logging.AnomalyKind?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.Paging.get -> Polhem.Definition.Paging.PagingOptions?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.ToUtc.get -> System.DateTime?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.UserId.get -> string?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.CompanyId.get -> string?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.Event.get -> Polhem.Definition.Logging.LoginEvent?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.FromUtc.get -> System.DateTime?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.Paging.get -> Polhem.Definition.Paging.PagingOptions?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.ToUtc.get -> System.DateTime?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.UserId.get -> string?
 Polhem.Api.Contracts.System.ICreateSessionRequest.CompanyId.get -> string!
 Polhem.Api.Contracts.System.ILoginRequest.CompanyId.get -> string!
 Polhem.Api.Contracts.System.ILoginResponse.Company.get -> Polhem.Definition.Identity.CompanyInfo!

@@ -75,6 +75,24 @@ namespace Polhem.Api.Server.UnitTests.AuditLog
             Assert.NotNull(result.Paging);
         }
 
+        [Theory]
+        [InlineData(AuditLogActions.GetCrossCompanyLoginLog)]
+        [InlineData(AuditLogActions.GetCrossCompanyApiAnomalyLog)]
+        [DisplayName("The cross-company lists dispatch through the executor and return the header DataTable with paging")]
+        public async Task CrossCompanyLists_ThroughJsonRpc_Dispatch(string action)
+        {
+            object request = action == AuditLogActions.GetCrossCompanyLoginLog
+                ? new GetCrossCompanyLoginLogRequest { CompanyId = "*" }
+                : new GetCrossCompanyApiAnomalyLogRequest { CompanyId = "*" };
+
+            var response = await Dispatch(new StubAuditLogRepository(HeaderPage(2), null), action, request);
+
+            Assert.Null(response.Error);
+            var result = Assert.IsType<AuditLogListResponse>(response.Result!.Value);
+            Assert.Equal(2, result.Table!.Rows.Count);
+            Assert.NotNull(result.Paging);
+        }
+
         [Fact]
         [DisplayName("AuditLog.GetChangeDetail dispatches through the executor and returns the restored header with no DataSet for an empty payload")]
         public async Task GetChangeDetail_ThroughJsonRpc_Dispatches()
@@ -245,6 +263,8 @@ namespace Polhem.Api.Server.UnitTests.AuditLog
             public AuditLogPage GetLoginLog(LoginLogQuery query, PagingOptions paging) => _page;
             public AuditLogPage GetAccessLog(AccessLogQuery query, PagingOptions paging) => _page;
             public AuditLogPage GetApiAnomalyLog(ApiAnomalyLogQuery query, PagingOptions paging) => _page;
+            public AuditLogPage GetCrossCompanyLoginLog(LoginLogQuery query, PagingOptions paging) => GetLoginLog(query, paging);
+            public AuditLogPage GetCrossCompanyApiAnomalyLog(ApiAnomalyLogQuery query, PagingOptions paging) => GetApiAnomalyLog(query, paging);
             public AuditLogPage GetDbAnomalyLog(DbAnomalyLogQuery query, PagingOptions paging) => _page;
 
             private static DataTable Agg() { var t = new DataTable("agg"); t.Columns.Add("anomaly_kind", typeof(int)); t.Rows.Add((int)AnomalyKind.Slow); return t; }

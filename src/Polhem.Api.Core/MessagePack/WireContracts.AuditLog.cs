@@ -87,6 +87,31 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetTopApiMethodsRequest.ToUtc), static x => x.ToUtc, static (x, v) => x.ToUtc = v)
                 .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetTopApiMethodsRequest.TopN), static x => x.TopN, static (x, v) => x.TopN = v)
                 .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.FromUtc), static x => x.FromUtc, static (x, v) => x.FromUtc = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.ToUtc), static x => x.ToUtc, static (x, v) => x.ToUtc = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.UserId), static x => x.UserId, static (x, v) => x.UserId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.Event), static x => x.Event, static (x, v) => x.Event = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.Paging), static x => x.Paging, static (x, v) => x.Paging = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.FromUtc), static x => x.FromUtc, static (x, v) => x.FromUtc = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.ToUtc), static x => x.ToUtc, static (x, v) => x.ToUtc = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.UserId), static x => x.UserId, static (x, v) => x.UserId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.Kind), static x => x.Kind, static (x, v) => x.Kind = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.Paging), static x => x.Paging, static (x, v) => x.Paging = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesResponse.Companies), static x => x.Companies, static (x, v) => x.Companies = v)
+                .Build());
             list.Add(WireContract.For<Polhem.Api.Core.Messages.AuditLog.AuditLogAggregateResponse>()
                 .Member(nameof(Polhem.Api.Core.Messages.AuditLog.AuditLogAggregateResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Member(nameof(Polhem.Api.Core.Messages.AuditLog.AuditLogAggregateResponse.Table), static x => x.Table, static (x, v) => x.Table = v)

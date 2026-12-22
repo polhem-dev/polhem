@@ -153,6 +153,11 @@ export interface CompanyInfo {
   numberFormats?: NumberFormatItem[];
 }
 
+export interface CompanyListItem {
+  companyId?: string;
+  companyName?: string;
+}
+
 export interface CreateApiKeyRequest {
   contact?: string;
   expiredAt?: string;
@@ -290,6 +295,15 @@ export interface GetApiAnomalySummaryRequest {
   toUtc?: string;
 }
 
+export interface GetAuditCompaniesRequest {
+  parameters?: Parameter[];
+}
+
+export interface GetAuditCompaniesResponse {
+  companies?: CompanyListItem[];
+  parameters?: Parameter[];
+}
+
 export interface GetChangeDetailRequest {
   parameters?: Parameter[];
   sysRowId?: string;
@@ -328,6 +342,26 @@ export interface GetCommonConfigurationRequest {
 export interface GetCommonConfigurationResponse {
   commonConfiguration?: string;
   parameters?: Parameter[];
+}
+
+export interface GetCrossCompanyApiAnomalyLogRequest {
+  companyId?: string;
+  fromUtc?: string;
+  kind?: AnomalyKind;
+  paging?: PagingOptions;
+  parameters?: Parameter[];
+  toUtc?: string;
+  userId?: string;
+}
+
+export interface GetCrossCompanyLoginLogRequest {
+  companyId?: string;
+  event?: LoginEvent;
+  fromUtc?: string;
+  paging?: PagingOptions;
+  parameters?: Parameter[];
+  toUtc?: string;
+  userId?: string;
 }
 
 export interface GetCustomizePluginSettingsRequest {
