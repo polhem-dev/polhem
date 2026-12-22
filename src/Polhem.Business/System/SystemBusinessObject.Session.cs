@@ -53,12 +53,8 @@ namespace Polhem.Business.System
             // queued for the audit whole.
             if (!IsAcceptableCredential(args) || !CompanyInfo.IsValidId(companyId))
             {
-                // The operator placeholder is left out: a caller naming it as a company must not write an entry that
-                // reads as an operator's.
-                string? auditedCompanyId = companyId.Trim() == OperatorInfo.CompanyPlaceholder
-                    ? null : Truncate(companyId, CompanyInfo.CompanyIdMaxLength);
                 WriteLoginAudit(LoginEvent.LoginFailed, Truncate(args.UserId, MaxLoginUserIdLength),
-                    auditedCompanyId, null, null, null, "Credentials not accepted.", LoginSource);
+                    AuditedCompanyId(companyId), null, null, null, "Credentials not accepted.", LoginSource);
                 throw new UserMessageException(PolhemMessages.LoginInvalidCredentials, "Invalid username or password.");
             }
 
@@ -203,6 +199,12 @@ namespace Polhem.Business.System
             if (value is null || value.Length <= max) { return true; }
             return value.Length <= 2 * max && value.EnumerateRunes().Count() <= max;
         }
+
+        // Anything that starts with the operator placeholder is left out: a caller naming it as a company must not write
+        // an entry that reads as an operator's, which one padded past the cut would. No company id contains it.
+        private static string? AuditedCompanyId(string companyId)
+            => companyId.Trim().StartsWith(OperatorInfo.CompanyPlaceholder, StringComparison.Ordinal)
+                ? null : Truncate(companyId, CompanyInfo.CompanyIdMaxLength);
 
         private static string? Truncate(string? value, int length)
         {
@@ -440,6 +442,11 @@ namespace Polhem.Business.System
         /// call that carries an access token is refused, an operator's included, because an operator does not enter a
         /// company.
         /// </para>
+        /// <para>
+        /// The login audit records an issued session as <see cref="LoginEvent.ServiceSessionCreated"/>, and a local call
+        /// refused for its access token or its account as <see cref="LoginEvent.LoginFailed"/> with the reason, which
+        /// the exception does not give.
+        /// </para>
         /// </remarks>
         /// <param name="args">The input arguments.</param>
         /// <exception cref="NotSupportedException">
@@ -459,8 +466,12 @@ namespace Polhem.Business.System
             // LocalOnly method that most needs the second line.
             if (!IsLocalCall)
                 throw new NotSupportedException("CreateSession is restricted to local calls.");
+            string companyId = CompanyInfo.NormalizeId(args.CompanyId ?? string.Empty);
             if (AccessToken != Guid.Empty)
+            {
+                AuditRefusedServiceSession(companyId, null, args.UserId, "Service session refused: the call carries an access token.");
                 throw new NotSupportedException("CreateSession is restricted to calls without an access token.");
+            }
             if (args.ExpiresIn <= 0 || args.ExpiresIn > MaxExpiresInSeconds)
                 throw new ArgumentOutOfRangeException(nameof(args),
                     $"args.ExpiresIn must be between 1 and {MaxExpiresInSeconds} seconds.");
@@ -468,7 +479,6 @@ namespace Polhem.Business.System
             // The message deliberately names neither the company nor the user id. A remote caller only ever sees the
             // fixed message the error contract gives InvalidOperationException, but debug mode passes the text
             // through, and there it would confirm whether an account exists.
-            string companyId = CompanyInfo.NormalizeId(args.CompanyId ?? string.Empty);
             var company = CompanyInfo.IsValidId(companyId)
                 ? Services.GetRequiredService<ICompanyInfoService>().Get(companyId)
                 : null;
@@ -478,12 +488,17 @@ namespace Polhem.Business.System
                 ? null
                 : Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>()
                     .FindAccount(company.CompanyDatabaseId, company.CompanyId, args.UserId);
+            var allowList = Services.GetRequiredService<ServiceSessionAllowList>();
             var session = account is null
                 ? null
-                : CreateSessionInfo(company!.CompanyId, account.RowId, TimeSpan.FromSeconds(args.ExpiresIn),
-                    Services.GetRequiredService<ServiceSessionAllowList>());
+                : CreateSessionInfo(company!.CompanyId, account.RowId, TimeSpan.FromSeconds(args.ExpiresIn), allowList);
             if (session is null)
             {
+                // The audit tells the two apart; the caller does not learn which it was.
+                bool unlisted = account is not null && !allowList.Contains(company!.CompanyId, account.UserId);
+                AuditRefusedServiceSession(companyId, company?.CompanyName, args.UserId, unlisted
+                    ? "Service session refused: the host does not list the account's stored login id."
+                    : "Service session refused: the account was not found or may not work in the company.");
                 throw new InvalidOperationException(
                     "No session was created. The account does not exist, may not work in the company, or is not one the " +
                     "host lists for service sessions (Polhem:ServiceSessions).");
@@ -500,5 +515,11 @@ namespace Polhem.Business.System
                 ExpiredAt = sessionInfo.ExpiredAt
             };
         }
+
+        // The entry names the account that was asked for, not who asked. The token fingerprint, present only when the call carried a
+        // token, is the caller's.
+        private void AuditRefusedServiceSession(string companyId, string? companyName, string? userId, string reason)
+            => WriteLoginAudit(LoginEvent.LoginFailed, Truncate(userId, MaxLoginUserIdLength), AuditedCompanyId(companyId),
+                companyName, null, AccessToken == Guid.Empty ? null : AccessToken, reason, CreateSessionSource);
     }
 }
