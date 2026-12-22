@@ -63,18 +63,26 @@ namespace Polhem.Repository.UnitTests
 
         private void RunDeleteUserSessions(DatabaseType databaseType)
         {
+            RunDeleteUserSessions(databaseType, "C002");
+            // Oracle stores the empty company as `NULL`.
+            RunDeleteUserSessions(databaseType, string.Empty);
+        }
+
+        private void RunDeleteUserSessions(DatabaseType databaseType, string otherCompanyId)
+        {
             var repo = CreateRepo(databaseType, new CacheNotifyService());
             Guid account = Guid.NewGuid(), otherAccount = Guid.NewGuid();
             var first = CreateSeed(account, "C001");
             var second = CreateSeed(account, "C001");
-            var otherCompany = CreateSeed(account, "C002");
+            var otherCompany = CreateSeed(account, otherCompanyId);
             var otherUser = CreateSeed(otherAccount, "C001");
             var all = new[] { first, second, otherCompany, otherUser };
             foreach (var seed in all) { repo.InsertSession(seed); }
             try
             {
                 // The stored company is in lower case, and the argument is matched whatever its case.
-                var ended = repo.DeleteUserSessions(account, "C001");
+                var ended = new List<Guid>();
+                Assert.Equal(2, repo.DeleteUserSessions(account, "C001", ended.Add));
 
                 Assert.Equal(
                     new[] { first, second }.Select(seed => AccessTokenHasher.ComputeStorageKey(seed.AccessToken)).Order(),
@@ -90,11 +98,13 @@ namespace Polhem.Repository.UnitTests
                     Assert.Equal(0, ReadVersion(databaseType, NotifyKey(seed)));
                 });
 
-                Assert.Equal(AccessTokenHasher.ComputeStorageKey(otherCompany.AccessToken), Assert.Single(repo.DeleteUserSessions(account)));
+                ended.Clear();
+                Assert.Equal(1, repo.DeleteUserSessions(account, ended.Add));
+                Assert.Equal(AccessTokenHasher.ComputeStorageKey(otherCompany.AccessToken), Assert.Single(ended));
                 Assert.Null(repo.GetSession(otherCompany.AccessToken));
                 Assert.NotNull(repo.GetSession(otherUser.AccessToken));
-                Assert.Empty(repo.DeleteUserSessions(account));
-                Assert.Empty(repo.DeleteUserSessions(Guid.Empty));
+                Assert.Equal(0, repo.DeleteUserSessions(account, ended.Add));
+                Assert.Equal(0, repo.DeleteUserSessions(Guid.Empty, ended.Add));
 
                 // A single session is announced once, however often it is ended.
                 repo.DeleteSession(otherUser.AccessToken);
@@ -131,11 +141,15 @@ namespace Polhem.Repository.UnitTests
             var seeds = Enumerable.Range(0, 3).Select(_ => CreateSeed(account, "C001")).ToList();
             foreach (var seed in seeds) { repo.InsertSession(seed); }
 
-            Assert.Throws<InvalidOperationException>(() => repo.DeleteUserSessions(account));
+            var reported = new List<Guid>();
+            Assert.Throws<InvalidOperationException>(() => repo.DeleteUserSessions(account, reported.Add));
 
             var ended = Assert.Single(seeds, seed => repo.GetSession(seed.AccessToken) is null);
+            // Without this the caller could never drop the session from its own cache: its row is gone.
+            Assert.Equal(AccessTokenHasher.ComputeStorageKey(ended.AccessToken), Assert.Single(reported));
             Assert.Equal(1, ReadVersion(databaseType, NotifyKey(ended)));
-            Assert.Equal(2, repo.DeleteUserSessions(account).Count);
+            Assert.Equal(2, repo.DeleteUserSessions(account, reported.Add));
+            Assert.Equal(seeds.Select(seed => AccessTokenHasher.ComputeStorageKey(seed.AccessToken)).Order(), reported.Order());
             Assert.All(seeds, seed => Assert.Equal(1, ReadVersion(databaseType, NotifyKey(seed))));
         }
 
@@ -160,14 +174,15 @@ namespace Polhem.Repository.UnitTests
                     "UPDATE st_session SET session_user_xml = {0} WHERE access_token = {1}", "<broken",
                     AccessTokenHasher.ComputeStorageKey(seeds[0].AccessToken)));
 
-                Assert.Equal(AccessTokenHasher.ComputeStorageKey(seeds[1].AccessToken),
-                    Assert.Single(repo.DeleteOperatorSessions(operatorRowId, "stamp")));
+                var ended = new List<Guid>();
+                Assert.Equal(1, repo.DeleteOperatorSessions(operatorRowId, "stamp", ended.Add));
+                Assert.Equal(AccessTokenHasher.ComputeStorageKey(seeds[1].AccessToken), Assert.Single(ended));
                 // An account's sessions never include an operator's, whatever the row id.
-                Assert.Empty(repo.DeleteUserSessions(operatorRowId));
+                Assert.Equal(0, repo.DeleteUserSessions(operatorRowId, ended.Add));
             }
             finally
             {
-                repo.DeleteOperatorSessions(operatorRowId, string.Empty);
+                repo.DeleteOperatorSessions(operatorRowId, string.Empty, _ => { });
             }
         }
 
@@ -179,7 +194,7 @@ namespace Polhem.Repository.UnitTests
             try
             {
                 Assert.Throws<InvalidOperationException>(() => repo.DeleteSession(seed.AccessToken));
-                Assert.Throws<InvalidOperationException>(() => repo.DeleteUserSessions(seed.UserRowId));
+                Assert.Throws<InvalidOperationException>(() => repo.DeleteUserSessions(seed.UserRowId, _ => { }));
                 Assert.NotNull(repo.GetSession(seed.AccessToken));
             }
             finally
@@ -225,7 +240,7 @@ namespace Polhem.Repository.UnitTests
         public void DeleteUserSessions_BlankCompany_Throws(string companyId)
         {
             var repo = new SessionRepository(TestRepositoryContext.Create(), Guid.Empty, string.Empty);
-            Assert.Throws<ArgumentException>(() => repo.DeleteUserSessions(Guid.NewGuid(), companyId));
+            Assert.Throws<ArgumentException>(() => repo.DeleteUserSessions(Guid.NewGuid(), companyId, _ => { }));
         }
 
         [DbFact(DatabaseType.SQLServer)]

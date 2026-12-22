@@ -312,8 +312,7 @@ namespace Polhem.Business.System
             Services.GetRequiredService<IOperatorInfoService>().Remove(rowId);
             try
             {
-                foreach (var storageKey in SessionRepository.DeleteOperatorSessions(rowId, endedStamp))
-                    SessionInfoService.RemoveByStorageKey(storageKey);
+                SessionRepository.DeleteOperatorSessions(rowId, endedStamp, SessionInfoService.RemoveByStorageKey);
             }
             catch (DbException ex)
             {

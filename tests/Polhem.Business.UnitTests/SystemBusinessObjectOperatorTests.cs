@@ -69,7 +69,7 @@ namespace Polhem.Business.UnitTests
             }
             finally
             {
-                _fx.GetRequiredService<IRepositoryFactory>().Create<ISessionRepository>().DeleteOperatorSessions(rowId, string.Empty);
+                _fx.GetRequiredService<IRepositoryFactory>().Create<ISessionRepository>().DeleteOperatorSessions(rowId, string.Empty, _ => { });
                 _fx.GetRequiredService<IOperatorInfoService>().Remove(rowId);
                 var dbId = TestDbConventions.GetDatabaseId(DatabaseType.SQLServer, DbCategoryIds.Common);
                 _fx.NewDbAccess(dbId).Execute(new Polhem.Db.DbCommandSpec(Polhem.Db.DbCommandKind.NonQuery,

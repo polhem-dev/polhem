@@ -217,7 +217,8 @@ account's sessions in one company. `ISessionRepository` has a method for each (`
   the row, so an entry stored after the announcement arrived expires on its next read. The request that was loading it
   may still be answered.
 - **The server that ends the session drops it itself**, through `ISessionInfoService.RemoveByStorageKey`, without waiting
-  for a poll. With cache-notify turned off only this has an effect, which is right for a single process only; the
+  for a poll. The repository reports each session as it ends and not at the end of the call, so a failure half way does
+  not leave an ended session in that server's cache. With cache-notify turned off only this has an effect, which is right for a single process only; the
   announcement is written all the same, so `st_cache_notify` has to exist.
 - **The announcements do not pile up.** Unlike the keys of other caches, these are never used again. The expired session
   cleanup (`SessionCleanupOptions`, on by default) deletes the ones older than two days, which is longer than any session the framework issues, and each server

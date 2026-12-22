@@ -33,9 +33,9 @@ Polhem.Repository.Abstractions.System.AdministratorRoleRecord.UserId.get -> stri
 Polhem.Repository.Abstractions.System.AdministratorRoleRecord.UserId.init -> void
 Polhem.Repository.Abstractions.System.IAdministratorSeedRepository.SeedAdministratorRole(Polhem.Repository.Abstractions.System.AdministratorRoleRecord! record) -> Polhem.Repository.Abstractions.System.AdministratorRoleOutcome
 override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.GetHashCode() -> int
-Polhem.Repository.Abstractions.System.ISessionRepository.DeleteOperatorSessions(System.Guid operatorRowId, string! endedStamp) -> System.Collections.Generic.IReadOnlyList<System.Guid>!
-Polhem.Repository.Abstractions.System.ISessionRepository.DeleteUserSessions(System.Guid userRowId) -> System.Collections.Generic.IReadOnlyList<System.Guid>!
-Polhem.Repository.Abstractions.System.ISessionRepository.DeleteUserSessions(System.Guid userRowId, string! companyId) -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteOperatorSessions(System.Guid operatorRowId, string! endedStamp, System.Action<System.Guid>! ended) -> int
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteUserSessions(System.Guid userRowId, System.Action<System.Guid>! ended) -> int
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteUserSessions(System.Guid userRowId, string! companyId, System.Action<System.Guid>! ended) -> int
 static Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.operator !=(Polhem.Repository.Abstractions.System.AdministratorRoleOutcome left, Polhem.Repository.Abstractions.System.AdministratorRoleOutcome right) -> bool
 static Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.operator ==(Polhem.Repository.Abstractions.System.AdministratorRoleOutcome left, Polhem.Repository.Abstractions.System.AdministratorRoleOutcome right) -> bool
 ~override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.Equals(object obj) -> bool

@@ -275,8 +275,8 @@ Two load-path rules are security-relevant rather than architectural:
 `DeleteUserSessions` (an account, or an account in one company) and `DeleteOperatorSessions` delete the `st_session` rows
 and announce each one, in a transaction per session, under `SessionInfo:` plus the hash that keys the row. The announcement never
 holds the access token. The other processes refuse the session after their next poll. The methods for an account and an
-operator return the storage keys of the sessions they ended; pass each to `ISessionInfoService.RemoveByStorageKey` so
-that the calling process drops them at once. These keys are never used again, so the expired session cleanup deletes
+operator call back with the storage key of each session they ended; pass `ISessionInfoService.RemoveByStorageKey`, so
+that the calling process drops each one at once. These keys are never used again, so the expired session cleanup deletes
 their rows after two days.
 
 ### 6.3 Cross-process invalidation: the notify table

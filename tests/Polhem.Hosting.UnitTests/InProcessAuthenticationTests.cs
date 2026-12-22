@@ -46,7 +46,7 @@ namespace Polhem.Hosting.UnitTests
         {
             if (Service<IRepositoryFactory>().Create<IOperatorRepository>().FindById(operatorId) is { } account)
             {
-                Service<IRepositoryFactory>().Create<ISessionRepository>().DeleteOperatorSessions(account.RowId, string.Empty);
+                Service<IRepositoryFactory>().Create<ISessionRepository>().DeleteOperatorSessions(account.RowId, string.Empty, _ => { });
                 Service<IOperatorInfoService>().Remove(account.RowId);
             }
             Delete("st_operator", operatorId);

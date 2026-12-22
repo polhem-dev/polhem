@@ -130,26 +130,28 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
-        public IReadOnlyList<Guid> DeleteUserSessions(Guid userRowId)
+        public int DeleteUserSessions(Guid userRowId, Action<Guid> ended)
         {
-            if (userRowId == Guid.Empty) { return []; }
-            return EndSessions("user_rowid = {0} AND company_id <> {1}", [userRowId, OperatorInfo.CompanyPlaceholder], string.Empty);
+            if (userRowId == Guid.Empty) { return 0; }
+            // Oracle reads a stored empty string back as `NULL`, which no comparison matches.
+            return EndSessions("user_rowid = {0} AND (company_id <> {1} OR company_id IS NULL)",
+                [userRowId, OperatorInfo.CompanyPlaceholder], string.Empty, ended);
         }
 
         /// <inheritdoc/>
-        public IReadOnlyList<Guid> DeleteUserSessions(Guid userRowId, string companyId)
+        public int DeleteUserSessions(Guid userRowId, string companyId, Action<Guid> ended)
         {
             // Refused rather than answered with nothing: a blank company must not read as "every company".
             ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
-            if (userRowId == Guid.Empty) { return []; }
-            return EndSessions("user_rowid = {0} AND company_id = {1}", [userRowId, CompanyInfo.NormalizeId(companyId)], string.Empty);
+            if (userRowId == Guid.Empty) { return 0; }
+            return EndSessions("user_rowid = {0} AND company_id = {1}", [userRowId, CompanyInfo.NormalizeId(companyId)], string.Empty, ended);
         }
 
         /// <inheritdoc/>
-        public IReadOnlyList<Guid> DeleteOperatorSessions(Guid operatorRowId, string endedStamp)
+        public int DeleteOperatorSessions(Guid operatorRowId, string endedStamp, Action<Guid> ended)
         {
-            if (operatorRowId == Guid.Empty) { return []; }
-            return EndSessions("user_rowid = {0} AND company_id = {1}", [operatorRowId, OperatorInfo.CompanyPlaceholder], endedStamp);
+            if (operatorRowId == Guid.Empty) { return 0; }
+            return EndSessions("user_rowid = {0} AND company_id = {1}", [operatorRowId, OperatorInfo.CompanyPlaceholder], endedStamp, ended);
         }
 
         /// <summary>
@@ -158,24 +160,30 @@ namespace Polhem.Repository.System
         /// <param name="condition">The condition on the account columns; a constant of this class, never input.</param>
         /// <param name="values">The values of the condition's placeholders.</param>
         /// <param name="endedStamp">The operator stamp a session must have to be deleted; empty for any session.</param>
-        /// <returns>The storage keys of the sessions deleted.</returns>
+        /// <param name="ended">Called with the storage key of each session once its transaction has committed.</param>
+        /// <returns>The number of sessions deleted.</returns>
         /// <remarks>
         /// IMPORTANT: not one transaction for all of them. An announcement is stamped before its commit, and a server
         /// reads back only a few seconds (<c>CacheNotifyOptions.MarginSeconds</c>) behind the newest stamp it has seen.
         /// The transaction of an account with many sessions could outlast that, and the other servers would never read
-        /// its announcements. A failure half way leaves the remaining sessions as they were.
+        /// its announcements. A failure half way leaves the remaining sessions as they were, which is why each ended one is
+        /// reported at once and not in the result: the row of a session is gone, so no later call could report it.
         /// </remarks>
-        private List<Guid> EndSessions(string condition, object[] values, string endedStamp)
+        private int EndSessions(string condition, object[] values, string endedStamp, Action<Guid> ended)
         {
             using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
             connection.Open();
             var rows = new DbAccess(connection, DatabaseType).Execute(new DbCommandSpec(DbCommandKind.DataTable,
                 "SELECT access_token FROM st_session WHERE " + condition, values)).Table!.Rows;
 
-            return rows.Cast<DataRow>()
-                .Select(row => ValueUtilities.CGuid(row["access_token"]))
-                .Where(storageKey => EndSession(connection, storageKey, endedStamp))
-                .ToList();
+            int count = 0;
+            foreach (var storageKey in rows.Cast<DataRow>().Select(row => ValueUtilities.CGuid(row["access_token"])))
+            {
+                if (!EndSession(connection, storageKey, endedStamp)) { continue; }
+                count++;
+                ended(storageKey);
+            }
+            return count;
         }
 
         /// <summary>

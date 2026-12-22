@@ -1,4 +1,4 @@
-<!-- source: en/guides/caching.md blob: 7e848878d5f0841f359131acb80d3b5e7117cb72 -->
+<!-- source: en/guides/caching.md blob: 0b68b6b83bcdd4f4a50115e41280a98ee45cbad2 -->
 # 快取機制
 
 [English](../../en/guides/caching.md) · [← 文件索引](../README.md)
@@ -249,8 +249,8 @@ policy.ChangeNotifyKey        = changeSource.NotifyKey;   // 資料庫式 storag
 
 **結束 session** 走的是下一節的通知表。`ISessionRepository.DeleteSession`、`DeleteUserSessions`（整個帳號，或帳號在某一家
 公司）與 `DeleteOperatorSessions` 會刪除 `st_session` 的列，並為每一筆發出通知（每個 session 各自一個 transaction），key 是 `SessionInfo:`
-加上該列作為鍵的雜湊。通知裡從不含 access token。其他 process 在下一次輪詢後就拒絕該 session。針對帳號與維運人員的方法會
-回傳所結束 session 的 storage key；請逐一傳給 `ISessionInfoService.RemoveByStorageKey`，讓呼叫端自己的 process 立即移除。
+加上該列作為鍵的雜湊。通知裡從不含 access token。其他 process 在下一次輪詢後就拒絕該 session。針對帳號與維運人員的方法，
+每結束一個 session 就以它的 storage key 回呼；傳入 `ISessionInfoService.RemoveByStorageKey`，呼叫端自己的 process 就會立即移除。
 這些 key 不會再被使用，所以過期 session 清理會在兩天後刪除它們的列。
 
 ### 6.3 跨 process 失效：通知表

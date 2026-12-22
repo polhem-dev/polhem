@@ -148,11 +148,6 @@ namespace Polhem.Hosting.UnitTests
             return accessToken;
         }
 
-        private void EndLocally(IEnumerable<Guid> storageKeys)
-        {
-            foreach (var storageKey in storageKeys) { LocalSessions.RemoveByStorageKey(storageKey); }
-        }
-
         [DbFact(DatabaseType.SQLServer)]
         [DisplayName("Signing out on one server ends the session on the other after a poll, and leaves another session of the account alone")]
         public void Logout_OtherServer_RefusesAfterPoll()
@@ -217,7 +212,7 @@ namespace Polhem.Hosting.UnitTests
             Guid kept = StoreAndCache(other, otherAccount, "propa");
             try
             {
-                EndLocally(Repository.DeleteUserSessions(account));
+                Repository.DeleteUserSessions(account, LocalSessions.RemoveByStorageKey);
 
                 Assert.False(LocalAccepts(first));
                 Assert.False(LocalAccepts(second));
@@ -230,8 +225,8 @@ namespace Polhem.Hosting.UnitTests
             }
             finally
             {
-                Repository.DeleteUserSessions(account);
-                Repository.DeleteUserSessions(otherAccount);
+                Repository.DeleteUserSessions(account, _ => { });
+                Repository.DeleteUserSessions(otherAccount, _ => { });
             }
         }
 
@@ -246,7 +241,7 @@ namespace Polhem.Hosting.UnitTests
             Guid otherUser = StoreAndCache(other, otherAccount, "propa");
             try
             {
-                EndLocally(Repository.DeleteUserSessions(account, "PROPA"));
+                Repository.DeleteUserSessions(account, "PROPA", LocalSessions.RemoveByStorageKey);
 
                 Assert.False(LocalAccepts(ended));
                 other.Poll();
@@ -259,8 +254,8 @@ namespace Polhem.Hosting.UnitTests
             }
             finally
             {
-                Repository.DeleteUserSessions(account);
-                Repository.DeleteUserSessions(otherAccount);
+                Repository.DeleteUserSessions(account, _ => { });
+                Repository.DeleteUserSessions(otherAccount, _ => { });
             }
         }
 
@@ -352,7 +347,7 @@ namespace Polhem.Hosting.UnitTests
             {
                 foreach (string id in ids)
                 {
-                    if (operators.FindById(id) is { } account) { Repository.DeleteOperatorSessions(account.RowId, string.Empty); }
+                    if (operators.FindById(id) is { } account) { Repository.DeleteOperatorSessions(account.RowId, string.Empty, _ => { }); }
                     _fx.NewDbAccess(_commonId).Execute(new DbCommandSpec(DbCommandKind.NonQuery, "DELETE FROM st_operator WHERE sys_id = {0}", id));
                 }
             }
