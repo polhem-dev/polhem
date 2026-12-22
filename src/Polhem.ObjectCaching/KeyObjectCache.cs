@@ -243,9 +243,14 @@ namespace Polhem.ObjectCaching
         /// Removes the entry with the specified key from the cache.
         /// </summary>
         /// <param name="key">The member key.</param>
-        public virtual void Remove(string key)
+        public virtual void Remove(string key) => RemoveEntry(GetCacheKey(key));
+
+        /// <summary>
+        /// Removes the entry stored under a key <see cref="GetCacheKey"/> has already built.
+        /// </summary>
+        /// <param name="cacheKey">The fully qualified cache key.</param>
+        private protected void RemoveEntry(string cacheKey)
         {
-            string cacheKey = GetCacheKey(key);
             CacheInvalidation.Advance(cacheKey);
             _boundedMisses?.Remove(cacheKey);
             CacheInfo.Provider.Remove(cacheKey);

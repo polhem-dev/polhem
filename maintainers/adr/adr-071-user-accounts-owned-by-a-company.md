@@ -192,6 +192,48 @@ local call skip the rest. `ApiAccessValidatorTests` and `InProcessAuthentication
 A separate client type for the host (a `CreateHost` next to `CreateLocal`) was considered and dropped: it would have kept
 a way through the API without a session, which is what this decision removes.
 
+### 12. Ending a session reaches every server through cache-notify
+
+*Added 2026-12-22.*
+
+Each server caches the sessions it serves, so deleting the `st_session` row ends a session only where nothing is cached.
+Three things end a session before its expiry: its own sign-out, an end of every session of an account, and an end of an
+account's sessions in one company. `ISessionRepository` has a method for each (`DeleteSession` and the two
+`DeleteUserSessions`), and `DeleteOperatorSessions` for an operator.
+
+- **`st_session` names the account.** `user_rowid` and `company_id`, indexed together, hold the account and the company
+  of each session; an operator's row holds the `st_operator` row id and `*`. They repeat what the seed holds, so that
+  an account's sessions are found by an index and not by searching the XML.
+- **Each ended session is announced under its own key**, `SessionInfo:` plus the hash that keys its `st_session` row
+  ([ADR-017](adr-017-db-cache-invalidation.md)). The hash cannot be turned back into the token, so the notify table
+  holds nothing that signs anybody in. A key per account was rejected: it would also expire the sessions the account
+  keeps, and under a key provider that cannot rebuild a session (`SupportsSessionRebuild`) those would be lost.
+- **The delete and the announcement commit together.** When the announcement fails, the session is not deleted and the
+  call fails; it never ends on one server only while reporting success. A session is announced only when its row was
+  deleted, so ending it twice announces it once. An account's sessions are ended one transaction at a time: a server
+  reads back only a few seconds behind the newest announcement it has seen, and one long transaction could commit its
+  announcements too late to be read.
+- **A session loaded while it is being ended does not stay cached.** The cache takes the notify version before it reads
+  the row, so an entry stored after the announcement arrived expires on its next read. The request that was loading it
+  may still be answered.
+- **The server that ends the session drops it itself**, through `ISessionInfoService.RemoveByStorageKey`, without waiting
+  for a poll. The repository reports each session as it ends and not at the end of the call, so a failure half way does
+  not leave an ended session in that server's cache. With cache-notify turned off only this has an effect, which is right for a single process only; the
+  announcement is written all the same, so `st_cache_notify` has to exist.
+- **The announcements do not pile up.** Unlike the keys of other caches, these are never used again. The expired session
+  cleanup (`SessionCleanupOptions`, on by default) deletes the ones older than two days, which is longer than any session the framework issues, and each server
+  forgets the versions it observed after two hours. A poll reads only recent rows, by the index on the update time.
+
+`SessionEndPropagationTests` (two caches over one database) and `SessionRepositoryEndTests` (every provider) pin this.
+
+A lookup in the database on every request was rejected, since it gives up what the session cache is for. What remains
+is the poll interval, five seconds by default, during which another server still accepts an ended session, and a server
+that cannot reach the database does not learn of the end until it can.
+
+A sign-in that is under way while an account's sessions are ended can store its row just after the delete. Disabling an
+account and changing its password therefore keep checks of their own at sign-in and rebuild; ending sessions does not
+replace them.
+
 ## Consequences
 
 - Reports and record scope join users inside one database.

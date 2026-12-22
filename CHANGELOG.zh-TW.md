@@ -32,6 +32,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 在行程內管理 API key 或維運帳號、儲存定義或 plugin 綁定、讀取伺服器端定義，或升級、測試資料庫，都需要維運工作階段；公司的工作階段會被拒絕。
 - **破壞性：** `System.CreateSession` 只為主機在 `Polhem:ServiceSessions` 列出的帳號建立工作階段，清單預設是空的，並拒絕帶存取權杖的呼叫。
 - 公司帳號從 Blazor 殼層登出時會結束伺服器上的工作階段：存取權杖從此被拒絕，不再等到期；啟用登入紀錄時也會記下這次登出。
+- 在一台伺服器結束的工作階段，其他伺服器在下一次 cache-notify 輪詢後就會拒絕；`st_session` 新增兩個欄位，`ISessionRepository` 與 `ISessionInfoService` 新增成員，多台伺服器必須保持啟用 cache-notify。
 - Avalonia 與 Blazor 殼層預先填入上次登入的公司；`PolhemShellOptions.HideCompanyField` 隱藏公司欄位並登入 `DefaultCompanyId`。
 - `db seed-admin` 會給管理員 `Administrator` 角色，持有每個權限模型的每個動作；再執行一次會補上之後登記的表單。
 - 權限模型以成員列出它的功能，公司可以在自己的資料庫保存自己的模型，`ProgramItem.Actions` 宣告每個功能提供的動作。

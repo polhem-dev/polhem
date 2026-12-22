@@ -29,7 +29,7 @@
 ### 系統 Repository 合約（`System/`）
 
 - `ISessionRepository` -- session 種子的持久化：`GetSession`、`InsertSession`、`UpdateSession`、
-  `DeleteSession`、`DeleteExpiredSessions`
+  `DeleteSession`、`DeleteUserSessions`、`DeleteOperatorSessions`、`DeleteExpiredSessions`
 - `IDatabaseRepository` -- 連線測試（`TestConnection`）與結構描述遷移（`UpgradeTableSchema`）
 - `ICompanyUserRepository`、`ICompanyRepository`、`IDepartmentRepository`、`IEmployeeRepository`、
   `IRolePermissionRepository`、`IApiKeyRepository` -- 框架的使用者、公司、組織、權限與 API 金鑰資料表

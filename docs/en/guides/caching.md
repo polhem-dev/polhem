@@ -271,6 +271,14 @@ Two load-path rules are security-relevant rather than architectural:
   that satisfies token validation. Any new writer must authenticate for itself or be confined to
   trusted callers — which is why `SystemBusinessObject.CreateSession` is `LocalOnly` and serves only the accounts the host lists.
 
+**Ending a session** goes through the notify table of the next section. `ISessionRepository.DeleteSession`,
+`DeleteUserSessions` (an account, or an account in one company) and `DeleteOperatorSessions` delete the `st_session` rows
+and announce each one, in a transaction per session, under `SessionInfo:` plus the hash that keys the row. The announcement never
+holds the access token. The other processes refuse the session after their next poll. The methods for an account and an
+operator call back with the storage key of each session they ended; pass `ISessionInfoService.RemoveByStorageKey`, so
+that the calling process drops each one at once. These keys are never used again, so the expired session cleanup deletes
+their rows after two days.
+
 ### 6.3 Cross-process invalidation: the notify table
 
 The steps a change travels through, in order:
@@ -349,6 +357,7 @@ observe.
 | Change never propagates to other nodes | The cache sets no `ChangeNotifyKey`, or the writer never calls `Touch` |
 | Propagates, but other nodes serve the old value permanently | `Touch` committed in a different transaction from the data (invariant 1) |
 | Works on one machine, not after scaling out | `CacheNotifyOptions.Enabled` turned off — "single machine" is not "single process"; multiple app pools each hold their own cache |
+| A user who signed out, or an account whose sessions were ended, still gets through on another server | Same cause: that server keeps the session it has cached until it goes unused for 20 minutes or expires |
 | A newly issued API key is rejected for up to an hour | The gate entry was not invalidated alongside the key — `ApiKeyGateCache` deliberately shares `ApiKeyInfo`'s cache group for exactly this reason |
 | Notify key looks right but nothing happens | The entity part must match the key the cache's own `Remove` uses, including the dot form for composite keys |
 
@@ -385,7 +394,7 @@ a cache uses the framework default of a **20-minute sliding** window with negati
 
 | Cache | Key | Source method | Notes |
 |-------|-----|---------------|-------|
-| `SessionInfoCache` | access token (GUID) | `GetSessionInfo` | Negative window **1 minute**, in a capped set; rebuilds a session from its `st_session` seed |
+| `SessionInfoCache` | hash of the access token | `GetSessionInfo` | Negative window **1 minute**, in a capped set; rebuilds a session from its `st_session` seed |
 | `CompanyInfoCache` | `companyId` | `GetCompanyInfo` | Consumed by the repository database router |
 | `CompanyRolePermissionsCache` | `companyId` | `GetCompanyRolePermissions` | Per-company permission snapshot |
 | `DepartmentTreeCache` | `companyId` | `GetDepartmentTree` | Per-company organization tree |

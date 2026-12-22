@@ -17,6 +17,10 @@ namespace Polhem.Definition.Settings
         /// Disable for a pure single-node deployment where every write goes through this
         /// process and in-process eviction already covers invalidation.
         /// </summary>
+        /// <remarks>
+        /// Several servers over one database need it. Without it a session ended on one server, by signing out or by
+        /// ending the account's sessions, is still accepted by another that has it cached.
+        /// </remarks>
         [Category("CacheNotify")]
         [Description("Whether the cache-notify poller is enabled. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(true)]

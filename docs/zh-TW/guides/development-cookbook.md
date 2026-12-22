@@ -1,4 +1,4 @@
-<!-- source: en/guides/development-cookbook.md blob: fb1992d60b74853307ff6f6f4f5232251621344c -->
+<!-- source: en/guides/development-cookbook.md blob: 137f66032e0dbce4ab630148e1cbb986e0ff3b6e -->
 # 端到端開發指引
 
 [English](../../en/guides/development-cookbook.md) · [← 文件索引](../README.md)
@@ -756,7 +756,7 @@ _cacheNotify.Touch($"CompanyInfo:{companyId}", transaction, databaseType);
 
 | 鍵 | 預設 | 說明 |
 |----|------|------|
-| `Enabled` | `true` | 註冊 poller。純**單一 process** 單節點可停用（本地寫入即時失效）。同機多 process 仍需要。 |
+| `Enabled` | `true` | 註冊 poller。純**單一 process** 單節點可停用（本地寫入即時失效）。同機多 process 仍需要：關閉時，在某個 process 登出的使用者，仍會被已快取該 session 的另一個 process 接受。 |
 | `IntervalSeconds` | `5` | 輪詢間隔；實質是跨節點失效延遲。每輪只是一筆走索引、多回 0 列的查詢，負載可忽略 —— 依延遲容忍度調，而非成本。 |
 | `MarginSeconds` | `5` | 增量重疊回看，cover 長交易邊界情況。 |
 | `DatabaseId` | `common` | 被輪詢的 `st_cache_notify` 所在資料庫。 |

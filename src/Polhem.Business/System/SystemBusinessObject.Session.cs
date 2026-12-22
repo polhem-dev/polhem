@@ -136,6 +136,8 @@ namespace Polhem.Business.System
         /// refusal as already signed out. Called directly, it succeeds on such a token without error. The clean-up
         /// sequence is: clear the company context on the cached session (so a consumer still holding the instance
         /// sees it signed out), delete the seed from <c>st_session</c>, then remove the session entry from the cache.
+        /// Deleting the seed announces the ended session on the cache-notify channel, so another server that has cached
+        /// it stops accepting the token once it polls.
         /// </remarks>
         [ApiAccessControl(ApiProtectionLevel.Public, ApiAccessRequirement.Authenticated)]
         public virtual LogoutResult Logout(LogoutArgs args)

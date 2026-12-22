@@ -42,5 +42,11 @@ namespace Polhem.ObjectCaching.Services
         {
             _cache.SessionInfo.Remove(accessToken);
         }
+
+        /// <inheritdoc/>
+        public void RemoveByStorageKey(Guid storageKey)
+        {
+            _cache.SessionInfo.RemoveByStorageKey(storageKey);
+        }
     }
 }

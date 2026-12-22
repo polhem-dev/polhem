@@ -25,7 +25,7 @@
 
 ### 資料庫相依快取（`Database/`）
 
-- `SessionInfoCache` -- 已驗證的 Session 資料，以存取權杖為鍵
+- `SessionInfoCache` -- 已驗證的 Session 資料，以存取權杖的雜湊為鍵
 - `CompanyInfoCache`、`CompanyRolePermissionsCache`、`DepartmentTreeCache`、`CompanyAuditRulesCache`、
   `ApiKeyCache`、`ApiKeyGateCache` -- 透過 `ICacheDataSourceProvider` 載入、透過共用的 cache-notify 資料表失效的資料
 

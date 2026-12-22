@@ -303,7 +303,8 @@ namespace Polhem.Business.System
         /// <param name="rowId">The operator account's row id.</param>
         /// <param name="endedStamp">The stamp whose sessions ended, or an empty string when all of them did.</param>
         /// <remarks>
-        /// The stamp is what ends the sessions, so the delete is only a tidy-up: when it fails, the change still stands
+        /// The stamp is what ends the sessions, on this server and, through the announced account, on the others. Deleting
+        /// the seeds also announces each session, but it is only a tidy-up: when it fails, the change still stands
         /// and is not reported as failed.
         /// </remarks>
         private void EndOperatorSessions(Guid rowId, string endedStamp)
@@ -311,7 +312,7 @@ namespace Polhem.Business.System
             Services.GetRequiredService<IOperatorInfoService>().Remove(rowId);
             try
             {
-                SessionRepository.DeleteOperatorSessions(rowId, endedStamp);
+                SessionRepository.DeleteOperatorSessions(rowId, endedStamp, SessionInfoService.RemoveByStorageKey);
             }
             catch (DbException ex)
             {

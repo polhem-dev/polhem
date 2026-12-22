@@ -33,6 +33,7 @@ Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1
 - **Breaking:** An in-process call that manages API keys or operator accounts, saves definitions or plugin bindings, reads server-side definitions, or upgrades or tests a database needs an operator session; a company session is refused.
 - **Breaking:** `System.CreateSession` issues a session only for the accounts the host lists in `Polhem:ServiceSessions`, none by default, and refuses a call that carries an access token.
 - Signing a company account out of the Blazor shell ends its session on the server, so the access token is refused from then on instead of at its expiry, and the sign-in log, where enabled, records the sign-out.
+- A session ended on one server is refused by every other server after its next cache-notify poll; `st_session` gains two columns, `ISessionRepository` and `ISessionInfoService` gain members, and several servers must keep cache-notify on.
 - The Avalonia and Blazor shells prefill the company last signed in to, and `PolhemShellOptions.HideCompanyField` hides the field and signs in to `DefaultCompanyId`.
 - `db seed-admin` gives the administrator an `Administrator` role holding every action of every permission model, and running it again grants the forms registered since.
 - Permission models list their functions as members, a company can keep its own models in its database, and `ProgramItem.Actions` declares the actions each function offers.

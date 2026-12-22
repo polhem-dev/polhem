@@ -23,6 +23,8 @@ namespace Polhem.Business.UnitTests.Security
         public void Set(SessionInfo sessionInfo) => _sessions[sessionInfo.AccessToken] = sessionInfo;
 
         public void Remove(Guid accessToken) => _sessions.Remove(accessToken);
+
+        public void RemoveByStorageKey(Guid storageKey) => throw new NotSupportedException();
     }
 
     /// <summary>An in-memory <see cref="IOperatorInfoService"/> holding the enabled operators a test adds.</summary>

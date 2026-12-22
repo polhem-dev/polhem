@@ -29,7 +29,7 @@
 ### System Repository Contracts (`System/`)
 
 - `ISessionRepository` -- persistence of the session seed: `GetSession`, `InsertSession`, `UpdateSession`,
-  `DeleteSession`, `DeleteExpiredSessions`
+  `DeleteSession`, `DeleteUserSessions`, `DeleteOperatorSessions`, `DeleteExpiredSessions`
 - `IDatabaseRepository` -- connection testing (`TestConnection`) and schema migration (`UpgradeTableSchema`)
 - `ICompanyUserRepository`, `ICompanyRepository`, `IDepartmentRepository`, `IEmployeeRepository`,
   `IRolePermissionRepository`, `IApiKeyRepository` -- the framework's user, company, organization, permission and

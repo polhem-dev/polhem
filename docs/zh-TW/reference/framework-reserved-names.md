@@ -1,4 +1,4 @@
-<!-- source: en/reference/framework-reserved-names.md blob: 8f2233e8fa23b300f7a2d898dd5faa9913bf48cf -->
+<!-- source: en/reference/framework-reserved-names.md blob: 9b7013c628040ab4f1f1af9b9cd800de95d03ce6 -->
 # 框架保留命名
 
 [English](../../en/reference/framework-reserved-names.md) · [← 文件索引](../README.md)
@@ -25,7 +25,7 @@
 | `st_group_user` | 公司分散在不同公司資料庫的集團帳號，記錄擁有者公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)）。登入改讀它之前尚未使用。 |
 | `st_group_user_access` | 讓 `st_group_user` 的帳號進入集團內其他公司的授權。登入改讀它之前尚未使用。 |
 | `st_operator` | 部署的維運帳號，不屬於任何公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 10）。維運登入改讀它之前尚未使用。 |
-| `st_session` | Session 種子，以 access token 的雜湊為鍵（token 本身不存放）。 |
+| `st_session` | Session 種子，以 access token 的雜湊為鍵（token 本身不存放），並記錄每個 session 的帳號（`user_rowid`）與公司（`company_id`，維運人員為 `*`）。 |
 | `st_api_key` | 已發放的 API 金鑰（`X-Api-Key`）：應用識別，以雜湊存放。 |
 | `st_define` | DB-backed 定義儲存（FormSchema / TableSchema 等，非 XML 檔案版本）。 |
 | `st_cache_notify` | 跨節點 cache 失效通道（[ADR-017](../../../maintainers/adr/adr-017-db-cache-invalidation.md)）。 |

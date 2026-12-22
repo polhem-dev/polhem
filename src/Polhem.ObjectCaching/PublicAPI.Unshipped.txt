@@ -17,3 +17,5 @@ Polhem.ObjectCaching.Services.OperatorInfoService.Get(System.Guid rowId) -> Polh
 Polhem.ObjectCaching.Services.OperatorInfoService.OperatorInfoService(Polhem.ObjectCaching.ICacheContainer! cache) -> void
 Polhem.ObjectCaching.Services.OperatorInfoService.Remove(System.Guid rowId) -> void
 static readonly Polhem.ObjectCaching.Database.OperatorInfoCache.AbsoluteMinutes -> int
+Polhem.ObjectCaching.Database.SessionInfoCache.RemoveByStorageKey(System.Guid storageKey) -> void
+Polhem.ObjectCaching.Services.SessionInfoService.RemoveByStorageKey(System.Guid storageKey) -> void

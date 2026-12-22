@@ -25,6 +25,8 @@ namespace Polhem.Repository.UnitTests
             public void Set(SessionInfo sessionInfo) => _store[sessionInfo.AccessToken] = sessionInfo;
 
             public void Remove(Guid accessToken) => _store.Remove(accessToken);
+
+            public void RemoveByStorageKey(Guid storageKey) => throw new NotSupportedException();
         }
 
         private sealed class StubCompanyInfoService : ICompanyInfoService

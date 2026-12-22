@@ -44,7 +44,8 @@ interfaces in `Polhem.Repository.Abstractions` via `IRepositoryFactory.Create<T>
 - Sessions -- the `st_session` row holds the session seed: `SessionUser` serialized to XML, keyed by a hash of
   the access token (`AccessTokenHasher`), so the token itself is not stored. The access token is issued by the
   business layer at sign-in, not by the repository. Reads filter out expired rows without deleting them; the
-  expired rows are removed by the host's expired session cleanup service (`Polhem.Hosting`).
+  expired rows are removed by the host's expired session cleanup service (`Polhem.Hosting`). A session ended before its
+  expiry is announced on the cache-notify channel in the transaction that deletes its row, so the other servers drop it.
 - Database administration -- connection testing resolves the `{@DbName}`, `{@UserId}` and `{@Password}`
   placeholders through `ConnectionStringTemplate`; schema upgrades go through `TableSchemaBuilder`.
 

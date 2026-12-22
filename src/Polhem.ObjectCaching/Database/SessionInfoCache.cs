@@ -1,3 +1,4 @@
+using Polhem.Core.Security;
 using Polhem.Definition;
 using Polhem.Definition.Identity;
 
@@ -6,6 +7,11 @@ namespace Polhem.ObjectCaching.Database
     /// <summary>
     /// Session information cache.
     /// </summary>
+    /// <remarks>
+    /// Entries are kept under the token's storage key (<see cref="AccessTokenHasher.ComputeStorageKey"/>), the value
+    /// <c>st_session</c> knows the session by. A session can then be dropped by whoever ended it from the table, here
+    /// (<see cref="RemoveByStorageKey"/>) or on another server (the entry's cache-notify key), without its token.
+    /// </remarks>
     public sealed class SessionInfoCache : KeyObjectCache<SessionInfo>
     {
         private readonly Func<ICacheDataSourceProvider>? _dataSource;
@@ -85,7 +91,32 @@ namespace Polhem.ObjectCaching.Database
         /// </remarks>
         /// <param name="key">The access token (unused).</param>
         protected override CacheItemPolicy? GetNegativePolicy(string key)
-            => new CacheItemPolicy(CacheTimeKind.AbsoluteTime, NegativeMinutes);
+            => new CacheItemPolicy(CacheTimeKind.AbsoluteTime, NegativeMinutes) { ChangeNotifyKey = NotifyKey(key) };
+
+        /// <inheritdoc/>
+        protected override CacheItemPolicy GetPolicy(string key)
+        {
+            var policy = base.GetPolicy(key);
+            policy.ChangeNotifyKey = NotifyKey(key);
+            return policy;
+        }
+
+        /// <inheritdoc/>
+        protected override string GetCacheKey(string key) => base.GetCacheKey(ToStorageKey(key));
+
+        /// <summary>
+        /// Builds the cache-notify key of a session's entry.
+        /// </summary>
+        /// <param name="key">The access token.</param>
+        /// <remarks>
+        /// WARNING: it must match the key <c>SessionRepository</c> announces an ended session under. One that does not
+        /// match leaves the session alive here until the entry lapses; <c>SessionEndPropagationTests</c> covers the pair.
+        /// </remarks>
+        private string NotifyKey(string key) => CacheGroup + ":" + ToStorageKey(key);
+
+        // A key that is no token names no session, so it is kept as it is.
+        private static string ToStorageKey(string key)
+            => Guid.TryParse(key, out var accessToken) ? AccessTokenHasher.ComputeStorageKey(accessToken).ToString("N") : key;
 
         /// <inheritdoc/>
         protected override int MaxNegativeEntries => MaxNegativeTokens;
@@ -106,6 +137,15 @@ namespace Polhem.ObjectCaching.Database
         public void Remove(Guid accessToken)
         {
             Remove(accessToken.ToString());
+        }
+
+        /// <summary>
+        /// Removes the session stored under the given key from the cache.
+        /// </summary>
+        /// <param name="storageKey">The session's storage key (<see cref="AccessTokenHasher.ComputeStorageKey"/>).</param>
+        public void RemoveByStorageKey(Guid storageKey)
+        {
+            RemoveEntry(base.GetCacheKey(storageKey.ToString("N")));
         }
     }
 }

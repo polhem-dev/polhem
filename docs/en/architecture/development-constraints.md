@@ -343,7 +343,7 @@ API Request / Response and BO Args / Result types must follow naming conventions
 ## Session Persistence Constraints
 
 Signing in writes a rebuild seed to `st_session`, and `SessionInfoCache` rebuilds an evicted session
-from it. Three constraints follow:
+from it. These constraints follow:
 
 - **The seed is not a snapshot.** It holds only what cannot be derived again — user, expiry,
   company. The row is found by a SHA-256 hash of the access token; the token itself is not stored.
@@ -358,6 +358,13 @@ from it. Three constraints follow:
 - **A custom sign-in flow must go through the framework's construction path.** Code that builds a
   `SessionInfo` and only calls `SessionInfoService.Set` produces a session with no row behind it:
   it dies at the next restart, and on another node it does not exist at all.
+- **Several servers must keep cache-notify on.** Every process caches the sessions it serves. Signing out, disabling an
+  operator or ending an account's sessions reaches the other processes only through `st_cache_notify`, at their next poll
+  (`CacheNotifyOptions.IntervalSeconds`, five seconds by default). With `CacheNotifyOptions.Enabled` set to `false`,
+  another process goes on accepting an ended session until it goes unused for 20 minutes or expires. Turn it off only
+  when a single process serves the database.
+- **End sessions through `ISessionRepository`, not by deleting `st_session` rows.** A row deleted by hand is not
+  announced, so a process that has the session cached keeps accepting it.
 
 ## API Replay Protection Constraints
 

@@ -190,6 +190,8 @@ namespace Polhem.Business.UnitTests
             public void Set(SessionInfo sessionInfo) => Add(sessionInfo);
 
             public void Remove(Guid accessToken) => _sessions.Remove(accessToken);
+
+            public void RemoveByStorageKey(Guid storageKey) => throw new NotSupportedException();
         }
     }
 }
