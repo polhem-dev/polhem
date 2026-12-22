@@ -64,8 +64,9 @@ internal static class CellLists
             int at = item.IndexOf(PairSeparator);
             var value = at < 0 ? item : item[..at].Trim();
             var display = at < 0 ? item : item[(at + 1)..].Trim();
-            if (value.Length == 0)
-                return $"'{item}' has no value before '='.";
+            // An empty value is an option of its own ("=Default" clears the field), but only with a text to show.
+            if (value.Length == 0 && display.Length == 0)
+                return $"'{item}' has neither a value nor a text.";
             if (items.Contains(value))
                 return $"The value '{value}' appears more than once.";
             items.Add(new ListItem(value, display));

@@ -33,6 +33,7 @@ namespace Polhem.Api.Client.UnitTests.Connectors
         [
             (typeof(SystemActions), typeof(SystemApiConnector)),
             (typeof(FormActions), typeof(FormApiConnector)),
+            (typeof(UserActions), typeof(FormApiConnector)),
             (typeof(AuditLogActions), typeof(AuditLogApiConnector)),
         ];
 
@@ -87,7 +88,7 @@ namespace Polhem.Api.Client.UnitTests.Connectors
         public static TheoryData<Type, string> ConnectorActionMethods()
         {
             var data = new TheoryData<Type, string>();
-            foreach (var (_, connector) in s_axes)
+            foreach (var connector in s_axes.Select(axis => axis.Connector).Distinct())
             {
                 foreach (var method in ActionMethods(connector))
                 {
@@ -118,8 +119,8 @@ namespace Polhem.Api.Client.UnitTests.Connectors
         [DisplayName("Every connector action method maps to an action constant of its axis")]
         public void ConnectorMethod_MapsToActionConstant(Type connector, string methodName)
         {
-            var axisActions = s_axes.Single(axis => axis.Connector == connector).Actions;
-            var known = ActionNames(axisActions).ToHashSet(StringComparer.Ordinal);
+            var axisActions = s_axes.Where(axis => axis.Connector == connector).Select(axis => axis.Actions).ToList();
+            var known = axisActions.SelectMany(ActionNames).ToHashSet(StringComparer.Ordinal);
             if (connector == typeof(FormApiConnector))
             {
                 known.UnionWith(s_inheritedActions);
@@ -127,7 +128,7 @@ namespace Polhem.Api.Client.UnitTests.Connectors
 
             string action = methodName[..^"Async".Length];
             Assert.True(known.Contains(action),
-                $"{connector.Name}.{methodName} matches no constant in {axisActions.Name}.");
+                $"{connector.Name}.{methodName} matches no constant in {string.Join(" or ", axisActions.Select(type => type.Name))}.");
         }
 
         [Theory]
@@ -150,7 +151,7 @@ namespace Polhem.Api.Client.UnitTests.Connectors
         [DisplayName("The surface tests see methods at all, so a broken filter cannot pass them vacuously")]
         public void ConnectorActionMethods_AreFound()
         {
-            foreach (var (_, connector) in s_axes)
+            foreach (var connector in s_axes.Select(axis => axis.Connector).Distinct())
             {
                 Assert.NotEmpty(ActionMethods(connector));
             }

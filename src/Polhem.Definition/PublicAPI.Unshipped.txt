@@ -216,7 +216,28 @@ const Polhem.Definition.SystemActions.ResetOperatorPassword = "ResetOperatorPass
 const Polhem.Definition.Identity.OperatorInfo.CompanyPlaceholder = "*" -> string!
 const Polhem.Definition.Identity.OperatorInfo.OperatorIdMaxLength = 20 -> int
 const Polhem.Definition.Identity.OperatorInfo.OperatorNameMaxLength = 50 -> int
-const Polhem.Definition.Language.PolhemMessages.OperatorPasswordIncorrect = "PolhemMessages.Operator.PasswordIncorrect" -> string!
-const Polhem.Definition.Language.PolhemMessages.OperatorPasswordLength = "PolhemMessages.Operator.PasswordLength" -> string!
+const Polhem.Definition.Language.PolhemMessages.PasswordIncorrect = "PolhemMessages.Password.Incorrect" -> string!
+const Polhem.Definition.Language.PolhemMessages.PasswordLength = "PolhemMessages.Password.Length" -> string!
 const Polhem.Definition.Language.PolhemMessages.OperatorSessionRequired = "PolhemMessages.Operator.SessionRequired" -> string!
 Polhem.Definition.Identity.ISessionInfoService.RemoveByStorageKey(System.Guid storageKey) -> void
+Polhem.Definition.Identity.SessionUser.ReplacedAccountStamp.set -> void
+const Polhem.Definition.Language.PolhemMessages.UserTimeZoneUnknown = "PolhemMessages.User.TimeZoneUnknown" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserIdChanged = "PolhemMessages.User.IdChanged" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserIdDuplicated = "PolhemMessages.User.IdDuplicated" -> string!
+const Polhem.Definition.Language.PolhemMessages.EmployeeUserLinked = "PolhemMessages.Employee.UserLinked" -> string!
+Polhem.Definition.Identity.SessionUser.AccountStamp.get -> string!
+const Polhem.Definition.Language.PolhemMessages.UserDeleteRefused = "PolhemMessages.User.DeleteRefused" -> string!
+const Polhem.Definition.Language.PolhemMessages.EmployeeUserUnknown = "PolhemMessages.Employee.UserUnknown" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserDisablesSelf = "PolhemMessages.User.DisablesSelf" -> string!
+Polhem.Definition.Identity.SessionUser.MatchesAccountStamp(string! stamp) -> bool
+Polhem.Definition.Identity.SessionUser.ReplacedAccountStamp.get -> string!
+Polhem.Definition.Identity.SessionUser.AccountStamp.set -> void
+const Polhem.Definition.Language.PolhemMessages.UserNotMaintained = "PolhemMessages.User.NotMaintained" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserPasswordNotChangeable = "PolhemMessages.User.PasswordNotChangeable" -> string!
+Polhem.Definition.UserActions
+const Polhem.Definition.SystemActions.ChangePassword = "ChangePassword" -> string!
+const Polhem.Definition.SysProgIds.User = "User" -> string!
+const Polhem.Definition.ProtectedFields.Projection = "is_projection" -> string!
+Polhem.Definition.Identity.SessionInfo.AccountStamp.set -> void
+const Polhem.Definition.UserActions.ResetUserPassword = "ResetUserPassword" -> string!
+Polhem.Definition.Identity.SessionInfo.AccountStamp.get -> string!

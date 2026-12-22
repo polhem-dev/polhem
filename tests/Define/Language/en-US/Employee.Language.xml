@@ -12,6 +12,9 @@
     <LanguageItem Key="Field.ref_dept_name.Caption" Value="Department Name" />
     <LanguageItem Key="Field.ref_supervisor_id.Caption" Value="Supervisor No." />
     <LanguageItem Key="Field.ref_supervisor_name.Caption" Value="Supervisor Name" />
+    <LanguageItem Key="Field.user_rowid.Caption" Value="Login Account" />
+    <LanguageItem Key="Field.ref_user_id.Caption" Value="Login Id" />
+    <LanguageItem Key="Field.ref_user_name.Caption" Value="Account Name" />
   </Items>
   <Enums />
 </LanguageResource>

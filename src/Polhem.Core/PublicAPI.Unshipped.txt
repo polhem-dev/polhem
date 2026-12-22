@@ -1,1 +1,2 @@
 #nullable enable
+static Polhem.Core.Security.PasswordHasher.ComputeStamp(string? hashedPassword) -> string!

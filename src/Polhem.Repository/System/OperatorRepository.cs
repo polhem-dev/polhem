@@ -1,7 +1,6 @@
 using System.Data;
 using System.Data.Common;
 using System.Security.Cryptography;
-using System.Text;
 using Polhem.Core;
 using Polhem.Core.Security;
 using Polhem.Db;
@@ -77,7 +76,7 @@ namespace Polhem.Repository.System
                 }
                 hash = upgraded;
             }
-            sessionStamp = DeriveStamp(hash);
+            sessionStamp = PasswordHasher.ComputeStamp(hash);
             return true;
         }
 
@@ -175,7 +174,7 @@ namespace Polhem.Repository.System
             // Matching the stored hash in the update as well closes the gap between the two statements.
             var scalar = dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar, select, rowId), transaction).Scalar;
             string stored = scalar is null or DBNull ? string.Empty : ValueUtilities.CStr(scalar);
-            if (!string.Equals(DeriveStamp(stored), verifiedStamp, StringComparison.Ordinal)
+            if (!string.Equals(PasswordHasher.ComputeStamp(stored), verifiedStamp, StringComparison.Ordinal)
                 || dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, update, passwordHash, rowId, true, stored),
                     transaction).RowsAffected == 0)
             {
@@ -183,7 +182,7 @@ namespace Polhem.Repository.System
                 return string.Empty;
             }
 
-            string newStamp = DeriveStamp(passwordHash);
+            string newStamp = PasswordHasher.ComputeStamp(passwordHash);
             currentSession.OperatorStamp = newStamp;
             if (dbAccess.Execute(SessionRepository.BuildUpdate(currentSession), transaction).RowsAffected == 0)
             {
@@ -249,15 +248,8 @@ namespace Polhem.Repository.System
                 ValueUtilities.CStr(row[1]).Trim(),
                 ValueUtilities.CStr(row[2]).Trim(),
                 ValueUtilities.CBool(row[3]),
-                DeriveStamp(ValueUtilities.CStr(row[4])));
+                PasswordHasher.ComputeStamp(ValueUtilities.CStr(row[4])));
         }
-
-        // The stored hash is salted, so each stored password gives a new stamp. The digest is what leaves this class;
-        // the hash itself does not.
-        private static string DeriveStamp(string? passwordHash)
-            => string.IsNullOrWhiteSpace(passwordHash)
-                ? string.Empty
-                : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(passwordHash)));
 
         // Hashing a random secret gives a hash no password matches, at the current iteration count, so a failed lookup
         // spends the same work as a wrong password.

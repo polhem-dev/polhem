@@ -74,6 +74,10 @@ namespace Polhem.Definition
         /// </summary>
         public const string GetDepartmentTree = "GetDepartmentTree";
         /// <summary>
+        /// Changes the signed-in company account's own password.
+        /// </summary>
+        public const string ChangePassword = "ChangePassword";
+        /// <summary>
         /// Gets a language resource (localized text and enum entries for one
         /// namespace × one language) as a typed JSON-friendly object; intended
         /// for JS / TypeScript frontends consuming localized UI text.

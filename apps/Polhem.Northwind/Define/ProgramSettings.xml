@@ -22,5 +22,7 @@
     <ProgramItem ProgId="PermissionModel" DisplayName="Permission Models" Actions="Create Read Update Delete" />
     <!-- Framework-reserved as well: resolves to RoleBusinessObject on its own. -->
     <ProgramItem ProgId="Role" DisplayName="Roles" Actions="Create Read Update Delete" />
+    <!-- Framework-reserved as well: resolves to UserBusinessObject on its own. An account is disabled, never deleted. -->
+    <ProgramItem ProgId="User" DisplayName="Users" Actions="Create Read Update" />
   </Items>
 </ProgramSettings>

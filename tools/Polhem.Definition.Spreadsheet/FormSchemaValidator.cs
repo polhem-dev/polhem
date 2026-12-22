@@ -198,8 +198,8 @@ public static class FormSchemaValidator
         {
             var item = field.ListItems[i];
             var path = $"{fieldPath}.ListItems[{i}]";
-            if (string.IsNullOrWhiteSpace(item.Value))
-                issues.Add(new(IssueSeverity.Error, path, "ListItem.Value cannot be empty."));
+            if (string.IsNullOrWhiteSpace(item.Value) && string.IsNullOrWhiteSpace(item.Text))
+                issues.Add(new(IssueSeverity.Error, path, "ListItem.Value cannot be empty without a Text."));
             else if (!seen.Add(item.Value))
                 issues.Add(new(IssueSeverity.Error, path,
                     $"ListItem.Value '{item.Value}' is a duplicate within the same field."));

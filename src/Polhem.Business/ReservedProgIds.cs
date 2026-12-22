@@ -34,6 +34,11 @@ namespace Polhem.Business
             {
                 Actions = PermissionActions.Create | PermissionActions.Read | PermissionActions.Update | PermissionActions.Delete,
             },
+            // No Delete: an account is disabled, never deleted.
+            new(SysProgIds.User, typeof(UserBusinessObject), typeof(FormBusinessObject))
+            {
+                Actions = PermissionActions.Create | PermissionActions.Read | PermissionActions.Update,
+            },
         ];
 
         /// <summary>

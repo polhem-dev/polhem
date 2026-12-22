@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: 9ada5e5829e9650fb5bdd0902b00c9cb59756644 -->
+<!-- source: en/api/api-method-reference.md blob: 6f85db2123fc0789a7e01e2a9c3c24f5f12a7afd -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -34,9 +34,11 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 其他格式為何無法防護，見 `ApiReplayProtection` 的 XML doc。
 
 - `ChangeOperatorPassword`
+- `ChangePassword`
 - `CreateApiKey`
 - `Delete`
 - `ExecFunc`
+- `ResetUserPassword`
 - `Save`
 - `SetApiKeyEnabled`
 - `SetApiKeyExpiry`
@@ -89,6 +91,7 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 | `Logout` | Public | Authenticated | 銷毀目前 session。使用同一個資料庫的其他伺服器，在下一次 cache-notify 輪詢後就會拒絕它。 |
 | `OperatorLogin` | Public | Anonymous | 部署維運人員以帳號與密碼登入，不帶公司；回傳 access token、以 RSA 加密的 session 加密金鑰，以及維運人員的名稱、時區與 culture。只讀取 `st_operator`：公司帳號無法在此登入，維運帳號也無法經 `Login` 登入。這個 session 具備部署層授權，沒有公司。 |
 | `ChangeOperatorPassword` | Encrypted | Authenticated | 先檢查目前的密碼，再變更已登入維運人員自己的密碼，並結束該維運人員的其他 session，呼叫的這一個保持登入。目前密碼輸入錯誤另有自己的鎖定計數。不是維運人員的 session 一律拒絕。 |
+| `ChangePassword` | Encoded | Authenticated | 先檢查目前的密碼，再變更已登入公司帳號自己的密碼，並結束該帳號的其他 session，呼叫的這一個保持登入。目前密碼輸入錯誤另有自己的鎖定計數。維運人員的 session 會被拒絕。API 用戶端有 session 金鑰時一律加密這個呼叫；WebAssembly 用戶端沒有金鑰，與登入一樣靠 HTTPS 保護。 |
 | `AddOperator` | LocalOnly | Authenticated | 建立部署維運帳號；由主機的 `db operator add` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
 | `DisableOperator` | LocalOnly | Authenticated | 停用維運帳號並結束它的 session；由主機的 `db operator disable` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
 | `ResetOperatorPassword` | LocalOnly | Authenticated | 為維運帳號設定新密碼、啟用它並結束它的 session；由主機的 `db operator reset` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
@@ -131,6 +134,15 @@ per-program BO 實體，wire 上以 `<progId>.<action>` 派發（例如 `Employe
 | `DeleteUserQuery` | Public | Authenticated | 刪除建立者自己的使用者查詢，並清除指向它的所有預設設定。需要 `Read` 權限。 |
 | `SetDefaultUserQuery` | Public | Authenticated | 設定呼叫者自己在此表單的預設使用者查詢，可指向其他使用者共用的查詢；`RowId` 為空時清除。需要 `Read` 權限。 |
 
+### 帳號維護（`UserBusinessObject`）
+
+保留的 `User` 表單除了上述 action 之外還有一個，以 `User.ResetUserPassword` 呼叫。這個表單拒絕 `Delete`：帳號只能停用，
+不能刪除。
+
+| 方法 | Protection | Auth | 用途 |
+|------|------------|------|------|
+| `ResetUserPassword` | Encoded | Authenticated | 為呼叫者的公司擁有的帳號設定新密碼，並結束該帳號在這家公司的 session。需要 `User` 權限模型的 `Update` 權限，且帳號必須在呼叫者的 record scope 內。payload 的保護方式與 `System.ChangePassword` 相同。 |
+
 ## 軸：Audit Log（`AuditLogBusinessObject`）
 
 對 `st_log_*` 稽核表的唯讀查詢（稽核軌跡的**讀取**側；寫入側即下方副作用）。以 `AuditLog.<action>` 派發。以公司為範圍的 action 皆以 `AuditLog` 權限模型 gate（需 `Read` 授權），避免一般使用者讀他人軌跡，結果並限縮於呼叫者當前公司。兩個 DB 異常 action 沒有公司維度，改為要求部署層授權（`IDeploymentAuthorizationService`），本機呼叫亦同；框架目前不授予任何 session 這項授權。
@@ -162,6 +174,8 @@ change 軸採**清單 / 明細**二段式：`GetChangeLog` 只回輕量事件**�
 | `System.CreateSession` | `st_log_login` | 發行工作階段時記 `ServiceSessionCreated`；本機呼叫因帶存取權杖，或帳號未列入清單、不存在或不得在該公司作業而被拒絕時，記 `LoginFailed`，來源為 `System.CreateSession`，並附原因。拒絕紀錄中的帳號是被要求的帳號；呼叫端所用的權杖由 `token_fingerprint` 識別 |
 | `Form.Save` | `st_log_change` | 資料異動（DataSet DiffGram 新舊值） |
 | `Form.Delete` | `st_log_change` | 刪除，含被刪記錄的 before-image |
+| `System.ChangePassword` | `st_log_change`、`st_log_login` | 變更本身，含登入代號、絕不含密碼，一律記錄並標為敏感；目前密碼錯誤時記 `LoginFailed` 或 `LockedOut` |
+| `User.ResetUserPassword` | `st_log_change` | 重設本身，含登入代號、絕不含密碼，一律記錄並標為敏感。`User` 表單的儲存以相同方式記錄 |
 | `Form.GetData` | `st_log_access` | 檢視記錄（誰看了哪筆） |
 | *任何 API 呼叫* | `st_log_anomaly_api` | API 錯誤 / 逾時 / 過久 |
 

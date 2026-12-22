@@ -117,6 +117,70 @@ namespace Polhem.Repository.UnitTests
             }
         }
 
+        private void RunDeleteOutdatedUserSessions(DatabaseType databaseType)
+        {
+            var repo = CreateRepo(databaseType, new CacheNotifyService());
+            Guid account = Guid.NewGuid();
+            SessionUser Seed(string companyId, string stamp, string replaced = "")
+            {
+                var seed = CreateSeed(account, companyId);
+                seed.AccountStamp = stamp;
+                seed.ReplacedAccountStamp = replaced;
+                repo.InsertSession(seed);
+                return seed;
+            }
+            var kept = Seed("C001", "new", "old");
+            var outdated = Seed("C001", "old");
+            var unstamped = Seed("C001", string.Empty);
+            var otherCompany = Seed("C002", "old");
+            try
+            {
+                var ended = new List<Guid>();
+                Assert.Equal(2, repo.DeleteOutdatedUserSessions(account, "C001", () => "new", ended.Add));
+
+                Assert.Equal(2, ended.Count);
+                Assert.Null(repo.GetSession(outdated.AccessToken));
+                Assert.Null(repo.GetSession(unstamped.AccessToken));
+                Assert.NotNull(repo.GetSession(otherCompany.AccessToken));
+                var stored = repo.GetSession(kept.AccessToken)!;
+                Assert.True(stored.MatchesAccountStamp("new"));
+                Assert.True(stored.MatchesAccountStamp("old"));
+                Assert.False(stored.MatchesAccountStamp(string.Empty));
+
+                stored.AccountStamp = "newer";
+                Assert.False(repo.TryUpdateSession(stored, "new", string.Empty));
+                Assert.False(repo.TryUpdateSession(stored, "old", "old"));
+                Assert.True(repo.GetSession(kept.AccessToken)!.MatchesAccountStamp("new"));
+                Assert.True(repo.TryUpdateSession(stored, "new", "old"));
+                Assert.True(repo.GetSession(kept.AccessToken)!.MatchesAccountStamp("newer"));
+                Assert.False(repo.TryUpdateSession(outdated, "old", string.Empty));
+            }
+            finally
+            {
+                foreach (var seed in new[] { kept, outdated, unstamped, otherCompany }) { repo.DeleteSession(seed.AccessToken); }
+            }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("DeleteOutdatedUserSessions keeps the sessions with the current password's stamp, and TryUpdateSession writes only over the expected stamps (SQL Server)")]
+        public void DeleteOutdatedUserSessions_KeepsTheCurrentStamp_SqlServer() => RunDeleteOutdatedUserSessions(DatabaseType.SQLServer);
+
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("DeleteOutdatedUserSessions keeps the sessions with the current password's stamp, and TryUpdateSession writes only over the expected stamps (PostgreSQL)")]
+        public void DeleteOutdatedUserSessions_KeepsTheCurrentStamp_PostgreSql() => RunDeleteOutdatedUserSessions(DatabaseType.PostgreSQL);
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("DeleteOutdatedUserSessions keeps the sessions with the current password's stamp, and TryUpdateSession writes only over the expected stamps (SQLite)")]
+        public void DeleteOutdatedUserSessions_KeepsTheCurrentStamp_Sqlite() => RunDeleteOutdatedUserSessions(DatabaseType.SQLite);
+
+        [DbFact(DatabaseType.MySQL)]
+        [DisplayName("DeleteOutdatedUserSessions keeps the sessions with the current password's stamp, and TryUpdateSession writes only over the expected stamps (MySQL)")]
+        public void DeleteOutdatedUserSessions_KeepsTheCurrentStamp_MySql() => RunDeleteOutdatedUserSessions(DatabaseType.MySQL);
+
+        [DbFact(DatabaseType.Oracle)]
+        [DisplayName("DeleteOutdatedUserSessions keeps the sessions with the current password's stamp, and TryUpdateSession writes only over the expected stamps (Oracle)")]
+        public void DeleteOutdatedUserSessions_KeepsTheCurrentStamp_Oracle() => RunDeleteOutdatedUserSessions(DatabaseType.Oracle);
+
         private sealed class FailingSecondNotify(CacheNotifyService inner) : ICacheNotifyService
         {
             private int _calls;

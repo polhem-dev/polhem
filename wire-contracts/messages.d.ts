@@ -142,6 +142,16 @@ export interface ChangeOperatorPasswordResponse {
   parameters?: Parameter[];
 }
 
+export interface ChangePasswordRequest {
+  currentPassword?: string;
+  newPassword?: string;
+  parameters?: Parameter[];
+}
+
+export interface ChangePasswordResponse {
+  parameters?: Parameter[];
+}
+
 export interface CompanyInfo {
   allowedCurrencies?: AllowedCurrencyItem[];
   cashRounding?: CashRoundingItem[];
@@ -625,6 +635,16 @@ export interface ResetOperatorPasswordRequest {
 }
 
 export interface ResetOperatorPasswordResponse {
+  parameters?: Parameter[];
+}
+
+export interface ResetUserPasswordRequest {
+  newPassword?: string;
+  parameters?: Parameter[];
+  rowId?: string;
+}
+
+export interface ResetUserPasswordResponse {
   parameters?: Parameter[];
 }
 

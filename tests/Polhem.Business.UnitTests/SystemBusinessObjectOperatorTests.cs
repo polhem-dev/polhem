@@ -379,7 +379,7 @@ namespace Polhem.Business.UnitTests
                     var bo = NewBo(accessToken: result.AccessToken, tracker: tracker);
                     var wrong = Assert.Throws<UserMessageException>(() => bo.ChangeOperatorPassword(
                         new ChangeOperatorPasswordArgs { CurrentPassword = "wrong", NewPassword = "another " + Password }));
-                    Assert.Equal(PolhemMessages.OperatorPasswordIncorrect, wrong.MessageKey);
+                    Assert.Equal(PolhemMessages.PasswordIncorrect, wrong.MessageKey);
                     // Counted apart from the sign-ins, so a stolen token cannot lock the operator out.
                     var failure = Assert.Single(tracker.FailureKeys);
                     Assert.Equal(OperatorInfo.CompanyPlaceholder, failure.Scope);

@@ -154,7 +154,8 @@ internal static class SettingsXmlEditor
 
     /// <summary>
     /// Adds to a TableSchema document the <c>DbField</c> and <c>DbTableIndex</c> elements of
-    /// <paramref name="generatedXml"/> it lacks, matched by field name and index name. Existing elements are not
+    /// <paramref name="generatedXml"/> it lacks, matched by field name and, for an index, by name
+    /// or by the columns it covers. Existing elements are not
     /// changed, so lengths, captions, columns that are not on the form and hand-made indexes stay. The one exception
     /// is a <c>String</c> column without a length, which no database can build: it takes the form's length.
     /// A missing column goes where the form has it: after the nearest earlier column the document already has, or
@@ -169,7 +170,7 @@ internal static class SettingsXmlEditor
         var root = document.Root!;
         bool changed = AddMissingInOrder(root, generated, "Fields", "DbField", "FieldName");
         changed |= FillMissingLengths(root, generated);
-        changed |= AddMissing(root, generated, "Indexes", "DbTableIndex", "Name");
+        changed |= AddMissingIndexes(root, generated);
         return changed;
     }
 
@@ -213,21 +214,34 @@ internal static class SettingsXmlEditor
         return changed;
     }
 
-    private static bool AddMissing(XElement root, XElement generated, string container, string element, string key)
+    private static bool AddMissingIndexes(XElement root, XElement generated)
     {
-        var source = generated.Element(container);
+        var source = generated.Element("Indexes");
         if (source is null) return false;
-        var target = Child(root, container);
+        var target = Child(root, "Indexes");
         bool changed = false;
-        foreach (var item in source.Elements(element))
+        foreach (var index in source.Elements("DbTableIndex"))
         {
-            var name = (string?)item.Attribute(key) ?? string.Empty;
-            if (target.Elements(element).Any(e => Is(e, key, name, StringComparison.OrdinalIgnoreCase))) continue;
-            target.Add(new XElement(item));
+            var name = (string?)index.Attribute("Name") ?? string.Empty;
+            if (target.Elements("DbTableIndex").Any(e => Is(e, "Name", name, StringComparison.OrdinalIgnoreCase) || Covers(e, index))) continue;
+            target.Add(new XElement(index));
             changed = true;
         }
         return changed;
     }
+
+    /// <summary>
+    /// Determines whether an index of the document does the work of a generated one under another name: the same
+    /// columns in the same order, and unique when the generated one is.
+    /// </summary>
+    private static bool Covers(XElement existing, XElement generated)
+        => (!IsUnique(generated) || IsUnique(existing))
+            && IndexColumns(existing).SequenceEqual(IndexColumns(generated), StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsUnique(XElement index) => (bool?)index.Attribute("Unique") ?? false;
+
+    private static IEnumerable<string> IndexColumns(XElement index)
+        => (index.Element("IndexFields")?.Elements("IndexField") ?? []).Select(f => (string?)f.Attribute("FieldName") ?? string.Empty);
 
     private static int NextOrder(XElement items)
         => (items.Elements().Select(e => (int?)e.Attribute("Order") ?? 0).DefaultIfEmpty(0).Max() / 10 + 1) * 10;

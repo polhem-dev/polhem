@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Microsoft.Extensions.Logging;
 using Polhem.Business.AuditLog;
+using Polhem.Business.Security;
 using Polhem.Core;
 using Polhem.Core.Exceptions;
 using Polhem.Core.Security;
@@ -30,7 +31,7 @@ namespace Polhem.Business.System
         /// The shortest operator password <see cref="AddOperator"/>, <see cref="ResetOperatorPassword"/> and
         /// <see cref="ChangeOperatorPassword"/> accept, in characters.
         /// </summary>
-        public const int MinOperatorPasswordLength = 8;
+        public const int MinOperatorPasswordLength = PasswordPolicy.MinLength;
 
         private const string OperatorLoginSource = "System.OperatorLogin";
         private const string ChangeOperatorPasswordSource = "System.ChangeOperatorPassword";
@@ -66,7 +67,7 @@ namespace Polhem.Business.System
             // IMPORTANT: as in Login, an oversized id is refused before the tracker keeps it as a key and before the
             // audit queues it whole.
             if (!WithinCharacters(operatorId, OperatorInfo.OperatorIdMaxLength)
-                || !WithinCharacters(args.Password, MaxLoginPasswordLength))
+                || !WithinCharacters(args.Password, PasswordPolicy.MaxLength))
             {
                 WriteLoginAudit(LoginEvent.LoginFailed, Truncate(operatorId, OperatorInfo.OperatorIdMaxLength), scope, scope,
                     null, null, "Credentials not accepted.", OperatorLoginSource);
@@ -153,7 +154,7 @@ namespace Polhem.Business.System
                 throw new UserMessageException(PolhemMessages.OperatorSessionRequired,
                     "This operation is only available to a signed-in operator.");
             }
-            RequireOperatorPasswordLength(args.NewPassword);
+            PasswordPolicy.Require(args.NewPassword);
 
             const string scope = OperatorInfo.CompanyPlaceholder;
             var tracker = Services.GetService<ILoginAttemptTracker>();
@@ -169,13 +170,13 @@ namespace Polhem.Business.System
 
             var repository = OperatorRepository;
             string verifiedStamp = string.Empty;
-            if (!WithinCharacters(args.CurrentPassword, MaxLoginPasswordLength)
+            if (!WithinCharacters(args.CurrentPassword, PasswordPolicy.MaxLength)
                 || !repository.VerifyPassword(session.OperatorRowId, args.CurrentPassword ?? string.Empty, out verifiedStamp))
             {
                 tracker?.RecordFailure(scope, trackerId);
                 WriteLoginAudit(LoginEvent.LoginFailed, session.UserId, scope, scope, session.UserName, AccessToken,
                     "The current password is incorrect.", ChangeOperatorPasswordSource);
-                throw new UserMessageException(PolhemMessages.OperatorPasswordIncorrect, "The current password is incorrect.");
+                throw new UserMessageException(PolhemMessages.PasswordIncorrect, "The current password is incorrect.");
             }
             string newStamp = repository.ChangePassword(CreateOperatorSeed(session), verifiedStamp,
                 PasswordHasher.HashPassword(args.NewPassword));
@@ -389,20 +390,11 @@ namespace Polhem.Business.System
         // IMPORTANT: no message here may include the password, not even a prefix of it.
         private static void RequireLocalPasswordLength(string? password)
         {
-            if (string.IsNullOrEmpty(password) || password.Length < MinOperatorPasswordLength || password.Length > MaxLoginPasswordLength)
+            if (!PasswordPolicy.IsAcceptable(password))
             {
                 throw new ArgumentException(
-                    $"The operator password must be between {MinOperatorPasswordLength} and {MaxLoginPasswordLength} characters long.",
+                    $"The operator password must be between {MinOperatorPasswordLength} and {PasswordPolicy.MaxLength} characters long.",
                     nameof(password));
-            }
-        }
-
-        private static void RequireOperatorPasswordLength(string? password)
-        {
-            if (string.IsNullOrEmpty(password) || password.Length < MinOperatorPasswordLength || password.Length > MaxLoginPasswordLength)
-            {
-                throw new UserMessageException(PolhemMessages.OperatorPasswordLength,
-                    "The password must be between {0} and {1} characters long.", MinOperatorPasswordLength, MaxLoginPasswordLength);
             }
         }
 

@@ -1,4 +1,4 @@
-<!-- source: en/definitions/definition-files-overview.md blob: 789cd3e8dbc73fd7542266c0ecd9a50dcd609bbc -->
+<!-- source: en/definitions/definition-files-overview.md blob: 6ea49069623f3b717b2583e8af50d86d0ed426aa -->
 # 定義檔全景
 
 [English](../../en/definitions/definition-files-overview.md) · [← 文件索引](../README.md)
@@ -115,11 +115,11 @@ progId 就是鍵，因此全域唯一性由結構本身保證，重複項在載�
 退回換到的只有「看起來還在跑」：`Order` 設錯會先默默退化成通用行為，而在資料存取那一側，
 更是讓這支程式的讀寫改跑作者刻意替換掉的通用 SQL，故障延後到資料已經錯了的時候才浮現。
 
-`System`、`AuditLog`、`AuditRule`、`PermissionModel` 與 `Role` 是**保留字 progId**（`ReservedProgIds`），在此檔中與
+`System`、`AuditLog`、`AuditRule`、`PermissionModel`、`Role` 與 `User` 是**保留字 progId**（`ReservedProgIds`），在此檔中與
 其他項目無異。host 啟動時若發現缺項會自行補寫；它們的基底約束比一般 progId 更緊：`System` 必須解析為
-`SystemBusinessObject`、`AuditLog` 必須解析為 `AuditLogBusinessObject`，或其子類；`AuditRule`、`PermissionModel`
-與 `Role` 是表單，預設商業物件分別為 `AuditRuleBusinessObject`、`PermissionModelBusinessObject` 與
-`RoleBusinessObject`，必須解析為 `FormBusinessObject`。綁定超出該基底時 host 無法啟動。補寫時 `Repository` 留空：
+`SystemBusinessObject`、`AuditLog` 必須解析為 `AuditLogBusinessObject`，或其子類；`AuditRule`、`PermissionModel`、
+`Role` 與 `User` 是表單，預設商業物件分別為 `AuditRuleBusinessObject`、`PermissionModelBusinessObject`、
+`RoleBusinessObject` 與 `UserBusinessObject`，必須解析為 `FormBusinessObject`。綁定超出該基底時 host 無法啟動。補寫時 `Repository` 留空：
 `System` 與 `AuditLog` 改走框架 Repository 取數，表單則使用 schema 驅動的預設。
 
 `ProgramSettings` **僅供 server 端**。它承載組件限定型別名，client 端毫無用處，因此遠端 `GetDefine`

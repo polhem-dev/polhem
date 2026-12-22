@@ -122,12 +122,13 @@ namespace Polhem.Hosting.UnitTests
             Assert.True(result.AdministratorRoleCreated);
             Assert.True(result.AdministratorRoleAssigned);
             // The default definitions declare the AuditRule, PermissionModel, Role, Department and Employee models,
-            // each with Create, Read, Update and Delete.
-            Assert.Equal(20, result.AdministratorRoleGrantsAdded);
+            // each with Create, Read, Update and Delete, and the User model without Delete.
+            Assert.Equal(23, result.AdministratorRoleGrantsAdded);
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_role WHERE sys_id = 'Administrator' AND sys_company_id = 'acme'"));
             Assert.Equal(1, CompanyCount($"SELECT COUNT(*) FROM st_user_role WHERE lower(user_rowid) = '{AdminRowId()}' AND role_id = 'Administrator'"));
-            Assert.Equal(20, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator' AND scope = 1"));
+            Assert.Equal(23, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator' AND scope = 1"));
             Assert.Equal(4, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE model_id = 'Employee'"));
+            Assert.Equal(3, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE model_id = 'User' AND action <> 8"));
         }
 
         [DbFact(DatabaseType.SQLite)]
@@ -148,11 +149,11 @@ namespace Polhem.Hosting.UnitTests
             Assert.False(again.AdministratorRoleCreated);
             Assert.False(again.AdministratorRoleAssigned);
             Assert.Equal(2, again.AdministratorRoleGrantsAdded);
-            Assert.Equal(22, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator'"));
+            Assert.Equal(25, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE role_id = 'Administrator'"));
             Assert.Equal(2, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE model_id = 'Order'"));
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_role_grant WHERE model_id = 'Department' AND action = 2 AND scope = 2"));
             Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_role"));
-            Assert.Equal(22, CompanyCount(LinkedToAdministrator("st_role_grant")));
+            Assert.Equal(25, CompanyCount(LinkedToAdministrator("st_role_grant")));
         }
 
         [DbFact(DatabaseType.SQLite)]
@@ -164,7 +165,7 @@ namespace Polhem.Hosting.UnitTests
 
             _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "acme" });
 
-            Assert.Equal(20, CompanyCount(LinkedToAdministrator("st_role_grant")));
+            Assert.Equal(23, CompanyCount(LinkedToAdministrator("st_role_grant")));
             Assert.Equal(1, CompanyCount(LinkedToAdministrator("st_user_role")));
         }
 
@@ -186,7 +187,7 @@ namespace Polhem.Hosting.UnitTests
             var report = _initializer.UpgradeTables(new TableUpgradeRequest());
 
             Assert.True(report.Succeeded);
-            Assert.Equal(20, CompanyCount(LinkedToAdministrator("st_role_grant")));
+            Assert.Equal(23, CompanyCount(LinkedToAdministrator("st_role_grant")));
             Assert.Equal(1, CompanyCount(LinkedToAdministrator("st_user_role")));
             Assert.Equal(1, CompanyCount($"SELECT COUNT(*) FROM st_user_role WHERE role_id = 'Ghost' AND sys_master_rowid = {empty}"));
         }

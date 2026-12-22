@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace Polhem.Core.Security
 {
@@ -89,6 +90,23 @@ namespace Polhem.Core.Security
             }
             return iterations < Iterations || salt.Length < SaltSize || storedHash.Length < HashSize;
         }
+
+        /// <summary>
+        /// Computes a stamp of a stored hash, which differs for every password stored. A session that carries the stamp
+        /// of its sign-in can be told apart from one signed in with a later password.
+        /// </summary>
+        /// <param name="hashedPassword">The stored hashed password string.</param>
+        /// <returns>
+        /// The SHA-256 digest of the stored value in hexadecimal, or an empty string when no password is stored. Neither
+        /// the password nor its hash can be read from it.
+        /// </returns>
+        /// <remarks>
+        /// The hash is salted, so storing the same password again, as a rehash after sign-in does, gives a new stamp too.
+        /// </remarks>
+        public static string ComputeStamp(string? hashedPassword)
+            => string.IsNullOrWhiteSpace(hashedPassword)
+                ? string.Empty
+                : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hashedPassword)));
 
         /// <summary>
         /// Splits a stored <c>v2.</c> value into its parameters.

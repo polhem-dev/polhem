@@ -58,6 +58,10 @@ namespace Polhem.Repository.UnitTests
 
                 Assert.Null(CreateRepo().GetByUserRowId(databaseId, SharedDatabaseState.SeedCompanyId, Guid.NewGuid()));
                 Assert.Null(CreateRepo().GetByUserRowId(databaseId, OtherCompanyId, userRowId));
+
+                Assert.Equal([empRowId], CreateRepo().ListRowIdsByUser(databaseId, SharedDatabaseState.SeedCompanyId, userRowId));
+                Assert.Empty(CreateRepo().ListRowIdsByUser(databaseId, OtherCompanyId, userRowId));
+                Assert.Empty(CreateRepo().ListRowIdsByUser(databaseId, SharedDatabaseState.SeedCompanyId, Guid.NewGuid()));
             }
             finally
             {

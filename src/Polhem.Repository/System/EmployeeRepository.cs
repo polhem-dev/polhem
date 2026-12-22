@@ -61,5 +61,20 @@ namespace Polhem.Repository.System
                 ValueUtilities.CGuid(row["dept_rowid"]),
                 ValueUtilities.CGuid(row["user_rowid"]));
         }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<Guid> ListRowIdsByUser(string databaseId, string companyId, Guid userRowId)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
+            if (userRowId == Guid.Empty) { return []; }
+
+            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
+            string sql = $"SELECT {dbType.QuoteIdentifier("sys_rowid")} FROM {dbType.QuoteIdentifier("st_employee")} " +
+                         $"WHERE {dbType.QuoteIdentifier("user_rowid")} = {{0}} " +
+                         $"AND {dbType.QuoteIdentifier(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}";
+            var table = CreateDbAccess(databaseId, companyId).Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, userRowId)).Table!;
+            return [.. table.Rows.Cast<DataRow>().Select(row => ValueUtilities.CGuid(row[0]))];
+        }
     }
 }

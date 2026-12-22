@@ -161,15 +161,53 @@ the same user and company gives the `Administrator` role back every grant it lac
 form. Rows written without it, by hand or before 1.17.0, are linked by `db upgrade` to the role their `role_id` names
 in the same company.
 
+### Maintain the company's accounts
+
+A company maintains its accounts in the framework's `User` form (`UserBusinessObject`). The form lists, reads and saves
+only the accounts the signed-in company owns, also when several companies share the database; an account another
+company granted to it is not there. The server refuses the following whatever the client sends:
+
+- Deleting an account. Clear `enabled` instead: the account cannot sign in, and its sessions in the company end.
+- Changing the login id of a saved account, or giving a new one a login id the company already uses.
+- Disabling the account one is signed in with.
+- Saving or resetting an account of another company, or a copy of an account kept elsewhere (`is_projection`).
+
+The same rules hold for a form of your own over `st_user`: the server refuses its saves and deletes of accounts unless its
+business object derives from `UserBusinessObject` and `st_user` is its master table.
+
+The password is not a field of the form. `UserBusinessObject.ResetUserPassword` sets it, for an account in the caller's
+record scope, and ends that account's sessions in the company, the caller's own included when it is theirs. An account without a password cannot
+sign in. A user changes their own password with `SystemBusinessObject.ChangePassword`, which checks the current one,
+keeps the calling session and ends the others. Wrong current passwords count towards a lockout apart from that of the
+sign-in. A new password has 8 to 1024 characters.
+
+> **Grant the `User` model to administrators only.** Whoever holds its `Update` can set an administrator's password and
+> sign in as that administrator, so the grant is worth every permission in the company. The form is the only member of
+> the model, which `db seed-admin` grants to `Administrator`. Its actions are `Create`, `Read` and `Update`.
+
+A session remembers which password it was signed in with. A sign-in that was under way while the password was reset or
+the account disabled leaves no session behind. When a sign-in replaces a weaker stored hash, that session stays, but an
+older session of the same account may have to sign in again once its server no longer has it cached.
+
+Saves of the form and password resets are always recorded on the change axis and marked sensitive, whatever the
+company's audit rules or `AuditLogOptions.ChangeEnabled` say, unless `AuditLogOptions.Enabled` is off. No entry holds a
+password or its hash.
+
 ## 4. Link users to employees (for department scope)
 
-Department / owner scope needs to resolve **the current user → their department**. A user (`st_user`, common DB) is linked to an employee (`st_employee`, company DB) via `st_employee.user_rowid`:
+Department / owner scope needs to resolve **the current user → their department**. A user (`st_user`) is linked to an employee (`st_employee`, company DB) via `st_employee.user_rowid`:
 
 ```
 st_user.sys_rowid  ──(st_employee.user_rowid)──▶  st_employee  ──(dept_rowid)──▶  st_department
 ```
 
 At sign-in, the framework resolves `user → employee → department` once and snapshots `UserRowId`, `EmployeeRowId`, `DeptRowId` onto the session. Scope filtering then runs zero-DB. A user without a linked employee gets empty employee/department — `Own` still matches their `UserRowId`, while `Dept`/`DeptAndSub` match nothing (fail-closed).
+
+The `Employee` form links the two with its login account field, which looks accounts up in the `User` form. A save refuses
+an account the company does not own, and one already linked to another employee; a link stored before stays. The check
+applies to every form over `st_employee`. It reads before it writes and the table has no unique index over the column, so two saves at the same moment can
+still link one account twice. The lookup applies the `Read` record scope of the `User` model, so whoever links accounts
+needs `Read` on it, but not `Update`.
 
 Because these rows decide scope, the framework's `Department` and `Employee` forms belong to the `Department` and
 `Employee` permission models, which ship in its `PermissionModels.xml`; its `ProgramSettings.xml` registers the two
@@ -374,9 +412,9 @@ All of these methods need a live access token, in process as over HTTP: whether 
 
 ## 12. Protected columns of `st_user`
 
-`st_user.password` is kept away from the FormSchema-driven data path at runtime, not by convention: `ProtectedFields` lists it, and the write path (`DataFormRepository.Save`) strips it from every INSERT and UPDATE **even if a form declares it**. The column grants the privilege of *being* the user, and its contents are load-bearing — `PasswordHasher.VerifyPassword` parses the iteration count, salt and hash out of the stored string, so a form writing that column would be storing values the verifier never produced. Reads are guarded too, because a column that can be filtered or sorted on can be read one comparison at a time: a query that names a protected column in its select list, filter or sort is refused, and a query that asks for every field leaves it out. The framework itself writes the column only to replace a weaker stored hash after a successful sign-in; it has no password-change operation for `st_user`. `ProtectedFields` guards `st_operator.password` the same way; only the operator methods described at the start of Part 3 write it.
+`st_user.password` is kept away from the FormSchema-driven data path at runtime, not by convention: `ProtectedFields` lists it, and the write path (`DataFormRepository.Save`) strips it from every INSERT and UPDATE **even if a form declares it**. The column grants the privilege of *being* the user, and its contents are load-bearing — `PasswordHasher.VerifyPassword` parses the iteration count, salt and hash out of the stored string, so a form writing that column would be storing values the verifier never produced. Reads are guarded too, because a column that can be filtered or sorted on can be read one comparison at a time: a query that names a protected column in its select list, filter or sort is refused, and a query that asks for every field leaves it out. The framework itself writes the column only to replace a weaker stored hash after a successful sign-in, and in `ResetUserPassword` and `ChangePassword` (section 3). `ProtectedFields` also lists `st_user.is_projection`, which marks a copy of an account kept elsewhere, and guards `st_operator.password` the same way; only the operator methods described at the start of Part 3 write it.
 
-> **Upgrading:** a deployment that set passwords through its own maintenance form over `st_user` will find that column silently dropped from the save. Move it to a dedicated operation that hashes what it stores; a form has no way to produce a value `VerifyPassword` will accept.
+> **Upgrading:** a deployment that set passwords through its own maintenance form over `st_user` will find that column silently dropped from the save. Use the reset password command of the `User` form instead; a form has no way to produce a value `VerifyPassword` will accept.
 
 The framework ships no `st_user` rows. A brand-new deployment gets its first user from the host's `db seed-admin` command (see [Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)), which creates that user in the company it names and gives it the `Administrator` role of section 3 unless `--no-admin-role` is given. It never changes an existing user, and it writes no audit entry, because it runs without a session.
 
@@ -432,7 +470,7 @@ if (errors.Count > 0)
 
 ## Transport & credential hardening (production)
 
-- **Require HTTPS.** `Login` is declared `ApiProtectionLevel.Public`: `SystemApiConnector.LoginAsync` sends the password as `PayloadFormat.Encoded` (serialize + compress + Base64 — *not* encryption), and a JavaScript client may send it as Plain. The RSA handshake only protects the session key the server returns, and a browser (WebAssembly) client skips it. Transport confidentiality therefore rests entirely on TLS. Serve every production endpoint over HTTPS (and enable HSTS); never expose the JSON-RPC endpoint over plain HTTP.
+- **Require HTTPS.** `Login` is declared `ApiProtectionLevel.Public`: `SystemApiConnector.LoginAsync` sends the password as `PayloadFormat.Encoded` (serialize + compress + Base64 — *not* encryption), and a JavaScript client may send it as Plain. `ChangePassword` and `ResetUserPassword` accept an encoded payload as well, for the WebAssembly client: every other .NET client encrypts them, but the server does not insist on it. The RSA handshake only protects the session key the server returns, and a browser (WebAssembly) client skips it. Transport confidentiality therefore rests entirely on TLS. Serve every production endpoint over HTTPS (and enable HSTS); never expose the JSON-RPC endpoint over plain HTTP.
 - **Issue an API key.** Until `st_api_key` holds an enabled key, the default `ApiAuthorizationValidator` accepts any non-empty `X-Api-Key`; once one exists, only issued, enabled, unexpired keys pass. A host that calls `AddPolhemApiKeyGateCheck` logs the missing gate at startup, as an error outside the Development environment. The API key identifies the calling application; user authentication runs on the Bearer access token either way. See [API Key Management](api-key-management.md). A host that needs a different transport check registers its own `IApiAuthorizationValidator` in the service collection.
 
 ## Non-goals

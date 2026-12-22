@@ -69,6 +69,27 @@ namespace Polhem.Repository.System
             CreateDbAccess().Execute(BuildUpdate(sessionUser));
         }
 
+        /// <inheritdoc/>
+        public bool TryUpdateSession(SessionUser sessionUser, string expectedStamp, string expectedReplacedStamp)
+        {
+            ArgumentNullException.ThrowIfNull(sessionUser);
+            using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
+            connection.Open();
+            var dbAccess = new DbAccess(connection, DatabaseType);
+            using DbTransaction transaction = connection.BeginTransaction();
+
+            var stored = LockAndReadSeed(dbAccess, AccessTokenHasher.ComputeStorageKey(sessionUser.AccessToken), transaction);
+            if (stored is null
+                || !string.Equals(stored.AccountStamp, expectedStamp, StringComparison.Ordinal)
+                || !string.Equals(stored.ReplacedAccountStamp, expectedReplacedStamp, StringComparison.Ordinal))
+            {
+                return false;
+            }
+            dbAccess.Execute(BuildUpdate(sessionUser), transaction);
+            transaction.Commit();
+            return true;
+        }
+
         /// <summary>
         /// Builds the statement that rewrites a session's seed, for a caller that runs it in its own transaction.
         /// </summary>
@@ -104,7 +125,7 @@ namespace Polhem.Repository.System
         {
             using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
             connection.Open();
-            EndSession(connection, AccessTokenHasher.ComputeStorageKey(accessToken), string.Empty);
+            EndSession(connection, AccessTokenHasher.ComputeStorageKey(accessToken), null);
         }
 
         /// <inheritdoc/>
@@ -136,7 +157,7 @@ namespace Polhem.Repository.System
             if (userRowId == Guid.Empty) { return 0; }
             // Oracle reads a stored empty string back as `NULL`, which no comparison matches.
             return EndSessions("user_rowid = {0} AND (company_id <> {1} OR company_id IS NULL)",
-                [userRowId, OperatorInfo.CompanyPlaceholder], string.Empty, ended);
+                [userRowId, OperatorInfo.CompanyPlaceholder], null, ended);
         }
 
         /// <inheritdoc/>
@@ -146,7 +167,19 @@ namespace Polhem.Repository.System
             // Refused rather than answered with nothing: a blank company must not read as "every company".
             ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
             if (userRowId == Guid.Empty) { return 0; }
-            return EndSessions("user_rowid = {0} AND company_id = {1}", [userRowId, CompanyInfo.NormalizeId(companyId)], string.Empty, ended);
+            return EndSessions("user_rowid = {0} AND company_id = {1}", [userRowId, CompanyInfo.NormalizeId(companyId)], null, ended);
+        }
+
+        /// <inheritdoc/>
+        public int DeleteOutdatedUserSessions(Guid userRowId, string companyId, Func<string> currentStamp, Action<Guid> ended)
+        {
+            ArgumentNullException.ThrowIfNull(ended);
+            ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
+            ArgumentNullException.ThrowIfNull(currentStamp);
+            if (userRowId == Guid.Empty) { return 0; }
+            // A seed that cannot be read is ended as well: no session can be rebuilt from it.
+            return EndSessions("user_rowid = {0} AND company_id = {1}", [userRowId, CompanyInfo.NormalizeId(companyId)],
+                seed => seed?.MatchesAccountStamp(currentStamp()) != true, ended);
         }
 
         /// <inheritdoc/>
@@ -154,7 +187,11 @@ namespace Polhem.Repository.System
         {
             ArgumentNullException.ThrowIfNull(ended);
             if (operatorRowId == Guid.Empty) { return 0; }
-            return EndSessions("user_rowid = {0} AND company_id = {1}", [operatorRowId, OperatorInfo.CompanyPlaceholder], endedStamp, ended);
+            return EndSessions("user_rowid = {0} AND company_id = {1}", [operatorRowId, OperatorInfo.CompanyPlaceholder],
+                StringUtilities.IsEmpty(endedStamp)
+                    ? null
+                    : seed => string.Equals(seed?.OperatorStamp, endedStamp, StringComparison.Ordinal),
+                ended);
         }
 
         /// <summary>
@@ -162,7 +199,10 @@ namespace Polhem.Repository.System
         /// </summary>
         /// <param name="condition">The condition on the account columns; a constant of this class, never input.</param>
         /// <param name="values">The values of the condition's placeholders.</param>
-        /// <param name="endedStamp">The operator stamp a session must have to be deleted; empty for any session.</param>
+        /// <param name="isEnded">
+        /// Decides from the seed whether a session is deleted, or <c>null</c> for any session. The seed is <c>null</c> when
+        /// it cannot be read.
+        /// </param>
         /// <param name="ended">Called with the storage key of each session once its transaction has committed.</param>
         /// <returns>The number of sessions deleted.</returns>
         /// <remarks>
@@ -172,7 +212,7 @@ namespace Polhem.Repository.System
         /// its announcements. A failure half way leaves the remaining sessions as they were, which is why each ended one is
         /// reported at once and not in the result: the row of a session is gone, so no later call could report it.
         /// </remarks>
-        private int EndSessions(string condition, object[] values, string endedStamp, Action<Guid> ended)
+        private int EndSessions(string condition, object[] values, Func<SessionUser?, bool>? isEnded, Action<Guid> ended)
         {
             using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
             connection.Open();
@@ -182,7 +222,7 @@ namespace Polhem.Repository.System
             int count = 0;
             foreach (var storageKey in rows.Cast<DataRow>().Select(row => ValueUtilities.CGuid(row["access_token"])))
             {
-                if (!EndSession(connection, storageKey, endedStamp)) { continue; }
+                if (!EndSession(connection, storageKey, isEnded)) { continue; }
                 count++;
                 ended(storageKey);
             }
@@ -194,15 +234,15 @@ namespace Polhem.Repository.System
         /// </summary>
         /// <param name="connection">The open connection.</param>
         /// <param name="storageKey">The session's storage key.</param>
-        /// <param name="endedStamp">The operator stamp the session must have to be deleted; empty for any session.</param>
-        /// <returns><c>true</c> when the session was deleted; <c>false</c> when it is gone or has another stamp.</returns>
-        private bool EndSession(DbConnection connection, Guid storageKey, string endedStamp)
+        /// <param name="isEnded">Decides from the seed whether the session is deleted; <c>null</c> for any session.</param>
+        /// <returns><c>true</c> when the session was deleted; <c>false</c> when it is gone or <paramref name="isEnded"/> keeps it.</returns>
+        private bool EndSession(DbConnection connection, Guid storageKey, Func<SessionUser?, bool>? isEnded)
         {
             var dbType = DatabaseType;
             var dbAccess = new DbAccess(connection, dbType);
             using DbTransaction transaction = connection.BeginTransaction();
 
-            if (StringUtilities.IsNotEmpty(endedStamp) && !HasStamp(dbAccess, storageKey, endedStamp, transaction)) { return false; }
+            if (isEnded != null && !isEnded(LockAndReadSeed(dbAccess, storageKey, transaction))) { return false; }
             int deleted = dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
                 "DELETE FROM st_session WHERE access_token = {0}", storageKey), transaction).RowsAffected;
             // Announced only when a row went, so ending a session twice announces it once.
@@ -213,25 +253,25 @@ namespace Polhem.Repository.System
             return true;
         }
 
-        private static bool HasStamp(DbAccess dbAccess, Guid storageKey, string stamp, DbTransaction transaction)
+        private static SessionUser? LockAndReadSeed(DbAccess dbAccess, Guid storageKey, DbTransaction transaction)
         {
-            // IMPORTANT: assigning a column to itself locks the row on every provider before it is read. An operator who
-            // changes the password through this session rewrites its stamp, and a stamp read without the lock could be
-            // the old one while the delete already hits the session that goes on.
+            // IMPORTANT: assigning a column to itself locks the row on every provider before it is read. Whoever changes
+            // the password through this session rewrites its stamp, and a stamp read without the lock could be the old one
+            // while the delete already hits the session that goes on.
             dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
                 "UPDATE st_session SET sys_invalid_time = sys_invalid_time WHERE access_token = {0}", storageKey), transaction);
             string xml = ValueUtilities.CStr(dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar,
                 "SELECT session_user_xml FROM st_session WHERE access_token = {0}", storageKey), transaction).Scalar ?? string.Empty);
-            if (StringUtilities.IsEmpty(xml)) { return false; }
+            if (StringUtilities.IsEmpty(xml)) { return null; }
             try
             {
-                return string.Equals(XmlCodec.Deserialize<SessionUser>(xml)?.OperatorStamp, stamp, StringComparison.Ordinal);
+                return XmlCodec.Deserialize<SessionUser>(xml);
             }
             catch (InvalidOperationException)
             {
                 // `XmlSerializer` reports XML it cannot read this way. No session can be rebuilt from such a seed, and it
                 // must not keep the others from being ended; the cleanup deletes it when it expires.
-                return false;
+                return null;
             }
         }
 

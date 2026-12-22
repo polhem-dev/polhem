@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Namespace="User" Lang="zh-TW">
+  <Items>
+    <LanguageItem Key="Schema.DisplayName" Value="使用者帳號" />
+    <LanguageItem Key="Table.User.DisplayName" Value="使用者帳號" />
+    <LanguageItem Key="Field.sys_no.Caption" Value="流水號" />
+    <LanguageItem Key="Field.sys_rowid.Caption" Value="唯一識別" />
+    <LanguageItem Key="Field.sys_id.Caption" Value="登入代號" />
+    <LanguageItem Key="Field.sys_name.Caption" Value="姓名" />
+    <LanguageItem Key="Field.email.Caption" Value="電子郵件" />
+    <LanguageItem Key="Field.enabled.Caption" Value="啟用" />
+    <LanguageItem Key="Field.culture.Caption" Value="語言" />
+    <LanguageItem Key="Field.time_zone.Caption" Value="時區" />
+    <LanguageItem Key="Field.note.Caption" Value="備註" />
+    <LanguageItem Key="Field.sys_insert_time.Caption" Value="寫入時間" />
+  </Items>
+  <Enums>
+    <LanguageEnum Name="UserCulture">
+      <Entry Code="" Text="預設" />
+      <Entry Code="en-US" Text="English" />
+      <Entry Code="zh-TW" Text="繁體中文" />
+    </LanguageEnum>
+    <LanguageEnum Name="UserTimeZone">
+      <Entry Code="" Text="預設" />
+      <Entry Code="Pacific/Auckland" Text="奧克蘭 (Pacific/Auckland)" />
+      <Entry Code="Australia/Sydney" Text="雪梨 (Australia/Sydney)" />
+      <Entry Code="Asia/Tokyo" Text="東京 (Asia/Tokyo)" />
+      <Entry Code="Asia/Seoul" Text="首爾 (Asia/Seoul)" />
+      <Entry Code="Asia/Taipei" Text="台北 (Asia/Taipei)" />
+      <Entry Code="Asia/Shanghai" Text="上海 (Asia/Shanghai)" />
+      <Entry Code="Asia/Hong_Kong" Text="香港 (Asia/Hong_Kong)" />
+      <Entry Code="Asia/Singapore" Text="新加坡 (Asia/Singapore)" />
+      <Entry Code="Asia/Manila" Text="馬尼拉 (Asia/Manila)" />
+      <Entry Code="Asia/Kuala_Lumpur" Text="吉隆坡 (Asia/Kuala_Lumpur)" />
+      <Entry Code="Asia/Bangkok" Text="曼谷 (Asia/Bangkok)" />
+      <Entry Code="Asia/Ho_Chi_Minh" Text="胡志明市 (Asia/Ho_Chi_Minh)" />
+      <Entry Code="Asia/Jakarta" Text="雅加達 (Asia/Jakarta)" />
+      <Entry Code="Asia/Kolkata" Text="加爾各答 (Asia/Kolkata)" />
+      <Entry Code="Asia/Dubai" Text="杜拜 (Asia/Dubai)" />
+      <Entry Code="Europe/Istanbul" Text="伊斯坦堡 (Europe/Istanbul)" />
+      <Entry Code="Europe/Berlin" Text="柏林 (Europe/Berlin)" />
+      <Entry Code="Europe/Paris" Text="巴黎 (Europe/Paris)" />
+      <Entry Code="Europe/London" Text="倫敦 (Europe/London)" />
+      <Entry Code="UTC" Text="UTC" />
+      <Entry Code="America/Sao_Paulo" Text="聖保羅 (America/Sao_Paulo)" />
+      <Entry Code="America/New_York" Text="紐約 (America/New_York)" />
+      <Entry Code="America/Chicago" Text="芝加哥 (America/Chicago)" />
+      <Entry Code="America/Denver" Text="丹佛 (America/Denver)" />
+      <Entry Code="America/Los_Angeles" Text="洛杉磯 (America/Los_Angeles)" />
+      <Entry Code="Pacific/Honolulu" Text="檀香山 (Pacific/Honolulu)" />
+    </LanguageEnum>
+  </Enums>
+</LanguageResource>

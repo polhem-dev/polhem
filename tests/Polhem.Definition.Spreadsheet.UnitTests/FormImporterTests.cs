@@ -1,5 +1,6 @@
 using Polhem.Core.Data;
 using System.ComponentModel;
+using System.Xml.Linq;
 using Polhem.Core.Serialization;
 using Polhem.Definition.Database;
 using Polhem.Definition.Forms;
@@ -208,6 +209,22 @@ namespace Polhem.Definition.Spreadsheet.UnitTests
             var table = XmlCodec.DeserializeFromFile<TableSchema>(QuoteLineTablePath)!;
             Assert.Contains(table.Fields!, f => f.FieldName == "qty");
             Assert.Contains(table.Fields!, f => f.FieldName == "sys_master_rowid");
+        }
+
+        [Fact]
+        [DisplayName("Merging adds no second index over columns an index of another name covers, unless that one is not unique")]
+        public void MergeTableSchema_IndexUnderAnotherName_IsNotRepeated()
+        {
+            static string Table(params string[] indexes) =>
+                $"<TableSchema TableName=\"ft_x\"><Fields /><Indexes>{string.Concat(indexes)}</Indexes></TableSchema>";
+            static string Index(string name, string field, bool unique) =>
+                $"<DbTableIndex Name=\"{name}\" Unique=\"{(unique ? "true" : "false")}\"><IndexFields><IndexField FieldName=\"{field}\" /></IndexFields></DbTableIndex>";
+            var document = XDocument.Parse(Table(Index("ix_a", "a", false), Index("ix_b", "b", false)));
+
+            bool changed = SettingsXmlEditor.MergeTableSchema(document, Table(Index("fk_a", "a", false), Index("uk_b", "b", true)));
+
+            Assert.True(changed);
+            Assert.Equal(["ix_a", "ix_b", "uk_b"], document.Descendants("DbTableIndex").Select(e => (string?)e.Attribute("Name")));
         }
 
         [Theory]

@@ -108,6 +108,7 @@ namespace Polhem.Business.UnitTests.Session
             private readonly EmployeeRow? _employee;
             public FakeEmployeeRepository(EmployeeRow? employee) { _employee = employee; }
             public EmployeeRow? GetByUserRowId(string databaseId, string companyId, Guid userRowId) => _employee;
+            public IReadOnlyList<Guid> ListRowIdsByUser(string databaseId, string companyId, Guid userRowId) => throw new NotSupportedException();
         }
     }
 }

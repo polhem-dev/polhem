@@ -71,6 +71,9 @@ namespace Polhem.Api.Server.UnitTests
             { "AuditLogBusinessObject.GetTopApiMethods", ("Encrypted", "Authenticated") },
             { "SystemBusinessObject.AddOperator", ("LocalOnly", "Authenticated") },
             { "SystemBusinessObject.ChangeOperatorPassword", ("Encrypted", "Authenticated") },
+            // Encoded, not Encrypted: a WebAssembly client has no session key and relies on HTTPS. Other clients still encrypt.
+            { "SystemBusinessObject.ChangePassword", ("Encoded", "Authenticated") },
+            { "UserBusinessObject.ResetUserPassword", ("Encoded", "Authenticated") },
             { "SystemBusinessObject.CreateApiKey", ("Encrypted", "Authenticated") },
             { "SystemBusinessObject.CreateSession", ("LocalOnly", "Anonymous") },
             { "SystemBusinessObject.DisableOperator", ("LocalOnly", "Authenticated") },

@@ -79,6 +79,8 @@ namespace Polhem.Business.UnitTests
             new ApiSurfaceEntry("SystemBusinessObject", "AddOperator",            ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated),
             // Encrypted: an operator changes only their own password, and the method refuses any session that is not an operator's.
             new ApiSurfaceEntry("SystemBusinessObject", "ChangeOperatorPassword", ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
+            // Encoded: a WebAssembly client has no session key, so HTTPS protects the passwords, as at sign-in. The connector still encrypts when it can.
+            new ApiSurfaceEntry("SystemBusinessObject", "ChangePassword",         ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             // Encrypted (formerly LocalOnly): the gate is handed to `IDeploymentAuthorizationService`. A remote caller must be a
             // deployment operator; being authenticated is not enough. An in-process client needs the same; the host creates the first operator with `db operator add`.
             new ApiSurfaceEntry("SystemBusinessObject", "CreateApiKey",           ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
@@ -110,6 +112,10 @@ namespace Polhem.Business.UnitTests
             new ApiSurfaceEntry("SystemBusinessObject", "SaveDefine",             ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated),
             new ApiSurfaceEntry("SystemBusinessObject", "SetApiKeyEnabled",      ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             new ApiSurfaceEntry("SystemBusinessObject", "SetApiKeyExpiry",       ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
+
+            // Account maintenance: UserBusinessObject, the reserved `User` form.
+            // Encoded for the reason `ChangePassword` gives. It needs the form's `Update` permission and an account the caller's company owns.
+            new ApiSurfaceEntry("UserBusinessObject", "ResetUserPassword",       ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
         };
 
         [Fact]

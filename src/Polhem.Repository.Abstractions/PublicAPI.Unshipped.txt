@@ -87,7 +87,6 @@ Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.Deconstruct(out b
 Polhem.Repository.Abstractions.System.ICompanyUserRepository.GetUserId(string! databaseId, System.Guid userRowId) -> string!
 Polhem.Repository.Abstractions.System.ICompanyUserRepository.FindAccount(string! databaseId, string! companyId, string! userId) -> Polhem.Repository.Abstractions.System.CompanyUserRow?
 Polhem.Repository.Abstractions.System.ICompanyUserRepository.FindAccount(string! databaseId, string! companyId, System.Guid userRowId) -> Polhem.Repository.Abstractions.System.CompanyUserRow?
-Polhem.Repository.Abstractions.System.ICompanyUserRepository.VerifyPassword(string! databaseId, System.Guid userRowId, string! password) -> bool
 Polhem.Repository.Abstractions.System.ICompanyUserRepository.GetLocale(string! databaseId, System.Guid userRowId) -> Polhem.Repository.Abstractions.System.UserLocale
 Polhem.Repository.Abstractions.System.IOperatorRepository
 Polhem.Repository.Abstractions.System.IOperatorRepository.Disable(string! operatorId) -> System.Guid
@@ -104,3 +103,13 @@ Polhem.Repository.Abstractions.System.OperatorRow.OperatorName.get -> string!
 Polhem.Repository.Abstractions.System.OperatorRow.OperatorRow(System.Guid rowId, string! operatorId, string! operatorName, bool enabled, string! sessionStamp) -> void
 Polhem.Repository.Abstractions.System.OperatorRow.RowId.get -> System.Guid
 Polhem.Repository.Abstractions.System.OperatorRow.SessionStamp.get -> string!
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.VerifyPassword(string! databaseId, System.Guid userRowId, string! password, out string! sessionStamp) -> bool
+Polhem.Repository.Abstractions.System.CompanyUserRow.IsProjection.get -> bool
+Polhem.Repository.Abstractions.System.CompanyUserRow.SessionStamp.get -> string!
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.ChangePassword(string! databaseId, string! ownerCompanyId, System.Guid userRowId, string! verifiedStamp, string! passwordHash) -> bool
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.ResetPassword(string! databaseId, string! ownerCompanyId, System.Guid userRowId, string! passwordHash) -> bool
+Polhem.Repository.Abstractions.System.IEmployeeRepository.ListRowIdsByUser(string! databaseId, string! companyId, System.Guid userRowId) -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteOutdatedUserSessions(System.Guid userRowId, string! companyId, System.Func<string!>! currentStamp, System.Action<System.Guid>! ended) -> int
+Polhem.Repository.Abstractions.System.CompanyUserRow.SessionStamp.init -> void
+Polhem.Repository.Abstractions.System.CompanyUserRow.IsProjection.init -> void
+Polhem.Repository.Abstractions.System.ISessionRepository.TryUpdateSession(Polhem.Definition.Identity.SessionUser! sessionUser, string! expectedStamp, string! expectedReplacedStamp) -> bool

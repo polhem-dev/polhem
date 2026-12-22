@@ -11,8 +11,8 @@
     <LanguageItem Key="Login.AccountLocked" Value="登入失敗次數過多，帳號已暫時鎖定，請稍後再試。" />
     <LanguageItem Key="Login.InvalidCredentials" Value="帳號或密碼錯誤。" />
     <LanguageItem Key="Operator.SessionRequired" Value="此操作僅限已登入的部署維運人員。" />
-    <LanguageItem Key="Operator.PasswordIncorrect" Value="目前的密碼不正確。" />
-    <LanguageItem Key="Operator.PasswordLength" Value="密碼長度須介於 {0} 到 {1} 個字元。" />
+    <LanguageItem Key="Password.Incorrect" Value="目前的密碼不正確。" />
+    <LanguageItem Key="Password.Length" Value="密碼長度須介於 {0} 到 {1} 個字元。" />
     <LanguageItem Key="Session.AccessTokenRequired" Value="需要存取權杖。" />
     <LanguageItem Key="Session.AccessTokenInvalid" Value="存取權杖缺少或無效。" />
     <LanguageItem Key="Session.NotFound" Value="找不到工作階段，或工作階段已過期。" />
@@ -57,6 +57,15 @@
     <LanguageItem Key="Role.GrantDuplicated" Value="權限模型「{0}」的動作「{1}」重複授與。" />
     <LanguageItem Key="Role.UserUnknown" Value="「{0}」不是能進入這家公司的使用者。" />
     <LanguageItem Key="Role.UserDuplicated" Value="使用者「{0}」重複列出。" />
+    <LanguageItem Key="User.NotMaintained" Value="這個帳號不存在，或不是由這家公司維護。" />
+    <LanguageItem Key="User.DeleteRefused" Value="帳號不能刪除，請改為停用。" />
+    <LanguageItem Key="User.IdChanged" Value="已儲存的帳號不能變更登入代號。" />
+    <LanguageItem Key="User.IdDuplicated" Value="登入代號「{0}」已被使用。" />
+    <LanguageItem Key="User.DisablesSelf" Value="不能停用自己的帳號。" />
+    <LanguageItem Key="User.TimeZoneUnknown" Value="「{0}」不是有效的時區。" />
+    <LanguageItem Key="User.PasswordNotChangeable" Value="這個帳號無法在這裡變更密碼，請重新登入，或洽詢管理員。" />
+    <LanguageItem Key="Employee.UserUnknown" Value="選取的登入帳號不屬於這家公司。" />
+    <LanguageItem Key="Employee.UserLinked" Value="登入帳號「{0}」已連結到另一位員工。" />
     <LanguageItem Key="ApiKey.InvalidId" Value="API 金鑰識別碼格式錯誤：請使用 {0} 到 {1} 個小寫英文字母、數字或連字號，且開頭與結尾不可為連字號。" />
     <LanguageItem Key="ApiKey.NameRequired" Value="API 金鑰必須填寫應用程式名稱。" />
     <LanguageItem Key="ApiKey.ExpiryInPast" Value="到期時間必須晚於現在。" />

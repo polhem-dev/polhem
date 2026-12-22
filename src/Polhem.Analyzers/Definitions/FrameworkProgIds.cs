@@ -23,7 +23,7 @@ namespace Polhem.Analyzers.Definitions
         /// <summary>
         /// All program identifiers with a framework-supplied form schema.
         /// </summary>
-        public static readonly ImmutableArray<string> All = ImmutableArray.Create("AuditRule", "Department", "Employee", "PermissionModel", "Role");
+        public static readonly ImmutableArray<string> All = ImmutableArray.Create("AuditRule", "Department", "Employee", "PermissionModel", "Role", "User");
 
         /// <summary>
         /// Determines whether the framework supplies a form schema for the specified program identifier.

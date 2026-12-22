@@ -56,7 +56,7 @@ await host.RunAsync();
 
 - **只有 Remote。** 後端無法在瀏覽器中執行，所以沒有 `UseLocalProvider`。
 - **API key 是公開的。** 能開啟頁面的人都讀得到 bundle 的所有內容。這個 key 只識別應用程式，不保護任何東西。
-- **框架不會加密呼叫。** 瀏覽器執行環境沒有 RSA，client 會略過金鑰交換並送出 `Encoded` 酬載。登入密碼只靠 HTTPS 保護，所以網站與 API 都要走 HTTPS。
+- **框架不會加密呼叫。** 瀏覽器執行環境沒有 RSA，client 會略過金鑰交換並送出 `Encoded` 酬載。登入、變更或重設時的密碼只靠 HTTPS 保護，所以網站與 API 都要走 HTTPS。
 - **要求 `ApiProtectionLevel.Encrypted` 的方法會被拒絕**，例如稽核記錄與 API key 管理。`ApiAccessValidator` 不接受以 `Encoded` 呼叫這些方法。
 - **其他來源的伺服器必須以 CORS 允許此頁面。** 從 API 的同一個來源提供 bundle 就不需要設定。
 - **靜態主機必須對未知路徑回傳 `index.html`**，否則在表單頁重新整理會得到 404。

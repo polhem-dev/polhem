@@ -139,6 +139,20 @@ namespace Polhem.Definition.Spreadsheet.UnitTests
         }
 
         [Fact]
+        [DisplayName("A list item with a text and no value is the empty option")]
+        public void Read_ListItemWithoutValue_IsEmptyOption()
+        {
+            using var workbook = new FilledWorkbook().Form("ProgId", "Quote")
+                .Field(("FieldName", "culture"), ("ListItems", "=Default; en-US=English"));
+
+            var result = workbook.Read();
+
+            Assert.Empty(result.Issues);
+            var items = result.Content!.Schema.Tables![0].Fields!["culture"].ListItems!;
+            Assert.Equal([":Default", "en-US:English"], items.Select(i => $"{i.Value}:{i.Text}"));
+        }
+
+        [Fact]
         [DisplayName("A workbook without the Fields sheet is refused with no content")]
         public void Read_MissingSheet_Refused()
         {

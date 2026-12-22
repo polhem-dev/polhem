@@ -4,6 +4,7 @@ using Polhem.Core;
 using Polhem.Core.Security;
 using Polhem.Db;
 using Polhem.Definition;
+using Polhem.Definition.Database;
 using Polhem.Repository.Abstractions.System;
 
 namespace Polhem.Repository.System
@@ -93,20 +94,13 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
-        public bool VerifyPassword(string databaseId, Guid userRowId, string password)
+        public bool VerifyPassword(string databaseId, Guid userRowId, string password, out string sessionStamp)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
             password ??= string.Empty;
+            sessionStamp = string.Empty;
 
-            string? hash = null;
-            if (userRowId != Guid.Empty)
-            {
-                var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
-                string sql = $"SELECT {dbType.QuoteIdentifier(ProtectedFields.Password)} FROM {dbType.QuoteIdentifier(UserTable)} " +
-                             $"WHERE {dbType.QuoteIdentifier(SysFields.RowId)} = {{0}}";
-                var scalar = CreateDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, userRowId)).Scalar;
-                hash = scalar is null or DBNull ? null : ValueUtilities.CStr(scalar);
-            }
+            string? hash = ReadPasswordHash(databaseId, userRowId);
 
             // A blank stored hash is an account with no password set, not an account that accepts any password.
             // Whitespace counts as blank: Oracle cannot store '' in a NOT NULL column, so a single space is how such a
@@ -121,10 +115,71 @@ namespace Polhem.Repository.System
 
             if (PasswordHasher.NeedsRehash(hash))
             {
-                UpgradePasswordHash(databaseId, userRowId, hash, PasswordHasher.HashPassword(password));
+                string upgraded = PasswordHasher.HashPassword(password);
+                if (!UpgradePasswordHash(databaseId, userRowId, hash, upgraded))
+                {
+                    // Another sign-in upgraded the hash first, or the password was changed: go by what is stored now.
+                    upgraded = ReadPasswordHash(databaseId, userRowId) ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(upgraded) || !PasswordHasher.VerifyPassword(password, upgraded)) { return false; }
+                }
+                hash = upgraded;
             }
+            sessionStamp = PasswordHasher.ComputeStamp(hash);
             return true;
         }
+
+        private string? ReadPasswordHash(string databaseId, Guid userRowId)
+        {
+            if (userRowId == Guid.Empty) { return null; }
+
+            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
+            string sql = $"SELECT {dbType.QuoteIdentifier(ProtectedFields.Password)} FROM {dbType.QuoteIdentifier(UserTable)} " +
+                         $"WHERE {dbType.QuoteIdentifier(SysFields.RowId)} = {{0}}";
+            var scalar = CreateDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, userRowId)).Scalar;
+            return scalar is null or DBNull ? null : ValueUtilities.CStr(scalar);
+        }
+
+        /// <inheritdoc/>
+        public bool ResetPassword(string databaseId, string ownerCompanyId, Guid userRowId, string passwordHash)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(ownerCompanyId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
+            if (userRowId == Guid.Empty) { return false; }
+
+            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
+            string sql = $"UPDATE {dbType.QuoteIdentifier(UserTable)} SET {dbType.QuoteIdentifier(ProtectedFields.Password)} = {{0}} " +
+                         $"WHERE {OwnedAccount(dbType)}";
+            return CreateDbAccess(databaseId, ownerCompanyId)
+                .Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, passwordHash, userRowId, false)).RowsAffected > 0;
+        }
+
+        /// <inheritdoc/>
+        public bool ChangePassword(string databaseId, string ownerCompanyId, Guid userRowId, string verifiedStamp, string passwordHash)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(ownerCompanyId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
+            if (userRowId == Guid.Empty || StringUtilities.IsEmpty(verifiedStamp)) { return false; }
+
+            string stored = ReadPasswordHash(databaseId, userRowId) ?? string.Empty;
+            if (!string.Equals(PasswordHasher.ComputeStamp(stored), verifiedStamp, StringComparison.Ordinal)) { return false; }
+
+            // Matching the stored hash in the update closes the gap to the read: a reset in between wins.
+            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
+            string password = dbType.QuoteIdentifier(ProtectedFields.Password);
+            string sql = $"UPDATE {dbType.QuoteIdentifier(UserTable)} SET {password} = {{0}} " +
+                         $"WHERE {OwnedAccount(dbType)} AND {dbType.QuoteIdentifier(EnabledColumn)} = {{3}} AND {password} = {{4}}";
+            return CreateDbAccess(databaseId, ownerCompanyId)
+                .Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, passwordHash, userRowId, false, true, stored)).RowsAffected > 0;
+        }
+
+        // WARNING: the company condition keeps a row id of another company in a shared database out of reach, and a
+        // projection is a copy that only its synchronization writes. Expects the row id as {1} and `false` as {2}.
+        private static string OwnedAccount(DatabaseType dbType)
+            => $"{dbType.QuoteIdentifier(SysFields.RowId)} = {{1}} " +
+               $"AND {dbType.QuoteIdentifier(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} " +
+               $"AND {dbType.QuoteIdentifier(ProtectedFields.Projection)} = {{2}}";
 
         /// <inheritdoc/>
         public UserLocale GetLocale(string databaseId, Guid userRowId)
@@ -166,13 +221,14 @@ namespace Polhem.Repository.System
             new(() => PasswordHasher.HashPassword(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))));
 
         // Matching the verified hash makes the rehash a no-op when another sign-in changed the password meanwhile.
-        private void UpgradePasswordHash(string databaseId, Guid userRowId, string verifiedHash, string newHash)
+        private bool UpgradePasswordHash(string databaseId, Guid userRowId, string verifiedHash, string newHash)
         {
             var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
             string password = dbType.QuoteIdentifier(ProtectedFields.Password);
             string sql = $"UPDATE {dbType.QuoteIdentifier(UserTable)} SET {password} = {{0}} " +
                          $"WHERE {dbType.QuoteIdentifier(SysFields.RowId)} = {{1}} AND {password} = {{2}}";
-            CreateDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, newHash, userRowId, verifiedHash));
+            return CreateDbAccess(databaseId)
+                .Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, newHash, userRowId, verifiedHash)).RowsAffected > 0;
         }
 
         private CompanyUserRow? FindOne(string databaseId, string companyId, string keyColumn, object key)
@@ -184,7 +240,7 @@ namespace Polhem.Repository.System
             // WARNING: the same confinement as ListAccessible. Without the company condition on both branches, a
             // customer of a shared database could sign in to another customer's company.
             string sql =
-                $"SELECT {Columns(Q, "u")} FROM {Q(UserTable)} u " +
+                $"SELECT {Columns(Q, "u")}, u.{Q(ProtectedFields.Password)} FROM {Q(UserTable)} u " +
                 $"WHERE u.{Q(keyColumn)} = {{0}} AND (u.{Q(SysFields.CompanyId)} = {company} " +
                 $"OR EXISTS (SELECT 1 FROM {Q(AccessTable)} a " +
                 $"WHERE a.{Q(UserRowIdColumn)} = u.{Q(SysFields.RowId)} " +
@@ -197,12 +253,13 @@ namespace Polhem.Repository.System
 
         private static string Columns(Func<string, string> quote, string alias)
             => string.Join(", ",
-                new[] { SysFields.RowId, SysFields.CompanyId, SysFields.Id, SysFields.Name, EnabledColumn }
+                new[] { SysFields.RowId, SysFields.CompanyId, SysFields.Id, SysFields.Name, EnabledColumn, ProtectedFields.Projection }
                     .Select(column => $"{alias}.{quote(column)}"));
 
         private List<CompanyUserRow> Read(string databaseId, string companyId, DbCommandSpec command)
         {
             var table = CreateDbAccess(databaseId, companyId).Execute(command).Table!;
+            bool hasPassword = table.Columns.Count > 6;
             var rows = new List<CompanyUserRow>(table.Rows.Count);
             foreach (DataRow row in table.Rows)
             {
@@ -211,7 +268,11 @@ namespace Polhem.Repository.System
                     ValueUtilities.CStr(row[1]).Trim(),
                     ValueUtilities.CStr(row[2]).Trim(),
                     ValueUtilities.CStr(row[3]).Trim(),
-                    ValueUtilities.CBool(row[4])));
+                    ValueUtilities.CBool(row[4]))
+                {
+                    IsProjection = ValueUtilities.CBool(row[5]),
+                    SessionStamp = hasPassword ? PasswordHasher.ComputeStamp(ValueUtilities.CStr(row[6])) : string.Empty,
+                });
             }
             return rows;
         }

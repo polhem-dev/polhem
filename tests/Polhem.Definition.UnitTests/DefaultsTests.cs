@@ -18,7 +18,7 @@ namespace Polhem.Definition.UnitTests
     {
         // Every file under src/Polhem.Definition/Defaults is embedded. The count is pinned so that adding or
         // removing a default file is a deliberate change: update it together with the file.
-        private const int ExpectedEmbeddedCount = 53;
+        private const int ExpectedEmbeddedCount = 57;
 
         [Fact]
         [DisplayName("ListEmbedded returns every framework default file under Defaults")]
@@ -229,6 +229,33 @@ namespace Polhem.Definition.UnitTests
 
             Assert.Equal(s_actionCodes, resource.GetEnum("PermissionAction")!.Entries.Select(e => e.Code));
             Assert.Equal(s_scopeCodes, resource.GetEnum("ScopeStrategy")!.Entries.Select(e => e.Code));
+        }
+
+        [Theory]
+        [InlineData("zh-TW")]
+        [InlineData("en-US")]
+        [DisplayName("The language files of the User form declare every language and time zone code its dropdowns offer")]
+        public void OpenEmbedded_UserFormLanguage_EnumCodesMatchTheDropdowns(string lang)
+        {
+            var fields = ReadEmbeddedFormSchema("User").MasterTable!.Fields!;
+            var resource = XmlCodec.Deserialize<LanguageResource>(ReadEmbedded($"Language/{lang}/User.Language.xml"))!;
+
+            foreach (string name in new[] { "culture", "time_zone" })
+            {
+                var field = fields[name]!;
+                Assert.Equal(field.ListItems!.Select(item => item.Value), resource.GetEnum(field.LangEnumName)!.Entries.Select(e => e.Code));
+            }
+        }
+
+        [Fact]
+        [DisplayName("Every time zone the User form offers exists, and its password column is no field of the form")]
+        public void OpenEmbedded_UserForm_OffersKnownTimeZonesAndNoPassword()
+        {
+            var fields = ReadEmbeddedFormSchema("User").MasterTable!.Fields!;
+
+            Assert.All(fields["time_zone"]!.ListItems!.Where(item => item.Value.Length > 0),
+                item => Assert.True(TimeZoneInfo.TryFindSystemTimeZoneById(item.Value, out _), item.Value));
+            Assert.False(fields.Contains(ProtectedFields.Password));
         }
 
         [Fact]

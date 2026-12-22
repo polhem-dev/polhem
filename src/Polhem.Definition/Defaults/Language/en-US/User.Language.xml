@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Namespace="User" Lang="en-US">
+  <Items>
+    <LanguageItem Key="Schema.DisplayName" Value="User" />
+    <LanguageItem Key="Table.User.DisplayName" Value="User" />
+    <LanguageItem Key="Field.sys_no.Caption" Value="Sequence No." />
+    <LanguageItem Key="Field.sys_rowid.Caption" Value="Row Id" />
+    <LanguageItem Key="Field.sys_id.Caption" Value="Login Id" />
+    <LanguageItem Key="Field.sys_name.Caption" Value="Name" />
+    <LanguageItem Key="Field.email.Caption" Value="Email" />
+    <LanguageItem Key="Field.enabled.Caption" Value="Enabled" />
+    <LanguageItem Key="Field.culture.Caption" Value="Language" />
+    <LanguageItem Key="Field.time_zone.Caption" Value="Time Zone" />
+    <LanguageItem Key="Field.note.Caption" Value="Note" />
+    <LanguageItem Key="Field.sys_insert_time.Caption" Value="Created At" />
+  </Items>
+  <Enums>
+    <LanguageEnum Name="UserCulture">
+      <Entry Code="" Text="Default" />
+      <Entry Code="en-US" Text="English" />
+      <Entry Code="zh-TW" Text="Chinese (Traditional)" />
+    </LanguageEnum>
+    <LanguageEnum Name="UserTimeZone">
+      <Entry Code="" Text="Default" />
+      <Entry Code="Pacific/Auckland" Text="Auckland (Pacific/Auckland)" />
+      <Entry Code="Australia/Sydney" Text="Sydney (Australia/Sydney)" />
+      <Entry Code="Asia/Tokyo" Text="Tokyo (Asia/Tokyo)" />
+      <Entry Code="Asia/Seoul" Text="Seoul (Asia/Seoul)" />
+      <Entry Code="Asia/Taipei" Text="Taipei (Asia/Taipei)" />
+      <Entry Code="Asia/Shanghai" Text="Shanghai (Asia/Shanghai)" />
+      <Entry Code="Asia/Hong_Kong" Text="Hong Kong (Asia/Hong_Kong)" />
+      <Entry Code="Asia/Singapore" Text="Singapore (Asia/Singapore)" />
+      <Entry Code="Asia/Manila" Text="Manila (Asia/Manila)" />
+      <Entry Code="Asia/Kuala_Lumpur" Text="Kuala Lumpur (Asia/Kuala_Lumpur)" />
+      <Entry Code="Asia/Bangkok" Text="Bangkok (Asia/Bangkok)" />
+      <Entry Code="Asia/Ho_Chi_Minh" Text="Ho Chi Minh City (Asia/Ho_Chi_Minh)" />
+      <Entry Code="Asia/Jakarta" Text="Jakarta (Asia/Jakarta)" />
+      <Entry Code="Asia/Kolkata" Text="Kolkata (Asia/Kolkata)" />
+      <Entry Code="Asia/Dubai" Text="Dubai (Asia/Dubai)" />
+      <Entry Code="Europe/Istanbul" Text="Istanbul (Europe/Istanbul)" />
+      <Entry Code="Europe/Berlin" Text="Berlin (Europe/Berlin)" />
+      <Entry Code="Europe/Paris" Text="Paris (Europe/Paris)" />
+      <Entry Code="Europe/London" Text="London (Europe/London)" />
+      <Entry Code="UTC" Text="UTC" />
+      <Entry Code="America/Sao_Paulo" Text="Sao Paulo (America/Sao_Paulo)" />
+      <Entry Code="America/New_York" Text="New York (America/New_York)" />
+      <Entry Code="America/Chicago" Text="Chicago (America/Chicago)" />
+      <Entry Code="America/Denver" Text="Denver (America/Denver)" />
+      <Entry Code="America/Los_Angeles" Text="Los Angeles (America/Los_Angeles)" />
+      <Entry Code="Pacific/Honolulu" Text="Honolulu (Pacific/Honolulu)" />
+    </LanguageEnum>
+  </Enums>
+</LanguageResource>

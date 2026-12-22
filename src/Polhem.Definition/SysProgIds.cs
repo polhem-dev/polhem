@@ -39,6 +39,12 @@ namespace Polhem.Definition
         public const string Role = "Role";
 
         /// <summary>
+        /// Company account maintenance (the <c>st_user</c> form): the accounts the signed-in company owns. Doubles as
+        /// the permission model id gating who may create and disable accounts and set their passwords.
+        /// </summary>
+        public const string User = "User";
+
+        /// <summary>
         /// Employee maintenance (the <c>st_employee</c> form), which links a user to a position in a company. A query
         /// condition on a field related to it offers the signed-in user's own employee.
         /// </summary>

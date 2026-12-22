@@ -71,6 +71,18 @@ namespace Polhem.Definition.Identity
         public string OperatorStamp { get; set; } = string.Empty;
 
         /// <summary>
+        /// Gets or sets the stamp of the company account's password this session vouches for
+        /// (<see cref="SessionUser.AccountStamp"/>), or an empty string for an account with no password and for an
+        /// operator's session.
+        /// </summary>
+        /// <remarks>
+        /// It is compared when the session is created and when it is rebuilt from its seed, not on every call: a password
+        /// reset ends the account's sessions by deleting them. Set again when the user changes the password through this
+        /// very session.
+        /// </remarks>
+        public string AccountStamp { get; set; } = string.Empty;
+
+        /// <summary>
         /// Gets whether this is a deployment operator's session (<see cref="OperatorRowId"/> is set).
         /// </summary>
         public bool IsOperator => OperatorRowId != Guid.Empty;

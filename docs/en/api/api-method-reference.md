@@ -37,9 +37,11 @@ client built on it cannot call these methods while the frame is on. In-process c
 The XML doc on `ApiReplayProtection` explains why the other formats cannot be protected.
 
 - `ChangeOperatorPassword`
+- `ChangePassword`
 - `CreateApiKey`
 - `Delete`
 - `ExecFunc`
+- `ResetUserPassword`
 - `Save`
 - `SetApiKeyEnabled`
 - `SetApiKeyExpiry`
@@ -98,6 +100,7 @@ Singleton system-level BO, accessed as `System.<action>` over the wire.
 | `Logout` | Public | Authenticated | Destroys the current session. Other servers over the same database refuse it after their next cache-notify poll. |
 | `OperatorLogin` | Public | Anonymous | Signs a deployment operator in with an id and a password, without a company; returns the access token, the RSA-encrypted session encryption key, and the operator's name, time zone and culture. It reads only `st_operator`: a company account does not sign in here, and an operator account does not sign in through `Login`. The session holds deployment authorization and no company. |
 | `ChangeOperatorPassword` | Encrypted | Authenticated | Changes the signed-in operator's own password after checking the current one, and ends that operator's other sessions; the calling one stays signed in. Wrong current passwords count towards a lockout of their own. Any session that is not an operator's is refused. |
+| `ChangePassword` | Encoded | Authenticated | Changes the signed-in company account's own password after checking the current one, and ends that account's other sessions; the calling one stays signed in. Wrong current passwords count towards a lockout of their own. An operator's session is refused. The API client encrypts the call whenever it has a session key; a WebAssembly client has none and relies on HTTPS, as at sign-in. |
 | `AddOperator` | LocalOnly | Authenticated | Creates a deployment operator account; the host's `db operator add` runs it. A client needs an operator's session, in process only; remote calls are rejected. |
 | `DisableOperator` | LocalOnly | Authenticated | Disables an operator account and ends its sessions; the host's `db operator disable` runs it. A client needs an operator's session, in process only; remote calls are rejected. |
 | `ResetOperatorPassword` | LocalOnly | Authenticated | Sets a new password on an operator account, enables it and ends its sessions; the host's `db operator reset` runs it. A client needs an operator's session, in process only; remote calls are rejected. |
@@ -143,6 +146,15 @@ Per-program BO instance, accessed as `<progId>.<action>` over the wire
 | `DeleteUserQuery` | Public | Authenticated | Deletes a user query its creator owns, and clears it as anyone's default. Requires `Read`. |
 | `SetDefaultUserQuery` | Public | Authenticated | Sets the caller's own default user query for the form, which may be one another user shares; an empty `RowId` clears it. Requires `Read`. |
 
+### Account maintenance (`UserBusinessObject`)
+
+The reserved `User` form has one action besides the ones above, called as `User.ResetUserPassword`. It refuses
+`Delete`: an account is disabled, never deleted.
+
+| Method | Protection | Auth | Purpose |
+|--------|------------|------|---------|
+| `ResetUserPassword` | Encoded | Authenticated | Sets a new password on an account the caller's company owns, and ends that account's sessions in the company. Requires `Update` on the `User` permission model, and the account must be in the caller's record scope. The payload protection is that of `System.ChangePassword`. |
+
 ## Axis: Audit Log (`AuditLogBusinessObject`)
 
 Read-only queries over the `st_log_*` audit tables (the *read* side of the audit trail; the write side is the side-effects below). Dispatched as `AuditLog.<action>`. The company-scoped actions are gated behind the `AuditLog` permission model (a `Read` grant is required) so a general user cannot read another's trail, and results are scoped to the caller's current company. The two database anomaly actions carry no company and require deployment authorization (`IDeploymentAuthorizationService`) instead, for local calls too; the framework currently grants it to no session.
@@ -174,6 +186,8 @@ When the corresponding `AuditLogOptions` category is enabled (opt-in, off by def
 | `System.CreateSession` | `st_log_login` | `ServiceSessionCreated` for an issued session; `LoginFailed`, with source `System.CreateSession` and the reason, for a local call refused because it carries an access token, or because the account is not listed, does not exist or may not work in the company. A refusal names the requested account; `token_fingerprint` identifies the token the caller used |
 | `Form.Save` | `st_log_change` | Data change (DataSet DiffGram before/after) |
 | `Form.Delete` | `st_log_change` | Delete with the deleted record's before-image |
+| `System.ChangePassword` | `st_log_change`, `st_log_login` | The change, with the login id and never the password, always recorded and marked sensitive; `LoginFailed` or `LockedOut` for a wrong current password |
+| `User.ResetUserPassword` | `st_log_change` | The reset, with the login id and never the password, always recorded and marked sensitive. A save of the `User` form is recorded the same way |
 | `Form.GetData` | `st_log_access` | Record view (who viewed which record) |
 | *any API call* | `st_log_anomaly_api` | API Error / Timeout / Slow |
 

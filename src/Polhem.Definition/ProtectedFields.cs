@@ -32,10 +32,17 @@ namespace Polhem.Definition
         /// </remarks>
         public const string Password = "password";
 
+        /// <summary>
+        /// The mark on an <c>st_user</c> row that is a copy of an account kept in another database. Written only by what
+        /// synchronizes the copies; a form that could clear it could take the copied account over.
+        /// </summary>
+        public const string Projection = "is_projection";
+
         private static readonly HashSet<string> s_protected = new(StringComparer.OrdinalIgnoreCase)
         {
             $"st_user.{Password}",
             $"st_operator.{Password}",
+            $"st_user.{Projection}",
         };
 
         /// <summary>

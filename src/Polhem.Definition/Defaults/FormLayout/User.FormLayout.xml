@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FormLayout xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" LayoutId="User" ProgId="User" Caption="User">
+  <Sections>
+    <LayoutSection Name="Main" Caption="User" ShowCaption="false">
+      <Fields>
+        <LayoutField FieldName="sys_id" Caption="Login Id" Required="true" AllowEditModes="Add" />
+        <LayoutField FieldName="sys_name" Caption="Name" Required="true" />
+        <LayoutField FieldName="email" Caption="Email" />
+        <LayoutField FieldName="enabled" Caption="Enabled" ControlType="CheckEdit" />
+        <LayoutField FieldName="culture" Caption="Language" ControlType="DropDownEdit" />
+        <LayoutField FieldName="time_zone" Caption="Time Zone" ControlType="DropDownEdit" />
+        <LayoutField FieldName="note" Caption="Note" ColumnSpan="2" />
+      </Fields>
+    </LayoutSection>
+  </Sections>
+</FormLayout>

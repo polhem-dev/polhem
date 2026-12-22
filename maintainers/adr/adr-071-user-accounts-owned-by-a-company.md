@@ -234,6 +234,35 @@ A sign-in that is under way while an account's sessions are ended can store its 
 account and changing its password therefore keep checks of their own at sign-in and rebuild; ending sessions does not
 replace them.
 
+### 13. A session is bound to the password it was signed in with
+
+*Added 2026-12-23.*
+
+A company maintains its accounts in the framework's `User` form. Only accounts the company owns are reached, by the
+same company condition as every company form and by checks of `UserBusinessObject` that read the stored account.
+
+- **The seed and the session carry a stamp of the password hash.** A sign-in compares it with the stored account once the
+  session exists, and a rebuild compares it again, so a reset during a sign-in leaves no session behind. This is the
+  check decision 12 asks for, as `OperatorStamp` is for an operator.
+- **A password change writes the seed first, naming both passwords.** The account and the session are in different
+  databases, so no transaction covers both. In this order the calling session stays valid whether or not the account's
+  change succeeds. Two changes at once through one session cannot leave it a stamp that matches neither password: the
+  seed is written only over the stamps read before the password was verified, and the change that succeeds removes the
+  other one's stamp.
+- **A form over `st_user` needs a business object derived from `UserBusinessObject`.** The base form engine refuses to
+  write the table for any other, so an application's own account form cannot lose the rules without anyone noticing.
+- **An upgraded hash changes the stamp.** The sign-in that upgrades it takes the new stamp. An older session of the
+  account goes on while it is cached and signs in again after that.
+- **Both password methods accept an encoded payload.** WebAssembly has no session key, and its sign-in already relies on
+  HTTPS alone.
+- **The `User` model is worth every permission in the company**, since its holder can set an administrator's password. It
+  is a model of its own for that reason, like `Role`.
+- **One employee per account is checked, not enforced by an index.** An index would refuse existing data, so two saves
+  at the same moment can still link one account twice.
+
+For an account granted to another company of its group, a reset or a disable by the owner ends the sessions in the owner
+company only. Its sessions in the other company end when they are rebuilt, which compares the same account.
+
 ## Consequences
 
 - Reports and record scope join users inside one database.
@@ -243,8 +272,7 @@ replace them.
   changes.
 - Switching companies costs a sign-in, which ADR-012 avoided. A person working in two companies keeps a session for
   each.
-- Account maintenance is new framework work: today only the administrator seed, the deployment administrator setting
-  and the password change write `st_user`.
+- Account maintenance is new framework work, which decision 13 describes.
 - On a private deployment with a group across databases, accounts live in two places, and sign-in and account writes
   have two paths. Readers do not see the difference, and the tests cover both modes.
 - The filter of decision 3 is new; a mistake in it lets one customer of a shared database see another's accounts, so a

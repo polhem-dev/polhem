@@ -211,3 +211,26 @@ override Polhem.Business.Security.ServiceSessionAccount.GetHashCode() -> int
 override Polhem.Business.Security.ServiceSessionAccount.ToString() -> string!
 static Polhem.Business.Security.ServiceSessionAccount.operator !=(Polhem.Business.Security.ServiceSessionAccount? left, Polhem.Business.Security.ServiceSessionAccount? right) -> bool
 static Polhem.Business.Security.ServiceSessionAccount.operator ==(Polhem.Business.Security.ServiceSessionAccount? left, Polhem.Business.Security.ServiceSessionAccount? right) -> bool
+Polhem.Business.Form.ResetUserPasswordArgs.NewPassword.set -> void
+override Polhem.Business.Permission.UserBusinessObject.DoBeforeSave(Polhem.Business.Form.SaveContext! context) -> void
+Polhem.Business.System.ChangePasswordArgs.CurrentPassword.set -> void
+virtual Polhem.Business.System.SystemBusinessObject.ChangePassword(Polhem.Business.System.ChangePasswordArgs! args) -> Polhem.Business.System.ChangePasswordResult!
+override Polhem.Business.Permission.UserBusinessObject.DoAfterSave(Polhem.Business.Form.SaveContext! context) -> void
+Polhem.Business.System.ChangePasswordArgs.ChangePasswordArgs() -> void
+Polhem.Business.System.ChangePasswordArgs
+Polhem.Business.System.ChangePasswordResult
+Polhem.Business.Form.ResetUserPasswordArgs.RowId.set -> void
+override Polhem.Business.Permission.UserBusinessObject.DoBeforeDelete(Polhem.Business.Form.DeleteContext! context) -> void
+Polhem.Business.Form.ResetUserPasswordArgs.ResetUserPasswordArgs() -> void
+Polhem.Business.System.ChangePasswordArgs.CurrentPassword.get -> string!
+Polhem.Business.Permission.UserBusinessObject
+Polhem.Business.System.ChangePasswordArgs.NewPassword.get -> string!
+Polhem.Business.Form.ResetUserPasswordResult.ResetUserPasswordResult() -> void
+Polhem.Business.System.ChangePasswordResult.ChangePasswordResult() -> void
+Polhem.Business.Form.ResetUserPasswordArgs.RowId.get -> System.Guid
+Polhem.Business.System.ChangePasswordArgs.NewPassword.set -> void
+virtual Polhem.Business.Permission.UserBusinessObject.ResetUserPassword(Polhem.Business.Form.ResetUserPasswordArgs! args) -> Polhem.Business.Form.ResetUserPasswordResult!
+Polhem.Business.Form.ResetUserPasswordArgs
+Polhem.Business.Form.ResetUserPasswordArgs.NewPassword.get -> string!
+Polhem.Business.Form.ResetUserPasswordResult
+Polhem.Business.Permission.UserBusinessObject.UserBusinessObject(Polhem.Definition.IBusinessObjectContext! ctx, System.Guid accessToken, string! progId, bool isLocalCall = false) -> void
