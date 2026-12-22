@@ -67,7 +67,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         /// <param name="onLoggedIn">Invoked after a successful sign-in.</param>
         /// <param name="operatorSignIn">Must be <see langword="true"/>; it tells this overload apart.</param>
         public LoginViewModel(PolhemShellOptions options, IShellPreferenceStorage preferences, Action onLoggedIn, bool operatorSignIn)
-            : this(options, preferences, operatorSignIn ? OperatorSignInAsync : SignInAsync, onLoggedIn, operatorSignIn)
+            : this(options, preferences, operatorSignIn ? (id, password, _) => OperatorSignInAsync(id, password) : SignInAsync, onLoggedIn, operatorSignIn)
         {
         }
 
@@ -163,8 +163,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         {
             if (IsBusy) return;
 
-            var companyId = IsOperator ? string.Empty
-                : (_hideCompanyField ? _defaultCompanyId : CompanyId)?.Trim() ?? string.Empty;
+            var companyId = SignInCompanyId();
             if (companyId.Length == 0 && !IsOperator)
             {
                 SetStatus("Status_CompanyEmpty", isError: true);
@@ -193,6 +192,13 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
             {
                 IsBusy = false;
             }
+        }
+
+        // An operator session belongs to no company.
+        private string SignInCompanyId()
+        {
+            if (IsOperator) return string.Empty;
+            return (_hideCompanyField ? _defaultCompanyId : CompanyId)?.Trim() ?? string.Empty;
         }
 
         private static void ApplyAccountLanguage(string culture)
@@ -230,9 +236,8 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
             return new SignInResult(login.UserName, ClientInfo.UserInfo?.Culture ?? string.Empty);
         }
 
-        private static async Task<SignInResult> OperatorSignInAsync(string operatorId, string password, string companyId)
+        private static async Task<SignInResult> OperatorSignInAsync(string operatorId, string password)
         {
-            // An operator session belongs to no company; the company argument is always empty here.
             var connector = ClientInfo.SystemApiConnector;
             var login = await connector.OperatorLoginAsync(operatorId, password).ConfigureAwait(true);
             ClientInfo.ApplyOperatorLoginResult(login);

@@ -47,6 +47,7 @@ namespace Polhem.Hosting.Database
         public const int UsageError = 2;
 
         private const string CreatedText = "created";
+        private const string DoneText = "Done.";
 
         private const string Usage =
             "Usage:\n" +
@@ -184,7 +185,7 @@ namespace Polhem.Hosting.Database
             }
 
             var failed = entries.Count(e => e.Result is null);
-            output.WriteLine(failed == 0 ? "Done." : $"{failed} database(s) failed.");
+            output.WriteLine(failed == 0 ? DoneText : $"{failed} database(s) failed.");
             return failed == 0 ? Success : Failure;
         }
 
@@ -206,7 +207,7 @@ namespace Polhem.Hosting.Database
             }
 
             var failed = entries.Count(e => !e.Succeeded);
-            output.WriteLine(failed == 0 ? "Done." : $"{failed} database(s) failed.");
+            output.WriteLine(failed == 0 ? DoneText : $"{failed} database(s) failed.");
             return failed == 0 ? Success : Failure;
         }
 
@@ -332,7 +333,7 @@ namespace Polhem.Hosting.Database
                                  (result.AdministratorRoleAssigned ? $", assigned to {seed.UserId}" : string.Empty) +
                                  $", {result.AdministratorRoleGrantsAdded} grant(s) added");
             }
-            output.WriteLine("Done.");
+            output.WriteLine(DoneText);
             return Success;
         }
 
@@ -364,7 +365,7 @@ namespace Polhem.Hosting.Database
                 // A password of an unacceptable length: the message is meant for the person at the prompt.
                 return WriteFailure(output, ex);
             }
-            output.WriteLine("Done.");
+            output.WriteLine(DoneText);
             return Success;
         }
 

@@ -122,8 +122,8 @@ namespace Polhem.Repository.System
             string Q(string identifier) => dbType.QuoteIdentifier(identifier);
             string sql = $"INSERT INTO {Q(TableName)} \n" +
                          $"({Q(SysFields.RowId)}, {Q(SysFields.Id)}, {Q(SysFields.Name)}, {Q(ProtectedFields.Password)}, " +
-                         $"{Q("email")}, {Q("culture")}, {Q("time_zone")}, {Q(EnabledColumn)}, {Q("sys_insert_time")}) \n" +
-                         "VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8})";
+                         $"{Q("email")}, {Q("culture")}, {Q("time_zone")}, {Q(EnabledColumn)}, {Q("sys_insert_time")})\n" +
+                         " VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8})";
             var rowId = Guid.NewGuid();
             var command = new DbCommandSpec(DbCommandKind.NonQuery, sql, rowId, operatorId, operatorName ?? string.Empty,
                 passwordHash, string.Empty, string.Empty, string.Empty, true, DateTime.UtcNow);

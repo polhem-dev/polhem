@@ -190,6 +190,38 @@ namespace Polhem.Business.UnitTests
                 .Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, sysId));
         }
 
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("The operator account commands leave an audit entry each, and none holds the password or its hash")]
+        public void OperatorCommands_WriteAuditWithoutPassword()
+        {
+            string operatorId = "op" + Guid.NewGuid().ToString("N")[..16];
+            const string password = "operator pass phrase";
+            try
+            {
+                var bo = CreateBo(out var writer);
+
+                bo.AddOperator(new AddOperatorArgs { OperatorId = operatorId, OperatorName = "Ops", Password = password });
+                bo.DisableOperator(new DisableOperatorArgs { OperatorId = operatorId });
+                bo.ResetOperatorPassword(new ResetOperatorPasswordArgs { OperatorId = operatorId, Password = password });
+
+                var entries = writer.Entries.Select(e => Assert.IsType<ChangeAuditEntry>(e)).ToList();
+                Assert.Equal(["System.AddOperator", "System.DisableOperator", "System.ResetOperatorPassword"], entries.Select(e => e.Source));
+                Assert.All(entries, entry =>
+                {
+                    Assert.Equal("st_operator", entry.ChangeTableName);
+                    Assert.Equal(operatorId, entry.RowKey);
+                    Assert.DoesNotContain(password, entry.ChangesXml, StringComparison.Ordinal);
+                    Assert.DoesNotContain("v2.", entry.ChangesXml, StringComparison.Ordinal);
+                });
+                Assert.Contains(ChangeDiffGramReader.Read(entries[0].ChangesXml), f => f.FieldName == SysFields.Id && f.NewValue == operatorId);
+            }
+            finally
+            {
+                new DbAccess(DbCategoryIds.Common, ConnectionManager).Execute(
+                    new DbCommandSpec(DbCommandKind.NonQuery, "DELETE FROM st_operator WHERE sys_id = {0}", operatorId));
+            }
+        }
+
         private sealed class CapturingAuditLogWriter : IAuditLogWriter
         {
             public List<AuditEntry> Entries { get; } = [];

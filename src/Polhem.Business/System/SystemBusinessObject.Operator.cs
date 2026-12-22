@@ -386,12 +386,20 @@ namespace Polhem.Business.System
             if (!DeploymentAuditEnabled()) { return; }
             WriteAuditBestEffort(action, operatorId, () =>
             {
-                string changes = kind == ChangeKind.Insert || column is null
-                    ? AuditDiffGram.ForInsert(OperatorTableName, column is null
-                        ? [(SysFields.Id, operatorId)]
-                        : [(SysFields.Id, operatorId), (column, after)])
-                    : AuditDiffGram.ForFieldUpdate(OperatorTableName, operatorId, column, null, after,
+                string changes;
+                if (column is null)
+                {
+                    changes = AuditDiffGram.ForInsert(OperatorTableName, [(SysFields.Id, operatorId)]);
+                }
+                else if (kind == ChangeKind.Insert)
+                {
+                    changes = AuditDiffGram.ForInsert(OperatorTableName, [(SysFields.Id, operatorId), (column, after)]);
+                }
+                else
+                {
+                    changes = AuditDiffGram.ForFieldUpdate(OperatorTableName, operatorId, column, null, after,
                         [(SysFields.Id, operatorId)]);
+                }
                 WriteDeploymentAudit(OperatorTableName, operatorId, kind, changes, action);
             });
         }

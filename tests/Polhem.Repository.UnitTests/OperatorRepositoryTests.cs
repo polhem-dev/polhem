@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Security.Cryptography;
+using System.Text;
 using Polhem.Core.Security;
 using Polhem.Db;
 using Polhem.Db.Manager;
@@ -111,6 +113,56 @@ namespace Polhem.Repository.UnitTests
         [DbFact(DatabaseType.Oracle)]
         [DisplayName("An operator account is added, verified, disabled, reset and changed (Oracle)")]
         public void Lifecycle_Oracle() => RunLifecycle(DatabaseType.Oracle);
+
+        #endregion
+
+        #region Hash upgrade
+
+        private void RunRehash(DatabaseType databaseType)
+        {
+            var repo = CreateRepo(databaseType);
+            string operatorId = NewOperatorId();
+            const string password = "operator-password";
+            byte[] salt = RandomNumberGenerator.GetBytes(16);
+            byte[] hash = Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(password), salt, 1000, HashAlgorithmName.SHA256, 32);
+            try
+            {
+                var rowId = repo.Insert(operatorId, "Ops", $"v2.1000.{Convert.ToBase64String(salt)}.{Convert.ToBase64String(hash)}");
+                string weakStamp = repo.FindByRowId(rowId)!.SessionStamp;
+
+                Assert.True(repo.VerifyPassword(rowId, password, out string stamp));
+
+                // The stamp is the upgraded hash's, or the session that is signing in would be refused at its first call.
+                Assert.NotEqual(weakStamp, stamp);
+                Assert.Equal(repo.FindByRowId(rowId)!.SessionStamp, stamp);
+                Assert.True(repo.VerifyPassword(rowId, password, out string again));
+                Assert.Equal(stamp, again);
+            }
+            finally
+            {
+                DeleteOperator(databaseType, operatorId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Verifying a password stored with weaker parameters upgrades the hash and returns its stamp (SQL Server)")]
+        public void Rehash_SqlServer() => RunRehash(DatabaseType.SQLServer);
+
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("Verifying a password stored with weaker parameters upgrades the hash and returns its stamp (PostgreSQL)")]
+        public void Rehash_PostgreSql() => RunRehash(DatabaseType.PostgreSQL);
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Verifying a password stored with weaker parameters upgrades the hash and returns its stamp (SQLite)")]
+        public void Rehash_Sqlite() => RunRehash(DatabaseType.SQLite);
+
+        [DbFact(DatabaseType.MySQL)]
+        [DisplayName("Verifying a password stored with weaker parameters upgrades the hash and returns its stamp (MySQL)")]
+        public void Rehash_MySql() => RunRehash(DatabaseType.MySQL);
+
+        [DbFact(DatabaseType.Oracle)]
+        [DisplayName("Verifying a password stored with weaker parameters upgrades the hash and returns its stamp (Oracle)")]
+        public void Rehash_Oracle() => RunRehash(DatabaseType.Oracle);
 
         #endregion
 
