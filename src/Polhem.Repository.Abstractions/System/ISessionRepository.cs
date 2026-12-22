@@ -38,7 +38,8 @@ namespace Polhem.Repository.Abstractions.System
         void UpdateSession(SessionUser sessionUser);
 
         /// <summary>
-        /// Deletes the seed for the specified access token. Idempotent.
+        /// Deletes the seed for the specified access token and announces it, so the other servers drop the session they
+        /// have cached. Idempotent.
         /// </summary>
         /// <param name="accessToken">The access token.</param>
         /// <remarks>
@@ -59,19 +60,52 @@ namespace Polhem.Repository.Abstractions.System
         int DeleteExpiredSessions();
 
         /// <summary>
-        /// Deletes the seeds of the sessions a deployment operator holds.
+        /// Deletes the seeds of every session a company account holds, in any company, and announces them to the other
+        /// servers.
+        /// </summary>
+        /// <param name="userRowId">The account's row id (<c>st_user.sys_rowid</c>).</param>
+        /// <returns>
+        /// The storage keys (<see cref="Polhem.Core.Security.AccessTokenHasher.ComputeStorageKey"/>) of the sessions ended.
+        /// </returns>
+        /// <remarks>
+        /// The other servers follow at their next cache-notify poll. The caller drops the sessions from its own server
+        /// with <see cref="ISessionInfoService.RemoveByStorageKey"/>, which does not wait for the poll and works where
+        /// cache-notify is turned off.
+        /// <para>
+        /// Each session is deleted and announced in a transaction of its own. When a failure stops the call half way, the
+        /// sessions deleted so far stay ended and the others stay valid; call it again to end those.
+        /// </para>
+        /// <para>
+        /// The account is matched by its row id alone, so two company databases must not hold different accounts under the
+        /// same row id, as a database made by copying another does. The overload with a company tells them apart.
+        /// </para>
+        /// </remarks>
+        IReadOnlyList<Guid> DeleteUserSessions(Guid userRowId);
+
+        /// <summary>
+        /// Deletes the seeds of the sessions a company account holds in one company and announces them, as
+        /// <see cref="DeleteUserSessions(Guid)"/> does for every company.
+        /// </summary>
+        /// <param name="userRowId">The account's row id (<c>st_user.sys_rowid</c>).</param>
+        /// <param name="companyId">The company the sessions signed in to.</param>
+        /// <returns>The storage keys of the sessions ended.</returns>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="companyId"/> is blank.</exception>
+        IReadOnlyList<Guid> DeleteUserSessions(Guid userRowId, string companyId);
+
+        /// <summary>
+        /// Deletes the seeds of the sessions a deployment operator holds and announces them to the other servers.
         /// </summary>
         /// <param name="operatorRowId">The operator account's row id (<c>st_operator.sys_rowid</c>).</param>
         /// <param name="endedStamp">
         /// The stamp whose sessions ended, or an empty string to delete them all. After a password change it is the
         /// replaced password's, which no later sign-in can carry, so a late call deletes no session that is still valid.
         /// </param>
-        /// <returns>The number of seeds deleted.</returns>
+        /// <returns>The storage keys of the sessions ended.</returns>
         /// <remarks>
         /// Clears away sessions that ended when the account was disabled or its password changed. The seeds are already
         /// unusable by then: <see cref="Polhem.Definition.Identity.SessionUser.OperatorStamp"/> no longer matches the
         /// account.
         /// </remarks>
-        int DeleteOperatorSessions(Guid operatorRowId, string endedStamp);
+        IReadOnlyList<Guid> DeleteOperatorSessions(Guid operatorRowId, string endedStamp);
     }
 }

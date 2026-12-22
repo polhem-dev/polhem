@@ -26,7 +26,7 @@
 
 ### Database-Dependent Caching (`Database/`)
 
-- `SessionInfoCache` -- authenticated session data, keyed by access token
+- `SessionInfoCache` -- authenticated session data, keyed by a hash of the access token
 - `CompanyInfoCache`, `CompanyRolePermissionsCache`, `DepartmentTreeCache`, `CompanyAuditRulesCache`,
   `ApiKeyCache`, `ApiKeyGateCache` -- data loaded through `ICacheDataSourceProvider` and invalidated through the
   shared cache-notify table

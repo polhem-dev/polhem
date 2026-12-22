@@ -24,7 +24,7 @@ The `st_` prefix means "framework-owned table". It is **orthogonal to which data
 | `st_group_user` | Accounts of a company group whose companies sit in different company databases, with their owner company ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)). Unused until sign-in reads it. |
 | `st_group_user_access` | Grants that let an `st_group_user` account enter another company of its group. Unused until sign-in reads it. |
 | `st_operator` | Operator accounts of the deployment, which belong to no company ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) decision 10). Unused until operator sign-in reads it. |
-| `st_session` | Session seeds, keyed by a hash of the access token (the token itself is not stored). |
+| `st_session` | Session seeds, keyed by a hash of the access token (the token itself is not stored), with the account (`user_rowid`) and the company (`company_id`, `*` for an operator) of each. |
 | `st_api_key` | Issued API keys (`X-Api-Key`): application identity, stored as a hash. |
 | `st_define` | DB-backed definition storage (FormSchema / TableSchema / etc., when not stored as XML files). |
 | `st_cache_notify` | Cross-node cache invalidation channel ([ADR-017](../../../maintainers/adr/adr-017-db-cache-invalidation.md)). |

@@ -4,7 +4,8 @@ using Polhem.Definition.Attributes;
 namespace Polhem.Definition.Settings
 {
     /// <summary>
-    /// Settings for the background job that deletes expired rows from <c>st_session</c>.
+    /// Settings for the background job that deletes expired rows from <c>st_session</c> and old
+    /// announcements of ended sessions from <c>st_cache_notify</c>.
     /// </summary>
     /// <remarks>
     /// Sessions are read without side effects, so nothing reclaims an expired row on the request
@@ -22,7 +23,9 @@ namespace Polhem.Definition.Settings
         /// </summary>
         /// <remarks>
         /// Enabled by default because the table grows on every sign-in; a deployment that reclaims
-        /// the rows by its own means can turn it off.
+        /// the rows by its own means can turn it off. Such a deployment also deletes the rows of <c>st_cache_notify</c>
+        /// whose <c>cache_key</c> starts with <c>SessionInfo:</c> and whose <c>sys_update_time</c> is more than two days
+        /// old; each session ended before its expiry leaves one, whether or not cache-notify is turned on.
         /// </remarks>
         [Category("SessionCleanup")]
         [Description("Whether the expired session cleanup job is enabled. Read when the host starts; a change takes effect after a restart.")]

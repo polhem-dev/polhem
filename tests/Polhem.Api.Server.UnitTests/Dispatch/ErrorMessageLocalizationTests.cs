@@ -190,6 +190,8 @@ namespace Polhem.Api.Server.UnitTests.Dispatch
             public void Set(SessionInfo sessionInfo) { }
 
             public void Remove(Guid accessToken) { }
+
+            public void RemoveByStorageKey(Guid storageKey) => throw new NotSupportedException();
         }
 
         private sealed class TableLanguageService : ILanguageService

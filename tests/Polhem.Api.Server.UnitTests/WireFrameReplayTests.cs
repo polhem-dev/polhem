@@ -381,6 +381,8 @@ namespace Polhem.Api.Server.UnitTests
             public void Set(SessionInfo sessionInfo) { }
 
             public void Remove(Guid accessToken) { }
+
+            public void RemoveByStorageKey(Guid storageKey) => throw new NotSupportedException();
         }
     }
 }

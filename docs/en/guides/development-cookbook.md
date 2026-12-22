@@ -788,7 +788,7 @@ Conventions for the `"group:entity"` key:
 
 | Key | Default | Notes |
 |-----|---------|-------|
-| `Enabled` | `true` | Registers the poller. A pure **single-process** single-node deployment may disable it (local writes evict immediately). Multiple processes on one machine still need it. |
+| `Enabled` | `true` | Registers the poller. A pure **single-process** single-node deployment may disable it (local writes evict immediately). Multiple processes on one machine still need it: without it, a user who signed out of one process is still accepted by another that has the session cached. |
 | `IntervalSeconds` | `5` | Polling interval; effectively the cross-node staleness bound. Each poll is one indexed query that usually returns zero rows, so the load cost is negligible — tune by latency tolerance, not cost. |
 | `MarginSeconds` | `5` | Overlap look-back covering long-transaction boundary cases. |
 | `DatabaseId` | `common` | Database whose `st_cache_notify` is polled. |

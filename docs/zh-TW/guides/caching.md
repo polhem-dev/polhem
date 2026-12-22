@@ -1,4 +1,4 @@
-<!-- source: en/guides/caching.md blob: 699f444f38e3e65535d426a5b25aa964092164c0 -->
+<!-- source: en/guides/caching.md blob: 7e848878d5f0841f359131acb80d3b5e7117cb72 -->
 # 快取機制
 
 [English](../../en/guides/caching.md) · [← 文件索引](../README.md)
@@ -247,6 +247,12 @@ policy.ChangeNotifyKey        = changeSource.NotifyKey;   // 資料庫式 storag
   的種子重建 session，這使得**每一個寫入該表的人**都成了鑄造合法 token 的管道。任何新增的寫入端
   必須自行完成認證、或限定為可信呼叫者 —— 這正是 `SystemBusinessObject.CreateSession` 標為 `LocalOnly`、而且只服務主機列出的帳號的原因。
 
+**結束 session** 走的是下一節的通知表。`ISessionRepository.DeleteSession`、`DeleteUserSessions`（整個帳號，或帳號在某一家
+公司）與 `DeleteOperatorSessions` 會刪除 `st_session` 的列，並為每一筆發出通知（每個 session 各自一個 transaction），key 是 `SessionInfo:`
+加上該列作為鍵的雜湊。通知裡從不含 access token。其他 process 在下一次輪詢後就拒絕該 session。針對帳號與維運人員的方法會
+回傳所結束 session 的 storage key；請逐一傳給 `ISessionInfoService.RemoveByStorageKey`，讓呼叫端自己的 process 立即移除。
+這些 key 不會再被使用，所以過期 session 清理會在兩天後刪除它們的列。
+
 ### 6.3 跨 process 失效：通知表
 
 變更依序流經的步驟：
@@ -318,6 +324,7 @@ t=9.2  節點 B：某個請求讀取 FormSchema "Employee"。MemoryCache 評估�
 | 變更從來傳不到其他節點 | 該快取沒設 `ChangeNotifyKey`，或寫入端從未呼叫 `Touch` |
 | 傳得到，但其他節點永遠提供舊值 | `Touch` 與資料在**不同** transaction 提交（不變式 1） |
 | 單機正常，橫向擴充後失效 | `CacheNotifyOptions.Enabled` 被關掉 ——「單機」不等於「單 process」，多個 app pool 各持自己的快取 |
+| 已登出的使用者，或 session 已被結束的帳號，在另一台伺服器仍能通過 | 同一個原因：那台伺服器會保留已快取的 session，直到 20 分鐘未使用或到期為止 |
 | 新簽發的 API 金鑰最長一小時內被拒 | 金鑰失效時沒一併失效閘門條目 —— `ApiKeyGateCache` 刻意與 `ApiKeyInfo` 共用 cache group 正是為此 |
 | notify key 看起來對，卻沒反應 | 實體那一段必須與該快取自己 `Remove` 所用的 key 完全一致，複合鍵含點的形式也要一樣 |
 
@@ -353,7 +360,7 @@ t=9.2  節點 B：某個請求讀取 FormSchema "Employee"。MemoryCache 評估�
 
 | 快取 | Key | 來源方法 | 備註 |
 |------|-----|---------|------|
-| `SessionInfoCache` | access token（GUID） | `GetSessionInfo` | 負向視窗 **1 分鐘**，存於有上限的集合；由 `st_session` 種子重建 session |
+| `SessionInfoCache` | access token 的雜湊 | `GetSessionInfo` | 負向視窗 **1 分鐘**，存於有上限的集合；由 `st_session` 種子重建 session |
 | `CompanyInfoCache` | `companyId` | `GetCompanyInfo` | 由 repository 資料庫 router 消費 |
 | `CompanyRolePermissionsCache` | `companyId` | `GetCompanyRolePermissions` | 各公司的權限快照 |
 | `DepartmentTreeCache` | `companyId` | `GetDepartmentTree` | 各公司的組織樹 |

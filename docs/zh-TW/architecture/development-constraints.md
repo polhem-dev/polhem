@@ -1,4 +1,4 @@
-<!-- source: en/architecture/development-constraints.md blob: fff5c40415b20617fb488e32ee981916032557d8 -->
+<!-- source: en/architecture/development-constraints.md blob: 14b0f455f1e042b95cdc7675e6dd79f1f2b5c255 -->
 # 開發限制與反模式
 
 [English](../../en/architecture/development-constraints.md) · [← 文件索引](../README.md)
@@ -324,7 +324,7 @@ API Request/Response 與 BO Args/Result 型別必須遵守命名慣例，`ApiOut
 
 ## Session 持久化限制
 
-登入時會寫入重建種子至 `st_session`，`SessionInfoCache` 在快取失效時據以重建。由此衍生三項限制：
+登入時會寫入重建種子至 `st_session`，`SessionInfoCache` 在快取失效時據以重建。由此衍生以下限制：
 
 - **種子不是快照。** 它只存無法再推導的值——使用者、到期、公司。資料列以 access token 的
   SHA-256 雜湊查找，token 本身不儲存。角色、客製代碼、record scope 一律於每次重建重算。**不要把可推導的狀態加進 `SessionUser`**：存進去的值就不再
@@ -335,6 +335,12 @@ API Request/Response 與 BO Args/Result 型別必須遵守命名慣例，`ApiOut
   勝過給出一個「看似有效但每個加密呼叫都失敗」的 session。
 - **自訂登入流程必須走框架的建構路徑。** 只建構 `SessionInfo` 並呼叫 `SessionInfoService.Set`
   的程式碼，會產生一個背後沒有列的 session：行程一重啟就消失，在其他節點上根本不存在。
+- **多台伺服器必須保持啟用 cache-notify。** 每個行程都會快取自己服務的 session。登出、停用維運人員或結束某帳號的
+  session，只能經由 `st_cache_notify`、在其他行程下一次輪詢時（`CacheNotifyOptions.IntervalSeconds`，預設五秒）傳到那裡。
+  `CacheNotifyOptions.Enabled` 設為 `false` 時，其他行程會繼續接受已結束的 session，直到 20 分鐘未使用或到期為止。
+  只有在單一行程服務該資料庫時才關閉它。
+- **結束 session 要經過 `ISessionRepository`，不要直接刪 `st_session` 的列。** 手動刪除的列不會發出通知，
+  已快取該 session 的行程會繼續接受它。
 
 ## API 重放防護限制
 

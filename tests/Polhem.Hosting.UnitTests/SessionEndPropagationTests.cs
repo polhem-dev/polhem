@@ -1,0 +1,361 @@
+using System.ComponentModel;
+using Polhem.Business.System;
+using Polhem.Business.Validator;
+using Polhem.Core.Exceptions;
+using Polhem.Core.Security;
+using Polhem.Db;
+using Polhem.Db.CacheNotify;
+using Polhem.Definition;
+using Polhem.Definition.Database;
+using Polhem.Definition.Identity;
+using Polhem.Definition.Security;
+using Polhem.Definition.Storage;
+using Polhem.Hosting.CacheNotify;
+using Polhem.ObjectCaching;
+using Polhem.ObjectCaching.Services;
+using Polhem.Repository.Abstractions.Factories;
+using Polhem.Repository.Abstractions.System;
+using Polhem.Tests.Shared;
+
+namespace Polhem.Hosting.UnitTests
+{
+    /// <summary>
+    /// Two servers over one database, each with a session cache of its own: a session ended on the first is refused by
+    /// the second once it polls.
+    /// </summary>
+    /// <remarks>
+    /// The first server is the fixture. The second is a cache container under another prefix that reads the same database,
+    /// with a poll session of its own. The versions a poll publishes are process-wide, so the first server would see them
+    /// as well; it never needs them, because it drops the session itself.
+    /// </remarks>
+    [Collection(CacheNotifyVersionsCollection.Name)]
+    public class SessionEndPropagationTests : IClassFixture<SharedDbFixture>
+    {
+        private const string Password = "operator pass phrase";
+        private const string CompanyId = SharedDatabaseState.SeedCompanyId;
+
+        private readonly SharedDbFixture _fx;
+        private readonly string _commonId = TestDbConventions.GetDatabaseId(DatabaseType.SQLServer, DbCategoryIds.Common);
+
+        public SessionEndPropagationTests(SharedDbFixture fx) { _fx = fx; }
+
+        /// <summary>A server that shares the database with the fixture and nothing else.</summary>
+        private sealed class OtherServer
+        {
+            private readonly CacheNotifyPollSession _poller;
+            private readonly AccessTokenValidator _validator;
+
+            public OtherServer(SharedDbFixture fx, string databaseId, ICacheDataSourceProvider? dataSource = null)
+            {
+                var paths = new PathOptions { DefinePath = Path.GetTempPath() };
+                var container = new CacheContainerService(new FileDefineStorage(paths), paths,
+                    "other_" + Guid.NewGuid().ToString("N"), () => dataSource ?? fx.GetRequiredService<ICacheDataSourceProvider>());
+                Sessions = new SessionInfoService(container);
+                _validator = new AccessTokenValidator(Sessions, new OperatorInfoService(container));
+                _poller = new CacheNotifyPollSession(databaseId, fx.GetRequiredService<ICacheNotifyReader>(), marginSeconds: 5);
+                _poller.Poll();
+            }
+
+            public SessionInfoService Sessions { get; }
+
+            public void Poll() => _poller.Poll();
+
+            public bool Accepts(Guid accessToken)
+            {
+                try { return _validator.Validate(accessToken); }
+                catch (AuthenticationRequiredException) { return false; }
+            }
+        }
+
+        /// <summary>Runs one action the first time a session is loaded, after the seed was read.</summary>
+        private sealed class InterruptedDataSource(ICacheDataSourceProvider inner) : ICacheDataSourceProvider
+        {
+            public Action? AfterRead { get; set; }
+
+            public SessionInfo? GetSessionInfo(Guid accessToken)
+            {
+                var session = inner.GetSessionInfo(accessToken);
+                var action = AfterRead;
+                AfterRead = null;
+                action?.Invoke();
+                return session;
+            }
+
+            public OperatorInfo? GetOperatorInfo(Guid rowId) => inner.GetOperatorInfo(rowId);
+            public CompanyInfo? GetCompanyInfo(string companyId) => inner.GetCompanyInfo(companyId);
+            public CompanyRolePermissions? GetCompanyRolePermissions(string companyId) => inner.GetCompanyRolePermissions(companyId);
+            public Polhem.Definition.Organization.DepartmentTree? GetDepartmentTree(string companyId) => inner.GetDepartmentTree(companyId);
+            public Polhem.Definition.Logging.CompanyAuditRules? GetCompanyAuditRules(string companyId) => inner.GetCompanyAuditRules(companyId);
+            public ApiKeyInfo? GetApiKey(string sysId) => inner.GetApiKey(sysId);
+            public ApiKeyGateState GetApiKeyGateState() => inner.GetApiKeyGateState();
+        }
+
+        private ISessionRepository Repository => _fx.GetRequiredService<IRepositoryFactory>().Create<ISessionRepository>();
+
+        private ISessionInfoService LocalSessions => _fx.GetRequiredService<ISessionInfoService>();
+
+        private bool LocalAccepts(Guid accessToken)
+        {
+            try { return _fx.GetRequiredService<IAccessTokenValidator>().Validate(accessToken); }
+            catch (AuthenticationRequiredException) { return false; }
+        }
+
+        private SystemBusinessObject NewBo(Guid accessToken = default, bool isLocalCall = false)
+            => new(TestBusinessObjectContext.Create(_fx), accessToken, SysProgIds.System, isLocalCall);
+
+        /// <summary>Stores a session of the seeded account, which either server rebuilds on its first request.</summary>
+        private Guid StoreSeedUserSession()
+        {
+            var company = _fx.GetRequiredService<ICompanyInfoService>().Get(CompanyId)!;
+            var account = _fx.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>()
+                .FindAccount(company.CompanyDatabaseId, CompanyId, "001")!;
+            return Store(account.RowId, CompanyId);
+        }
+
+        private Guid Store(Guid userRowId, string companyId)
+        {
+            var seed = new SessionUser
+            {
+                AccessToken = Guid.NewGuid(),
+                UserId = "001",
+                UserName = "001",
+                EndTime = DateTime.UtcNow.AddHours(1),
+                CompanyId = companyId,
+                OwnerCompanyId = companyId,
+                UserRowId = userRowId,
+            };
+            Repository.InsertSession(seed);
+            return seed.AccessToken;
+        }
+
+        /// <summary>
+        /// Stores a session of an account that exists in no company and puts it in both caches, so that its company
+        /// needs no setup. Once dropped it cannot be rebuilt.
+        /// </summary>
+        private Guid StoreAndCache(OtherServer other, Guid userRowId, string companyId)
+        {
+            Guid accessToken = Store(userRowId, companyId);
+            foreach (var sessions in new[] { LocalSessions, other.Sessions })
+            {
+                sessions.Set(new SessionInfo
+                {
+                    AccessToken = accessToken,
+                    UserId = "001",
+                    ExpiredAt = DateTime.UtcNow.AddHours(1),
+                    CompanyScope = new SessionCompanyScope(companyId, string.Empty, [], userRowId, Guid.Empty, Guid.Empty),
+                });
+            }
+            return accessToken;
+        }
+
+        private void EndLocally(IEnumerable<Guid> storageKeys)
+        {
+            foreach (var storageKey in storageKeys) { LocalSessions.RemoveByStorageKey(storageKey); }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Signing out on one server ends the session on the other after a poll, and leaves another session of the account alone")]
+        public void Logout_OtherServer_RefusesAfterPoll()
+        {
+            var other = new OtherServer(_fx, _commonId);
+            Guid ended = StoreSeedUserSession();
+            Guid kept = StoreSeedUserSession();
+            try
+            {
+                Assert.True(other.Accepts(ended));
+                Assert.True(other.Accepts(kept));
+                var keptInstance = other.Sessions.Get(kept);
+
+                NewBo(ended).Logout(new LogoutArgs());
+
+                Assert.False(LocalAccepts(ended));
+                Assert.True(other.Accepts(ended)); // Not polled yet, which also shows the caches are separate.
+                other.Poll();
+                Assert.False(other.Accepts(ended));
+                Assert.Same(keptInstance, other.Sessions.Get(kept));
+
+                // The next poll reads the same rows again and must not bring the session back.
+                other.Poll();
+                Assert.False(other.Accepts(ended));
+            }
+            finally
+            {
+                Repository.DeleteSession(ended);
+                Repository.DeleteSession(kept);
+            }
+        }
+
+        [DbTheory(DatabaseType.SQLServer)]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("A session loaded while another server ends it does not stay cached")]
+        public void Logout_WhileOtherServerLoads_DoesNotStayCached(bool polledDuringLoad)
+        {
+            var dataSource = new InterruptedDataSource(_fx.GetRequiredService<ICacheDataSourceProvider>());
+            var other = new OtherServer(_fx, _commonId, dataSource);
+            Guid accessToken = StoreSeedUserSession();
+            dataSource.AfterRead = () =>
+            {
+                Repository.DeleteSession(accessToken);
+                if (polledDuringLoad) { other.Poll(); }
+            };
+
+            Assert.NotNull(other.Sessions.Get(accessToken)); // The seed was read before the session ended.
+            if (!polledDuringLoad) { other.Poll(); }
+
+            Assert.False(other.Accepts(accessToken));
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Ending an account's sessions ends them in every company on both servers, and no other account's")]
+        public void DeleteUserSessions_OtherServer_RefusesAfterPoll()
+        {
+            var other = new OtherServer(_fx, _commonId);
+            Guid account = Guid.NewGuid(), otherAccount = Guid.NewGuid();
+            Guid first = StoreAndCache(other, account, "propa");
+            Guid second = StoreAndCache(other, account, "propb");
+            Guid kept = StoreAndCache(other, otherAccount, "propa");
+            try
+            {
+                EndLocally(Repository.DeleteUserSessions(account));
+
+                Assert.False(LocalAccepts(first));
+                Assert.False(LocalAccepts(second));
+                Assert.True(LocalAccepts(kept));
+                Assert.True(other.Accepts(first));
+                other.Poll();
+                Assert.False(other.Accepts(first));
+                Assert.False(other.Accepts(second));
+                Assert.True(other.Accepts(kept));
+            }
+            finally
+            {
+                Repository.DeleteUserSessions(account);
+                Repository.DeleteUserSessions(otherAccount);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Ending an account's sessions in one company leaves its session in another company and other accounts alone")]
+        public void DeleteUserSessions_OneCompany_OtherServer_RefusesAfterPoll()
+        {
+            var other = new OtherServer(_fx, _commonId);
+            Guid account = Guid.NewGuid(), otherAccount = Guid.NewGuid();
+            Guid ended = StoreAndCache(other, account, "propa");
+            Guid otherCompany = StoreAndCache(other, account, "propb");
+            Guid otherUser = StoreAndCache(other, otherAccount, "propa");
+            try
+            {
+                EndLocally(Repository.DeleteUserSessions(account, "PROPA"));
+
+                Assert.False(LocalAccepts(ended));
+                other.Poll();
+                Assert.False(other.Accepts(ended));
+                foreach (var kept in new[] { otherCompany, otherUser })
+                {
+                    Assert.True(LocalAccepts(kept));
+                    Assert.True(other.Accepts(kept));
+                }
+            }
+            finally
+            {
+                Repository.DeleteUserSessions(account);
+                Repository.DeleteUserSessions(otherAccount);
+            }
+        }
+
+        [DbTheory(DatabaseType.SQLServer)]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("Disabling an operator or resetting its password ends its sessions on the other server, and no other operator's")]
+        public void EndOperator_OtherServer_RefusesAfterPoll(bool disable)
+        {
+            WithOperators((operatorId, otherId) =>
+            {
+                var other = new OtherServer(_fx, _commonId);
+                Guid ended = SignIn(operatorId);
+                Guid kept = SignIn(otherId);
+                Assert.True(other.Accepts(ended));
+                Assert.True(other.Accepts(kept));
+
+                var bo = NewBo(isLocalCall: true);
+                if (disable) { bo.DisableOperator(new DisableOperatorArgs { OperatorId = operatorId }); }
+                else { bo.ResetOperatorPassword(new ResetOperatorPasswordArgs { OperatorId = operatorId, Password = Password + " new" }); }
+
+                Assert.False(LocalAccepts(ended));
+                Assert.True(other.Accepts(ended));
+                other.Poll();
+                Assert.Null(other.Sessions.Get(ended)); // Announced by itself, not only refused by the operator's stamp.
+                Assert.False(other.Accepts(ended));
+                Assert.True(other.Accepts(kept));
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("An operator who changes the password keeps the calling session on both servers and loses the others")]
+        public void ChangeOperatorPassword_OtherServer_KeepsCallingSession()
+        {
+            WithOperators((operatorId, _) =>
+            {
+                var other = new OtherServer(_fx, _commonId);
+                Guid calling = SignIn(operatorId);
+                Guid ended = SignIn(operatorId);
+                Assert.True(other.Accepts(calling));
+                Assert.True(other.Accepts(ended));
+
+                NewBo(calling).ChangeOperatorPassword(new ChangeOperatorPasswordArgs
+                {
+                    CurrentPassword = Password,
+                    NewPassword = Password + " new",
+                });
+                other.Poll();
+
+                Assert.True(LocalAccepts(calling));
+                Assert.True(other.Accepts(calling));
+                Assert.False(LocalAccepts(ended));
+                Assert.False(other.Accepts(ended));
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("The announcement of an ended session carries the storage key and never the token")]
+        public void Logout_Announcement_HoldsNoToken()
+        {
+            Guid accessToken = StoreSeedUserSession();
+            NewBo(accessToken).Logout(new LogoutArgs());
+
+            string storageKey = AccessTokenHasher.ComputeStorageKey(accessToken).ToString("N");
+            Assert.Equal(1, CountAnnouncements(storageKey));
+            Assert.Equal(0, CountAnnouncements(accessToken.ToString("N")));
+            Assert.Equal(0, CountAnnouncements(accessToken.ToString("D")));
+        }
+
+        private int CountAnnouncements(string text)
+            => Convert.ToInt32(_fx.NewDbAccess(_commonId).Execute(new DbCommandSpec(DbCommandKind.Scalar,
+                "SELECT COUNT(*) FROM st_cache_notify WHERE cache_key LIKE {0}", "%" + text + "%")).Scalar,
+                global::System.Globalization.CultureInfo.InvariantCulture);
+
+        private Guid SignIn(string operatorId)
+            => NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password }).AccessToken;
+
+        private void WithOperators(Action<string, string> test)
+        {
+            string[] ids = ["sp" + Guid.NewGuid().ToString("N")[..16], "sp" + Guid.NewGuid().ToString("N")[..16]];
+            var operators = _fx.GetRequiredService<IRepositoryFactory>().Create<IOperatorRepository>();
+            try
+            {
+                foreach (string id in ids)
+                    NewBo(isLocalCall: true).AddOperator(new AddOperatorArgs { OperatorId = id, OperatorName = "Ops", Password = Password });
+                test(ids[0], ids[1]);
+            }
+            finally
+            {
+                foreach (string id in ids)
+                {
+                    if (operators.FindById(id) is { } account) { Repository.DeleteOperatorSessions(account.RowId, string.Empty); }
+                    _fx.NewDbAccess(_commonId).Execute(new DbCommandSpec(DbCommandKind.NonQuery, "DELETE FROM st_operator WHERE sys_id = {0}", id));
+                }
+            }
+        }
+    }
+}

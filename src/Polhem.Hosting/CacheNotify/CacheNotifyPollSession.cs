@@ -23,7 +23,9 @@ namespace Polhem.Hosting.CacheNotify
     /// Later calls read rows at or after <c>highWater - margin</c>; the overlap covers a long
     /// transaction whose update time precedes its commit visibility, and the version comparison
     /// keeps the overlap idempotent (a key absent from the mirror counts as version 0, so a key
-    /// first seen after startup evicts once — a no-op when nothing is cached).
+    /// first seen after startup evicts once — a no-op when nothing is cached). The mirror holds only the
+    /// keys of the last read: a row outside the overlap comes back only when it was touched again, with a
+    /// higher version. That keeps it small although every ended session has a key of its own.
     /// </para>
     /// </remarks>
     internal sealed class CacheNotifyPollSession
@@ -32,7 +34,7 @@ namespace Polhem.Hosting.CacheNotify
         private readonly string _databaseId;
         private readonly TimeSpan _margin;
 
-        private readonly Dictionary<string, long> _mirror = new(StringComparer.Ordinal);
+        private Dictionary<string, long> _mirror = new(StringComparer.Ordinal);
         private DateTime _highWater;
         private bool _baselineTaken;
 
@@ -69,6 +71,7 @@ namespace Polhem.Hosting.CacheNotify
             }
 
             DateTime maxSeen = _highWater;
+            var seen = new Dictionary<string, long>(StringComparer.Ordinal);
             foreach (var change in _reader.ReadChangesSince(_databaseId, _highWater - _margin))
             {
                 // Idempotent across the overlap window: act only on a strictly higher version.
@@ -77,12 +80,13 @@ namespace Polhem.Hosting.CacheNotify
                 {
                     // Publish the version; entries carrying this notify key expire on next read.
                     CacheInfo.NotifyVersions.SetVersion(change.CacheKey, change.Version);
-                    _mirror[change.CacheKey] = change.Version;
                 }
+                seen[change.CacheKey] = Math.Max(change.Version, mirrored);
 
                 if (change.UpdateTime > maxSeen) maxSeen = change.UpdateTime;
             }
 
+            _mirror = seen;
             _highWater = maxSeen;
         }
     }

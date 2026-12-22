@@ -219,3 +219,4 @@ const Polhem.Definition.Identity.OperatorInfo.OperatorNameMaxLength = 50 -> int
 const Polhem.Definition.Language.PolhemMessages.OperatorPasswordIncorrect = "PolhemMessages.Operator.PasswordIncorrect" -> string!
 const Polhem.Definition.Language.PolhemMessages.OperatorPasswordLength = "PolhemMessages.Operator.PasswordLength" -> string!
 const Polhem.Definition.Language.PolhemMessages.OperatorSessionRequired = "PolhemMessages.Operator.SessionRequired" -> string!
+Polhem.Definition.Identity.ISessionInfoService.RemoveByStorageKey(System.Guid storageKey) -> void

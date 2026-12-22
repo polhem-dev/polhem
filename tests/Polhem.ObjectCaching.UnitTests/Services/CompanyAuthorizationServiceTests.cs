@@ -93,6 +93,8 @@ namespace Polhem.ObjectCaching.UnitTests.Services
             public SessionInfo Get(Guid accessToken) => _session!;
             public void Set(SessionInfo sessionInfo) { }
             public void Remove(Guid accessToken) { }
+
+            public void RemoveByStorageKey(Guid storageKey) => throw new NotSupportedException();
         }
 
         private sealed class FakeRolePermissionService : IRolePermissionService

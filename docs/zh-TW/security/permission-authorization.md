@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 31190297c048514840c3534fa4779df2a226d24c -->
+<!-- source: en/security/permission-authorization.md blob: 7a4700edb816f438ebaba2b52b4775789e3e48df -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -340,7 +340,7 @@ UserContext.SignOut();                                // 讓 circuit 的 client 
 
 帳號屬於某家公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)），而公司的帳號對整個部署不代表任何身分，所以沒有任何公司 session 持有部署層授權。部署層授權屬於**部署維運人員**：common 資料表 `st_operator` 中的帳號，以 `SystemBusinessObject.OperatorLogin` 登入（帳號與密碼，不帶公司），永遠不經過 `Login`。公司帳號無法在那裡登入，維運帳號也無法登入任何公司。
 
-框架的 `DeploymentAuthorizationService` 只對「未過期、帳號仍為啟用，且帳號密碼仍是登入當時那一組」的維運 session 回答 `true`。它從行程內快取（`OperatorInfo`）讀取帳號，而不是每次呼叫都查資料庫。停用帳號或設定密碼都會通知該快取，該帳號的 session 因此結束，之後重新啟用帳號也不會恢復。執行中的伺服端在下一次 cache-notify 輪詢時得知變更；快取本身也會在幾分鐘後到期，這限定了漏接通知的節點還能接受舊 session 的時間。維運 session 沒有公司，所以每個需要公司的呼叫都會被拒絕，和任何尚未進入公司的 session 一樣。
+框架的 `DeploymentAuthorizationService` 只對「未過期、帳號仍為啟用，且帳號密碼仍是登入當時那一組」的維運 session 回答 `true`。它從行程內快取（`OperatorInfo`）讀取帳號，而不是每次呼叫都查資料庫。停用帳號或設定密碼都會通知該快取，該帳號的 session 因此結束，之後重新啟用帳號也不會恢復。執行中的伺服端在下一次 cache-notify 輪詢時得知變更；快取本身也會在幾分鐘後到期，這限定了漏接通知的節點還能接受舊 session 的時間。因此部署多台伺服器時必須啟用 cache-notify，維運人員的 session 與其他任何在到期前就結束的 session 都一樣（見 [Session 持久化限制](../architecture/development-constraints.md#session-持久化限制)）。維運 session 沒有公司，所以每個需要公司的呼叫都會被拒絕，和任何尚未進入公司的 session 一樣。
 
 維運帳號只能在主機上建立、停用與重設密碼，透過 `LocalOnly` 方法 `AddOperator`、`DisableOperator` 與 `ResetOperatorPassword`，由主機的 `db operator` 指令呼叫（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。設定新密碼也會重新啟用帳號。該指令自行建立 business object，不經過 API，所以不需要 session：能執行主機的人就是受信任的。在行程內呼叫它們的用戶端（例如自行載入後端的前端）則和任何 `Authenticated` 方法一樣，必須有仍有效的維運 session：尚未登入的訪客、已登出的使用者與公司的 session 都會被拒絕，而遠端呼叫不論帶什麼都會被拒絕。維運人員以這種方式停用自己的帳號或重設自己的密碼時，發出呼叫的那個 session 也會結束。維運人員可遠端以 `ChangeOperatorPassword` 變更自己的密碼，變更後會結束自己的其他 session，保留發出呼叫的這一個。這個呼叫需要加密的 payload，在瀏覽器內執行的用戶端（WebAssembly）無法送出，所以伺服端在那裡會拒絕，API 金鑰方法也一樣。維運帳號的登入失敗另有自己的鎖定計數，由各行程保存在記憶體中：`db operator reset` 在自己的行程執行，不會清除執行中伺服端的鎖定，請等它自行解除。此外，維運人員的稽核紀錄以 `*` 作為公司。部署的第一把 API 金鑰同樣由維運人員發行，見第 11 節。
 

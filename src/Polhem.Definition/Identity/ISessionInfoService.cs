@@ -20,5 +20,12 @@ namespace Polhem.Definition.Identity
         /// Removes the specified session info from cache (and invalidates the persisted state if necessary).
         /// </summary>
         void Remove(Guid accessToken);
+
+        /// <summary>
+        /// Removes from cache the session info stored under the given key, for a caller that ended the session without
+        /// knowing its access token.
+        /// </summary>
+        /// <param name="storageKey">The session's storage key (<see cref="Polhem.Core.Security.AccessTokenHasher.ComputeStorageKey"/>).</param>
+        void RemoveByStorageKey(Guid storageKey);
     }
 }

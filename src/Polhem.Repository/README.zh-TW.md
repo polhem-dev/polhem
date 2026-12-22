@@ -43,6 +43,7 @@ Repository 皆為 `internal`。Host 透過 `Polhem.Repository.Abstractions` 中�
 - Session -- `st_session` 的資料列保存 session 種子：序列化為 XML 的 `SessionUser`，以存取權杖的雜湊值
   （`AccessTokenHasher`）為鍵，因此權杖本身不會被儲存。存取權杖由商業層在登入時核發，而不是由 Repository
   產生。讀取時會篩掉過期的資料列但不刪除；過期資料列由 host 的過期 session 清理服務（`Polhem.Hosting`）移除。
+  在到期前結束的 session，會在刪除資料列的同一個交易中經 cache-notify 通知，讓其他伺服器移除它。
 - 資料庫管理 -- 連線測試透過 `ConnectionStringTemplate` 解析 `{@DbName}`、`{@UserId}`、`{@Password}` 佔位符；
   結構升級透過 `TableSchemaBuilder` 進行。
 

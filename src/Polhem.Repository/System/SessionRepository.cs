@@ -1,9 +1,12 @@
+using System.Data;
+using System.Data.Common;
 using Polhem.Core;
 using Polhem.Core.Data;
 using Polhem.Core.Security;
 using Polhem.Core.Serialization;
 using Polhem.Db;
 using Polhem.Definition;
+using Polhem.Definition.Database;
 using Polhem.Repository.Abstractions.System;
 using Polhem.Definition.Identity;
 
@@ -22,6 +25,11 @@ namespace Polhem.Repository.System
     /// the caller presents before using it, and <see cref="SessionUser.AccessToken"/> is left out of
     /// <c>session_user_xml</c>. Read access to <c>st_session</c> therefore yields no usable bearer token.
     /// <c>SessionRepositoryTests</c> checks the stored row on every provider.
+    /// </para>
+    /// <para>
+    /// Ending a session deletes its row and announces it on <see cref="IRepositoryContext.CacheNotify"/> in the same
+    /// transaction, so a server either sees both or neither. With no channel in the context the row is still deleted, and
+    /// another server follows once its cached session lapses.
     /// </para>
     /// </remarks>
     internal sealed class SessionRepository : RepositoryBase, ISessionRepository
@@ -42,12 +50,14 @@ namespace Polhem.Repository.System
         {
             ArgumentNullException.ThrowIfNull(sessionUser);
 
+            var (userRowId, companyId) = AccountOf(sessionUser);
             string xml = XmlCodec.Serialize(sessionUser);
             string sql = "INSERT INTO st_session \n" +
-                                 "(access_token, session_user_xml, sys_insert_time, sys_invalid_time) \n" +
+                                 "(access_token, user_rowid, company_id, session_user_xml, sys_insert_time, sys_invalid_time) \n" +
                                  "VALUES (" + CommandTextVariable.Parameters + ")";
             var command = new DbCommandSpec(DbCommandKind.NonQuery, sql,
-                AccessTokenHasher.ComputeStorageKey(sessionUser.AccessToken), xml, DateTime.UtcNow, sessionUser.EndTime);
+                AccessTokenHasher.ComputeStorageKey(sessionUser.AccessToken), userRowId, companyId, xml,
+                DateTime.UtcNow, sessionUser.EndTime);
             var dbAccess = CreateDbAccess();
             dbAccess.Execute(command);
         }
@@ -69,62 +79,176 @@ namespace Polhem.Repository.System
             // current session and the seed lives inside a single XML column, so a read-modify-write
             // would cost an extra round trip to reach the same state.
             string xml = XmlCodec.Serialize(sessionUser);
+            var (userRowId, companyId) = AccountOf(sessionUser);
             string sql = "UPDATE st_session \n" +
-                                 "SET session_user_xml={1}, sys_invalid_time={2} \n" +
+                                 "SET session_user_xml={1}, sys_invalid_time={2}, user_rowid={3}, company_id={4} \n" +
                                  "WHERE access_token={0}";
             return new DbCommandSpec(DbCommandKind.NonQuery, sql,
-                AccessTokenHasher.ComputeStorageKey(sessionUser.AccessToken), xml, sessionUser.EndTime);
+                AccessTokenHasher.ComputeStorageKey(sessionUser.AccessToken), xml, sessionUser.EndTime, userRowId, companyId);
         }
+
+        /// <summary>
+        /// Gets the account and the company a session is stored under, which is what the sessions of an account are
+        /// found by.
+        /// </summary>
+        /// <remarks>
+        /// An operator's session belongs to no company, so the placeholder that no company id can equal stands in.
+        /// </remarks>
+        private static (Guid UserRowId, string CompanyId) AccountOf(SessionUser sessionUser)
+            => sessionUser.OperatorRowId != Guid.Empty
+                ? (sessionUser.OperatorRowId, OperatorInfo.CompanyPlaceholder)
+                : (sessionUser.UserRowId, CompanyInfo.NormalizeId(sessionUser.CompanyId ?? string.Empty));
 
         /// <inheritdoc/>
         public void DeleteSession(Guid accessToken)
         {
-            string sql = "DELETE FROM st_session \n" +
-                                 "WHERE access_token={0}";
-            var command = new DbCommandSpec(DbCommandKind.NonQuery, sql, AccessTokenHasher.ComputeStorageKey(accessToken));
-            var dbAccess = CreateDbAccess();
-            dbAccess.Execute(command);
-        }
-
-        /// <inheritdoc/>
-        public int DeleteExpiredSessions()
-        {
-            string sql = "DELETE FROM st_session \n" +
-                                 "WHERE sys_invalid_time <= {0}";
-            var command = new DbCommandSpec(DbCommandKind.NonQuery, sql, DateTime.UtcNow);
-            var dbAccess = CreateDbAccess();
-            var result = dbAccess.Execute(command);
-            return result.RowsAffected;
+            using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
+            connection.Open();
+            EndSession(connection, AccessTokenHasher.ComputeStorageKey(accessToken), string.Empty);
         }
 
         /// <inheritdoc/>
         /// <remarks>
-        /// The seed is one XML column and the table has no operator column, so the rows are found by the element the
-        /// serializer writes for <see cref="SessionUser.OperatorRowId"/>. A row id is a GUID in its "D" format, which
-        /// holds no <c>LIKE</c> wildcard, and it is passed as a parameter.
-        /// <para>
-        /// The stamp is a digest in hexadecimal, so it holds no wildcard either.
-        /// </para>
-        /// <para>
-        /// WARNING: renaming <see cref="SessionUser.OperatorRowId"/> or <see cref="SessionUser.OperatorStamp"/>, or changing how the serializer writes a GUID breaks
-        /// this match, and the ended sessions of an operator would then stay in the table until they expire.
-        /// <c>SessionRepositoryOperatorTests</c> covers the round trip.
-        /// </para>
+        /// Also deletes the announcements of ended sessions older than <see cref="NotifyRetention"/>. Each ended session
+        /// leaves a row of its own in <c>st_cache_notify</c>, which nothing else reclaims.
         /// </remarks>
-        public int DeleteOperatorSessions(Guid operatorRowId, string endedStamp)
+        public int DeleteExpiredSessions()
         {
-            if (operatorRowId == Guid.Empty) { return 0; }
-            string owner = ElementPattern(nameof(SessionUser.OperatorRowId), operatorRowId.ToString("D"));
-            const string sql = "DELETE FROM st_session \n" +
-                               "WHERE session_user_xml LIKE {0}";
-            var command = StringUtilities.IsEmpty(endedStamp)
-                ? new DbCommandSpec(DbCommandKind.NonQuery, sql, owner)
-                : new DbCommandSpec(DbCommandKind.NonQuery, sql + " AND session_user_xml LIKE {1}", owner,
-                    ElementPattern(nameof(SessionUser.OperatorStamp), endedStamp));
-            return CreateDbAccess().Execute(command).RowsAffected;
+            var now = DateTime.UtcNow;
+            string sql = "DELETE FROM st_session \n" +
+                                 "WHERE sys_invalid_time <= {0}";
+            var dbAccess = CreateDbAccess();
+            int deleted = dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, now)).RowsAffected;
+
+            if (Context.CacheNotify != null)
+            {
+                const string notifySql = "DELETE FROM st_cache_notify \n" +
+                                         "WHERE cache_key LIKE {0} AND sys_update_time < {1}";
+                dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, notifySql, NotifyKeyPrefix + "%", now - NotifyRetention));
+            }
+            return deleted;
         }
 
-        private static string ElementPattern(string element, string value) => $"%<{element}>{value}</{element}>%";
+        /// <inheritdoc/>
+        public IReadOnlyList<Guid> DeleteUserSessions(Guid userRowId)
+        {
+            if (userRowId == Guid.Empty) { return []; }
+            return EndSessions("user_rowid = {0} AND company_id <> {1}", [userRowId, OperatorInfo.CompanyPlaceholder], string.Empty);
+        }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<Guid> DeleteUserSessions(Guid userRowId, string companyId)
+        {
+            // Refused rather than answered with nothing: a blank company must not read as "every company".
+            ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
+            if (userRowId == Guid.Empty) { return []; }
+            return EndSessions("user_rowid = {0} AND company_id = {1}", [userRowId, CompanyInfo.NormalizeId(companyId)], string.Empty);
+        }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<Guid> DeleteOperatorSessions(Guid operatorRowId, string endedStamp)
+        {
+            if (operatorRowId == Guid.Empty) { return []; }
+            return EndSessions("user_rowid = {0} AND company_id = {1}", [operatorRowId, OperatorInfo.CompanyPlaceholder], endedStamp);
+        }
+
+        /// <summary>
+        /// Deletes and announces the matching sessions, each in a transaction of its own.
+        /// </summary>
+        /// <param name="condition">The condition on the account columns; a constant of this class, never input.</param>
+        /// <param name="values">The values of the condition's placeholders.</param>
+        /// <param name="endedStamp">The operator stamp a session must have to be deleted; empty for any session.</param>
+        /// <returns>The storage keys of the sessions deleted.</returns>
+        /// <remarks>
+        /// IMPORTANT: not one transaction for all of them. An announcement is stamped before its commit, and a server
+        /// reads back only a few seconds (<c>CacheNotifyOptions.MarginSeconds</c>) behind the newest stamp it has seen.
+        /// The transaction of an account with many sessions could outlast that, and the other servers would never read
+        /// its announcements. A failure half way leaves the remaining sessions as they were.
+        /// </remarks>
+        private List<Guid> EndSessions(string condition, object[] values, string endedStamp)
+        {
+            using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
+            connection.Open();
+            var rows = new DbAccess(connection, DatabaseType).Execute(new DbCommandSpec(DbCommandKind.DataTable,
+                "SELECT access_token FROM st_session WHERE " + condition, values)).Table!.Rows;
+
+            return rows.Cast<DataRow>()
+                .Select(row => ValueUtilities.CGuid(row["access_token"]))
+                .Where(storageKey => EndSession(connection, storageKey, endedStamp))
+                .ToList();
+        }
+
+        /// <summary>
+        /// Deletes one session and announces it, in one transaction.
+        /// </summary>
+        /// <param name="connection">The open connection.</param>
+        /// <param name="storageKey">The session's storage key.</param>
+        /// <param name="endedStamp">The operator stamp the session must have to be deleted; empty for any session.</param>
+        /// <returns><c>true</c> when the session was deleted; <c>false</c> when it is gone or has another stamp.</returns>
+        private bool EndSession(DbConnection connection, Guid storageKey, string endedStamp)
+        {
+            var dbType = DatabaseType;
+            var dbAccess = new DbAccess(connection, dbType);
+            using DbTransaction transaction = connection.BeginTransaction();
+
+            if (StringUtilities.IsNotEmpty(endedStamp) && !HasStamp(dbAccess, storageKey, endedStamp, transaction)) { return false; }
+            int deleted = dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                "DELETE FROM st_session WHERE access_token = {0}", storageKey), transaction).RowsAffected;
+            // Announced only when a row went, so ending a session twice announces it once.
+            if (deleted == 0) { return false; }
+
+            Context.CacheNotify?.Touch(NotifyKey(storageKey), transaction, dbType);
+            transaction.Commit();
+            return true;
+        }
+
+        private static bool HasStamp(DbAccess dbAccess, Guid storageKey, string stamp, DbTransaction transaction)
+        {
+            // IMPORTANT: assigning a column to itself locks the row on every provider before it is read. An operator who
+            // changes the password through this session rewrites its stamp, and a stamp read without the lock could be
+            // the old one while the delete already hits the session that goes on.
+            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                "UPDATE st_session SET sys_invalid_time = sys_invalid_time WHERE access_token = {0}", storageKey), transaction);
+            string xml = ValueUtilities.CStr(dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar,
+                "SELECT session_user_xml FROM st_session WHERE access_token = {0}", storageKey), transaction).Scalar ?? string.Empty);
+            if (StringUtilities.IsEmpty(xml)) { return false; }
+            try
+            {
+                return string.Equals(XmlCodec.Deserialize<SessionUser>(xml)?.OperatorStamp, stamp, StringComparison.Ordinal);
+            }
+            catch (InvalidOperationException)
+            {
+                // `XmlSerializer` reports XML it cannot read this way. No session can be rebuilt from such a seed, and it
+                // must not keep the others from being ended; the cleanup deletes it when it expires.
+                return false;
+            }
+        }
+
+        private const string NotifyKeyPrefix = nameof(SessionInfo) + ":";
+
+        /// <summary>
+        /// How long the announcement of an ended session is kept.
+        /// </summary>
+        /// <remarks>
+        /// Longer than the longest session the framework issues (<c>CreateSession</c> allows 24 hours), so by the time
+        /// the row goes, a server that never read it refuses the session because it has expired.
+        /// </remarks>
+        internal static readonly TimeSpan NotifyRetention = TimeSpan.FromDays(2);
+
+        /// <summary>
+        /// Builds the cache-notify key that announces the end of a session.
+        /// </summary>
+        /// <param name="storageKey">The session's storage key (<see cref="AccessTokenHasher.ComputeStorageKey"/>).</param>
+        /// <remarks>
+        /// IMPORTANT: it carries the storage key, never the token, which must not be written to a table.
+        /// <para>
+        /// WARNING: it must match the key <c>SessionInfoCache</c> gives its entries. One that does not match leaves an
+        /// ended session alive on the other servers; <c>SessionEndPropagationTests</c> covers the pair.
+        /// </para>
+        /// </remarks>
+        internal static string NotifyKey(Guid storageKey) => NotifyKeyPrefix + storageKey.ToString("N");
+
+        private DatabaseType DatabaseType => Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
 
         /// <inheritdoc/>
         /// <remarks>

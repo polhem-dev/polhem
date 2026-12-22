@@ -52,16 +52,16 @@ namespace Polhem.Repository.UnitTests
                 Assert.Equal(target, repo.GetSession(first.AccessToken)!.OperatorRowId);
                 Assert.Equal("stamp", repo.GetSession(first.AccessToken)!.OperatorStamp);
 
-                Assert.Equal(2, repo.DeleteOperatorSessions(target, "stamp"));
+                Assert.Equal(2, repo.DeleteOperatorSessions(target, "stamp").Count);
 
                 Assert.Null(repo.GetSession(first.AccessToken));
                 Assert.Null(repo.GetSession(second.AccessToken));
                 Assert.Equal(other, repo.GetSession(otherOperator.AccessToken)!.OperatorRowId);
                 Assert.Equal(Guid.Empty, repo.GetSession(company.AccessToken)!.OperatorRowId);
                 Assert.Equal("newstamp", repo.GetSession(kept.AccessToken)!.OperatorStamp);
-                Assert.Equal(1, repo.DeleteOperatorSessions(target, string.Empty));
+                Assert.Single(repo.DeleteOperatorSessions(target, string.Empty));
                 Assert.Null(repo.GetSession(kept.AccessToken));
-                Assert.Equal(0, repo.DeleteOperatorSessions(Guid.Empty, string.Empty));
+                Assert.Empty(repo.DeleteOperatorSessions(Guid.Empty, string.Empty));
             }
             finally
             {

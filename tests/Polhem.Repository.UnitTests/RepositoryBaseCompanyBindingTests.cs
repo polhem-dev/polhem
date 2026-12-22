@@ -155,6 +155,8 @@ namespace Polhem.Repository.UnitTests
             public void Set(SessionInfo sessionInfo) => throw new NotSupportedException();
 
             public void Remove(Guid accessToken) => throw new NotSupportedException();
+
+            public void RemoveByStorageKey(Guid storageKey) => throw new NotSupportedException();
         }
     }
 }

@@ -259,7 +259,7 @@ namespace Polhem.Business.UnitTests
         }
 
         [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("Enabling a disabled operator again does not bring back a session this process still has cached")]
+        [DisplayName("Enabling a disabled operator again does not bring back a session a server still has cached")]
         public void ResetOperatorPassword_AfterDisable_DoesNotReviveCachedSession()
         {
             WithOperator(operatorId =>
@@ -267,9 +267,14 @@ namespace Polhem.Business.UnitTests
                 var result = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password });
                 try
                 {
+                    var sessions = _fx.GetRequiredService<ISessionInfoService>();
+                    var cached = sessions.Get(result.AccessToken);
+                    Assert.NotNull(cached);
                     NewBo(isLocalCall: true).DisableOperator(new DisableOperatorArgs { OperatorId = operatorId });
                     NewBo(isLocalCall: true).ResetOperatorPassword(new ResetOperatorPasswordArgs { OperatorId = operatorId, Password = Password });
-                    Assert.NotNull(_fx.GetRequiredService<ISessionInfoService>().Get(result.AccessToken));
+                    Assert.Null(sessions.Get(result.AccessToken));
+                    // A server that has not heard of the ended session yet still has it cached; the stamp refuses it there.
+                    sessions.Set(cached);
                     AssertEnded(result.AccessToken);
                 }
                 finally
