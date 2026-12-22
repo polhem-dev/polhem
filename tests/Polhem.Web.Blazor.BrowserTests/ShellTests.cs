@@ -25,10 +25,10 @@ namespace Polhem.Web.Blazor.BrowserTests
             _shellBackend = shellBackend;
         }
 
-        private async Task<IPage> OpenAsync(int width = 1000)
+        private async Task<IPage> OpenAsync(int width = 1000, bool slow = false)
         {
             var page = await _fixture.Browser.NewPageAsync(new BrowserNewPageOptions { ViewportSize = new ViewportSize { Width = width, Height = 700 } }).ConfigureAwait(false);
-            await page.GotoAsync(_fixture.Address + "/shell").ConfigureAwait(false);
+            await page.GotoAsync((slow ? _fixture.SlowAddress : _fixture.Address) + "/shell").ConfigureAwait(false);
             await page.Locator("body[data-interactive]").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Attached }).ConfigureAwait(false);
             return page;
         }
@@ -50,6 +50,24 @@ namespace Polhem.Web.Blazor.BrowserTests
             await SignInAsync(page);
 
             Assert.Equal((ShellTestBackend.Company, "typed-user", "secret"), _shellBackend.LastLogin);
+        }
+
+        [BrowserFact]
+        [DisplayName("Over a slow link a double click on Sign out ends the session once and leaves the page")]
+        public async Task SlowLink_DoubleClickSignOut_EndsSessionOnce()
+        {
+            var page = await OpenAsync(slow: true);
+            await SignInAsync(page);
+            int ended = _shellBackend.LogoutCount;
+
+            await page.Locator(".polhem-shell__signout").DblClickAsync();
+
+            // Signing out goes to the site's root, which in this site is a page outside the shell.
+            await page.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/");
+            await Assertions.Expect(page.Locator("#shell-page")).ToHaveCountAsync(0);
+            // Longer than the link's round trip, so the second click has arrived.
+            await page.WaitForTimeoutAsync(800);
+            Assert.Equal(ended + 1, _shellBackend.LogoutCount);
         }
 
         [BrowserFact]

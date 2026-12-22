@@ -46,9 +46,16 @@ namespace Polhem.Web.Blazor.BehaviorTests
             return this;
         }
 
+        /// <summary>Gets the access token the latest call carried.</summary>
+        public Guid LastAccessToken { get; private set; }
+
         /// <summary>Creates a client whose calls all come to this server.</summary>
         public PolhemApiClient CreateClient()
-            => PolhemApiClient.CreateWithTransport(_ => this, payloadOptions: PayloadOptions);
+            => PolhemApiClient.CreateWithTransport(accessToken =>
+            {
+                LastAccessToken = accessToken;
+                return this;
+            }, payloadOptions: PayloadOptions);
 
         private TRequest Open<TRequest>(PayloadEnvelope envelope, string method)
         {

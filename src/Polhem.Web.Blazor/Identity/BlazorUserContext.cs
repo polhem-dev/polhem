@@ -130,6 +130,10 @@ namespace Polhem.Web.Blazor.Identity
         /// <summary>
         /// Signs the circuit's client out and clears this context.
         /// </summary>
+        /// <remarks>
+        /// It does not call the server, where the session stays valid until it expires. Call
+        /// <see cref="Polhem.Api.Client.Connectors.SystemApiConnector.LogoutAsync"/> first to end it there, as the shell does.
+        /// </remarks>
         public void SignOut()
         {
             _client.SignOut();

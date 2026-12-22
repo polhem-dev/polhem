@@ -42,6 +42,14 @@ namespace Polhem.Api.Client
         public void SignOut() => Volatile.Write(ref _credentials, ApiSessionCredentials.Anonymous);
 
         /// <summary>
+        /// Returns the session to <see cref="ApiSessionCredentials.Anonymous"/> when <paramref name="credentials"/> are
+        /// still the current ones, so the late answer to an old sign-out does not end a newer sign-in.
+        /// </summary>
+        /// <param name="credentials">The credentials that were signed out.</param>
+        internal void SignOutIfCurrent(ApiSessionCredentials credentials)
+            => Interlocked.CompareExchange(ref _credentials, ApiSessionCredentials.Anonymous, credentials);
+
+        /// <summary>
         /// Hands out the next sequence number for this session's replay frames.
         /// </summary>
         /// <returns>A number this session has not returned before.</returns>

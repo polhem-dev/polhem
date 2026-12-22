@@ -145,7 +145,9 @@ namespace Polhem.Business.System
             // Get-and-clear company context first so any consumer holding a SessionInfo
             // reference sees the clean state before the cache entry disappears.
             var sessionInfo = SessionInfoService.Get(AccessToken);
-            if (sessionInfo != null && sessionInfo.CompanyId != null)
+            // Read before the scope is cleared, so the audit entry names the company the user signs out of.
+            string? companyId = sessionInfo?.CompanyId;
+            if (sessionInfo != null && companyId != null)
             {
                 sessionInfo.CompanyScope = SessionCompanyScope.None;
                 SessionInfoService.Set(sessionInfo);
@@ -154,7 +156,7 @@ namespace Polhem.Business.System
             // An operator's session has no company; its entries carry the placeholder in its place.
             bool isOperator = sessionInfo is { IsOperator: true };
             WriteLoginAudit(LoginEvent.Logout, sessionInfo?.UserId,
-                isOperator ? OperatorInfo.CompanyPlaceholder : sessionInfo?.CompanyId,
+                isOperator ? OperatorInfo.CompanyPlaceholder : companyId,
                 isOperator ? OperatorInfo.CompanyPlaceholder : null, sessionInfo?.UserName,
                 AccessToken, null, LogoutSource);
             // WARNING: the seed must go before the cache entry, and it must go at all. Sessions are

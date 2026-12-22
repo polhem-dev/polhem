@@ -100,8 +100,14 @@ namespace Polhem.Hosting.UnitTests
                 await client.System.AddOperatorAsync(addedId, "Second", Password);
                 Assert.NotNull(Service<IRepositoryFactory>().Create<IOperatorRepository>().FindById(addedId));
 
+                var credentials = client.Session.Credentials;
                 await client.System.LogoutAsync();
                 await Assert.ThrowsAsync<AuthenticationRequiredException>(() => client.System.ListApiKeysAsync());
+
+                // The old access token is dead on the server, not only forgotten by the client.
+                client.Session.SignIn(credentials);
+                await Assert.ThrowsAsync<AuthenticationRequiredException>(() => client.System.ListApiKeysAsync());
+                client.SignOut();
                 await Assert.ThrowsAsync<AuthenticationRequiredException>(() => client.System.DisableOperatorAsync(addedId));
                 Assert.True(Service<IRepositoryFactory>().Create<IOperatorRepository>().FindById(addedId)!.Enabled);
             }
@@ -111,6 +117,22 @@ namespace Polhem.Hosting.UnitTests
                 DeleteOperator(operatorId);
                 DeleteOperator(addedId);
             }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("The access token of a company account is refused after signing out")]
+        public async Task Logout_CompanySession_TokenIsRefused()
+        {
+            var client = NewClient();
+            var credentials = new ApiSessionCredentials(TestSessionFactory.CreateAccessToken(_fx), [], string.Empty);
+            client.Session.SignIn(credentials);
+            await client.System.GetDefineAsync<Polhem.Definition.Settings.MenuSettings>(DefineType.MenuSettings);
+
+            await client.System.LogoutAsync();
+
+            client.Session.SignIn(credentials);
+            await Assert.ThrowsAsync<AuthenticationRequiredException>(
+                () => client.System.GetDefineAsync<Polhem.Definition.Settings.MenuSettings>(DefineType.MenuSettings));
         }
 
         [DbFact(DatabaseType.SQLServer)]

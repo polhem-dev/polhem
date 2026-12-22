@@ -310,10 +310,25 @@ A Blazor host, Server or WebAssembly, replaces steps 1, 3 and 4: `AddPolhemBlazo
 ```csharp
 @inject BlazorUserContext UserContext
 @inject PolhemApiClient Client
+@inject ILogger<SignOutPage> Logger
 
 UserContext.ApplyLoginResult(await Client.System.LoginAsync(companyId, userId, password));   // records the company and the capability snapshot for this circuit
-UserContext.SignOut();                                                                         // signs the circuit's client out and clears the snapshot
+
+using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+try
+{
+    await Client.System.LogoutAsync(timeout.Token);   // ends the session on the server
+}
+catch (Exception ex)
+{
+    // An escaped exception would end the circuit; the user is signed out here either way.
+    Logger.LogWarning(ex, "Sign-out was not confirmed by the server.");
+}
+UserContext.SignOut();                                // signs the circuit's client out and clears the snapshot
 ```
+
+The shell's **Sign out** does both. A client in Local mode runs the call on the caller's thread, where the timeout
+cannot interrupt it, so the shell also moves the call to a thread of its own.
 
 > **Caveat — the Field dimension is UX, not a data boundary.** `GetList` / `GetData` still return the sensitive column's value; the client merely hides or locks it. A client that bypasses the standard UI could still receive the raw value over the API. Treat field permission as *presentation*. Anything that must never leave the server belongs behind an **Action** or **Record** boundary (Part 1), or its own permission model — not solely a `SensitiveCategory`. Server-side column masking is a separate future concern (see Non-goals).
 

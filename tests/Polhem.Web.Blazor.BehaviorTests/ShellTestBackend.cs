@@ -57,7 +57,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
                 })
                 .On<LogoutRequest>($"{SysProgIds.System}.{SystemActions.Logout}", _ =>
                 {
-                    LogoutCount++;
+                    LogoutTokens.Add(Server!.LastAccessToken);
                     return new LogoutResponse();
                 })
                 .On<GetDefineRequest>($"{SysProgIds.System}.{SystemActions.GetDefine}",
@@ -70,7 +70,10 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public const string OperatorId = "ops1";
 
         /// <summary>How many sessions were ended on the server.</summary>
-        public int LogoutCount { get; private set; }
+        public int LogoutCount => LogoutTokens.Count;
+
+        /// <summary>The access tokens of the sessions that were ended on the server.</summary>
+        public List<Guid> LogoutTokens { get; } = [];
 
         public FakeApiServer Server { get; }
 
