@@ -4,6 +4,8 @@ using Bunit.Rendering;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Polhem.Api.Client;
+using Polhem.Api.Core.Messages.System;
+using Polhem.Core.Exceptions;
 using Polhem.Definition;
 using Polhem.Tests.Shared;
 using Polhem.Web.Blazor.Identity;
@@ -22,6 +24,8 @@ namespace Polhem.Web.Blazor.BehaviorTests
         /// <summary>Gets the selector of a language button on the sign-in page.</summary>
         protected virtual string Language => "button.polhem-shell-signin__language";
         private readonly ShellTestBackend _backend = new();
+        private static readonly string s_logoutMethod = $"{SysProgIds.System}.{SystemActions.Logout}";
+
         private readonly CultureScope _culture = new("en-US");
 
         /// <inheritdoc />
@@ -266,11 +270,10 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
             SignInToMenu(cut);
             Assert.Equal($"{SysProgIds.System}.{SystemActions.Login}", _backend.Server.Calls[0]);
-            int calls = _backend.Server.Calls.Count;
             cut.Find("button.polhem-shell__signout").Click();
             cut.WaitForAssertion(() => cut.Find(".polhem-shell-signin"));
 
-            Assert.Equal(calls, _backend.Server.Calls.Count);
+            Assert.Equal($"{SysProgIds.System}.{SystemActions.Logout}", _backend.Server.Calls[^1]);
         }
 
         [Fact]
@@ -290,16 +293,128 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Fact]
-        [DisplayName("Signing out returns to the sign-in screen and clears the user")]
-        public void SignOut_ReturnsToSignIn()
+        [DisplayName("Signing out ends the session on the server, returns to the sign-in screen and clears the user")]
+        public void SignOut_EndsSessionAndReturnsToSignIn()
         {
             var cut = RenderLayout();
             SignInToMenu(cut);
+            var accessToken = Services.GetRequiredService<PolhemApiClient>().Session.Credentials.AccessToken;
+
+            cut.Find("button.polhem-shell__signout").Click();
+
+            cut.WaitForAssertion(() => cut.Find(".polhem-shell-signin"));
+            Assert.Equal([accessToken], _backend.LogoutTokens);
+            Assert.Null(Services.GetRequiredService<BlazorUserContext>().User);
+        }
+
+        [Fact]
+        [DisplayName("A server that does not answer does not keep the user signed in, and its late answer leaves the next sign-in alone")]
+        public async Task SignOut_ServerDoesNotAnswer_ReturnsToSignIn()
+        {
+            var answer = new TaskCompletionSource();
+            _backend.Server.Hold(s_logoutMethod, answer.Task);
+            var cut = RenderLayout();
+            SignInToMenu(cut);
+            ((ShellLayoutBase)cut.FindComponent<LayoutComponentBase>().Instance).SignOutTimeout = TimeSpan.FromMilliseconds(100);
 
             cut.Find("button.polhem-shell__signout").Click();
 
             cut.WaitForAssertion(() => cut.Find(".polhem-shell-signin"));
             Assert.Null(Services.GetRequiredService<BlazorUserContext>().User);
+            SignInToMenu(cut);
+            answer.SetResult();
+            await Task.Delay(100);
+            Assert.NotEqual(Guid.Empty, Services.GetRequiredService<PolhemApiClient>().Session.Credentials.AccessToken);
+            Assert.NotEmpty(cut.FindAll(LinkSelector));
+        }
+
+        [Fact]
+        [DisplayName("A server that blocks the calling thread, as an in-process call does, does not keep the user signed in")]
+        public void SignOut_CallBlocksItsThread_ReturnsToSignIn()
+        {
+            using var release = new ManualResetEventSlim();
+            var cut = RenderLayout();
+            SignInToMenu(cut);
+            _backend.Server.On<LogoutRequest>(s_logoutMethod, _ =>
+            {
+                release.Wait(TimeSpan.FromSeconds(30));
+                return new LogoutResponse();
+            });
+            ((ShellLayoutBase)cut.FindComponent<LayoutComponentBase>().Instance).SignOutTimeout = TimeSpan.FromMilliseconds(100);
+
+            cut.Find("button.polhem-shell__signout").Click();
+
+            try
+            {
+                cut.WaitForAssertion(() => cut.Find(".polhem-shell-signin"), TimeSpan.FromSeconds(10));
+            }
+            finally
+            {
+                release.Set();
+            }
+        }
+
+        [Fact]
+        [DisplayName("A sign-out that ends after an operator signed in leaves the operator signed in")]
+        public async Task SignOut_OperatorSignsInMeanwhile_KeepsOperator()
+        {
+            var answer = new TaskCompletionSource();
+            _backend.Server.Hold(s_logoutMethod, answer.Task);
+            var cut = RenderLayout();
+            SignInToMenu(cut);
+            var layout = (ShellLayoutBase)cut.FindComponent<LayoutComponentBase>().Instance;
+            var context = Services.GetRequiredService<BlazorUserContext>();
+            var client = Services.GetRequiredService<PolhemApiClient>();
+
+            var signingOut = cut.InvokeAsync(layout.SignOutAsync);
+            // The call arrives on another thread and draws nothing, so `WaitForAssertion` would not look again.
+            Assert.True(SpinWait.SpinUntil(() => _backend.LogoutCount == 1, TimeSpan.FromSeconds(10)));
+            await cut.InvokeAsync(async () => context.ApplyOperatorLoginResult(
+                await client.System.OperatorLoginAsync(ShellTestBackend.OperatorId, "secret")));
+            answer.SetResult();
+            await signingOut;
+
+            Assert.True(context.IsOperator);
+            Assert.NotEqual(Guid.Empty, client.Session.Credentials.AccessToken);
+        }
+
+        [Fact]
+        [DisplayName("A server that answers a sign-out with an error does not keep the user signed in")]
+        public void SignOut_ServerFails_ReturnsToSignIn()
+        {
+            var cut = RenderLayout();
+            SignInToMenu(cut);
+            _backend.Server.On<LogoutRequest>(s_logoutMethod, _ => throw new UserMessageException("The database is not available."));
+
+            cut.Find("button.polhem-shell__signout").Click();
+
+            cut.WaitForAssertion(() => cut.Find(".polhem-shell-signin"));
+            Assert.Null(Services.GetRequiredService<BlazorUserContext>().User);
+            Assert.Equal(Guid.Empty, Services.GetRequiredService<PolhemApiClient>().Session.Credentials.AccessToken);
+        }
+
+        [Fact]
+        [DisplayName("Signing out twice before the server answers ends the session once, and a rejection meanwhile changes nothing")]
+        public async Task SignOut_Twice_SendsOnce()
+        {
+            var answer = new TaskCompletionSource();
+            _backend.Server.Hold(s_logoutMethod, answer.Task);
+            var cut = RenderLayout();
+            SignInToMenu(cut);
+            var layout = (ShellLayoutBase)cut.FindComponent<LayoutComponentBase>().Instance;
+            var client = Services.GetRequiredService<PolhemApiClient>();
+
+            cut.Find("button.polhem-shell__signout").Click();
+            cut.WaitForAssertion(() => Assert.True(cut.Find("button.polhem-shell__signout").HasAttribute("disabled")));
+            // The second click of a slow link arrives before the button is drawn as disabled.
+            await cut.InvokeAsync(layout.SignOutAsync);
+            await Task.Run(() => client.OnSessionRejected(client.Session.Credentials));
+            await cut.InvokeAsync(() => { });
+            Assert.Empty(cut.FindAll(".polhem-shell-signin"));
+
+            answer.SetResult();
+            cut.WaitForAssertion(() => cut.Find(".polhem-shell-signin"));
+            Assert.Equal(1, _backend.LogoutCount);
         }
 
         [Fact]
@@ -315,6 +430,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
             cut.WaitForAssertion(() => cut.Find(".polhem-shell-signin"));
             Assert.Null(Services.GetRequiredService<BlazorUserContext>().User);
+            Assert.Equal(0, _backend.LogoutCount);
         }
 
         [Fact]

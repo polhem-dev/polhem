@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 931cbb03601fbed8cb7b7dfb3a8c073352aa358d -->
+<!-- source: en/security/permission-authorization.md blob: 31190297c048514840c3534fa4779df2a226d24c -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -298,10 +298,24 @@ Blazor host（Server 或 WebAssembly）取代第 1、3、4 步：`AddPolhemBlazo
 ```csharp
 @inject BlazorUserContext UserContext
 @inject PolhemApiClient Client
+@inject ILogger<SignOutPage> Logger
 
 UserContext.ApplyLoginResult(await Client.System.LoginAsync(companyId, userId, password));   // 為這個 circuit 記錄公司與能力快照
-UserContext.SignOut();                                                                         // 讓 circuit 的 client 登出並清除快照
+
+using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+try
+{
+    await Client.System.LogoutAsync(timeout.Token);   // 結束伺服器上的 session
+}
+catch (Exception ex)
+{
+    // 例外漏出去會讓 circuit 中斷；不論結果如何，使用者在這裡都會登出。
+    Logger.LogWarning(ex, "Sign-out was not confirmed by the server.");
+}
+UserContext.SignOut();                                // 讓 circuit 的 client 登出並清除快照
 ```
+
+殼層的**登出**兩件事都會做。Local 模式的 client 在呼叫端的執行緒上執行，逾時無法中斷它，所以殼層還會把呼叫移到另一條執行緒。
 
 > **警語 — 欄權限是 UX，不是資料邊界。** `GetList` / `GetData` 仍會回傳敏感欄的值；前端只是把它隱藏／鎖定。繞過標準 UI 的 client 仍可能從 API 取得原始值。請把欄權限視為*呈現層*。任何**絕不能離開伺服器**的資料，應放在**動作**或**列**邊界（第一部分）或自成一個 permission model——而非僅靠 `SensitiveCategory`。伺服器端欄位遮罩屬另案（見非目標）。
 

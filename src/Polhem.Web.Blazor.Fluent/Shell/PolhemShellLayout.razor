@@ -22,7 +22,7 @@
                 <span class="polhem-shell__title">@Options.AppTitle</span>
                 <span class="polhem-shell__spacer"></span>
                 <span class="polhem-shell__user">@OperatorCaption</span>
-                <button type="button" class="polhem-shell__signout" disabled="@IsOperatorHeld" @onclick="SignOutOperatorAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</button>
+                <button type="button" class="polhem-shell__signout" disabled="@(IsOperatorHeld || IsSigningOut)" @onclick="SignOutAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</button>
             </header>
             <main class="polhem-shell__main"><CascadingValue TValue="ShellLayoutBase" Value="this" IsFixed="true"><CascadingValue Value="_operatorConsole" IsFixed="true">@Body</CascadingValue></CascadingValue></main>
         </div>
@@ -46,7 +46,7 @@ else
             {
                 <span class="polhem-shell__user">@UserContext.User?.UserName · @UserContext.Company.CompanyName</span>
             }
-            <button type="button" class="polhem-shell__signout" @onclick="SignOut">@PolhemShellText.Get(PolhemShellText.SignOut)</button>
+            <button type="button" class="polhem-shell__signout" disabled="@IsSigningOut" @onclick="SignOutAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</button>
         </header>
         @if (IsNarrow && IsDrawerOpen)
         {

@@ -72,6 +72,23 @@ namespace Polhem.Api.Client.UnitTests
             Assert.Same(ApiSessionCredentials.Anonymous, session.Credentials);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        [DisplayName("SignOutIfCurrent ends the sign-in it names and leaves a newer one alone")]
+        public void SignOutIfCurrent_EndsOnlyThatSignIn(bool signedInAgain)
+        {
+            var session = new ApiSessionContext();
+            var first = Credentials(1, "Asia/Taipei");
+            var second = Credentials(2, "Asia/Tokyo");
+            session.SignIn(first);
+            if (signedInAgain) { session.SignIn(second); }
+
+            session.SignOutIfCurrent(first);
+
+            Assert.Same(signedInAgain ? second : ApiSessionCredentials.Anonymous, session.Credentials);
+        }
+
         [Fact]
         [DisplayName("SignIn with null credentials throws ArgumentNullException")]
         public void SignIn_Null_ThrowsArgumentNullException()

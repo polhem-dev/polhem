@@ -32,7 +32,8 @@ uses the components, not the bases. New field editors are the exception and deri
 ## Data objects and the user context
 
 - `BlazorUserContext` -- the signed-in user, company and capabilities of one circuit. The host records a sign-in
-  with `ApplyLoginResult` and signs out with `SignOut`, which keep the context and the client in step. Signing in
+  with `ApplyLoginResult` and signs out with `SignOut`, which keep the context and the client in step.
+  `SignOut` does not call the server: call `Client.System.LogoutAsync` first to end the session there. Signing in
   through the client without recording the result leaves the context without capabilities, so the pages treat the
   user as unrestricted. A deployment operator's sign-in is recorded with `ApplyOperatorLoginResult`, which sets
   `IsOperator`, leaves the company empty and records empty capabilities, so the form pages refuse everything.

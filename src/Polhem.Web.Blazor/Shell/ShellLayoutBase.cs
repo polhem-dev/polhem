@@ -20,9 +20,11 @@ namespace Polhem.Web.Blazor.Shell
     /// </remarks>
     public abstract class ShellLayoutBase : LayoutComponentBase, IDisposable
     {
-        private static readonly TimeSpan s_signOutTimeout = TimeSpan.FromSeconds(5);
+        /// <summary>Gets or sets how long signing out waits for the server. Tests shorten it.</summary>
+        internal TimeSpan SignOutTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
-        private bool _isSigningOut;
+        /// <summary>Gets whether signing out waits for the server; the button is disabled meanwhile.</summary>
+        internal bool IsSigningOut { get; private set; }
 
         /// <summary>Gets the user context the layout follows.</summary>
         [Inject]
@@ -115,13 +117,12 @@ namespace Polhem.Web.Blazor.Shell
         }
 
         // The server ended the session, so the layout signs out and goes back to its sign-in screen. The context is
-        // cleared here, on the dispatcher, because a render reads it.
+        // cleared here, on the dispatcher, because a render reads it. A sign-out in progress returns there by itself; doing
+        // it here as well would let that one end a sign-in made in between.
         private void OnSessionRejected(object? sender, EventArgs e) => _ = InvokeAsync(() =>
         {
-            var signInUri = SignInUri;
-            UserContext.SignOut();
-            IsMenuToggled = false;
-            Navigation.NavigateTo(signInUri);
+            if (IsSigningOut) { return; }
+            ReturnToSignIn();
             StateHasChanged();
         });
 
@@ -142,40 +143,55 @@ namespace Polhem.Web.Blazor.Shell
             if (disposing) UserContext.SessionRejected -= OnSessionRejected;
         }
 
-        /// <summary>Signs out and returns to the sign-in screen.</summary>
-        /// <remarks>The client and the context are the circuit's, so signing out is local to this browser tab.</remarks>
-        internal void SignOut()
+        /// <summary>
+        /// Ends the session on the server, then signs out here and returns to the sign-in screen, for a company account and
+        /// for a deployment operator.
+        /// </summary>
+        /// <remarks>
+        /// The client and the context are the circuit's, so another browser tab, which has a session of its own, stays
+        /// signed in. The user is signed out here even when the server does not answer; the session then ends at its expiry.
+        /// </remarks>
+        internal async Task SignOutAsync()
+        {
+            if (IsSigningOut || (UserContext.IsOperator && IsOperatorHeld)) { return; }
+            IsSigningOut = true;
+            var credentials = Client.Session.Credentials;
+            using var timeout = new CancellationTokenSource(SignOutTimeout);
+            try
+            {
+                // NOTE: an in-process call runs on the caller's thread and does not see a cancellation while it runs, so it
+                // gets a thread of its own and the wait is what ends. A server that does not answer must not keep the
+                // user on the screen.
+                var logout = Task.Run(() => Client.System.LogoutAsync(timeout.Token), timeout.Token);
+                TraceFailure(logout);
+                await logout.WaitAsync(timeout.Token).ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                // Boundary: an escaped exception ends the circuit, and the user is signed out here either way.
+                Trace.TraceWarning("Sign-out was not confirmed by the server: {0}", ex.Message);
+            }
+            finally
+            {
+                IsSigningOut = false;
+            }
+            // The page stays usable during the wait, so the user may have signed in again, as an operator for example.
+            // Clearing that sign-in would leave its session alive on the server.
+            var current = Client.Session.Credentials;
+            if (ReferenceEquals(current, credentials) || current.AccessToken == Guid.Empty) { ReturnToSignIn(); }
+        }
+
+        // The wait may end before the call does; its failure is then seen only here.
+        private static void TraceFailure(Task logout) => _ = logout.ContinueWith(
+            task => Trace.TraceWarning("Sign-out failed: {0}", task.Exception!.GetBaseException().Message),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+
+        private void ReturnToSignIn()
         {
             var signInUri = SignInUri;
             UserContext.SignOut();
             IsMenuToggled = false;
             Navigation.NavigateTo(signInUri);
-        }
-
-        /// <summary>
-        /// Ends the deployment operator's session on the server, then signs out here. The session holds the deployment's
-        /// privileges, so signing out does not leave it to expire.
-        /// </summary>
-        internal async Task SignOutOperatorAsync()
-        {
-            if (_isSigningOut || IsOperatorHeld) { return; }
-            _isSigningOut = true;
-            // A server that does not answer must not keep the console on the screen.
-            using var timeout = new CancellationTokenSource(s_signOutTimeout);
-            try
-            {
-                await Client.System.LogoutAsync(timeout.Token).ConfigureAwait(true);
-            }
-            catch (Exception ex)
-            {
-                // Boundary: an escaped exception ends the circuit, and the operator is signed out here either way.
-                Trace.TraceWarning("Operator sign-out did not reach the server: {0}", ex.Message);
-            }
-            finally
-            {
-                _isSigningOut = false;
-            }
-            SignOut();
         }
     }
 }

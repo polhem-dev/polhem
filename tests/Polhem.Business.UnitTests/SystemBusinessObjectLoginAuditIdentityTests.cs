@@ -86,6 +86,26 @@ namespace Polhem.Business.UnitTests
             Assert.Null(entry.ApiKeyName);
         }
 
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("The audit of a sign-out names the company the user signed out of")]
+        public void Logout_CompanySession_AuditsCompany()
+        {
+            var writer = new CapturingAuditLogWriter();
+            var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx,
+                (typeof(IAuditLogWriter), writer),
+                (typeof(AuditLogOptions), s_loginAuditEnabled));
+            var sessions = _fx.GetRequiredService<ISessionInfoService>();
+            var token = TestSessionFactory.CreateAccessToken(_fx);
+            var session = sessions.Get(token)!;
+            session.CompanyScope = new SessionCompanyScope("C001", string.Empty, [], Guid.Empty, Guid.Empty, Guid.Empty);
+            sessions.Set(session);
+
+            new SystemBusinessObject(ctx, token, SysProgIds.System).Logout(new LogoutArgs());
+
+            var entry = Assert.IsType<LoginAuditEntry>(Assert.Single(writer.Entries));
+            Assert.Equal((LoginEvent.Logout, "C001", session.UserId), (entry.Event, entry.CompanyId, entry.UserId));
+        }
+
         /// <summary>Makes a refused <c>CreateSession</c> call and returns its audit entry.</summary>
         private LoginAuditEntry RunRefusedCreateSession<TException>(Guid token, string companyId, string userId,
             params ServiceSessionAccount[] listed)

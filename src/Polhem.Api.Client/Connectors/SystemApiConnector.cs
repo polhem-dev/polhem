@@ -309,10 +309,12 @@ namespace Polhem.Api.Client.Connectors
         /// <remarks>
         /// The client is signed out locally as well (<see cref="PolhemApiClient.SignOut"/>). A session the server
         /// already ended, because it expired or is unknown, counts as signed out: the call returns an empty response
-        /// instead of throwing, after <see cref="PolhemApiClient.SessionRejected"/> was raised.
+        /// instead of throwing, after <see cref="PolhemApiClient.SessionRejected"/> was raised. A client that has signed in
+        /// again by the time the server answers stays signed in.
         /// </remarks>
         public virtual async Task<LogoutResponse> LogoutAsync(CancellationToken cancellationToken = default)
         {
+            var credentials = Client.Session.Credentials;
             var request = new LogoutRequest();
             LogoutResponse result;
             try
@@ -324,7 +326,7 @@ namespace Polhem.Api.Client.Connectors
             {
                 result = new LogoutResponse();
             }
-            Client.SignOut();
+            Client.Session.SignOutIfCurrent(credentials);
             return result;
         }
     }

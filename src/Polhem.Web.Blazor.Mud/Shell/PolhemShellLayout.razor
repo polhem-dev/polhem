@@ -21,7 +21,7 @@
                 <span class="polhem-shell__title">@Options.AppTitle</span>
                 <MudSpacer />
                 <span class="polhem-shell__user">@OperatorCaption</span>
-                <MudButton Class="polhem-shell__signout" Color="Color.Inherit" Size="Size.Small" Disabled="@IsOperatorHeld" OnClick="SignOutOperatorAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</MudButton>
+                <MudButton Class="polhem-shell__signout" Color="Color.Inherit" Size="Size.Small" Disabled="@(IsOperatorHeld || IsSigningOut)" OnClick="SignOutAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</MudButton>
             </MudAppBar>
             <MudMainContent Class="polhem-shell__main"><CascadingValue TValue="ShellLayoutBase" Value="this" IsFixed="true"><CascadingValue Value="_operatorConsole" IsFixed="true">@Body</CascadingValue></CascadingValue></MudMainContent>
         </MudLayout>
@@ -48,7 +48,7 @@ else
             {
                 <span class="polhem-shell__user">@UserContext.User?.UserName · @UserContext.Company.CompanyName</span>
             }
-            <MudButton Class="polhem-shell__signout" Color="Color.Inherit" Size="Size.Small" OnClick="SignOut">@PolhemShellText.Get(PolhemShellText.SignOut)</MudButton>
+            <MudButton Class="polhem-shell__signout" Color="Color.Inherit" Size="Size.Small" Disabled="@IsSigningOut" OnClick="SignOutAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</MudButton>
         </MudAppBar>
         <MudDrawer Open="IsDrawerOpen" OpenChanged="OnDrawerOpenChanged" Variant="@(IsNarrow ? DrawerVariant.Temporary : DrawerVariant.Persistent)"
                    ClipMode="DrawerClipMode.Always" Elevation="1" Width="@DrawerWidth" Class="polhem-shell__nav">
