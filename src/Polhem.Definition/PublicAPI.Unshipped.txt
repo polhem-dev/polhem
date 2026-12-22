@@ -8,6 +8,7 @@ Polhem.Definition.Identity.CompanyListItem.CompanyId.set -> void
 Polhem.Definition.Identity.CompanyListItem.CompanyListItem() -> void
 Polhem.Definition.Identity.CompanyListItem.CompanyName.get -> string!
 Polhem.Definition.Identity.CompanyListItem.CompanyName.set -> void
+Polhem.Definition.Identity.DeploymentAction.ManageOperator = 4 -> Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.DeploymentAction.ReadCrossCompanyLog = 3 -> Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.SessionInfo.OperatorStamp.set -> void
 Polhem.Definition.Security.EnvironmentMasterKeyProvider

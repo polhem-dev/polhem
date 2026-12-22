@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Microsoft.Extensions.Logging;
 using Polhem.Business.AuditLog;
+using Polhem.Business.Security;
 using Polhem.Core;
 using Polhem.Core.Exceptions;
 using Polhem.Core.Security;
@@ -201,17 +202,19 @@ namespace Polhem.Business.System
         /// </summary>
         /// <param name="args">The input arguments.</param>
         /// <remarks>
-        /// For a command run on the server itself (<c>db operator add</c>). The password is stored hashed and never
-        /// logged.
+        /// For a command run on the server itself (<c>db operator add</c>), which carries no access token. A call that
+        /// carries one needs the session of an operator. The password is stored hashed and never logged.
         /// </remarks>
         /// <exception cref="NotSupportedException">Thrown when the business object was not constructed for a local call.</exception>
+        /// <exception cref="AuthenticationRequiredException">Thrown when the call carries a token whose session has ended.</exception>
+        /// <exception cref="UserMessageException">Thrown when the call carries a token whose session is not an operator's, or whose operator the deployment authorization denies.</exception>
         /// <exception cref="ArgumentException">Thrown when the id, the name or the password is not acceptable.</exception>
         /// <exception cref="InvalidOperationException">Thrown when an operator already has the id.</exception>
         [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous)]
         public virtual AddOperatorResult AddOperator(AddOperatorArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
-            RequireLocalCall(nameof(AddOperator));
+            RequireOperatorManagement(nameof(AddOperator));
             string operatorId = RequireOperatorId(args.OperatorId);
             string operatorName = (args.OperatorName ?? string.Empty).Trim();
             if (operatorName.Length > OperatorInfo.OperatorNameMaxLength)
@@ -232,14 +235,21 @@ namespace Polhem.Business.System
         /// <remarks>
         /// The change is announced on the cache-notify channel, so every node stops accepting the operator's sessions
         /// once it polls; this process stops at once. <see cref="ResetOperatorPassword"/> enables the account again.
+        /// <para>
+        /// A call that carries an access token needs the session of an operator, as in <see cref="AddOperator"/>. An
+        /// operator may disable their own account, the last one included; the session the call was made through ends
+        /// with it, and a call without a token on the host is the way back.
+        /// </para>
         /// </remarks>
         /// <exception cref="NotSupportedException">Thrown when the business object was not constructed for a local call.</exception>
+        /// <exception cref="AuthenticationRequiredException">Thrown when the call carries a token whose session has ended.</exception>
+        /// <exception cref="UserMessageException">Thrown when the call carries a token whose session is not an operator's, or whose operator the deployment authorization denies.</exception>
         /// <exception cref="InvalidOperationException">Thrown when no operator has the id.</exception>
         [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous)]
         public virtual DisableOperatorResult DisableOperator(DisableOperatorArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
-            RequireLocalCall(nameof(DisableOperator));
+            RequireOperatorManagement(nameof(DisableOperator));
             string operatorId = RequireOperatorId(args.OperatorId);
 
             var rowId = OperatorRepository.Disable(operatorId);
@@ -257,20 +267,24 @@ namespace Polhem.Business.System
         /// <param name="args">The input arguments.</param>
         /// <remarks>
         /// The way back in for an operator who lost the password, and for an account that was disabled. It ends every
-        /// session the operator holds.
+        /// session the operator holds, the one the call was made through included when operators reset their own password;
+        /// <see cref="ChangeOperatorPassword"/> keeps that one. A call that carries an access token needs the session of
+        /// an operator, as in <see cref="AddOperator"/>.
         /// <para>
         /// Failed sign-ins are counted in memory by each process, so a command run in a process of its own does not clear
         /// a lockout on the running server; that one lapses by itself (<see cref="ILoginAttemptTracker"/>).
         /// </para>
         /// </remarks>
         /// <exception cref="NotSupportedException">Thrown when the business object was not constructed for a local call.</exception>
+        /// <exception cref="AuthenticationRequiredException">Thrown when the call carries a token whose session has ended.</exception>
+        /// <exception cref="UserMessageException">Thrown when the call carries a token whose session is not an operator's, or whose operator the deployment authorization denies.</exception>
         /// <exception cref="ArgumentException">Thrown when the id or the password is not acceptable.</exception>
         /// <exception cref="InvalidOperationException">Thrown when no operator has the id.</exception>
         [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous)]
         public virtual ResetOperatorPasswordResult ResetOperatorPassword(ResetOperatorPasswordArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
-            RequireLocalCall(nameof(ResetOperatorPassword));
+            RequireOperatorManagement(nameof(ResetOperatorPassword));
             string operatorId = RequireOperatorId(args.OperatorId);
             RequireLocalPasswordLength(args.Password);
 
@@ -350,11 +364,42 @@ namespace Polhem.Business.System
             OperatorStamp = session.OperatorStamp,
         };
 
-        // Defence in depth, as in CreateSession: the access validator only runs on the JSON-RPC dispatch path.
-        private void RequireLocalCall(string method)
+        /// <summary>
+        /// Rejects a caller who may not manage operator accounts.
+        /// </summary>
+        /// <param name="method">The method called, as it reads in the message that refuses a remote call.</param>
+        /// <remarks>
+        /// WARNING: a local call without an access token passes, and that is deliberate: the first operator account and
+        /// a lost password both depend on a command run on the host.
+        /// <para>
+        /// A local call that carries a token is a front end hosting the backend in its own process. Its user must be an
+        /// operator, whatever a replaced <see cref="IDeploymentAuthorizationService"/> grants a company session, since
+        /// whoever manages these accounts can sign in as an operator.
+        /// </para>
+        /// </remarks>
+        private void RequireOperatorManagement(string method)
         {
+            // Defence in depth, as in CreateSession: the access validator only runs on the JSON-RPC dispatch path.
             if (!IsLocalCall)
                 throw new NotSupportedException($"{method} is restricted to local calls.");
+            if (AccessToken == Guid.Empty) { return; }
+
+            RequireLiveSession();
+            var session = SessionInfoService.Get(AccessToken);
+            // IMPORTANT: checked here and not left to the authorization service, which a host may replace with one that
+            // knows nothing of the account. The access token validator does not run for these methods either, since they
+            // allow anonymous calls, and a disabled operator could enable their own account again.
+            if (session is { IsOperator: true } && !OperatorSessionCheck.TryGetCurrent(session, SessionInfoService,
+                    Services.GetRequiredService<IOperatorInfoService>(), out session))
+            {
+                throw new AuthenticationRequiredException(PolhemMessages.SessionNotFound, "Session key not found or expired.");
+            }
+            if (session is not { IsOperator: true }
+                || !Services.GetRequiredService<IDeploymentAuthorizationService>().Can(AccessToken, DeploymentAction.ManageOperator))
+            {
+                throw new UserMessageException(PolhemMessages.OperatorSessionRequired,
+                    "This operation is only available to a signed-in operator.");
+            }
         }
 
         private static string RequireOperatorId(string? operatorId)
