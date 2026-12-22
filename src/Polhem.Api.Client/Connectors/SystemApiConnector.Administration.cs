@@ -23,9 +23,9 @@ namespace Polhem.Api.Client.Connectors
         /// IMPORTANT: <see cref="CreateApiKeyResponse.ApiKey"/> is the only time the plaintext key exists
         /// outside the caller — the server keeps just a hash. Persist it here or issue a replacement.
         /// <para>
-        /// A remote call requires deployment authorization (<c>IDeploymentAuthorizationService</c>), which only a
-        /// deployment operator's session holds (<see cref="OperatorLoginAsync"/>); an in-process call passes without
-        /// it, so the host can still mint keys.
+        /// The call requires deployment authorization (<c>IDeploymentAuthorizationService</c>), which only a
+        /// deployment operator's session holds (<see cref="OperatorLoginAsync"/>), in process as well as remotely. Only
+        /// an in-process call without an access token passes without it, so the host can still mint keys.
         /// </para>
         /// </remarks>
         public virtual async Task<CreateApiKeyResponse> CreateApiKeyAsync(string sysId, string sysName,
@@ -49,7 +49,7 @@ namespace Polhem.Api.Client.Connectors
         /// </summary>
         /// <remarks>
         /// The response carries no credential material — the stored hash never leaves the server.
-        /// Like the rest of key management, a remote call requires deployment authorization.
+        /// It requires deployment authorization as <see cref="CreateApiKeyAsync"/> does.
         /// </remarks>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         public virtual async Task<ListApiKeysResponse> ListApiKeysAsync(CancellationToken cancellationToken = default)

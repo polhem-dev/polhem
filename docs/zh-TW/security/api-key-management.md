@@ -1,4 +1,4 @@
-<!-- source: en/security/api-key-management.md blob: 3e6c336b0863bac38716c1bb6e67bea1d5193c76 -->
+<!-- source: en/security/api-key-management.md blob: 5bffe35e0dd3bd251abfcfc1fe7643bd4dde3101 -->
 # API 金鑰管理
 
 [English](../../en/security/api-key-management.md) · [← 文件索引](../README.md)
@@ -54,10 +54,11 @@ Console.WriteLine(response.ApiKey);    // "acme-portal.<secret>"
 
 金鑰屬於**整個部署**、不屬於任何公司，因此不由公司角色管轄，改由部署層那條軸把關：
 
-- **遠端呼叫者需要部署層授權**（`IDeploymentAuthorizationService`）。僅「已登入」不足，
+- **帶有工作階段的呼叫者需要部署層授權**（`IDeploymentAuthorizationService`）。僅「已登入」不足，
   公司管理員在這裡也什麼都不是：帳號屬於某家公司。這項授權屬於維運人員，他們在殼層的維運主控台管理金鑰。
+  前端自行載入後端的行程內呼叫也一樣：公司的工作階段會被拒絕，已結束的工作階段會收到 `AuthenticationRequiredException`。
 - **不帶存取權杖的行程內（本機）呼叫不需要它。** 金鑰就是這樣在主機上管理的，包括部署的第一把金鑰。
-  帶權杖的本機呼叫必須有仍有效的工作階段，維運人員的工作階段仍要通過部署層授權。
+  因此，自行載入後端的前端只能把這些方法開放給已登入的維運人員：尚未登入的訪客同樣不帶權杖。
 
 這條規則涵蓋所有金鑰管理方法：`CreateApiKey`、`ListApiKeys`、`SetApiKeyEnabled` 與
 `SetApiKeyExpiry`。它們全都要求 Encrypted 呼叫，其中 `CreateApiKey`、`SetApiKeyEnabled` 與

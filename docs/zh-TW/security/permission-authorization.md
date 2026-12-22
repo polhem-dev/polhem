@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 4f0d88edca62abb4444a4fdee3d0cdd4e9924c1c -->
+<!-- source: en/security/permission-authorization.md blob: 4a5830332f7bb6b88cca991df451653db73e76d7 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -340,7 +340,7 @@ UserContext.SignOut();                                                          
 | `ReadDbAnomalyLog` | `AuditLogBusinessObject.GetDbAnomalyLog` —— 資料庫異常日誌（`st_log_anomaly_db`），不帶公司、記錄所有租戶的資料庫 id 與 SQL 命令樣板 |
 | `ReadCrossCompanyLog` | `AuditLogBusinessObject.GetCrossCompanyLoginLog`、`GetCrossCompanyApiAnomalyLog`、`GetAuditCompanies` —— 所有公司的登入日誌與 API 異常日誌，以及供篩選用的公司清單。資料異動與資料檢視日誌含有公司自己的業務資料，沒有對應的跨公司查詢，所以維運人員無法讀取。API 異常含例外的訊息，可能引用失敗的那次呼叫裡的值 |
 
-API 金鑰方法只對**遠端呼叫**與維運工作階段做這道判定。不帶存取權杖的行程內呼叫不需要它 —— 這正是讓部署能在主機上鑄出金鑰的原因。帶權杖的行程內呼叫必須有仍有效的工作階段；屬於維運人員的，一樣要過這道判定，所以已停用的維運人員無法從自行載入後端的前端繼續管理金鑰。資料庫異常日誌沒有這種需求，所以本機呼叫一樣要過這道判定。
+API 金鑰方法對所有呼叫者做這道判定，只有一種例外：不帶存取權杖的行程內呼叫不需要它 —— 這正是讓部署能在主機上鑄出金鑰的原因。帶權杖的行程內呼叫必須有仍有效的工作階段，並與遠端呼叫一樣要過這道判定，所以在自行載入後端的前端裡，公司的工作階段與已停用的維運人員都無法管理金鑰。資料庫異常日誌沒有這種需求，所以本機呼叫一樣要過這道判定。
 
 ## 12. `st_user` 的受保護欄位
 

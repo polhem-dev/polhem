@@ -60,12 +60,15 @@ and audit records by design, which is what makes "which application caused this"
 A key belongs to the **installation**, not to any company, so company roles do not govern it. Key
 management is gated on the deployment-level axis instead:
 
-- **A remote caller needs deployment authorization** (`IDeploymentAuthorizationService`). Being merely
+- **A caller with a session needs deployment authorization** (`IDeploymentAuthorizationService`). Being merely
   signed in is not enough, and a company administrator gains nothing here: an account belongs to a
   company. It belongs to the deployment operators, who manage keys in the shells' operator console.
+  This holds in process as well, where a front end hosts the backend itself: a company's session is
+  refused, and one that has ended gets an `AuthenticationRequiredException`.
 - **An in-process (local) call without an access token passes without it.** That is how keys are
-  managed on the host, including the deployment's first key. A local call that carries a token needs
-  a live session, and an operator's session is still held to deployment authorization.
+  managed on the host, including the deployment's first key. A front end that hosts the backend must
+  therefore offer these methods only to a signed-in operator: a visitor who has not signed in carries
+  no token either.
 
 The rule covers every key management method: `CreateApiKey`, `ListApiKeys`, `SetApiKeyEnabled` and
 `SetApiKeyExpiry`. All of them require an Encrypted call, and `CreateApiKey`, `SetApiKeyEnabled` and
