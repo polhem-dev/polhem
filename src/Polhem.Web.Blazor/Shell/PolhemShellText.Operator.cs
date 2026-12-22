@@ -63,6 +63,8 @@ namespace Polhem.Web.Blazor.Shell
         public const string OperatorDatabase = nameof(OperatorDatabase);
         public const string OperatorElapsed = nameof(OperatorElapsed);
         public const string OperatorThreshold = nameof(OperatorThreshold);
+        public const string OperatorSource = nameof(OperatorSource);
+        public const string OperatorReason = nameof(OperatorReason);
         public const string OperatorErrorType = nameof(OperatorErrorType);
         public const string OperatorErrorMessage = nameof(OperatorErrorMessage);
         public const string OperatorCommand = nameof(OperatorCommand);

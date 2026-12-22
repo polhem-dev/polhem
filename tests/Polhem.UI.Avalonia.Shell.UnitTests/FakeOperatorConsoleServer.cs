@@ -64,7 +64,14 @@ internal sealed class FakeOperatorConsoleServer : IOperatorConsoleServer
     {
         Queries.Add((view, query, page));
         IReadOnlyList<AuditLogEntry> entries = view == AuditLogView.SignIn
-            ? [new AuditLogEntry { Company = "acme Acme", UserId = "alice", Event = LoginEvent.LoginFailed }]
+            ? [
+                new AuditLogEntry
+                {
+                    Company = "acme Acme", UserId = "alice", Event = LoginEvent.LoginFailed,
+                    RecordedBy = "System.CreateSession", FailReason = "The host does not list the account.",
+                },
+                new AuditLogEntry { Company = "acme Acme", UserId = "bob", Event = LoginEvent.Logout },
+            ]
             : [new AuditLogEntry { Source = "Order.Save", Kind = AnomalyKind.Timeout, ErrorMessage = "The operation timed out." }];
         return Answer((entries, page == 1));
     }

@@ -7,8 +7,8 @@ using Polhem.UI.Core.Operators;
 namespace Polhem.UI.Avalonia.Shell.Operators
 {
     /// <summary>
-    /// An audit record as the operator console lists it. A record of an anomaly opens the complete error, the SQL
-    /// template and the threshold.
+    /// An audit record as the operator console lists it. A sign-in opens its source and the reason it was refused; an
+    /// anomaly opens the complete error, the SQL template and the threshold.
     /// </summary>
     internal sealed partial class AuditLogRow : ObservableObject
     {
@@ -18,8 +18,7 @@ namespace Polhem.UI.Avalonia.Shell.Operators
         public AuditLogRow(AuditLogView view, AuditLogEntry entry)
         {
             Cells = [.. BuildCells(view, entry)];
-            HasDetails = view != AuditLogView.SignIn;
-            Details = HasDetails ? [.. BuildDetails(entry).Where(d => d.Value.Length > 0)] : [];
+            Details = [.. BuildDetails(view, entry).Where(d => d.Value.Length > 0)];
         }
 
         /// <summary>Gets the values shown.</summary>
@@ -29,7 +28,7 @@ namespace Polhem.UI.Avalonia.Shell.Operators
         public IReadOnlyList<LabeledValue> Details { get; }
 
         /// <summary>Gets whether the record can be opened.</summary>
-        public bool HasDetails { get; }
+        public bool HasDetails => Details.Count > 0;
 
         /// <summary>Gets whether the record is open.</summary>
         [ObservableProperty]
@@ -62,9 +61,17 @@ namespace Polhem.UI.Avalonia.Shell.Operators
             yield return new(text["Operator_Elapsed"], entry.ElapsedMs);
         }
 
-        private static IEnumerable<LabeledValue> BuildDetails(AuditLogEntry entry)
+        private static IEnumerable<LabeledValue> BuildDetails(AuditLogView view, AuditLogEntry entry)
         {
             var text = ShellLocalizer.Current;
+            if (view == AuditLogView.SignIn)
+            {
+                return
+                [
+                    new(text["Operator_Source"], entry.RecordedBy),
+                    new(text["Operator_Reason"], entry.FailReason),
+                ];
+            }
             return
             [
                 new(text["Operator_ErrorType"], entry.ErrorType),
