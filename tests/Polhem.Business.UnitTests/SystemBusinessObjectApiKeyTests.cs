@@ -6,6 +6,7 @@ using Polhem.Db;
 using Polhem.Db.Manager;
 using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
+using Polhem.Definition.Language;
 using Polhem.Definition.Security;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Repository.Abstractions.System;
@@ -16,7 +17,7 @@ namespace Polhem.Business.UnitTests
 {
     /// <summary>
     /// Integration tests for <see cref="SystemBusinessObject.CreateApiKey"/>: an issued key can be verified,
-    /// the plaintext appears only once (the server stores only the hash), invalid input is rejected, and remote calls pass the deployment-level authorization gate.
+    /// the plaintext appears only once (the server stores only the hash), invalid input is rejected, and calls with a session pass the deployment-level authorization gate.
     /// </summary>
     /// <remarks>
     /// Each test uses a unique <c>sys_id</c> and cleans up in finally, because the physical database is shared by several parallel test processes.
@@ -153,7 +154,7 @@ namespace Polhem.Business.UnitTests
             Assert.Throws<ArgumentNullException>(() => CreateBo().CreateApiKey(null!));
         }
 
-        #region Deployment-level authorization of remote calls
+        #region Deployment-level authorization of calls with a session
 
         [Fact]
         [DisplayName("CreateApiKey rejects a remote call from a caller who is not a deployment-level administrator")]
@@ -220,26 +221,63 @@ namespace Polhem.Business.UnitTests
         }
 
         [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("CreateApiKey needs no administrator for a local call, keeping the bootstrap path for the first key")]
-        public void CreateApiKey_LocalCallWithoutAdmin_IssuesKey()
+        [DisplayName("CreateApiKey needs no operator for a local call without an access token, keeping the bootstrap path for the first key")]
+        public void CreateApiKey_LocalCallWithoutToken_IssuesKey()
+        {
+            string sysId = NewSysId();
+            try
+            {
+                var result = CreateBo().CreateApiKey(new CreateApiKeyArgs { SysId = sysId, SysName = "Bootstrap" });
+
+                Assert.Equal(sysId, result.SysId);
+            }
+            finally
+            {
+                DeleteKey(sysId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A local call with a company session manages no API key, like a remote one")]
+        public void ApiKeyMethods_LocalCallOfCompanySession_Refused()
         {
             string userId = TestUsers.Create(ConnectionManager, "apikey-loc");
             string sysId = NewSysId();
             Guid token = Guid.Empty;
             try
             {
+                CreateBo().CreateApiKey(new CreateApiKeyArgs { SysId = sysId, SysName = "App" });
                 token = NewSession(userId);
+                var bo = new SystemBusinessObject(TestBusinessObjectContext.Create(_fx), token, SysProgIds.System, isLocalCall: true);
 
-                // A deployment without an administrator must be able to mint its first key, otherwise the bootstrap path is broken.
-                var result = new SystemBusinessObject(TestBusinessObjectContext.Create(_fx), token, SysProgIds.System, isLocalCall: true)
-                    .CreateApiKey(new CreateApiKeyArgs { SysId = sysId, SysName = "Bootstrap" });
+                Action[] calls =
+                [
+                    () => bo.CreateApiKey(new CreateApiKeyArgs { SysId = NewSysId(), SysName = "App" }),
+                    () => bo.ListApiKeys(new ListApiKeysArgs()),
+                    () => bo.SetApiKeyEnabled(new SetApiKeyEnabledArgs { SysId = sysId, Enabled = false }),
+                    () => bo.SetApiKeyExpiry(new SetApiKeyExpiryArgs { SysId = sysId, ExpiredAt = DateTime.UtcNow.AddDays(1) }),
+                ];
+                Assert.All(calls, call => Assert.Equal(PolhemMessages.ApiKeyManagementDenied,
+                    Assert.Throws<UserMessageException>(call).MessageKey));
 
-                Assert.Equal(sysId, result.SysId);
+                var key = CreateBo().ListApiKeys(new ListApiKeysArgs()).ApiKeys!.Single(k => k.SysId == sysId);
+                Assert.True(key.Enabled);
+                Assert.Null(key.ExpiredAt);
             }
             finally
             {
                 Cleanup(token, userId, sysId);
             }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A local call whose session has ended is sent to sign in again rather than told it is not authorized")]
+        public void CreateApiKey_LocalCallOfEndedSession_ThrowsAuthenticationRequired()
+        {
+            var bo = new SystemBusinessObject(TestBusinessObjectContext.Create(_fx), Guid.NewGuid(), SysProgIds.System, isLocalCall: true);
+
+            Assert.Throws<AuthenticationRequiredException>(() =>
+                bo.CreateApiKey(new CreateApiKeyArgs { SysId = NewSysId(), SysName = "App" }));
         }
 
         /// <summary>

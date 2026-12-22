@@ -31,12 +31,12 @@ namespace Polhem.Business.System
         /// stored, so losing the value means issuing a replacement and retiring this one — which is
         /// the rotation procedure in any case.
         /// <para>
-        /// An API key belongs to the installation rather than to any company, so a remote caller is
-        /// gated on <see cref="IDeploymentAuthorizationService"/> rather than on company roles:
-        /// being merely authenticated has never been enough to mint a credential, and a company
-        /// administrator must not gain that ability either. Local calls pass without an
-        /// administrator, which is what keeps the bootstrap path open — a deployment with no
-        /// administrator yet has to be able to mint its first key on the host.
+        /// An API key belongs to the installation rather than to any company, so a caller with a session is
+        /// gated on <see cref="IDeploymentAuthorizationService"/> rather than on company roles, in process
+        /// as well as remotely: being merely authenticated has never been enough to mint a credential, and a
+        /// company administrator must not gain that ability either. A local call without an access token
+        /// passes, which is what keeps the bootstrap path open — a deployment with no operator yet has to be
+        /// able to mint its first key on the host.
         /// </para>
         /// </remarks>
         [ApiAccessControl(ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated,
@@ -262,29 +262,27 @@ namespace Polhem.Business.System
         /// <param name="what">The attempted operation, as it reads in the rejection message.</param>
         /// <exception cref="UserMessageException">The caller is not authorized.</exception>
         /// <remarks>
-        /// WARNING: a local call passes without an administrator, and that is deliberate — it is the
-        /// bootstrap path a deployment with no administrator yet depends on. Removing the
+        /// WARNING: a local call without an access token passes, and that is deliberate — it is the
+        /// bootstrap path a deployment with no operator yet depends on. Removing the
         /// <see cref="BusinessObject.IsLocalCall"/> branch as a "hardening" would lock such a
         /// deployment out of its own key management.
         /// <para>
         /// A local call that carries a token is a front end hosting the backend in its own process, not a command run on
-        /// the host. Its session has to be live, and an operator's has to belong to an enabled account: otherwise the
-        /// console a disabled operator left open would go on managing keys.
+        /// the host. Its user is held to the same check as a remote caller: a session of a company is refused, and so is
+        /// the console a disabled operator left open.
         /// </para>
         /// </remarks>
         /// <exception cref="AuthenticationRequiredException">The call carries a token whose session has ended.</exception>
         private void RequireApiKeyManagement(string what)
         {
-            if (IsLocalCall)
-            {
-                RequireLiveSession();
-                if (AccessToken == Guid.Empty || SessionInfoService.Get(AccessToken) is { IsOperator: false }) { return; }
-            }
+            if (IsLocalCall && AccessToken == Guid.Empty) { return; }
 
-            if (!Services.GetRequiredService<IDeploymentAuthorizationService>()
-                         .Can(AccessToken, DeploymentAction.ManageApiKey))
+            bool allowed = Services.GetRequiredService<IDeploymentAuthorizationService>()
+                .Can(AccessToken, DeploymentAction.ManageApiKey);
+            // After the check, because the check is what ends the session of an operator that was disabled.
+            RequireLiveSession();
+            if (!allowed)
             {
-                RequireLiveSession();
                 // The English text names the operation; a translation may state the denial generally.
                 throw new UserMessageException(PolhemMessages.ApiKeyManagementDenied, "Not authorized to {0}.", what);
             }
