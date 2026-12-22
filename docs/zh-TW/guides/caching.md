@@ -1,4 +1,4 @@
-<!-- source: en/guides/caching.md blob: 34248406155756cd4377c04475a2e2382540fbfa -->
+<!-- source: en/guides/caching.md blob: fdee35d2fcc1fafc877947bf02f92ce39b2c37af -->
 # 快取機制
 
 [English](../../en/guides/caching.md) · [← 文件索引](../README.md)
@@ -245,7 +245,7 @@ policy.ChangeNotifyKey        = changeSource.NotifyKey;   // 資料庫式 storag
   （表不存在則是明確的 schema 答案，**確實**回報未啟用。）
 - **重建 session 是一條真正的認證路徑。** `SessionInfoCache.CreateInstance` 會由 `st_session`
   的種子重建 session，這使得**每一個寫入該表的人**都成了鑄造合法 token 的管道。任何新增的寫入端
-  必須自行完成認證、或限定為可信呼叫者 —— 這正是 `SystemBusinessObject.CreateSession` 標為 `LocalOnly` 的原因。
+  必須自行完成認證、或限定為可信呼叫者 —— 這正是 `SystemBusinessObject.CreateSession` 標為 `LocalOnly`、而且只服務主機列出的帳號的原因。
 
 ### 6.3 跨 process 失效：通知表
 

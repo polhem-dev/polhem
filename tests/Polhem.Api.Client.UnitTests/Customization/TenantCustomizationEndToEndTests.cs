@@ -56,7 +56,7 @@ namespace Polhem.Api.Client.UnitTests.Customization
         [DisplayName("After entering a company with a customize_id, the schema field caption is the customized value")]
         public async Task GetLocalizedSchema_AfterEnteringCustomizedCompany_UsesTenantText()
         {
-            using var scope = await TenantScope.EnterAsync(this, TenantCustomizationFixture.CustomizeId);
+            using var scope = TenantScope.Enter(this, TenantCustomizationFixture.CustomizeId);
 
             var schema = await LoadLocalizedSchemaAsync(scope.AccessToken);
 
@@ -70,7 +70,7 @@ namespace Polhem.Api.Client.UnitTests.Customization
         [DisplayName("After entering a company with a customize_id, the BO type resolves to the type bound by the customized ProgramSettings")]
         public async Task CreateBusinessObject_Form_AfterEnteringCustomizedCompany_ResolvesTenantType()
         {
-            using var scope = await TenantScope.EnterAsync(this, TenantCustomizationFixture.CustomizeId);
+            using var scope = TenantScope.Enter(this, TenantCustomizationFixture.CustomizeId);
 
             var bo = _fx.GetRequiredService<IBusinessObjectFactory>()
                 .CreateBusinessObject(scope.AccessToken, TenantCustomizationFixture.ProgId, isLocalCall: true);
@@ -82,13 +82,12 @@ namespace Polhem.Api.Client.UnitTests.Customization
         [DisplayName("A session of the same account in a company without customization gets the base text")]
         public async Task GetLocalizedSchema_OtherCompanyWithoutCustomization_ReturnsBase()
         {
-            using var scope = await TenantScope.EnterAsync(this, TenantCustomizationFixture.CustomizeId);
+            using var scope = TenantScope.Enter(this, TenantCustomizationFixture.CustomizeId);
             var customized = await LoadLocalizedSchemaAsync(scope.AccessToken);
             Assert.Equal(TenantCustomizationFixture.OverriddenCaption, CaptionOf(customized, TenantCustomizationFixture.OverriddenField));
 
             // A session belongs to one company, so the other company is another session (ADR-012).
-            var connector = new SystemApiConnector(TestClients.Local(Polhem.Tests.Shared.TestProcessBootstrap.LocalServices, Guid.NewGuid()));
-            var seedSession = (await connector.CreateSessionAsync(SharedDatabaseState.SeedCompanyId, SeedUserId)).AccessToken;
+            var seedSession = TestSessions.Create(TestProcessBootstrap.LocalServices, SharedDatabaseState.SeedCompanyId, SeedUserId);
             try
             {
                 // A fresh loader, because ClientDefineAccess caches per definition key and not per tenant.
@@ -106,7 +105,7 @@ namespace Polhem.Api.Client.UnitTests.Customization
         [DisplayName("After entering a company with a customize_id, the runtime layout uses the whole customized file and takes captions from the localized schema")]
         public async Task GetRuntimeLayout_AfterEnteringCustomizedCompany_UsesTenantLayout()
         {
-            using var scope = await TenantScope.EnterAsync(this, TenantCustomizationFixture.CustomizeId);
+            using var scope = TenantScope.Enter(this, TenantCustomizationFixture.CustomizeId);
             var access = new ClientDefineAccess(new SystemApiConnector(TestClients.Local(Polhem.Tests.Shared.TestProcessBootstrap.LocalServices, scope.AccessToken)));
             var loader = new FormDefinitionLoader(access);
             var schema = await loader.GetLocalizedSchemaAsync(TenantCustomizationFixture.ProgId, TenantCustomizationFixture.Lang);
@@ -127,7 +126,7 @@ namespace Polhem.Api.Client.UnitTests.Customization
         [DisplayName("Cross-tenant isolation: another customize_id without customization files gets the plain base result")]
         public async Task GetLocalizedSchema_OtherTenantWithoutOverrides_MatchesBaseLayer()
         {
-            using var scope = await TenantScope.EnterAsync(this, TenantCustomizationFixture.UncustomizedId);
+            using var scope = TenantScope.Enter(this, TenantCustomizationFixture.UncustomizedId);
 
             var schema = await LoadLocalizedSchemaAsync(scope.AccessToken);
 
@@ -138,7 +137,7 @@ namespace Polhem.Api.Client.UnitTests.Customization
         [DisplayName("Cross-tenant isolation: the BO type of another customize_id resolves to the framework default FormBusinessObject")]
         public async Task CreateBusinessObject_Form_OtherTenantWithoutOverrides_ResolvesDefaultType()
         {
-            using var scope = await TenantScope.EnterAsync(this, TenantCustomizationFixture.UncustomizedId);
+            using var scope = TenantScope.Enter(this, TenantCustomizationFixture.UncustomizedId);
 
             var bo = _fx.GetRequiredService<IBusinessObjectFactory>()
                 .CreateBusinessObject(scope.AccessToken, TenantCustomizationFixture.ProgId, isLocalCall: true);
@@ -351,7 +350,7 @@ namespace Polhem.Api.Client.UnitTests.Customization
             /// <summary>Gets the access token of the session that entered the company.</summary>
             public Guid AccessToken { get; }
 
-            public static async Task<TenantScope> EnterAsync(TenantCustomizationEndToEndTests tests, string customizeId)
+            public static TenantScope Enter(TenantCustomizationEndToEndTests tests, string customizeId)
             {
                 var companyId = "E2E" + Guid.NewGuid().ToString("N")[..6];
                 var companyRowId = tests.InsertCompany(companyId, customizeId);
@@ -360,8 +359,7 @@ namespace Polhem.Api.Client.UnitTests.Customization
                 Guid accessToken = Guid.Empty;
                 try
                 {
-                    var connector = new SystemApiConnector(TestClients.Local(Polhem.Tests.Shared.TestProcessBootstrap.LocalServices, Guid.NewGuid()));
-                    accessToken = (await connector.CreateSessionAsync(companyId, SeedUserId)).AccessToken;
+                    accessToken = TestSessions.Create(TestProcessBootstrap.LocalServices, companyId, SeedUserId);
                 }
                 catch
                 {

@@ -269,7 +269,7 @@ Two load-path rules are security-relevant rather than architectural:
 - **A rebuilt session is a real authentication path.** `SessionInfoCache.CreateInstance` rebuilds a
   session from its `st_session` seed, which makes every writer of that table a way to mint a token
   that satisfies token validation. Any new writer must authenticate for itself or be confined to
-  trusted callers — which is why `SystemBusinessObject.CreateSession` is `LocalOnly`.
+  trusted callers — which is why `SystemBusinessObject.CreateSession` is `LocalOnly` and serves only the accounts the host lists.
 
 ### 6.3 Cross-process invalidation: the notify table
 

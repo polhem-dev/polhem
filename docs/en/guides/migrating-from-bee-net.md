@@ -98,7 +98,7 @@ grep -rnE "Bee\.|Bee[A-Z]|BEE_|BEE[0-9]{4}|dotnet[- ]bee|bee-(dynamic|form|login
   namespaces. A Bee.NET client sends `Bee.*` names, which a Polhem server rejects, and the other way around.
 - **Anonymous and unauthenticated calls answer differently.** A request without an `Authorization` header is an
   anonymous call instead of an HTTP 401, and a method that needs a session answers the JSON-RPC error `-32001`. A
-  client that checked for HTTP 401 checks the error code instead. `CreateSession` accepts only local calls, and
+  client that checked for HTTP 401 checks the error code instead. `CreateSession` accepts only local calls without an access token, for accounts the host lists, and
   `CreateApiKey`, `SetApiKeyEnabled` and `SetApiKeyExpiry` need a frame sequence when replay protection is on.
 - **`GetList` without paging returns one page**, capped at `PagingOptions.MaxPageSize`.
 - **Built-in text is English, with `zh-TW` translations.** Captions, UI text and messages follow the user's culture,

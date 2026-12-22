@@ -67,9 +67,9 @@ app.Run();
 ```
 
 `AddPolhemBackend` 以 callback 接受選項（`PolhemBackendOptions`）：`DefinePath`、`CustomizePath`、
-`MaterializeDefaults` 與 `MaterializeOptions`，以及 `MasterKeyProvider`。不建立 `IHostApplicationBuilder`
+`MaterializeDefaults` 與 `MaterializeOptions`、`MasterKeyProvider`，以及 `ServiceSessionAccounts`。不建立 `IHostApplicationBuilder`
 或以其他方式載入設定的宿主，自己依序呼叫 `SystemSettingsLoader.Load`、`SysInfo.Initialize`、`AddPolhemPayload` 與
-`AddPolhemFramework`（主金鑰 provider 由它的 `PolhemFrameworkOptions` 傳入）。
+`AddPolhemFramework`（主金鑰 provider 與 `CreateSession` 的帳號清單由它的 `PolhemFrameworkOptions` 傳入）。
 
 ### 主金鑰
 
@@ -90,6 +90,29 @@ app.Run();
 `IMasterKeyProvider` 並設定 `PolhemBackendOptions.MasterKeyProvider`，它優先於設定區段。
 
 **同一套部署的所有後端主機必須使用同一把主金鑰**：共用設定裡的加密金鑰與資料庫密碼都是用它加密的。
+
+### 背景作業的工作階段
+
+`CreateSession` 不需要密碼就能讓帳號登入某家公司，供主機的程式碼代表該帳號執行作業。它只接受在行程內、不帶存取權杖的呼叫，
+而且帳號必須列在主機的清單中；清單預設是空的：
+
+```json
+{
+  "Polhem": {
+    "ServiceSessions": [ { "CompanyId": "c001", "UserId": "batch" } ]
+  }
+}
+```
+
+`UserId` 會與資料庫存放的登入帳號做完全相同的比對。`PolhemBackendOptions.ServiceSessionAccounts` 可在程式中設定清單，並優先於
+設定區段；自行呼叫 `AddPolhemFramework` 的主機改設 `PolhemFrameworkOptions.ServiceSessionAccounts`。沒有有效公司代碼或使用者帳號的項目會讓
+主機在啟動時停止。請為每個背景作業準備專屬帳號，只給作業需要的角色，不要列入個人帳號。
+
+這個區段請只放在一個設定來源。.NET 會逐項合併多個來源的陣列，所以 `appsettings.Production.json` 的清單較短時，
+`appsettings.json` 其餘的項目仍然有效，空的清單也不會移除任何項目。在程式中設定的清單會取代整個區段。
+
+在自身行程內執行後端的前端（例如 Local 模式的 Blazor Server），尚未登入的訪客所用的 client 同樣會發出不帶權杖的行程內呼叫，
+所以不要在那裡的頁面提供 `CreateSession`。
 
 ### 多台主機共用設定
 

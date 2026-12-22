@@ -1,3 +1,4 @@
+using Polhem.Business.Security;
 using Polhem.Definition.Security;
 
 namespace Polhem.Hosting.DependencyInjection
@@ -18,6 +19,12 @@ namespace Polhem.Hosting.DependencyInjection
         /// <see cref="Polhem.Definition.Settings.SecurityKeySettings"/>.
         /// </remarks>
         public IMasterKeyProvider? MasterKeyProvider { get; set; }
+
+        /// <summary>
+        /// Gets or sets the accounts <see cref="Polhem.Business.System.SystemBusinessObject.CreateSession"/> may issue a
+        /// session for without a credential. Empty, the default, refuses every account.
+        /// </summary>
+        public IReadOnlyList<ServiceSessionAccount> ServiceSessionAccounts { get; set; } = [];
 
         /// <summary>
         /// The storage of a host that reads its settings from its common database, set by

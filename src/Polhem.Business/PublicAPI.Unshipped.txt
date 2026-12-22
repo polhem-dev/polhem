@@ -194,3 +194,20 @@ virtual Polhem.Business.System.SystemBusinessObject.DisableOperator(Polhem.Busin
 virtual Polhem.Business.System.SystemBusinessObject.OperatorLogin(Polhem.Business.System.OperatorLoginArgs! args) -> Polhem.Business.System.OperatorLoginResult!
 virtual Polhem.Business.System.SystemBusinessObject.ResetOperatorPassword(Polhem.Business.System.ResetOperatorPasswordArgs! args) -> Polhem.Business.System.ResetOperatorPasswordResult!
 *REMOVED*Polhem.Business.Validator.AccessTokenValidator.AccessTokenValidator(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService) -> void
+Polhem.Business.Security.ServiceSessionAccount
+Polhem.Business.Security.ServiceSessionAccount.<Clone>$() -> Polhem.Business.Security.ServiceSessionAccount!
+Polhem.Business.Security.ServiceSessionAccount.CompanyId.get -> string!
+Polhem.Business.Security.ServiceSessionAccount.CompanyId.init -> void
+Polhem.Business.Security.ServiceSessionAccount.Deconstruct(out string! CompanyId, out string! UserId) -> void
+Polhem.Business.Security.ServiceSessionAccount.Equals(Polhem.Business.Security.ServiceSessionAccount? other) -> bool
+Polhem.Business.Security.ServiceSessionAccount.ServiceSessionAccount(string! CompanyId, string! UserId) -> void
+Polhem.Business.Security.ServiceSessionAccount.UserId.get -> string!
+Polhem.Business.Security.ServiceSessionAccount.UserId.init -> void
+Polhem.Business.Security.ServiceSessionAllowList
+Polhem.Business.Security.ServiceSessionAllowList.Contains(string! companyId, string! userId) -> bool
+Polhem.Business.Security.ServiceSessionAllowList.ServiceSessionAllowList(System.Collections.Generic.IEnumerable<Polhem.Business.Security.ServiceSessionAccount!>! accounts) -> void
+override Polhem.Business.Security.ServiceSessionAccount.Equals(object? obj) -> bool
+override Polhem.Business.Security.ServiceSessionAccount.GetHashCode() -> int
+override Polhem.Business.Security.ServiceSessionAccount.ToString() -> string!
+static Polhem.Business.Security.ServiceSessionAccount.operator !=(Polhem.Business.Security.ServiceSessionAccount? left, Polhem.Business.Security.ServiceSessionAccount? right) -> bool
+static Polhem.Business.Security.ServiceSessionAccount.operator ==(Polhem.Business.Security.ServiceSessionAccount? left, Polhem.Business.Security.ServiceSessionAccount? right) -> bool

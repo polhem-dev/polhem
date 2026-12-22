@@ -1,4 +1,4 @@
-<!-- source: en/guides/migrating-from-bee-net.md blob: 47f51729415a31fa5f69a63b937a37866605df4a -->
+<!-- source: en/guides/migrating-from-bee-net.md blob: 4f9501a32ee0f7bc5a687fd6c0106b496177cdad -->
 # 從 Bee.NET 遷移
 
 [English](../../en/guides/migrating-from-bee-net.md) · [← 文件索引](../README.md)
@@ -91,7 +91,7 @@ grep -rnE "Bee\.|Bee[A-Z]|BEE_|BEE[0-9]{4}|dotnet[- ]bee|bee-(dynamic|form|login
 - **用戶端與伺服端要一起升級。** payload 帶有型別名稱，例如 `Polhem.Definition.Collections.Parameter, Polhem.Definition`，
   而伺服端只接受允許的命名空間中的型別。Bee.NET 用戶端送出的是 `Bee.*` 名稱，Polhem 伺服端會拒絕，反之亦然。
 - **匿名與未驗證的呼叫回應方式不同。** 不帶 `Authorization` 標頭的請求視為匿名呼叫，不再回 HTTP 401；需要 session
-  的方法回應 JSON-RPC 錯誤 `-32001`。原本檢查 HTTP 401 的用戶端改為檢查錯誤碼。`CreateSession` 只接受本機呼叫；
+  的方法回應 JSON-RPC 錯誤 `-32001`。原本檢查 HTTP 401 的用戶端改為檢查錯誤碼。`CreateSession` 只接受不帶存取權杖的本機呼叫，且帳號須列在主機的清單中；
   重放防護開啟時，`CreateApiKey`、`SetApiKeyEnabled`、`SetApiKeyExpiry` 需要 frame sequence。
 - **未分頁的 `GetList` 只回傳一頁**，上限為 `PagingOptions.MaxPageSize`。
 - **內建文字改為英文，並附 `zh-TW` 翻譯。** 標題、UI 文字與訊息依使用者的文化呈現，而登入回應現在會帶回這個文化：

@@ -8,6 +8,7 @@ using Polhem.Definition.Logging;
 using Polhem.Definition.Settings;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Repository.Abstractions.System;
+using Polhem.Business.Security;
 using Polhem.Business.Session;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Security;
@@ -224,9 +225,12 @@ namespace Polhem.Business.System
         /// <param name="companyId">The company the session signs in to.</param>
         /// <param name="userRowId">The account's row id in the company database's <c>st_user</c>.</param>
         /// <param name="lifetime">How long the session stays valid.</param>
+        /// <param name="allowList">
+        /// The accounts a session may be issued for; <c>null</c> when a credential was checked instead.
+        /// </param>
         /// <returns>
         /// The session, already persisted and cached, with its binding; <c>null</c> when the account may not work in
-        /// the company (<see cref="SessionCompanyBinder.Bind"/>), in which case nothing is persisted.
+        /// the company (<see cref="SessionCompanyBinder.Bind"/>) or is not listed, in which case nothing is persisted.
         /// </returns>
         /// <remarks>
         /// WARNING: the seed is written before the cache entry, and that order is not incidental.
@@ -239,7 +243,7 @@ namespace Polhem.Business.System
         /// where it is far harder to diagnose.
         /// </remarks>
         private (SessionInfo Session, SessionCompanyBinding Binding)? CreateSessionInfo(string companyId, Guid userRowId,
-            TimeSpan lifetime)
+            TimeSpan lifetime, ServiceSessionAllowList? allowList = null)
         {
             // The access token has to exist before the key: a deriving provider takes it as key
             // material, which is what makes the key recoverable when the session is rebuilt.
@@ -251,6 +255,9 @@ namespace Polhem.Business.System
             };
             var binding = Services.GetRequiredService<SessionCompanyBinder>().Bind(sessionInfo, companyId, userRowId);
             if (binding?.Account is null) { return null; }
+            // The bound account's stored id is checked, not the requested one, which the database may match by its own
+            // rules, and not an earlier read, which a rename could have made stale.
+            if (allowList is not null && !allowList.Contains(binding.Company.CompanyId, binding.Account.UserId)) { return null; }
 
             // A user with a blank name is a legitimate row, so the display name falls back to the
             // account id rather than leaving the session's UserName empty.
@@ -409,7 +416,8 @@ namespace Polhem.Business.System
         private const int MaxExpiresInSeconds = 86400; // 24 hours
 
         /// <summary>
-        /// Creates a session in a company for the account with the given login id. Restricted to local calls.
+        /// Creates a session in a company for the account with the given login id. Restricted to local calls without an
+        /// access token, and to the accounts the host lists.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -425,13 +433,21 @@ namespace Polhem.Business.System
         /// locale, encryption key, seed, cache — minus the credential check. The session is bound to the company when
         /// it is created, as a signed-in one is.
         /// </para>
+        /// <para>
+        /// The host names the accounts in its own configuration (<see cref="ServiceSessionAllowList"/>, in a host built
+        /// with <c>AddPolhemBackend</c> the <c>Polhem:ServiceSessions</c> section). None is listed by default. Only the
+        /// host's own code may call the method: a front end that hosts the backend makes local calls for its users, so a
+        /// call that carries an access token is refused, an operator's included, because an operator does not enter a
+        /// company.
+        /// </para>
         /// </remarks>
         /// <param name="args">The input arguments.</param>
         /// <exception cref="NotSupportedException">
-        /// Thrown when the business object was not constructed for a local call.
+        /// Thrown when the business object was not constructed for a local call, or carries an access token.
         /// </exception>
         /// <exception cref="InvalidOperationException">
-        /// Thrown when the company or the account does not exist, or the account may not work in the company.
+        /// Thrown when the company or the account does not exist, the account may not work in the company, or the host
+        /// does not list it. The message is the same in every case.
         /// </exception>
         [ApiAccessControl(ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Anonymous)]
         public virtual CreateSessionResult CreateSession(CreateSessionArgs args)
@@ -443,6 +459,8 @@ namespace Polhem.Business.System
             // LocalOnly method that most needs the second line.
             if (!IsLocalCall)
                 throw new NotSupportedException("CreateSession is restricted to local calls.");
+            if (AccessToken != Guid.Empty)
+                throw new NotSupportedException("CreateSession is restricted to calls without an access token.");
             if (args.ExpiresIn <= 0 || args.ExpiresIn > MaxExpiresInSeconds)
                 throw new ArgumentOutOfRangeException(nameof(args),
                     $"args.ExpiresIn must be between 1 and {MaxExpiresInSeconds} seconds.");
@@ -454,14 +472,22 @@ namespace Polhem.Business.System
             var company = CompanyInfo.IsValidId(companyId)
                 ? Services.GetRequiredService<ICompanyInfoService>().Get(companyId)
                 : null;
-            var account = company is null || StringUtilities.IsEmpty(args.UserId)
+            // Reading an account trims its id, so a padded request could find an account stored with the padding and
+            // pass it off as the listed one.
+            var account = company is null || StringUtilities.IsEmpty(args.UserId) || args.UserId.Trim() != args.UserId
                 ? null
                 : Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>()
                     .FindAccount(company.CompanyDatabaseId, company.CompanyId, args.UserId);
             var session = account is null
                 ? null
-                : CreateSessionInfo(company!.CompanyId, account.RowId, TimeSpan.FromSeconds(args.ExpiresIn));
-            if (session is null) { throw new InvalidOperationException("User not found."); }
+                : CreateSessionInfo(company!.CompanyId, account.RowId, TimeSpan.FromSeconds(args.ExpiresIn),
+                    Services.GetRequiredService<ServiceSessionAllowList>());
+            if (session is null)
+            {
+                throw new InvalidOperationException(
+                    "No session was created. The account does not exist, may not work in the company, or is not one the " +
+                    "host lists for service sessions (Polhem:ServiceSessions).");
+            }
 
             var (sessionInfo, binding) = session.Value;
             // Issuing a token for someone without their credentials is worth a trail of its own.
