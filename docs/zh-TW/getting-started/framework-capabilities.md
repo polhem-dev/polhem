@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/framework-capabilities.md blob: 89d3a6421bcdc02379fab7fdf773b9161aeb1cf4 -->
+<!-- source: en/getting-started/framework-capabilities.md blob: bf837ea6103a57a848cc155ceefc3c9870ef39d3 -->
 # 框架機制清單
 
 [English](../../en/getting-started/framework-capabilities.md) · [← 文件索引](../README.md)
@@ -83,7 +83,7 @@
 |------|---------|
 | **Session 與 access token** | GUID token、具到期時間；`st_session` 以 token 的雜湊（`AccessTokenHasher`）為鍵保存 session 狀態，從不儲存 token 本身 |
 | **Login** | 驗證憑證，回傳 access token 與該 session 的 API 加密金鑰 |
-| **CreateSession** | 為指定使用者發行 token 而**不驗憑證**，供受信任的背景作業使用；僅限本機呼叫 |
+| **CreateSession** | 為指定使用者發行 token 而**不驗憑證**，供受信任的背景作業使用；僅限不帶存取權杖的本機呼叫，且帳號須列在主機的清單中 |
 | **登入失敗追蹤** | 預設的 `LoginAttemptTracker` 在多次登入失敗後暫時鎖定帳號；host 可註冊自己的 `ILoginAttemptTracker` |
 | **API 金鑰** | 識別的是呼叫的應用程式而非使用者：只存雜湊、明文僅回傳一次、可停用或設到期。見 [API 金鑰管理](../security/api-key-management.md) |
 | **部署層授權** | 管理整個部署的資產（API key、資料庫異常記錄），與任何公司權限互不蘊含；只有部署維運人員具備它，也就是 common 中以 `OperatorLogin` 登入、不屬於任何公司的帳號。主機以 `db operator` 管理這些帳號 |

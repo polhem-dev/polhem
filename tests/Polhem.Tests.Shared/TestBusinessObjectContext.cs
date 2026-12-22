@@ -65,7 +65,7 @@ namespace Polhem.Tests.Shared
             };
         }
 
-        private static BusinessObjectContext CreateFrom(IServiceProvider sp)
+        internal static BusinessObjectContext CreateFrom(IServiceProvider sp)
         {
             return new BusinessObjectContext
             {

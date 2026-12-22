@@ -79,7 +79,8 @@ owns.
 validates the account there, checks the account's and the grant's `enabled` flags, and binds the session to that
 company. The company does not change for the lifetime of the session. `EnterCompany` and `LeaveCompany` are removed;
 switching companies means signing in again, and a person working in two companies at once holds two sessions.
-`CreateSession`, which issues a session after external authentication, takes the company in the same way.
+`CreateSession`, which issues a session without a credential for background work, takes the company in the same way and
+serves only the accounts the host lists; external authentication overrides `AuthenticateUser` and signs in with `Login`.
 
 A group account signs in with the company it enters, not with its owner company, so the sign-in screen is the same for
 everyone. That requires **login ids unique within a group**, which no index can enforce: the write paths that create

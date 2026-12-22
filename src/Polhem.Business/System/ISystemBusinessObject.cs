@@ -37,7 +37,8 @@ namespace Polhem.Business.System
         LoginResult Login(LoginArgs args);
 
         /// <summary>
-        /// Creates a new user session in a company.
+        /// Creates a new user session in a company, without a credential, for an account the host lists
+        /// (<see cref="Polhem.Business.Security.ServiceSessionAllowList"/>).
         /// </summary>
         /// <param name="args">The input arguments.</param>
         CreateSessionResult CreateSession(CreateSessionArgs args);

@@ -287,7 +287,7 @@ namespace Polhem.Business.UnitTests
             => new SystemBusinessObject(TestBusinessObjectContext.Create(_fx), accessToken, SysProgIds.System, isLocalCall: false);
 
         private Guid NewSession(string userId)
-            => CreateBo().CreateSession(new CreateSessionArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, ExpiresIn = 600 }).AccessToken;
+            => TestSessions.Create(_fx.Provider, SharedDatabaseState.SeedCompanyId, userId);
 
         private void Cleanup(Guid token, string userId, string sysId)
         {

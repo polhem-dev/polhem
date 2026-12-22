@@ -1,3 +1,4 @@
+using Polhem.Business.Security;
 using Polhem.Definition;
 
 namespace Polhem.Hosting.DependencyInjection
@@ -80,5 +81,17 @@ namespace Polhem.Hosting.DependencyInjection
         /// folder sets them in <c>SystemSettings.xml</c>, and setting them here as well stops it.
         /// </remarks>
         public HostSecurityOptions? HostSecurity { get; set; }
+
+        /// <summary>
+        /// Gets or sets the accounts <see cref="Polhem.Business.System.SystemBusinessObject.CreateSession"/> may issue a
+        /// session for without a credential. It wins over the <c>Polhem:ServiceSessions</c> section of the host
+        /// configuration, an array of <c>CompanyId</c> and <c>UserId</c>; with neither, every account is refused.
+        /// </summary>
+        /// <remarks>
+        /// Give each background job an account of its own, with only the roles the job needs, and list that one.
+        /// Configuration sources merge an array entry by entry, so a later source does not remove an entry of an earlier
+        /// one; a list set here replaces them all.
+        /// </remarks>
+        public IReadOnlyList<ServiceSessionAccount>? ServiceSessionAccounts { get; set; }
     }
 }

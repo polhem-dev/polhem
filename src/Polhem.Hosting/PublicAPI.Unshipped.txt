@@ -78,3 +78,7 @@ const Polhem.Hosting.Database.AdministratorSeed.AdministratorRoleId = "Administr
 *REMOVED*Polhem.Hosting.Database.AdministratorSeedResult.AccessGranted.get -> bool
 *REMOVED*Polhem.Hosting.Database.AdministratorSeedResult.AccessGranted.init -> void
 const Polhem.Hosting.Database.DatabaseCommandLine.OperatorPasswordVariable = "POLHEM_OPERATOR_PASSWORD" -> string!
+Polhem.Hosting.DependencyInjection.PolhemBackendOptions.ServiceSessionAccounts.get -> System.Collections.Generic.IReadOnlyList<Polhem.Business.Security.ServiceSessionAccount!>?
+Polhem.Hosting.DependencyInjection.PolhemBackendOptions.ServiceSessionAccounts.set -> void
+Polhem.Hosting.DependencyInjection.PolhemFrameworkOptions.ServiceSessionAccounts.get -> System.Collections.Generic.IReadOnlyList<Polhem.Business.Security.ServiceSessionAccount!>!
+Polhem.Hosting.DependencyInjection.PolhemFrameworkOptions.ServiceSessionAccounts.set -> void

@@ -39,9 +39,9 @@ namespace Polhem.Hosting.DependencyInjection
         /// <exception cref="InvalidOperationException"><see cref="PolhemBackendOptions.DefinePath"/> is not set and no
         /// <c>Define/SystemSettings.xml</c> is found above <see cref="AppContext.BaseDirectory"/>; or
         /// <c>SystemSettings.xml</c> still sets <c>SecurityKeySettings/MasterKeySource</c>; or the
-        /// <c>Polhem:MasterKeySource</c>, <c>Polhem:CommonDatabase</c> or <c>Polhem:Security</c> section holds a value
-        /// that is not recognized; or <c>Polhem:Security</c> is set without a common database; or, with a common
-        /// database, its provider is not registered, or the stored settings hold a <c>common</c> database item, or set
+        /// <c>Polhem:MasterKeySource</c>, <c>Polhem:CommonDatabase</c>, <c>Polhem:Security</c> or
+        /// <c>Polhem:ServiceSessions</c> section holds a value that is not recognized; or
+        /// <c>Polhem:Security</c> is set without a common database; or, with a common database, its provider is not registered, or the stored settings hold a <c>common</c> database item, or set
         /// <c>IsDebugMode</c>, <c>AllowedTypeNamespaces</c> or <c>SecurityKeySettings/MasterKeySource</c>.</exception>
         /// <exception cref="Polhem.Definition.Storage.DefinitionNotFoundException">With a common database, the stored
         /// <c>SystemSettings</c> or <c>DatabaseSettings</c> row is missing.</exception>
@@ -93,7 +93,13 @@ namespace Polhem.Hosting.DependencyInjection
             var masterKeyProvider = options.MasterKeyProvider
                 ?? MasterKeyConfiguration.Resolve(builder.Configuration, paths.DefinePath);
             builder.Services.AddPolhemFramework(settings.BackendConfiguration, paths,
-                new PolhemFrameworkOptions { MasterKeyProvider = masterKeyProvider, CommonDatabaseStorage = commonStorage });
+                new PolhemFrameworkOptions
+                {
+                    MasterKeyProvider = masterKeyProvider,
+                    CommonDatabaseStorage = commonStorage,
+                    ServiceSessionAccounts = options.ServiceSessionAccounts
+                        ?? ServiceSessionConfiguration.Resolve(builder.Configuration),
+                });
             return paths;
         }
 

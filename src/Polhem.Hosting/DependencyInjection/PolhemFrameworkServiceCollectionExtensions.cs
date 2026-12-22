@@ -355,6 +355,8 @@ namespace Polhem.Hosting.DependencyInjection
             services.AddSingleton<IOperatorInfoService>(sp =>
                 new OperatorInfoService(sp.GetRequiredService<ICacheContainer>()));
             services.AddSingleton<IDeploymentAuthorizationService, DeploymentAuthorizationService>();
+            // Built here, so an invalid entry stops the host while it registers its services.
+            services.AddSingleton(new ServiceSessionAllowList(options.ServiceSessionAccounts));
 
             // API key validation (application identity). Registered plainly rather than through the
             // configurable-component path: a host that wants different key storage replaces it with

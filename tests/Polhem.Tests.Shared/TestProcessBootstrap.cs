@@ -5,6 +5,7 @@ using Polhem.ObjectCaching;
 using Microsoft.Extensions.DependencyInjection;
 using Polhem.Hosting.DependencyInjection;
 using Polhem.Definition.Security;
+using Polhem.Business.Security;
 
 namespace Polhem.Tests.Shared
 {
@@ -145,7 +146,7 @@ namespace Polhem.Tests.Shared
             // The framework has no process-wide static facades; every service, including `IDbConnectionManager`,
             // is resolved through constructor injection from this container.
             var services = new ServiceCollection();
-            services.AddPolhemFramework(settings.BackendConfiguration, pathOptions, new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
+            services.AddPolhemFramework(settings.BackendConfiguration, pathOptions, new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true), ServiceSessionAccounts = [new ServiceSessionAccount(SharedDatabaseState.SeedCompanyId, "001")] });
             s_localServices = services.BuildServiceProvider();
         }
 

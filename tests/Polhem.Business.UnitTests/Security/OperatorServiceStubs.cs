@@ -10,6 +10,9 @@ namespace Polhem.Business.UnitTests.Security
         /// <summary>Gets what a lookup loads once the cached session is gone, as the seed in the database does.</summary>
         public Dictionary<Guid, SessionInfo> Seeds { get; } = [];
 
+        /// <summary>Gets how many sessions are cached.</summary>
+        public int Count => _sessions.Count;
+
         public SessionInfo Get(Guid accessToken)
         {
             if (!_sessions.TryGetValue(accessToken, out var session) && Seeds.TryGetValue(accessToken, out session))

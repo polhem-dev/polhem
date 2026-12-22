@@ -30,9 +30,8 @@ namespace Polhem.Api.Client.UnitTests
             string userId = "001";
             int expiresIn = 600;
 
-            // A random access token is only needed to sign the local client in. `CreateSession` returns a new token.
-            Guid accessToken = Guid.NewGuid();
-            var connector = new SystemApiConnector(TestClients.Local(Polhem.Tests.Shared.TestProcessBootstrap.LocalServices, accessToken));
+            // `CreateSession` accepts only a client that is not signed in, and the bootstrap lists this account.
+            var connector = new SystemApiConnector(TestClients.Local(Polhem.Tests.Shared.TestProcessBootstrap.LocalServices, Guid.Empty));
 
             // Act
             var response = await connector.CreateSessionAsync(Polhem.Tests.Shared.SharedDatabaseState.SeedCompanyId, userId, expiresIn);

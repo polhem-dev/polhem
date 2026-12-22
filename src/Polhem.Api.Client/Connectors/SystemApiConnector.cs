@@ -223,6 +223,11 @@ namespace Polhem.Api.Client.Connectors
         /// <summary>
         /// Asynchronously creates a new user session in a company.
         /// </summary>
+        /// <remarks>
+        /// Local connections only, from a client that is not signed in, and only for an account the host lists for
+        /// service sessions (the <c>Polhem:ServiceSessions</c> section of its configuration). A refusal reaches the
+        /// caller as a <see cref="Polhem.Core.Exceptions.UserMessageException"/> with a general text; the backend's log has the reason.
+        /// </remarks>
         /// <param name="companyId">The id of the company the session is created in.</param>
         /// <param name="userId">The login id of the account the session acts as.</param>
         /// <param name="expiresIn">The expiration time in seconds. Defaults to 3600.</param>

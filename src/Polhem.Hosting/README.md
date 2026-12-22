@@ -70,10 +70,10 @@ app.Run();
 ```
 
 `AddPolhemBackend` takes its options in a callback (`PolhemBackendOptions`): `DefinePath`, `CustomizePath`,
-`MaterializeDefaults` and `MaterializeOptions`, and `MasterKeyProvider`. A host that builds no
+`MaterializeDefaults` and `MaterializeOptions`, `MasterKeyProvider`, and `ServiceSessionAccounts`. A host that builds no
 `IHostApplicationBuilder`, or that loads its settings another way, makes the same calls itself:
 `SystemSettingsLoader.Load`, `SysInfo.Initialize`, `AddPolhemPayload` and `AddPolhemFramework` (whose
-`PolhemFrameworkOptions` carries the master key provider).
+`PolhemFrameworkOptions` carries the master key provider and the service session accounts).
 
 ### Master key
 
@@ -96,6 +96,33 @@ section.
 
 **Every backend host of one deployment must use the same master key**, since the encrypted keys and database
 passwords in the shared settings were encrypted with it.
+
+### Sessions for background work
+
+`CreateSession` signs an account in to a company without a password, for host code that runs work on its behalf. It is
+restricted to calls made in process without an access token, and to the accounts the host lists; none is listed by
+default:
+
+```json
+{
+  "Polhem": {
+    "ServiceSessions": [ { "CompanyId": "c001", "UserId": "batch" } ]
+  }
+}
+```
+
+`UserId` is compared exactly with the stored login id. `PolhemBackendOptions.ServiceSessionAccounts` sets the list in
+code and wins over the section; a host that calls `AddPolhemFramework` itself sets
+`PolhemFrameworkOptions.ServiceSessionAccounts`. An entry without a valid company id and a user id
+stops the host at startup. Give each
+background job an account of its own, with only the roles the job needs, rather than listing a person's account.
+
+Keep the section in one configuration source. .NET merges an array across sources entry by entry, so a shorter list in
+`appsettings.Production.json` leaves the remaining entries of `appsettings.json` in force, and an empty one removes
+nothing. A list set in code replaces the section.
+
+In a front end that hosts the backend, such as Blazor Server in Local mode, the client of a visitor who has not signed in
+makes in-process calls without a token as well. Do not offer `CreateSession` through a page there.
 
 ### Settings shared by several hosts
 

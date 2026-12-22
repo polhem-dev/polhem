@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: cd7239814ea5411df62001c849358c6b345d2d53 -->
+<!-- source: en/api/api-method-reference.md blob: 5c0332bc8dcaa395a27051358149e5c03e406246 -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -85,7 +85,7 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 | `Ping` | Public | Anonymous | Liveness 探針;回傳 server timestamp。 |
 | `GetCommonConfiguration` | Public | Anonymous | 以 XML 回傳伺服端的 `CommonConfiguration`（payload options、debug flag、預設語系等）。 |
 | `Login` | Public | Anonymous | 讓帳號登入一家公司，並把 session 綁定到該公司；回傳 access token、以 RSA 加密的 session 加密金鑰、使用者的時區與語系、公司，以及[權限與授權](../security/permission-authorization.md)第 6 節的 capability 快照。帳號必須屬於該公司，或持有該公司的已啟用授權；公司不存在或已停用時，回應的錯誤與密碼錯誤相同。要在另一家公司工作，請重新登入。 |
-| `CreateSession` | LocalOnly | Anonymous | 為指定 user id 在某家公司發行 session，**不驗憑證** —— 這正是它與 `Login` 的差異。屬受信任呼叫端操作，遠端呼叫一律拒絕。 |
+| `CreateSession` | LocalOnly | Anonymous | 為指定 user id 在某家公司發行 session，**不驗憑證** —— 這正是它與 `Login` 的差異。屬受信任呼叫端操作：遠端呼叫與帶存取權杖的呼叫一律拒絕，主機沒有列在 `Polhem:ServiceSessions` 的帳號也會拒絕。 |
 | `Logout` | Public | Authenticated | 銷毀目前 session。 |
 | `OperatorLogin` | Public | Anonymous | 部署維運人員以帳號與密碼登入，不帶公司；回傳 access token、以 RSA 加密的 session 加密金鑰，以及維運人員的名稱、時區與 culture。只讀取 `st_operator`：公司帳號無法在此登入，維運帳號也無法經 `Login` 登入。這個 session 具備部署層授權，沒有公司。 |
 | `ChangeOperatorPassword` | Encrypted | Authenticated | 先檢查目前的密碼，再變更已登入維運人員自己的密碼，並結束該維運人員的其他 session，呼叫的這一個保持登入。目前密碼輸入錯誤另有自己的鎖定計數。不是維運人員的 session 一律拒絕。 |

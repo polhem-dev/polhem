@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Microsoft.Extensions.Hosting;
+using Polhem.Business.Security;
 using Polhem.Definition;
 using Polhem.Definition.Security;
 using Polhem.JsonRpc.Payload;
@@ -77,6 +78,32 @@ namespace Polhem.Hosting.UnitTests
 
             Assert.True(File.Exists(keyFile));
             Assert.False(File.Exists(Path.Combine(definePath, "Master.key")));
+        }
+
+        [Fact]
+        [DisplayName("AddPolhemBackend lists the service session accounts of the configuration, or those of the option instead")]
+        public void AddPolhemBackend_ServiceSessionAccounts_OptionWinsOverConfiguration()
+        {
+            var definePath = PrepareDefine();
+            var fromSection = Build(o => o.DefinePath = definePath);
+            var fromOption = Build(o =>
+            {
+                o.DefinePath = definePath;
+                o.ServiceSessionAccounts = [];
+            });
+
+            Assert.True(fromSection.Contains("c001", "batch"));
+            Assert.False(fromOption.Contains("c001", "batch"));
+
+            static ServiceSessionAllowList Build(Action<PolhemBackendOptions> configure)
+            {
+                var builder = CreateBuilder();
+                builder.Configuration["Polhem:ServiceSessions:0:CompanyId"] = "c001";
+                builder.Configuration["Polhem:ServiceSessions:0:UserId"] = "batch";
+                builder.AddPolhemBackend(configure);
+                return (ServiceSessionAllowList)builder.Services
+                    .Single(d => d.ServiceType == typeof(ServiceSessionAllowList)).ImplementationInstance!;
+            }
         }
 
         [Fact]
