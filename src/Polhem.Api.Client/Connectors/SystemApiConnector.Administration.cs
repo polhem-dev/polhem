@@ -105,7 +105,8 @@ namespace Polhem.Api.Client.Connectors
         /// <param name="cancellationToken">A token that cancels the call.</param>
         /// <remarks>
         /// The server restricts this to local calls, so it reaches the server through an in-process
-        /// connector only — the maintenance tool runs on the host.
+        /// connector only — the maintenance tool runs on the host. A client signed in to a company is refused there too; it
+        /// needs an operator's session, or none.
         /// </remarks>
         public virtual async Task<GetCustomizePluginSettingsResponse> GetCustomizePluginSettingsAsync(string customizeId,
             CancellationToken cancellationToken = default)
@@ -125,7 +126,8 @@ namespace Polhem.Api.Client.Connectors
         /// <remarks>
         /// WARNING: these bindings decide which code runs inside the save and delete pipelines. The
         /// server restricts this to local calls for that reason, and validates every bound type
-        /// before storing anything — one bad entry rejects the whole definition.
+        /// before storing anything — one bad entry rejects the whole definition. A client signed in to a company is refused
+        /// there too; it needs an operator's session, or none.
         /// </remarks>
         public virtual async Task<SaveCustomizePluginSettingsResponse> SaveCustomizePluginSettingsAsync(string customizeId, string xml,
             CancellationToken cancellationToken = default)

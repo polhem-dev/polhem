@@ -160,6 +160,10 @@ namespace Polhem.Api.Client.Connectors
         /// <summary>
         /// Asynchronously saves definition data.
         /// </summary>
+        /// <remarks>
+        /// The server restricts this to local calls. A client signed in to a company is refused there too; it needs an
+        /// operator's session, or none.
+        /// </remarks>
         /// <param name="defineType">The definition data type.</param>
         /// <param name="defineObject">The definition data object.</param>
         /// <param name="keys">The keys used to locate where the definition data is saved.</param>

@@ -361,7 +361,7 @@ foreach (var table in company.Tables!) { ... }
 | DatabaseSettings | ❌ No. A local call receives the file as stored, with passwords still in their `enc:` form |
 | DbCategorySettings | ❌ No |
 
-`SystemBusinessObject.GetDefine` serves a remote caller only the definition types a client needs to render forms and menus, and refuses every other type; both settings files are outside that list. A local call (an in-process client from `PolhemApiClient.CreateLocal`, for example tooling) may read them, which is how `ClientDefineAccess.GetDbCategorySettingsAsync` works. Saving goes through `SaveDefine`, which is local-only. The allow-list itself is in the XML documentation of `SystemBusinessObject.GetDefine`.
+`SystemBusinessObject.GetDefine` serves a remote caller only the definition types a client needs to render forms and menus, and refuses every other type; both settings files are outside that list. A local call (an in-process client from `PolhemApiClient.CreateLocal`, for example tooling) may read them when it carries no access token or an operator's, which is how `ClientDefineAccess.GetDbCategorySettingsAsync` works; a company's session is refused. Saving goes through `SaveDefine`, which is local-only and refuses a company's session as well. The allow-list itself is in the XML documentation of `SystemBusinessObject.GetDefine`.
 
 ---
 

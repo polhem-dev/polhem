@@ -28,7 +28,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 部署維運人員有自己的帳號，存於 common 的 `st_operator`，以 `OperatorLogin` 登入且不屬於任何公司；`ICacheDataSourceProvider`、`ICacheContainer`、`ISessionRepository` 與 `ISystemBusinessObject` 新增成員，`AccessTokenValidator` 與 `DeploymentAuthorizationService` 改接收 `IOperatorInfoService`。
 - 主機以 `db operator add|disable|reset` 管理維運帳號；Blazor 殼層在 `/operator/sign-in`、Avalonia 殼層以 `--operator` 讓維運人員登入；`SystemApiConnector` 新增 `OperatorLoginAsync` 與 `ChangeOperatorPasswordAsync`。
 - **破壞性：** 兩個殼層的維運主控台可管理 API key、查閱所有公司的登入與異常紀錄，以及變更維運人員的密碼；`IAuditLogRepository`、`ICompanyRepository` 與 `IOperatorRepository` 新增或變更成員。
-- **破壞性：** 帶存取權杖在行程內管理 API key 或維運帳號需要維運工作階段；公司的工作階段會被拒絕，不帶權杖的呼叫照舊通過。
+- **破壞性：** 帶存取權杖在行程內管理 API key 或維運帳號、儲存定義或 plugin 綁定、讀取伺服器端定義，或升級、測試資料庫，都需要維運工作階段；公司的工作階段會被拒絕，不帶權杖的呼叫照舊通過。
 - Avalonia 與 Blazor 殼層預先填入上次登入的公司；`PolhemShellOptions.HideCompanyField` 隱藏公司欄位並登入 `DefaultCompanyId`。
 - `db seed-admin` 會給管理員 `Administrator` 角色，持有每個權限模型的每個動作；再執行一次會補上之後登記的表單。
 - 權限模型以成員列出它的功能，公司可以在自己的資料庫保存自己的模型，`ProgramItem.Actions` 宣告每個功能提供的動作。

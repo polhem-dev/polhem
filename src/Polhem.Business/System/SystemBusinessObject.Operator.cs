@@ -1,7 +1,6 @@
 using System.Data.Common;
 using Microsoft.Extensions.Logging;
 using Polhem.Business.AuditLog;
-using Polhem.Business.Security;
 using Polhem.Core;
 using Polhem.Core.Exceptions;
 using Polhem.Core.Security;
@@ -368,38 +367,12 @@ namespace Polhem.Business.System
         /// Rejects a caller who may not manage operator accounts.
         /// </summary>
         /// <param name="method">The method called, as it reads in the message that refuses a remote call.</param>
-        /// <remarks>
-        /// WARNING: a local call without an access token passes, and that is deliberate: the first operator account and
-        /// a lost password both depend on a command run on the host.
-        /// <para>
-        /// A local call that carries a token is a front end hosting the backend in its own process. Its user must be an
-        /// operator, whatever a replaced <see cref="IDeploymentAuthorizationService"/> grants a company session, since
-        /// whoever manages these accounts can sign in as an operator.
-        /// </para>
-        /// </remarks>
         private void RequireOperatorManagement(string method)
         {
             // Defence in depth, as in CreateSession: the access validator only runs on the JSON-RPC dispatch path.
             if (!IsLocalCall)
                 throw new NotSupportedException($"{method} is restricted to local calls.");
-            if (AccessToken == Guid.Empty) { return; }
-
-            RequireLiveSession();
-            var session = SessionInfoService.Get(AccessToken);
-            // IMPORTANT: checked here and not left to the authorization service, which a host may replace with one that
-            // knows nothing of the account. The access token validator does not run for these methods either, since they
-            // allow anonymous calls, and a disabled operator could enable their own account again.
-            if (session is { IsOperator: true } && !OperatorSessionCheck.TryGetCurrent(session, SessionInfoService,
-                    Services.GetRequiredService<IOperatorInfoService>(), out session))
-            {
-                throw new AuthenticationRequiredException(PolhemMessages.SessionNotFound, "Session key not found or expired.");
-            }
-            if (session is not { IsOperator: true }
-                || !Services.GetRequiredService<IDeploymentAuthorizationService>().Can(AccessToken, DeploymentAction.ManageOperator))
-            {
-                throw new UserMessageException(PolhemMessages.OperatorSessionRequired,
-                    "This operation is only available to a signed-in operator.");
-            }
+            RequireOperatorOrHost(DeploymentAction.ManageOperator);
         }
 
         private static string RequireOperatorId(string? operatorId)

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Polhem.Business.AuditLog;
 using Polhem.Business.Form;
 using Polhem.Business.System;
+using Polhem.Business.UnitTests.Security;
 using Polhem.Core.Exceptions;
 using Polhem.Core.Security;
 using Polhem.Db.Manager;
@@ -780,17 +781,6 @@ namespace Polhem.Business.UnitTests
                     EndSession(token);
                 }
             });
-        }
-
-        private sealed class FixedDeploymentAuthorization(bool allowed) : IDeploymentAuthorizationService
-        {
-            public List<DeploymentAction> Asked { get; } = [];
-
-            public bool Can(Guid accessToken, DeploymentAction action)
-            {
-                Asked.Add(action);
-                return allowed;
-            }
         }
 
         [Fact]

@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: d5edd580cef43e5bb04443faaf9918737506a8b5 -->
+<!-- source: en/api/api-method-reference.md blob: cd7239814ea5411df62001c849358c6b345d2d53 -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -92,10 +92,10 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 | `AddOperator` | LocalOnly | Anonymous | 建立部署維運帳號；由主機的 `db operator add` 呼叫。帶存取權杖的本機呼叫需要維運人員的 session。遠端呼叫一律拒絕。 |
 | `DisableOperator` | LocalOnly | Anonymous | 停用維運帳號並結束它的 session；由主機的 `db operator disable` 呼叫。帶存取權杖的本機呼叫需要維運人員的 session。遠端呼叫一律拒絕。 |
 | `ResetOperatorPassword` | LocalOnly | Anonymous | 為維運帳號設定新密碼、啟用它並結束它的 session；由主機的 `db operator reset` 呼叫。帶存取權杖的本機呼叫需要維運人員的 session。遠端呼叫一律拒絕。 |
-| `GetDefine` | Public | Authenticated | 以 XML 原樣回傳任一定義型別（選單則套用 session 租戶的覆寫）。遠端呼叫者只能讀取 client 渲染表單與選單所需的型別 —— `FormSchema`、`FormLayout`、`Language`、`MenuSettings`、`CurrencySettings`、`UnitSettings`；其餘型別遠端一律拒絕。本機呼叫可讀取任何型別。 |
-| `SaveDefine` | LocalOnly | Authenticated | XML envelope 持久化定義資料；同時失效對應 cache slot。寫入定義屬部署期作業，遠端呼叫一律拒絕 —— 讀取請用 `GetDefine`。 |
-| `GetCustomizePluginSettings` | LocalOnly | Authenticated | 以 XML 讀回單一租戶的業務 plugin 綁定；該租戶沒有客製時回空字串。LocalOnly 的理由同 `SaveCustomizePluginSettings`。 |
-| `SaveCustomizePluginSettings` | LocalOnly | Authenticated | 儲存單一租戶的業務 plugin 綁定，整份取代。寫入前逐一驗證每個綁定型別——必須可載入、繼承 `FormBusinessPlugin`、且恰好 override 綁定宣告的那個時點——一筆不合格就整份拒存。這些綁定決定「哪些程式碼會在存檔與刪除流程裡執行」，因此遠端呼叫一律拒絕。 |
+| `GetDefine` | Public | Authenticated | 以 XML 原樣回傳任一定義型別（選單則套用 session 租戶的覆寫）。遠端呼叫者只能讀取 client 渲染表單與選單所需的型別 —— `FormSchema`、`FormLayout`、`Language`、`MenuSettings`、`CurrencySettings`、`UnitSettings`；其餘型別遠端一律拒絕。行程內，公司的 session 只能讀取同一組型別；維運人員的 session 或不帶存取權杖的呼叫可讀取任何型別。 |
+| `SaveDefine` | LocalOnly | Authenticated | XML envelope 持久化定義資料；同時失效對應 cache slot。寫入定義屬部署期作業，遠端呼叫一律拒絕 —— 讀取請用 `GetDefine`。行程內帶存取權杖的呼叫需要維運人員的 session，公司的 session 會被拒絕。 |
+| `GetCustomizePluginSettings` | LocalOnly | Authenticated | 以 XML 讀回單一租戶的業務 plugin 綁定；該租戶沒有客製時回空字串。LocalOnly 的理由同 `SaveCustomizePluginSettings`。行程內帶存取權杖的呼叫需要維運人員的 session，公司的 session 會被拒絕。 |
+| `SaveCustomizePluginSettings` | LocalOnly | Authenticated | 儲存單一租戶的業務 plugin 綁定，整份取代。寫入前逐一驗證每個綁定型別——必須可載入、繼承 `FormBusinessPlugin`、且恰好 override 綁定宣告的那個時點——一筆不合格就整份拒存。這些綁定決定「哪些程式碼會在存檔與刪除流程裡執行」，因此遠端呼叫一律拒絕。行程內帶存取權杖的呼叫需要維運人員的 session，公司的 session 會被拒絕。 |
 | `CreateApiKey` | Encrypted | Authenticated | 發放 API 金鑰，完整明文金鑰**只回傳一次** —— 伺服端只存雜湊，無法再次顯示。金鑰屬於整個部署、不屬於任何公司，因此帶有 session 的呼叫者需要部署層授權（`IDeploymentAuthorizationService`），行程內呼叫也一樣；只有部署維運人員的 session（`OperatorLogin`）持有它，公司的帳號永遠不會持有，僅「已登入」也不足。主機上不帶存取權杖的本機呼叫不需要它。 |
 | `ListApiKeys` | Encrypted | Authenticated | 列出已發放的金鑰（含已停用），回傳的摘要**不帶任何憑證素材** —— 儲存的雜湊絕不離開伺服端。把關同 `CreateApiKey`。 |
 | `SetApiKeyEnabled` | Encrypted | Authenticated | 啟用或停用金鑰。停用即撤銷路徑，**立即**在所有伺服器行程生效，不等快取過期。把關同 `CreateApiKey`。 |

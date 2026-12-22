@@ -9,7 +9,7 @@ namespace Polhem.Web.Blazor.Server.DependencyInjection
     /// <remarks>
     /// WARNING: <see cref="PolhemBlazorProviderMode.Local"/>, the default, treats every browser user's
     /// call as a trusted in-process call: the backend skips the protection level and the
-    /// <c>LocalOnly</c> restriction, and the business-object checks keyed on the local-call flag pass
+    /// <c>LocalOnly</c> restriction, and most business-object checks keyed on the local-call flag pass
     /// too. A call that carries the user's access token is refused once the session expires; a call
     /// without one is not checked against any session. That is only appropriate when every user of the site is trusted with the whole backend,
     /// such as an internal administration tool. A site that serves users who must be held to their
@@ -68,7 +68,7 @@ namespace Polhem.Web.Blazor.Server.DependencyInjection
         /// </summary>
         /// <remarks>
         /// WARNING: for trusted users only. Every call becomes a trusted local call that skips the
-        /// token and <c>LocalOnly</c> checks; see <see cref="PolhemBlazorProviderMode.Local"/>.
+        /// protection level and the <c>LocalOnly</c> check; see <see cref="PolhemBlazorProviderMode.Local"/>.
         /// </remarks>
         public PolhemBlazorOptions UseLocalProvider()
         {

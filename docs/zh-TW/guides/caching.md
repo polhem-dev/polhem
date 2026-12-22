@@ -1,4 +1,4 @@
-<!-- source: en/guides/caching.md blob: 2da29f7995310e304020dcb7c294d53e5c67757b -->
+<!-- source: en/guides/caching.md blob: 34248406155756cd4377c04475a2e2382540fbfa -->
 # 快取機制
 
 [English](../../en/guides/caching.md) · [← 文件索引](../README.md)
@@ -445,7 +445,7 @@ key 命名空間。正式環境的容器用空字串；測試 fixture 用唯一�
 `layoutId` / 語系與 namespace 當 key —— 不清空的話，會繼續提供前一個租戶的結果。
 
 遠端用戶端只能讀取 UI 需要的定義型別：`SystemBusinessObject.GetDefine` 對非本機呼叫者拒絕其他
-所有型別，所以 `GetProgramSettingsAsync` 這類存取方法只在本機連線下可用。允許清單寫在
+所有型別，所以 `GetProgramSettingsAsync` 這類存取方法只在本機連線下可用，而且連線不能帶 session，或必須是維運人員的 session。允許清單寫在
 `GetDefine` 的 XML 文件中。
 
 ---
