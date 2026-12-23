@@ -1,7 +1,7 @@
 # Documentation website hosting
 
 The documentation website is `website/`, a Docusaurus site built from the public documents under `docs/`. It is
-published to GitHub Pages at <https://polhem-dev.github.io/polhem/>.
+published to GitHub Pages at <https://docs.polhem.dev/polhem/>.
 
 `website/` holds no documents. `website/scripts/sync-docs.mjs` copies `docs/en` and `docs/zh-TW` into the site before
 every start and build; its header lists what it changes on the way and how the docs sidebar follows `docs/en/README.md`.
@@ -53,8 +53,8 @@ Search runs in the browser with `@easyops-cn/docusaurus-search-local`, over an i
 the pages (`search-index-*.json`); nothing is sent to a search service. Its options, and why the documents and the API
 have an index each, are in `website/docusaurus.config.js`.
 
-Algolia DocSearch, with its Ask AI chat, would replace it. It is free for open-source documentation, but its crawler only
-indexes a domain the project has verified, so it waits for the site's own domain (below).
+Algolia DocSearch, with its Ask AI chat, could replace it. It is free for open-source documentation, but its crawler only
+indexes a domain the project has verified, which `docs.polhem.dev` makes possible.
 
 ## Building it locally
 
@@ -85,12 +85,13 @@ These live in the repository's settings, not in a file, so they are recorded her
 | Settings > Pages > Source | GitHub Actions | `docs-website.yml` uploads the built site; nothing is committed to a `gh-pages` branch |
 | Settings > Environments > `github-pages` | created by GitHub when Pages is enabled; deploys only from `main` | `docs-website.yml` deploys to it. A run on a tag would be refused, which is why a release redeploys through `workflow_run`, which runs on `main` |
 
-## Moving to its own domain
+## The shared domain
 
-The site is planned to move to a subdomain of `polhem.dev`. That takes three changes, made together:
+`docs.polhem.dev` belongs to the organization's own site, the repository `polhem-dev/polhem-dev.github.io`: a DNS `CNAME`
+record points the name to `polhem-dev.github.io`, and the custom domain is set in the Pages settings of that repository.
+GitHub then serves every project site of the organization that has no domain of its own under it, at the name of its
+repository, which is why `baseUrl` is `/polhem/`.
 
-1. A DNS `CNAME` record for the subdomain pointing to `polhem-dev.github.io`.
-2. The custom domain in Settings > Pages, with HTTPS enforced once the certificate is issued.
-3. In `website/docusaurus.config.js`, `url` becomes the new origin and `baseUrl` becomes `/`.
+Do not set a custom domain in this repository. The site would leave the shared address.
 
-GitHub redirects the old `polhem-dev.github.io/polhem/` addresses to the new domain.
+GitHub redirects the old `polhem-dev.github.io/polhem/` addresses.

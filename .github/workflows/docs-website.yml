@@ -2,7 +2,7 @@ name: Docs Website
 
 # Builds the documentation website in website/ from docs/, with the API reference generated from the XML documentation
 # comments under src/ and the released versions of the documents from the release tags, and publishes it to GitHub Pages
-# (https://polhem-dev.github.io/polhem/). Pull requests and the merge queue build the site in docs-check.yml; this
+# (https://docs.polhem.dev/polhem/). Pull requests and the merge queue build the site in docs-check.yml; this
 # workflow only publishes what reached main.
 #
 # A release becomes the default version of the documents, but its tag is pushed after the release reached main, so publishing the
