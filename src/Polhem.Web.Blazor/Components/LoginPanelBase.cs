@@ -159,7 +159,7 @@ namespace Polhem.Web.Blazor.Components
             _error = null;
             try
             {
-                var response = await Client.System.LoginAsync(companyId, UserId, Password, cancellationToken).ConfigureAwait(true);
+                var response = await Client.System.LoginAsync(companyId, TrimmedUserId, Password, cancellationToken).ConfigureAwait(true);
 
                 if (response.AccessToken == Guid.Empty)
                 {
@@ -193,13 +193,16 @@ namespace Polhem.Web.Blazor.Components
             }
         }
 
+        // The backend refuses an id with a space at its end, which a phone's keyboard adds when it completes a word.
+        private string TrimmedUserId => UserId?.Trim() ?? string.Empty;
+
         private async Task SignInOperatorAsync(CancellationToken cancellationToken)
         {
             _isBusy = true;
             _error = null;
             try
             {
-                var response = await Client.System.OperatorLoginAsync(UserId, Password, cancellationToken).ConfigureAwait(true);
+                var response = await Client.System.OperatorLoginAsync(TrimmedUserId, Password, cancellationToken).ConfigureAwait(true);
                 if (response.AccessToken == Guid.Empty)
                 {
                     _error = Text(PolhemUIText.SignInEmptyToken);

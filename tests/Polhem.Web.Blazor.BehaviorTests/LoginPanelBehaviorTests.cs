@@ -21,6 +21,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         private const string Password = "input[type=password]";
         private LoginResponse _response = new() { AccessToken = Guid.NewGuid(), UserId = "demo", TimeZone = "Asia/Tokyo" };
         private PolhemApiClient? _client;
+        private string? _requestedUserId;
 
         /// <inheritdoc />
         Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
@@ -34,7 +35,11 @@ namespace Polhem.Web.Blazor.BehaviorTests
         private IRenderedComponent<ContainerFragment> RenderPanel(string? initialUser = null, string? initialPassword = null,
             Action<LoginResponse>? loggedIn = null)
         {
-            var server = new FakeApiServer().On<LoginRequest>($"{SysProgIds.System}.{SystemActions.Login}", _ => _response);
+            var server = new FakeApiServer().On<LoginRequest>($"{SysProgIds.System}.{SystemActions.Login}", request =>
+            {
+                _requestedUserId = request.UserId;
+                return _response;
+            });
             _client = server.CreateClient();
             var client = _client;
             Services.AddScoped(_ => client);
@@ -90,6 +95,17 @@ namespace Polhem.Web.Blazor.BehaviorTests
             Assert.Equal(_response.AccessToken, _client!.Session.Credentials.AccessToken);
             Assert.Equal("Asia/Tokyo", _client.Session.Credentials.UserTimeZoneId);
             Assert.Equal("demo", Services.GetRequiredService<BlazorUserContext>().User?.UserId);
+        }
+
+        [Fact]
+        [DisplayName("Spaces around the login id are not sent")]
+        public void Login_SpacesAroundUserId_Trimmed()
+        {
+            var cut = RenderPanel(" demo ", "secret");
+
+            Submit(cut);
+
+            cut.WaitForAssertion(() => Assert.Equal("demo", _requestedUserId));
         }
 
         [Fact]
