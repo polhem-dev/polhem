@@ -153,7 +153,7 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor --launch-prof
 因為所有帳號的密碼都是公開的，Demo 環境也照公開網站的方式運作：登入失敗不會鎖住帳號、錯誤回應只帶固定訊息而不帶例外內容、`/api` 與 Blazor 連線的建立（兩個 Blazor Server head 都算）依用戶端位址限速（位址取自
 主機前方 Cloudflare 節點的 `CF-Connecting-IP` 標頭），`/api` 不接受批次請求與超過 1 MB 的內容。維運人員管理的是整個安裝，所以部署裡只要有任何維運帳號（`db operator add`），主機就拒絕啟動。細節在 `Demo/NorthwindDemo.cs`。
 
-所有訪客共用的部分在那裡維持種子資料的樣子，不論變更來自前端還是直接呼叫 `/api`：`demo`、`demo-tw` 與 `demo-ro`
+訪客不能在那裡變更共用帳號，以及這些帳號所依賴的設定，不論變更來自前端還是直接呼叫 `/api`：`demo`、`demo-tw` 與 `demo-ro`
 帳號不能編輯或停用，密碼不能變更或重設；種子角色不能變更或刪除；其他角色不能列入種子帳號；權限模型只能檢視。
 回應的訊息會說明原因。訪客自己新增的帳號與角色照常運作，所以每個帳號指令都能拿它們來試。細節在
 `Demo/SharedAccounts.cs`；開發用的主機沒有這些限制。

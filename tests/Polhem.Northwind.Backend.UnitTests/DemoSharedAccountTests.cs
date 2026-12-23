@@ -181,6 +181,43 @@ namespace Polhem.Northwind.Backend.UnitTests
             AssertRefused("DemoSite.RoleUserFixed", () => role.Save(new SaveArgs { DataSet = dataSet }));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        [DisplayName("A grant for a seeded role is refused when the payload carries no live role")]
+        public void SaveRole_GrantWithoutLiveRole_IsRefused(bool withDeletedRole)
+        {
+            var role = Bo<RoleBusinessObject>(SignIn(), SysProgIds.Role);
+            string roleId = TestId("r");
+            role.Save(new SaveArgs { DataSet = NewRole(role, roleId) });
+            var dataSet = Load(role, RowId("st_role", roleId));
+            if (withDeletedRole) { dataSet.Tables["Role"]!.Rows[0].Delete(); }
+            else { dataSet.Tables["Role"]!.Rows.Clear(); }
+            AddGrant(dataSet, Guid.Empty, "2", "0");
+            dataSet.Tables["RoleGrant"]!.Rows[0]["role_id"] = "OrderViewer";
+
+            AssertRefused("DemoSite.RolePayloadInvalid", () => role.Save(new SaveArgs { DataSet = dataSet }));
+        }
+
+        [Theory]
+        [InlineData("2", "garbage")]
+        [InlineData("garbage", "0")]
+        [InlineData("2", "0.5")]
+        [DisplayName("A grant whose action or scope is no whole number is refused, so sign-in goes on")]
+        public void SaveRole_GrantWithTextForNumber_IsRefused(string action, string scope)
+        {
+            var role = Bo<RoleBusinessObject>(SignIn(), SysProgIds.Role);
+            var dataSet = NewRole(role, TestId("r"));
+            var rowId = (Guid)dataSet.Tables["Role"]!.Rows[0][SysFields.RowId];
+            RetypeAsText(dataSet, "action", "scope");
+            AddGrant(dataSet, rowId, action, scope);
+
+            AssertRefused("DemoSite.RolePayloadInvalid", () => role.Save(new SaveArgs { DataSet = dataSet }));
+
+            Assert.Equal(0, ValueUtilities.CInt(Scalar(
+                "SELECT COUNT(*) FROM st_role_grant WHERE sys_master_rowid = {0}", rowId) ?? 0));
+        }
+
         [Fact]
         [DisplayName("A permission model can be neither saved nor deleted on the demo site")]
         public void PermissionModel_SaveAndDelete_AreRefused()
@@ -215,6 +252,7 @@ namespace Polhem.Northwind.Backend.UnitTests
             string roleId = TestId("r");
             var ownRole = NewRole(role, roleId);
             AddUser(ownRole, userId);
+            AddGrant(ownRole, (Guid)ownRole.Tables["Role"]!.Rows[0][SysFields.RowId], "2", "0");
             role.Save(new SaveArgs { DataSet = ownRole });
             role.Delete(new DeleteArgs { RowId = RowId("st_role", roleId) });
             Assert.Equal(Guid.Empty, RowId("st_role", roleId));
@@ -287,6 +325,7 @@ namespace Polhem.Northwind.Backend.UnitTests
             [
                 SharedAccounts.AccountRefused(), SharedAccounts.RoleRefused(),
                 SharedAccounts.RoleUserRefused(), SharedAccounts.PermissionModelRefused(),
+                SharedAccounts.RolePayloadRefused(),
             ];
 
             Assert.All(refusals, refusal => Assert.True(language!.Items!.Contains(refusal.MessageKey["DemoSite.".Length..])));
@@ -322,6 +361,28 @@ namespace Polhem.Northwind.Backend.UnitTests
             row[SysFields.MasterRowId] = role.Tables["Role"]!.Rows[0][SysFields.RowId];
             row["user_id"] = userId;
             role.Tables["RoleUser"]!.Rows.Add(row);
+        }
+
+        private static void AddGrant(DataSet role, Guid masterRowId, string action, string scope)
+        {
+            var row = role.Tables["RoleGrant"]!.NewRow();
+            row[SysFields.RowId] = Guid.NewGuid();
+            row[SysFields.MasterRowId] = masterRowId;
+            row["model_id"] = "Order";
+            row["action"] = action;
+            row["scope"] = scope;
+            role.Tables["RoleGrant"]!.Rows.Add(row);
+        }
+
+        // A caller of the API chooses the column types of its payload.
+        private static void RetypeAsText(DataSet role, params string[] columns)
+        {
+            var grants = role.Tables["RoleGrant"]!;
+            foreach (string column in columns)
+            {
+                grants.Columns.Remove(column);
+                grants.Columns.Add(column, typeof(string));
+            }
         }
 
         private static string TestId(string prefix) => prefix + Guid.NewGuid().ToString("N")[..10];
