@@ -2,7 +2,7 @@
 <!--
   SonarCloud analysis settings.
 
-  The SonarScanner Begin step of .github/workflows/build-ci.yml references this file through
+  The SonarScanner Begin step of .github/workflows/sonarcloud.yml references this file through
   /s:"$GITHUB_WORKSPACE/SonarQube.Analysis.xml".
 
   Parameters kept on the command line (not in this file):
