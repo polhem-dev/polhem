@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Decides whether a CI run is in full or lite mode, and writes `full=true` or `full=false` to `$GITHUB_OUTPUT`.
-# The jobs that run database tests run it as their step `scope`: `build` of `.github/workflows/build-ci.yml`, and
-# `scan` of `.github/workflows/sonarcloud.yml`, which always asks for full mode.
+# The jobs that run database tests run it as their step `scope`: `build` and `aot` of `.github/workflows/build-ci.yml`,
+# and `scan` of `.github/workflows/sonarcloud.yml`, which always asks for full mode.
 #
 # Lite (SQL Server + SQLite) is the default. Full mode must be requested explicitly: a manual dispatch with
 # `db_scope=all`, or `[all-db]` in the commit message of a push or of the merge queue's commit (which starts with the

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Decides whether a Build CI job builds at all, and writes `build=true` or `build=false` to `$GITHUB_OUTPUT`.
-# Every job of `.github/workflows/build-ci.yml` (`build`, `templates` and `browser`) runs it as its step `changes`.
+# Every job of `.github/workflows/build-ci.yml` (`build`, `aot`, `templates` and `browser`) runs it as its step
+# `changes`.
 #
 # Only a pull request, or a merge queue run, whose changes are all `.md` files skips the build; a push or a manual
 # dispatch always builds.

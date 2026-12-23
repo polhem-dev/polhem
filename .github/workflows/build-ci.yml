@@ -47,7 +47,7 @@ jobs:
         fetch-depth: 2
 
     # Decides whether this job builds at all; the rules and their reasons are in the header of
-    # `.github/scripts/detect-docs-only.sh`, which the `templates` and `browser` jobs run too. Every later step is
+    # `.github/scripts/detect-docs-only.sh`, which the other jobs run too. Every later step is
     # gated on `build == 'true'`, either directly or through "Resolve database scope", whose outputs stay empty when it
     # is skipped.
     - name: Detect documentation-only pull request
@@ -58,7 +58,7 @@ jobs:
       run: .github/scripts/detect-docs-only.sh
 
     # Decides which database tests run, lite (the default) or full; the rules are in the header of
-    # `.github/scripts/resolve-db-scope.sh`.
+    # `.github/scripts/resolve-db-scope.sh`, which the `aot` job runs too.
     - name: Resolve database scope
       id: scope
       if: steps.changes.outputs.build == 'true'
@@ -164,13 +164,73 @@ jobs:
           exit 1
         fi
 
+  # Runs the test projects of what a mobile head ships a second time, without dynamic code (the comment on the "Mobile
+  # AOT gate" step says why). It builds everything it needs with a setting of its own, so it runs beside `build`.
+  # Its tests use the databases of the run's mode, like `build`: `Polhem.Api.Core.UnitTests` and
+  # `Polhem.Api.Server.UnitTests` have tests for each of them.
+  # This job is a required check of the branch protection on `main`, like `build`, so it also always starts on a pull
+  # request and skips its work when only `.md` files changed.
+  aot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+      with:
+        # The detection below compares HEAD with its first parent.
+        fetch-depth: 2
+
+    - name: Detect documentation-only pull request
+      id: changes
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+      run: .github/scripts/detect-docs-only.sh
+
+    - name: Resolve database scope
+      id: scope
+      if: steps.changes.outputs.build == 'true'
+      env:
+        DISPATCH_SCOPE: ${{ github.event.inputs.db_scope }}
+        COMMIT_MSG: ${{ github.event.head_commit.message || github.event.merge_group.head_commit.message }}
+        PR_TITLE: ${{ github.event.pull_request.title }}
+      run: .github/scripts/resolve-db-scope.sh
+
+    - name: Start test databases
+      if: steps.changes.outputs.build == 'true'
+      env:
+        FULL: ${{ steps.scope.outputs.full }}
+      run: .github/scripts/start-test-databases.sh
+
+    - name: Setup .NET
+      if: steps.changes.outputs.build == 'true'
+      uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7  # v5.2.0
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Prepare test databases
+      if: steps.changes.outputs.build == 'true'
+      env:
+        FULL: ${{ steps.scope.outputs.full }}
+      run: .github/scripts/prepare-test-databases.sh
+
+    # `RequiredTestDatabaseGateTests` is in a project the gate below does not run. Without this step, a missing
+    # connection string would skip the database tests in this job and leave it green. A filter that matches nothing
+    # passes by default, so `TreatNoTestsAsError` keeps a rename of the class from turning the step off.
+    - name: Check that the required databases are configured
+      if: steps.changes.outputs.build == 'true'
+      run: >-
+        dotnet test tests/Polhem.Db.UnitTests/Polhem.Db.UnitTests.csproj --configuration Release
+        --filter "FullyQualifiedName~.RequiredTestDatabaseGateTests."
+        -- RunConfiguration.TreatNoTestsAsError=true
+
     # Mobile AOT gate: `DynamicCodeSupport=false` is exactly what the .NET for iOS SDK sets for every
     # iOS / tvOS / MacCatalyst build, mapped to the RuntimeHostConfigurationOption of
     # `RuntimeFeature.IsDynamicCodeSupported`.
     # Without this gate, "a wire type whose formatter was never registered" goes unnoticed on desktop (the
     # contractless resolver takes over) and only shows up on mobile as FormatterNotRegisteredException.
-    # It needs a rebuild (a different runtimeconfig), so it has no --no-build and is the last step of the job,
-    # so that it does not disturb the outputs used by the earlier --no-build steps.
+    # It needs a build of its own (a different runtimeconfig), so nothing is shared with the `build` job.
     # It covers both halves: the MessagePack wire (Polhem.Api.Core) and the reflection-only XmlSerializer path
     # (Polhem.Definition / Polhem.Core). The latter was not gated before, and it is the kind that has actually
     # broken: the get-only setter defect of LanguageEnum.Entries (https://github.com/jeff377/bee-library/commit/5e748b08)
