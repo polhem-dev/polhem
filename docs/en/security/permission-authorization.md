@@ -253,7 +253,7 @@ Multiple roles **OR-merge** (capabilities accrue). A failing check throws `Forbi
 - `Save` checks every existing master row of the payload (any master `RowState` other than `Added`) against the `Update` scope, or the `Delete` scope for a deleted row, on the row id the UPDATE or DELETE statement binds (the row's Original version). A details-only edit leaves the master `Unchanged` but still counts as an `Update`.
 - The values an `Added` or `Modified` master row leaves behind must be inside the caller's `Create` or `Update` scope too. The check runs after the `BeforeSave` step, on the row's current values, so owner or department values that a default expression, a `DoBeforeSave` override or a plugin fills in are the ones checked. Without it a user limited to their own records could create a record owned by someone else, or move one of theirs into another department.
 - A row whose Original and Current `sys_rowid` differ is refused, and so is a payload that carries detail rows without the master table they belong to.
-- Detail rows follow the master: each written detail row must name a master row of the payload, and every modified or deleted detail row must already belong, in the database, to an existing master row of the payload.
+- Detail rows follow the master: each written detail row must name a master row of the payload, and one the save does not delete when the row is added or modified; a row that names no master is refused. Every modified or deleted detail row must already belong, in the database, to an existing master row of the payload.
 - `Delete(rowId)` affects no rows and cascades nothing when the row is out of scope.
 
 A refusal throws `ForbiddenException`.

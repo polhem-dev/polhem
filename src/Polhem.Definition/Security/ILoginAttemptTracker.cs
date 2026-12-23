@@ -24,6 +24,36 @@ namespace Polhem.Definition.Security
         bool IsLockedOut(string companyId, string userId);
 
         /// <summary>
+        /// Begins an attempt to verify the account's password, unless the account is locked out or the attempts still
+        /// being verified could already use up the failures it has left.
+        /// </summary>
+        /// <param name="companyId">The company the sign-in names.</param>
+        /// <param name="userId">The login id.</param>
+        /// <returns><c>true</c> if the password may be verified; <c>false</c> if the attempt must be refused.</returns>
+        /// <remarks>
+        /// IMPORTANT: the check and the count of attempts under way are one atomic step. A tracker that only answers
+        /// whether the account is locked lets every request sent at the same time through, since none has failed yet.
+        /// <para>
+        /// The caller passes every attempt that began to <see cref="EndAttempt"/>, also when the verification throws. A
+        /// wrong password calls <see cref="RecordFailure"/> and a completed operation calls <see cref="Reset"/> before that;
+        /// an attempt that ends with neither, such as one that threw, counts as nothing. An attempt under way is not a
+        /// failure: it can refuse other attempts until it ends, but it does not start a lockout.
+        /// </para>
+        /// <para>
+        /// A tracker that keeps its counts outside the process lets an attempt under way expire by itself, because a process
+        /// that stops between the two calls never ends it.
+        /// </para>
+        /// </remarks>
+        bool TryBeginAttempt(string companyId, string userId);
+
+        /// <summary>
+        /// Ends an attempt that <see cref="TryBeginAttempt"/> let through, whatever its outcome.
+        /// </summary>
+        /// <param name="companyId">The company the sign-in names.</param>
+        /// <param name="userId">The login id.</param>
+        void EndAttempt(string companyId, string userId);
+
+        /// <summary>
         /// Records a failed login attempt for the specified account.
         /// </summary>
         /// <param name="companyId">The company the sign-in names.</param>
@@ -31,7 +61,8 @@ namespace Polhem.Definition.Security
         void RecordFailure(string companyId, string userId);
 
         /// <summary>
-        /// Resets the failed login attempt counter for the specified account (e.g., after a successful login).
+        /// Resets the failed login attempt counter for the specified account (e.g., after a successful login). Attempts
+        /// under way stay counted until <see cref="EndAttempt"/>.
         /// </summary>
         /// <param name="companyId">The company the sign-in names.</param>
         /// <param name="userId">The login id.</param>

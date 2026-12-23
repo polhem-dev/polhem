@@ -16,6 +16,13 @@ internal sealed class NoLockoutLoginAttemptTracker : ILoginAttemptTracker
 {
     public bool IsLockedOut(string companyId, string userId) => false;
 
+    public bool TryBeginAttempt(string companyId, string userId) => true;
+
+    public void EndAttempt(string companyId, string userId)
+    {
+        // No attempt is held back, so none is counted while it is under way.
+    }
+
     public void RecordFailure(string companyId, string userId)
     {
         // Nothing to count: no number of failures locks an account on the demo site.

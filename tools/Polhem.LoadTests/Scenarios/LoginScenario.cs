@@ -51,6 +51,11 @@ namespace Polhem.LoadTests.Scenarios
         /// which measures one account being hammered. Under
         /// <see cref="TokenStrategy.PerUser"/> the index wraps around the seeded pool, so a run
         /// with more virtual users than accounts still works — it just shares accounts.
+        /// <para>
+        /// The backends this tool starts do not refuse such a sign-in. A server started elsewhere with the default lockout
+        /// refuses more simultaneous sign-ins to one account than its failure limit, so a run against it needs enough
+        /// accounts.
+        /// </para>
         /// </remarks>
         internal string ResolveUserId(int virtualUserIndex)
         {

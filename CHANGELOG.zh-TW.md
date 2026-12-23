@@ -22,6 +22,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 前端改以 `ProgramCapabilities`（`Login` 新回傳的每個功能的動作）決定表單命令：`IElementCapabilityResolver.Can` 改為 `CanPerform`，`SessionCompanyBinder` 改接收 `IPermissionModelService`。
 - **破壞性：** `System.Login` 與 `System.CreateSession` 改為帶公司，並把工作階段在整個生命週期綁定於該公司；移除 `EnterCompany`、`LeaveCompany` 與 `ClientInfo.ApplyEnterCompanyResult`，登入鎖定改以公司加登入帳號為鍵。
 - **破壞性：** 登入帳號與儲存的內容除了大小寫以外還有其他差異（例如尾端空白）時，即使資料庫視為相同，`System.Login` 也會拒絕；登入鎖定先前把這些寫法分開計數。
+- **破壞性：** 登入鎖定會計入驗證中的密碼，同時送出的請求不再能超過上限；`ILoginAttemptTracker` 新增 `TryBeginAttempt` 與 `EndAttempt`，上限設為 1 時第一次失敗就鎖定。
 - **破壞性：** 帳號改存於各公司資料庫的 `st_user`，屬於一家公司，經 `st_user_access` 授權給其他公司；移除 common 的 `st_user` 與 `st_user_company`，既有資料庫要重建，不提供移轉。
 - **破壞性：** 移除部署管理員旗標：`SetDeploymentAdmin`、`db seed-admin --no-deployment-admin` 與 `IUserRepository` 一併移除，部署授權改屬於維運帳號。
 - **破壞性（wire）：** `LoginRequest` 與 `CreateSessionRequest` 帶 `companyId`，`LoginResponse` 帶公司與能力，並移除 `EnterCompany`、`LeaveCompany` 與 `SetDeploymentAdmin` 的訊息。
@@ -32,6 +33,8 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 宣告為 `Authenticated` 的方法在行程內同樣需要有效的存取權杖；行程內呼叫只略過保護等級與 `LocalOnly`，`AddOperator`、`DisableOperator` 與 `ResetOperatorPassword` 改為 `Authenticated`。
 - **破壞性：** 在行程內管理 API key 或維運帳號、儲存定義或 plugin 綁定、讀取伺服器端定義，或升級、測試資料庫，都需要維運工作階段；公司的工作階段會被拒絕。
 - **破壞性：** `System.CreateSession` 只為主機在 `Polhem:ServiceSessions` 列出的帳號建立工作階段，清單預設是空的，並拒絕帶存取權杖的呼叫。
+- **破壞性：** 表單存檔會把每個值轉成欄位宣告的型別，無法讀成該型別的值以 `-32602 InvalidParams` 拒絕並指出欄位；`DataFormRepository.Save` 也做同樣的檢查。
+- **破壞性：** 表單存檔會拒絕沒有指向 payload 中主檔記錄的明細列，以及加到同一次存檔所刪除主檔的明細列。
 - 公司帳號從 Blazor 殼層登出時會結束伺服器上的工作階段：存取權杖從此被拒絕，不再等到期；啟用登入紀錄時也會記下這次登出。
 - 在一台伺服器結束的工作階段，其他伺服器在下一次 cache-notify 輪詢後就會拒絕；`st_session` 新增兩個欄位，`ISessionRepository` 與 `ISessionInfoService` 新增成員，多台伺服器必須保持啟用 cache-notify。
 - Avalonia 與 Blazor 殼層預先填入上次登入的公司；`PolhemShellOptions.HideCompanyField` 隱藏公司欄位並登入 `DefaultCompanyId`。

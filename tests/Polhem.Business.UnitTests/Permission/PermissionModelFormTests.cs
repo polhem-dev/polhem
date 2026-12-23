@@ -453,6 +453,66 @@ namespace Polhem.Business.UnitTests.Permission
             Assert.Null(ex);
         }
 
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a rule that comes without its model")]
+        public void Save_RuleWithoutItsModel_IsRefused()
+        {
+            var dataSet = NewModel(Guid.NewGuid(), $"M{RunId()}", s_crud);
+            dataSet.Tables[SysProgIds.PermissionModel]!.Rows.Clear();
+            foreach (DataRow rule in dataSet.Tables[RuleTable]!.Rows) { rule[SysFields.MasterRowId] = Guid.Empty; }
+
+            Assert.Throws<ForbiddenException>(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a stored model under the id of another one, even as its original value")]
+        public void Save_ModelIdOfAnotherModel_IsRefused()
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewModel(rowId, $"M{RunId()}", s_crud) });
+                var dataSet = _repository.GetData(rowId)!;
+                var model = dataSet.Tables[SysProgIds.PermissionModel]!.Rows[0];
+                model["model_id"] = "OTHER";
+                model.AcceptChanges();
+
+                Assert.Equal(PolhemMessages.PermissionModelIdChanged, SaveFails(dataSet).MessageKey);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbTheory(DatabaseType.SQLite)]
+        [InlineData(RuleTable)]
+        [InlineData(MemberTable)]
+        [DisplayName("Saving refuses a row of another model that the payload lists as unchanged")]
+        public void Save_UnchangedRowOfAnotherModel_IsRefused(string table)
+        {
+            var (own, other) = (Guid.NewGuid(), Guid.NewGuid());
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewModel(own, $"M{RunId()}", s_crud) });
+                CreateBo().Save(new SaveArgs { DataSet = NewModel(other, $"M{RunId()}", s_crud, "Category") });
+                var dataSet = _repository.GetData(own)!;
+                // Replaces the row's own counterpart, so the model has no duplicated action.
+                if (table == RuleTable) { dataSet.Tables[table]!.Rows.Clear(); }
+                foreach (DataRow foreign in _repository.GetData(other)!.Tables[table]!.Rows) { dataSet.Tables[table]!.ImportRow(foreign); }
+
+                var ex = Record.Exception(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
+
+                Assert.True(ex is ForbiddenException or UserMessageException, ex?.ToString());
+                Assert.NotEmpty(_repository.GetData(other)!.Tables[table]!.Rows);
+            }
+            finally
+            {
+                TryDelete(own);
+                TryDelete(other);
+            }
+        }
+
         private void TryDelete(Guid rowId)
         {
             try { _repository.Delete(rowId); } catch (InvalidOperationException) { /* best effort */ }

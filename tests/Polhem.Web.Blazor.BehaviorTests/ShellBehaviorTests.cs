@@ -418,6 +418,41 @@ namespace Polhem.Web.Blazor.BehaviorTests
             Assert.Equal(1, _backend.LogoutCount);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        [DisplayName("A second sign-out that arrives after the first one completed does not call the server again")]
+        public async Task SignOut_AgainAfterCompletion_SendsOnce(bool asOperator)
+        {
+            var cut = asOperator ? RenderOperatorPage() : RenderLayout();
+            if (asOperator) { SignInOperator(cut, ShellTestBackend.OperatorId); } else { SignIn(cut); }
+            cut.WaitForAssertion(() => cut.Find("button.polhem-shell__signout"));
+            var layout = (ShellLayoutBase)cut.FindComponent<LayoutComponentBase>().Instance;
+
+            cut.Find("button.polhem-shell__signout").Click();
+            cut.WaitForAssertion(() => cut.Find(".polhem-shell-signin"));
+            // The second click of a slow link arrives while the browser still shows the button the first one removed.
+            await cut.InvokeAsync(layout.SignOutAsync);
+
+            Assert.Equal(1, _backend.LogoutCount);
+            Assert.NotEmpty(cut.FindAll(".polhem-shell-signin"));
+        }
+
+        [Fact]
+        [DisplayName("Signing out when the client holds no session returns to the sign-in screen without calling the server")]
+        public async Task SignOut_ClientHasNoSession_ReturnsToSignInLocally()
+        {
+            var cut = RenderLayout();
+            SignInToMenu(cut);
+            var layout = (ShellLayoutBase)cut.FindComponent<LayoutComponentBase>().Instance;
+            Services.GetRequiredService<PolhemApiClient>().SignOut();
+
+            await cut.InvokeAsync(layout.SignOutAsync);
+
+            Assert.Equal(0, _backend.LogoutCount);
+            Assert.Null(Services.GetRequiredService<BlazorUserContext>().User);
+        }
+
         [Fact]
         [DisplayName("A session the server ends returns the shell to the sign-in screen and clears the user")]
         public async Task SessionRejected_ReturnsToSignIn()

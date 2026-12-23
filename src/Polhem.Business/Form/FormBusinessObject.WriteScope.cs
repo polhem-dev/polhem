@@ -47,7 +47,9 @@ namespace Polhem.Business.Form
         /// <item><description>A payload that carries detail rows but <b>no master table at all</b> is
         ///   refused, because there would be no master to scope-check.</description></item>
         /// <item><description>Every written detail row's claimed <see cref="SysFields.MasterRowId"/> must
-        ///   name a master row present here, on both versions of a modified row.</description></item>
+        ///   name a master row present here, on both versions of a modified row, and a row the save keeps must
+        ///   name one the save does not delete. A row that names no master is refused as well: it would be stored
+        ///   outside every record, where no scope and no check of its form ever reads it.</description></item>
         /// <item><description>Every modified or deleted detail row must <b>already</b> belong, in the
         ///   database, to an existing master row of this payload. The claimed owner alone proves
         ///   nothing: the statements are keyed on the detail's own rowid, so a detail row of someone
@@ -93,6 +95,7 @@ namespace Polhem.Business.Form
             EnforceDetailOwnership(
                 dataSet, schema, masterTableName,
                 carriedMasterRowIds: CollectMasterRowIds(masterTable, hasRowId, includeAdded: true),
+                keptMasterRowIds: CollectKeptMasterRowIds(masterTable, hasRowId),
                 existingMasterRowIds: CollectMasterRowIds(masterTable, hasRowId, includeAdded: false),
                 repository);
         }
@@ -194,6 +197,24 @@ namespace Polhem.Business.Form
         }
 
         /// <summary>
+        /// Collects the rowids of the master rows that remain after the save.
+        /// </summary>
+        /// <param name="masterTable">The master table in the payload.</param>
+        /// <param name="hasRowId">Whether the table carries a rowid column at all.</param>
+        /// <returns>The carried rowids without those of a deleted row.</returns>
+        /// <remarks>
+        /// A payload can list one record twice, so an id counts as deleted when any of its rows is.
+        /// </remarks>
+        private static HashSet<Guid> CollectKeptMasterRowIds(DataTable masterTable, bool hasRowId)
+        {
+            var rowIds = CollectMasterRowIds(masterTable, hasRowId, includeAdded: true);
+            rowIds.ExceptWith(masterTable.Rows.Cast<DataRow>()
+                .Where(row => row.RowState == DataRowState.Deleted)
+                .Select(row => RowIdOf(row, hasRowId)));
+            return rowIds;
+        }
+
+        /// <summary>
         /// Verifies that every master row this save changes is inside the caller's record scope.
         /// </summary>
         /// <param name="masterTable">The master table in the payload.</param>
@@ -282,127 +303,6 @@ namespace Polhem.Business.Form
             }
             return false;
         }
-
-        /// <summary>
-        /// Requires every written detail row to belong to a master row carried by this payload —
-        /// those are the rows <see cref="EnforceWriteScope"/> has just confirmed in the caller's scope —
-        /// both by the owner the payload claims and by the owner the database holds.
-        /// </summary>
-        /// <param name="dataSet">The DataSet about to be persisted.</param>
-        /// <param name="schema">The form schema.</param>
-        /// <param name="masterTableName">The master table's name.</param>
-        /// <param name="carriedMasterRowIds">Every master rowid this payload carries.</param>
-        /// <param name="existingMasterRowIds">The rowids of the master rows that already exist.</param>
-        /// <param name="repository">The repository that reads the stored owners.</param>
-        /// <exception cref="ForbiddenException">A detail row belongs, or claims to belong, to a master
-        /// outside this payload.</exception>
-        private void EnforceDetailOwnership(
-            DataSet dataSet, FormSchema schema, string masterTableName,
-            HashSet<Guid> carriedMasterRowIds, HashSet<Guid> existingMasterRowIds, IDataFormRepository repository)
-        {
-            foreach (DataTable table in dataSet.Tables)
-            {
-                if (StringUtilities.IsEquals(table.TableName, masterTableName)) { continue; }
-
-                if (table.Columns.Contains(SysFields.MasterRowId))
-                    EnforceTableOwnership(table, carriedMasterRowIds, PermissionModelId);
-
-                // A payload table the schema does not declare is never written by the repository, so
-                // it has no stored rows to verify.
-                var formTable = schema.Tables?.GetOrDefault(table.TableName);
-                if (formTable != null)
-                    EnforceStoredOwnership(table, formTable, existingMasterRowIds, repository, PermissionModelId);
-            }
-        }
-
-        /// <summary>
-        /// Verifies that every owner referenced by one detail table is a master row this save carries.
-        /// </summary>
-        /// <remarks>
-        /// <c>Unchanged</c> rows are skipped because the repository never writes them. A
-        /// <c>Modified</c> row is checked on both versions: the current value is where it is moving to,
-        /// the original is where it is moving from, and taking a row out of someone else's record is
-        /// as much a scope violation as putting one into it.
-        /// </remarks>
-        /// <param name="table">The detail table, already known to carry a master-rowid column.</param>
-        /// <param name="savedMasterRowIds">The master rowids present in this payload.</param>
-        /// <param name="modelId">The permission model, for the error message.</param>
-        /// <exception cref="ForbiddenException">A row points at a master this save does not carry.</exception>
-        private static void EnforceTableOwnership(
-            DataTable table, HashSet<Guid> savedMasterRowIds, string modelId)
-        {
-            foreach (DataRow row in table.Rows)
-            {
-                foreach (var version in WrittenVersions(row.RowState))
-                {
-                    var owner = ValueUtilities.CGuid(row[SysFields.MasterRowId, version]);
-                    if (owner == Guid.Empty) { continue; }
-                    if (!savedMasterRowIds.Contains(owner))
-                        throw DetailOutOfScope(table.TableName, modelId);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Verifies, against the database, that every detail row this save updates or deletes already
-        /// belongs to an existing master row of this payload.
-        /// </summary>
-        /// <remarks>
-        /// The stored owners are read by the rows' Original rowids, the keys the UPDATE and DELETE
-        /// statements bind. A row that is no longer stored is skipped: its statement matches nothing.
-        /// </remarks>
-        /// <param name="table">The detail table in the payload.</param>
-        /// <param name="formTable">The detail table's declaration.</param>
-        /// <param name="existingMasterRowIds">The existing master rowids this payload carries.</param>
-        /// <param name="repository">The repository that reads the stored owners.</param>
-        /// <param name="modelId">The permission model, for the error message.</param>
-        /// <exception cref="ForbiddenException">A stored detail row belongs to another master, or the
-        /// table declares no master-rowid column to check it by.</exception>
-        private static void EnforceStoredOwnership(
-            DataTable table, FormTable formTable, HashSet<Guid> existingMasterRowIds,
-            IDataFormRepository repository, string modelId)
-        {
-            if (!table.Columns.Contains(SysFields.RowId)) { return; }
-
-            var storedRowIds = table.Rows.Cast<DataRow>()
-                .Where(row => row.RowState is DataRowState.Modified or DataRowState.Deleted)
-                .Select(row => ValueUtilities.CGuid(row[SysFields.RowId, DataRowVersion.Original]))
-                .Where(rowId => rowId != Guid.Empty)
-                .ToList();
-            if (storedRowIds.Count == 0) { return; }
-
-            if (formTable.Fields == null || !formTable.Fields.Contains(SysFields.MasterRowId))
-                throw DetailOutOfScope(table.TableName, modelId);
-
-            var stored = repository.GetRowsByRowId(table.TableName, SysFields.MasterRowId, storedRowIds);
-            if (stored.Rows.Count == 0) { return; }
-            if (!stored.Columns.Contains(SysFields.MasterRowId))
-                throw DetailOutOfScope(table.TableName, modelId);
-
-            bool foreignOwner = stored.Rows.Cast<DataRow>()
-                .Any(row => !existingMasterRowIds.Contains(ValueUtilities.CGuid(row[SysFields.MasterRowId])));
-            if (foreignOwner)
-                throw DetailOutOfScope(table.TableName, modelId);
-        }
-
-        private static ForbiddenException DetailOutOfScope(string tableName, string modelId)
-            => new(PolhemMessages.PermissionDetailOutOfScope,
-                "A detail row in '{0}' belongs to a record this save does not carry; " +
-                "record scope on model '{1}' cannot be confirmed for it.",
-                tableName, modelId);
-
-        /// <summary>
-        /// The row versions whose <see cref="SysFields.MasterRowId"/> the repository would write for
-        /// a row in the supplied state.
-        /// </summary>
-        /// <param name="state">The row state.</param>
-        private static IEnumerable<DataRowVersion> WrittenVersions(DataRowState state) => state switch
-        {
-            DataRowState.Added => [DataRowVersion.Default],
-            DataRowState.Deleted => [DataRowVersion.Original],
-            DataRowState.Modified => [DataRowVersion.Original, DataRowVersion.Default],
-            _ => [],
-        };
 
         /// <summary>
         /// Maps a master row's <c>RowState</c> to the <see cref="PermissionActions"/> whose record

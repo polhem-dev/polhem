@@ -196,8 +196,15 @@ namespace Polhem.Web.Blazor.Shell
         internal async Task SignOutAsync()
         {
             if (IsSigningOut || (UserContext.IsOperator && IsOperatorHeld)) { return; }
-            IsSigningOut = true;
             var credentials = Client.Session.Credentials;
+            if (credentials.AccessToken == Guid.Empty)
+            {
+                // There is no session to end. Over a slow link the second click of a double click arrives here after the
+                // first sign-out completed, and then the user is cleared as well.
+                if (UserContext.User is not null) { ReturnToSignIn(); }
+                return;
+            }
+            IsSigningOut = true;
             using var timeout = new CancellationTokenSource(SignOutTimeout);
             try
             {

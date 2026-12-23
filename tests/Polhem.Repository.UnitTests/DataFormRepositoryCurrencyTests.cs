@@ -88,6 +88,17 @@ namespace Polhem.Repository.UnitTests
                 edited.Tables[progId]!.Rows[0][AmountColumn] = value;
                 form.Repository.Save(edited);
                 Assert.Equal(value, ReadAmount(form, rowId));
+
+                // A client may send the value as text, which the save converts before it writes.
+                var textRowId = Guid.NewGuid();
+                var asText = form.Repository.GetNewData();
+                var table = asText.Tables[progId]!;
+                table.Columns.Remove(AmountColumn);
+                table.Columns.Add(AmountColumn, typeof(string));
+                table.Rows[0][SysFields.RowId] = textRowId;
+                table.Rows[0][AmountColumn] = text;
+                form.Repository.Save(asText);
+                Assert.Equal(value, ReadAmount(form, textRowId));
             }
             finally
             {

@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 040e8b30cadd9fa6139f0f4398db5c7520797335 -->
+<!-- source: en/security/permission-authorization.md blob: 664d8a1764d73ca3696b88fa765b9cd024e986ce -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -232,7 +232,7 @@ host 啟動時也會記錄一則列出它們的警告。
 - `Save` 會檢查 payload 中每一筆既存主表列（`RowState` 非 `Added` 者）：一般以 `Update` scope 檢查，被刪除的列以 `Delete` scope 檢查；檢查的是 UPDATE / DELETE 陳述式實際綁定的 row id（該列的 Original 版本）。只改表身、主表 `Unchanged` 仍算 `Update`。
 - `Added` 或 `Modified` 的主表列存檔後留下的值，也必須落在呼叫者的 `Create` 或 `Update` scope 內。這道檢查在 `BeforeSave` 步驟之後、以該列的目前值進行，所以由預設值運算式、覆寫的 `DoBeforeSave` 或 plugin 填入的擁有者／部門值，才是被檢查的值。少了它，只能管自己記錄的使用者就能建立屬於別人的記錄，或把自己的記錄移到別的部門。
 - Original 與 Current 的 `sys_rowid` 不同的列一律拒絕；帶了明細列卻沒帶其所屬主表的 payload 也拒絕。
-- 明細跟隨主檔：每一筆寫入的明細列都必須指向本 payload 中的主表列；每一筆修改或刪除的明細列，在資料庫中必須早已屬於本 payload 的某筆既存主表列。
+- 明細跟隨主檔：每一筆寫入的明細列都必須指向本 payload 中的主表列，新增或修改的列還必須指向這次存檔不刪除的主表列，沒有指向任何主表列的一律拒絕；每一筆修改或刪除的明細列，在資料庫中必須早已屬於本 payload 的某筆既存主表列。
 - `Delete(rowId)` 越範圍 → 不影響任何列、不 cascade。
 
 拒絕時拋 `ForbiddenException`。
