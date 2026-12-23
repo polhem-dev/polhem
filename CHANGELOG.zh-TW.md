@@ -44,6 +44,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - 新的分析器規則檢查權限定義：POLHEM1009 回報殘留的 `PermissionModelId`，POLHEM2009 至 POLHEM2011 回報未登記的模型成員、同時屬於兩個模型的 ProgId，以及所屬模型沒有涵蓋其 `Actions` 的功能。
 - 後端主機可改從 common 資料庫的 `st_define` 讀取 `SystemSettings` 與 `DatabaseSettings`（在 `Polhem:CommonDatabase` 設定中指定），讓多台主機共用同一份；`polhem-db import` 把定義資料夾寫入該處，其他 `polhem-db` 指令也改讀它。
 - business object 不公開串流方法：`PolhemMethodPolicy` 只放行一個參數的方法。
+- Fluent UI 套件在慢速連線下會保留正在輸入的日期，不再以較早的內容蓋掉。
 - Blazor 套件改需 ASP.NET Core Components 10.0.16，修正 `Microsoft.Extensions.Validation` 的 CVE-2026-136568。
 - Avalonia 12.2.2 與 Semi.Avalonia 12.2.0。
 - `polhem-avalonia` 範本的 iOS 用戶端宣告 iOS 27 SDK 要求的 UIKit scene manifest。

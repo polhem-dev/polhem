@@ -13,11 +13,11 @@
 <form class="polhem-operator__toolbar" @onsubmit="() => SearchAsync()" @onsubmit:preventDefault>
     <label class="polhem-operator__filter polhem-operator__from">
         <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorFrom)</span>
-        <input class="polhem-native-input" type="date" max="@OperatorConsoleRules.MaxDay" value="@FromDay" @onchange="e => FromDay = e.Value as string" />
+        <input class="polhem-native-input" type="@NativeDateInput.Type" max="@OperatorConsoleRules.MaxDay" @bind="FromDay" />
     </label>
     <label class="polhem-operator__filter polhem-operator__to">
         <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorTo)</span>
-        <input class="polhem-native-input" type="date" max="@OperatorConsoleRules.MaxDay" value="@ToDay" @onchange="e => ToDay = e.Value as string" />
+        <input class="polhem-native-input" type="@NativeDateInput.Type" max="@OperatorConsoleRules.MaxDay" @bind="ToDay" />
     </label>
     @if (HasCompanyAndUser)
     {
