@@ -32,6 +32,8 @@ Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1
 - **Breaking:** A method declared `Authenticated` needs a live access token in process as well; an in-process call skips only the protection level and `LocalOnly`, and `AddOperator`, `DisableOperator` and `ResetOperatorPassword` become `Authenticated`.
 - **Breaking:** An in-process call that manages API keys or operator accounts, saves definitions or plugin bindings, reads server-side definitions, or upgrades or tests a database needs an operator session; a company session is refused.
 - **Breaking:** `System.CreateSession` issues a session only for the accounts the host lists in `Polhem:ServiceSessions`, none by default, and refuses a call that carries an access token.
+- **Breaking:** A form save converts each value to the type its field declares, and refuses one that cannot be read as that type with `-32602 InvalidParams` naming the field; `DataFormRepository.Save` checks the same.
+- **Breaking:** A form save refuses a detail row that names no master record of the payload, and one added to a master the same save deletes.
 - Signing a company account out of the Blazor shell ends its session on the server, so the access token is refused from then on instead of at its expiry, and the sign-in log, where enabled, records the sign-out.
 - A session ended on one server is refused by every other server after its next cache-notify poll; `st_session` gains two columns, `ISessionRepository` and `ISessionInfoService` gain members, and several servers must keep cache-notify on.
 - The Avalonia and Blazor shells prefill the company last signed in to, and `PolhemShellOptions.HideCompanyField` hides the field and signs in to `DefaultCompanyId`.

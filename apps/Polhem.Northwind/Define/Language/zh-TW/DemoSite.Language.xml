@@ -6,7 +6,6 @@
     <LanguageItem Key="AccountFixed" Value="這個帳號由示範網站的所有訪客共用，不能變更。請新增自己的帳號來試用。" />
     <LanguageItem Key="RoleFixed" Value="示範網站的共用帳號依賴這個角色，不能變更。請新增自己的角色來試用。" />
     <LanguageItem Key="RoleUserFixed" Value="示範網站的共用帳號不能變更角色。請新增自己的帳號來試用。" />
-    <LanguageItem Key="RolePayloadInvalid" Value="存檔必須帶一個角色，而且授權與使用者的每個值都要符合欄位宣告的型別。" />
     <LanguageItem Key="PermissionModelFixed" Value="權限模型會影響示範網站的所有訪客，在這裡只能檢視。" />
   </Items>
 </LanguageResource>

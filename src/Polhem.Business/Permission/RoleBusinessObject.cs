@@ -123,8 +123,8 @@ namespace Polhem.Business.Permission
 
             var dataSet = context.DataSet;
             var master = PermissionFormSupport.LiveRows(dataSet, MasterTableName).ToList();
-            // A save that carries grants or users without their role never gets here: the framework's write scope
-            // refuses detail rows whose master the payload does not carry.
+            // Nothing is left to check: `EnforceDetailOwnership` has refused a grant or a user the save keeps without
+            // its role.
             if (master.Count == 0) { return; }
             if (master.Count > 1)
             {
@@ -136,14 +136,13 @@ namespace Polhem.Business.Permission
             var masterRow = master[0];
             string roleId = ValueUtilities.CStr(masterRow[SysFields.Id]).Trim();
             masterRow[SysFields.Id] = roleId;
-            if (masterRow.RowState == DataRowState.Modified
-                && !StringUtilities.IsEquals(ValueUtilities.CStr(masterRow[SysFields.Id, DataRowVersion.Original]), roleId))
+            string? storedId = PermissionFormSupport.CompleteStoredRows(context, masterRow, SysFields.Id, [GrantTableName, UserTableName]);
+            if (storedId is not null && !StringUtilities.IsEquals(storedId, roleId))
             {
                 throw new UserMessageException(PolhemMessages.RoleIdChanged,
                     "The id of a saved role cannot be changed, because grants and user roles name the role by it.");
             }
 
-            PermissionFormSupport.CompleteStoredRows(context, masterRow, [GrantTableName, UserTableName]);
             PermissionFormSupport.Stamp(dataSet, GrantTableName, RoleIdField, roleId);
             PermissionFormSupport.Stamp(dataSet, UserTableName, RoleIdField, roleId);
 

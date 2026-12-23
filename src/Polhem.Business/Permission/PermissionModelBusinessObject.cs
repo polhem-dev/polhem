@@ -80,8 +80,8 @@ namespace Polhem.Business.Permission
 
             var dataSet = context.DataSet;
             var master = PermissionFormSupport.LiveRows(dataSet, MasterTableName).ToList();
-            // A save that carries rules or members without their model never gets here: the framework's write
-            // scope refuses detail rows whose master the payload does not carry.
+            // Nothing is left to check: `EnforceDetailOwnership` has refused a rule or a member the save keeps without
+            // its model.
             if (master.Count == 0) { return; }
             if (master.Count > 1)
             {
@@ -93,14 +93,13 @@ namespace Polhem.Business.Permission
             var masterRow = master[0];
             string modelId = ValueUtilities.CStr(masterRow[ModelIdField]).Trim();
             masterRow[ModelIdField] = modelId;
-            if (masterRow.RowState == DataRowState.Modified
-                && !StringUtilities.IsEquals(ValueUtilities.CStr(masterRow[ModelIdField, DataRowVersion.Original]), modelId))
+            string? storedId = PermissionFormSupport.CompleteStoredRows(context, masterRow, ModelIdField, [RuleTableName, MemberTableName]);
+            if (storedId is not null && !StringUtilities.IsEquals(storedId, modelId))
             {
                 throw new UserMessageException(PolhemMessages.PermissionModelIdChanged,
                     "The id of a saved permission model cannot be changed, because role grants name the model by it.");
             }
 
-            PermissionFormSupport.CompleteStoredRows(context, masterRow, [RuleTableName, MemberTableName]);
             PermissionFormSupport.Stamp(dataSet, RuleTableName, ModelIdField, modelId);
             PermissionFormSupport.Stamp(dataSet, MemberTableName, ModelIdField, modelId);
 

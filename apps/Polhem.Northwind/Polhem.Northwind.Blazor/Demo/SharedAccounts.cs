@@ -77,11 +77,6 @@ internal static class SharedAccounts
         => new("DemoSite.RoleUserFixed",
             "The roles of the accounts every visitor of this demo site shares cannot be changed. Add an account of your own to try this.");
 
-    /// <summary>The refusal of a role payload no front end sends.</summary>
-    public static UserMessageException RolePayloadRefused()
-        => new("DemoSite.RolePayloadInvalid",
-            "A save must carry one role, and each value of its grants and users must have the type its field declares.");
-
     /// <summary>The refusal of a change to the permission models.</summary>
     public static UserMessageException PermissionModelRefused()
         => new("DemoSite.PermissionModelFixed",
