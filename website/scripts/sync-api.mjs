@@ -46,6 +46,10 @@ const KINDS = [
   ['Delegate', 'Delegates'],
 ];
 
+// Marks the place of a block set aside while the text around it is converted. A private use character has no meaning in
+// text, so documentation comments have no reason to hold one.
+const MARK = '\uE000';
+
 const toPosix = (p) => p.split(path.sep).join('/');
 const unescapeMd = (s) => s.replace(/\\(.)/g, '$1');
 const idOf = (uid) => uid.replace(/[^A-Za-z0-9]/g, '_');
@@ -87,6 +91,12 @@ function runDocfx(packages) {
   execFileSync('dotnet', ['tool', 'restore'], { cwd: repoDir, stdio: 'inherit' });
   execFileSync('dotnet', ['tool', 'run', 'docfx', 'metadata', configFile], { cwd: repoDir, stdio: 'inherit' });
 }
+
+// Ordinal order, the same on every machine.
+const compareOrdinal = (a, b) => {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+};
 
 // Reads docfx's pages: the type pages by file name, and which file holds each heading anchor.
 function readDocfxPages(packages) {
@@ -189,7 +199,7 @@ function convertPages({ types, namespacePages, anchors }) {
 
   for (const t of types.values()) {
     const blocks = [];
-    const keep = (block) => `\u0000${blocks.push(block) - 1}\u0000`;
+    const keep = (block) => `${MARK}${blocks.push(block) - 1}${MARK}`;
     let text = t.text.replace(/^```[\s\S]*?^```$/gm, keep);
 
     text = text.replace(/<pre><code(?: class="lang-(\w+)")?>([\s\S]*?)<\/code><\/pre>/g, (_, lang, code) =>
@@ -227,8 +237,8 @@ function convertPages({ types, namespacePages, anchors }) {
     if (leftover) throw new Error(`Unconverted HTML in the API page of ${t.base}: ${leftover[0]}`);
 
     text = text.replace(/[ \t]+\n\n/g, '\n\n').replace(/\n{3,}/g, '\n\n');
-    for (let i = 0; /\u0000\d+\u0000/.test(text) && i < 3; i++) {
-      text = text.replace(/\u0000(\d+)\u0000/g, (_, n) => blocks[Number(n)]);
+    for (let i = 0; /\uE000\d+\uE000/.test(text) && i < 3; i++) {
+      text = text.replace(/\uE000(\d+)\uE000/g, (_, n) => blocks[Number(n)]);
     }
     t.output = `${text.trim()}\n`;
 
@@ -273,7 +283,7 @@ function writePages(packages, types) {
       `[NuGet](${NUGET}${pkg.name}) · [Source](${GITHUB_TREE}src/${pkg.name})`,
       '',
     ];
-    const namespaces = [...new Set(pkgTypes.map((t) => t.namespace))].sort();
+    const namespaces = [...new Set(pkgTypes.map((t) => t.namespace))].sort(compareOrdinal);
     const categories = [];
     for (const namespace of namespaces) {
       lines.push(`## ${namespace} {#${idOf(namespace)}}`, '');
