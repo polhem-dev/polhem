@@ -1,5 +1,5 @@
 ---
-description: Watch the latest CI status and SonarCloud scan results for main; on failure, analyze the log and fix automatically
+description: Watch the latest CI status for main and read the latest SonarCloud scan; on failure, analyze the log and fix automatically
 argument-hint: "[branch name, default main]"
 ---
 
@@ -25,13 +25,14 @@ Use the `/loop` mechanism to keep checking until CI passes or the user steps in:
      d. Architectural or ambiguous: stop the loop first and explain to the user
      e. After the fix, go to the next round and wait for the new CI run result
 
-2. Check the SonarCloud scan result (only a full-mode run scans; a lite-mode run skips SonarCloud, so its
-   quality gate still shows the last full-mode run — see `.claude/rules/testing.md` § CI database scope):
-   - Get the latest quality gate status through the sonarcloud API or gh checks
+2. Check the latest SonarCloud scan (`sonarcloud.yml` scans `main` once a week and when dispatched by hand, so the
+   result can be older than the commit you are watching — see `maintainers/ci-sonarcloud-setup.md`):
+   - Get the latest quality gate status, and the commit it was measured on, through the sonarcloud API
    - If there are new BLOCKER / HIGH / MEDIUM issues:
      a. Get the issue list and the corresponding code locations
      b. Fix them according to `.claude/rules/sonarcloud.md`
-     c. Commit, get the change to `main` as `.claude/rules/pull-request.md` describes, and wait for the next round to verify
+     c. Commit and get the change to `main` as `.claude/rules/pull-request.md` describes. CI does not rescan it: dispatch
+        `gh workflow run sonarcloud.yml --ref main` after the merge, and check the result in a later round
    - If they are only LOW or INFO, record and report them; do not fix automatically (the user decides whether to handle them)
 
 3. Pass conditions (end the loop):

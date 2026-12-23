@@ -41,7 +41,7 @@ namespace Polhem.Tests.Shared
                 .ToHashSet(StringComparer.Ordinal);
 
             // Narrowed to the assembly's own namespace: coverage instrumentation injects a public tracker type in a
-            // namespace of its own, which full-mode CI would otherwise report as undocumented.
+            // namespace of its own, which the scan of `main` (sonarcloud.yml) would otherwise report as undocumented.
             string root = assembly.GetName().Name!;
             var publicTypes = assembly.GetExportedTypes()
                 .Where(type => type.Namespace is { } ns

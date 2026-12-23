@@ -190,8 +190,9 @@ symptom and how to check are in
 **To find out first**: **the mechanism is still unclear**. `tools/Polhem.LoadTests` is built through the
 `ProjectReference` of `tests/Polhem.LoadTests.UnitTests`, and SonarScanner for .NET should pick up transitively built
 projects, but the result says it does not. The first step when it starts is to find out why: it may be the scanner's
-project scope, or the `--no-incremental` of the `Build (for Sonar coverage)` step may not rebuild transitive projects
-(the preceding strict build has already built them).
+project scope, or the scanner's build may not have rebuilt transitive projects that the strict build before it had
+already built. Since 2026-12-23 the scan has a workflow of its own (`sonarcloud.yml`), whose build starts from a fresh
+checkout, so check first whether its results still leave `tools/` out.
 **Do not skip this step and change the settings directly.** If you change them without knowing the cause, you will
 not know afterwards whether the change really took effect.
 

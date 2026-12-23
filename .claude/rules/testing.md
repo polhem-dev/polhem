@@ -45,7 +45,7 @@ in `tests/CLAUDE.md`.
 
 ## CI database scope: ask the user before pushing
 
-`build-ci.yml` runs only **SQL Server + SQLite** by default (lite mode, a few minutes, and **no SonarCloud**).
+`build-ci.yml` runs only **SQL Server + SQLite** by default (lite mode).
 Running every database (PostgreSQL, MySQL and Oracle as well) must be **requested explicitly**: put `[all-db]` in
 the commit message (for a PR, the PR title), or trigger `workflow_dispatch` manually with `db_scope=all`.
 
@@ -61,5 +61,5 @@ The cost of a missed run is low (just dispatch it again manually), so this is a 
 `PreToolUse` hook can only allow/deny and cannot ask interactively, so enforcing it would mean blocking every push
 once, which is not worth it.
 
-> A side effect of lite mode skipping Sonar: `/sonar-fix` and `/ci-watch` need to look at **full-mode** runs, not the
-> run from every push.
+> Neither mode scans with SonarCloud or collects coverage. `sonarcloud.yml` does both on `main`, once a week and when
+> dispatched by hand (`maintainers/ci-sonarcloud-setup.md`), so a merged change shows up there only after the next scan.

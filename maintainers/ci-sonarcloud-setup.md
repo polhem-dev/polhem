@@ -1,7 +1,7 @@
 # SonarCloud setup
 
 This document records how `polhem-dev/polhem` is connected to SonarCloud and how coverage reaches it from CI.
-The analysis steps themselves live in [build-ci.yml](../.github/workflows/build-ci.yml) and the file-level
+The analysis steps themselves live in [sonarcloud.yml](../.github/workflows/sonarcloud.yml) and the file-level
 settings in [SonarQube.Analysis.xml](../SonarQube.Analysis.xml); this document does not copy them.
 
 ## Identifiers
@@ -20,14 +20,46 @@ The same key appears in the README badges (both languages) and in `.claude/comma
 
 ## When the analysis runs
 
-Only in **full mode** of `build-ci.yml`: a commit message or pull request title containing `[all-db]`, or a manual
-`workflow_dispatch` with `db_scope=all`. Lite mode skips SonarScanner and coverage entirely. See
-`.claude/rules/testing.md` § CI database scope.
+`sonarcloud.yml` analyses `main` once a week (the `schedule` in the workflow file) and when someone dispatches it.
+It always runs every database and the browser tests, so the coverage includes them. No pull request is analysed:
+until 2026-12-23 full mode of `build-ci.yml` did that, and the scanner, its second build and the coverage collection
+took several minutes of every such pull request
+([polhem-dev/polhem#822](https://github.com/polhem-dev/polhem/issues/822)). What this changes:
+
+- An issue shows up after the merge, not in the pull request. The strict build in `build-ci.yml` still fails on every
+  analyzer rule that `.editorconfig` enables.
+- S2699 (a test without an assertion) comes only with the scanner's analyzers. `tests/Directory.Build.props` makes it an
+  error, so a violation fails the `Build` step of the scan, not a pull request.
+- The project's data, the README badges included, is that of the last scan.
+- GitHub turns a `schedule` off after 60 days without a commit in a public repository. Dispatching still works, and the
+  workflow page has a button to turn the schedule on again.
 
 The runner is `ubuntu-latest` and the steps are bash. SonarScanner for .NET needs Java 17 (`actions/setup-java`) and
 `fetch-depth: 0` on checkout, so that SonarCloud can blame lines for the new code period. Coverage is collected with
 coverlet in OpenCover format (`--collect:"XPlat Code Coverage;Format=opencover"`); SonarScanner for .NET cannot read
 coverlet's default Cobertura output.
+
+## Before a release
+
+Dispatch a scan on the commit to be released, before its tag is pushed:
+
+```bash
+gh workflow run sonarcloud.yml --ref main
+gh run list --workflow=sonarcloud.yml -L 1    # the run id, a few seconds later
+gh run watch <id> --exit-status
+```
+
+Then read the result. **The run does not fail on a red quality gate**; it only uploads the analysis, and SonarCloud
+evaluates the gate afterwards.
+
+```bash
+# `revision` of the latest analysis must be the commit to be released.
+curl -s "https://sonarcloud.io/api/project_analyses/search?project=polhem-dev_polhem&ps=1" | python3 -m json.tool
+curl -s "https://sonarcloud.io/api/qualitygates/project_status?projectKey=polhem-dev_polhem" | python3 -m json.tool
+```
+
+When the gate is red, list the new bugs and vulnerabilities (the queries are in `.claude/commands/sonar-fix.md`), and
+either fix them or decide to release with them.
 
 ## One-time setup
 
@@ -43,7 +75,7 @@ coverlet's default Cobertura output.
 
 ## Verifying coverage
 
-After a full-mode run, SonarCloud should report coverage, not only lines of code:
+After a scan, SonarCloud should report coverage, not only lines of code:
 
 ```bash
 curl -s "https://sonarcloud.io/api/measures/component?component=polhem-dev_polhem&metricKeys=coverage,line_coverage,branch_coverage,ncloc" \

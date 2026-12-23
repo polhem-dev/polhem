@@ -16,9 +16,9 @@ When the two conflict, this file wins. The always-loaded one is a summary.
 > run the tests directly (`[DbFact]` skips automatically when its env var is not set). **Not for CI**: `build-ci.yml`
 > handles its own containers and env vars in the workflow. Do not carry anything from this section into the yml.
 >
-> CI has **two modes**. The default is lean (SQL Server through a service container, plus SQLite; `[DbFact]` for the
+> CI has **two modes**. The default is lean (SQL Server in a container, plus SQLite; `[DbFact]` for the
 > other three databases is all skipped). With the `[all-db]` marker or a manual dispatch it is full (PostgreSQL /
-> MySQL / Oracle are started by a step with `docker run`). For the criteria and "ask the user before pushing", see
+> MySQL / Oracle are started as well, by `.github/scripts/start-test-databases.sh`). For the criteria and "ask the user before pushing", see
 > `.claude/rules/testing.md` § CI database scope: ask the user before pushing.
 
 ### Why check first
@@ -299,11 +299,12 @@ Full template in `maintainers/testing-patterns.md`.
 
 ## Common analyzer rejections
 
-The `build` check of `build-ci.yml` blocks the PR on the rules below. S2699 is a SonarCloud rule: the strict build does
-not check it, and only the full-mode build that SonarScanner wraps does (`tests/Directory.Build.props` makes it an
-error there). These are especially easy to hit:
+The `build` check of `build-ci.yml` blocks the PR on the rules below, S2699 excepted. That is a SonarCloud rule: the
+strict build does not check it, and only the build that SonarScanner wraps does (`tests/Directory.Build.props` makes it
+an error there). That build runs on `main` in `sonarcloud.yml`, so **a violation passes the PR and breaks the next scan**.
+These are especially easy to hit:
 
-- **S2699** (full mode only): every `[Fact]` / `[Theory]` needs at least one `Assert.*`. To verify "no exception", do not
+- **S2699** (only the scan of `main` checks it): every `[Fact]` / `[Theory]` needs at least one `Assert.*`. To verify "no exception", do not
   make a bare call; capture it with `Record.Exception` / `Record.ExceptionAsync` and then `Assert.Null(exception)`.
 - **CA1861**: do not pass a constant array inline as `new[] { ... }` as an argument (it allocates on every call).
   Extract it to a `private static readonly string[] s_xxx = { ... }` at the top of the file.
@@ -411,9 +412,9 @@ red every time. If they are all red, investigate it as a real bug.
 `Coverlet.Core.Instrumentation.Tracker.<assembly name>_<guid>`, carrying methods such as `RecordHit` /
 `RegisterUnloadEvents`. Any gate that "enumerates an assembly's types and asserts on their shape" counts it.
 
-**And this cannot be verified on lean-mode CI**: coverage is only collected in **full mode**
-(`--collect:"XPlat Code Coverage"` in `build-ci.yml`). So such a gate can be green locally and green on lean-mode CI
-for weeks, until some run with `[all-db]` turns it red.
+**And no pull request verifies this**: coverage is only collected by the scan of `main`
+(`--collect:"XPlat Code Coverage"` in `sonarcloud.yml`). So such a gate can be green locally and green in the pull
+request, and turn the next weekly scan red.
 
 To reproduce locally, pass the same flag:
 
