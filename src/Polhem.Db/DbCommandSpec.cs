@@ -320,9 +320,13 @@ namespace Polhem.Db
         }
 
         /// <summary>
-        /// Normalizes a parameter <see cref="DbType"/> for the target provider. Two provider-specific
-        /// rewrites are applied:
+        /// Normalizes a parameter <see cref="DbType"/> for the target provider:
         /// <list type="bullet">
+        /// <item><c>DbType.Currency</c> becomes <c>DbType.Decimal</c> on every provider, because a
+        /// <see cref="Polhem.Core.Data.FieldDbType.Currency"/> column is a <c>(19,4)</c> decimal on all of them.
+        /// Sent as currency, Oracle.ManagedDataAccess refuses the parameter, Npgsql sends PostgreSQL's <c>money</c>,
+        /// which usually keeps two decimals, and SqlClient sends <c>money</c>, whose range is smaller than the
+        /// column's.</item>
         /// <item>Oracle.ManagedDataAccess rejects <c>DbType.Guid</c> on
         /// <see cref="System.Data.Common.DbParameter.DbType"/> assignment (Oracle has no native UUID type —
         /// the framework maps <see cref="Polhem.Core.Data.FieldDbType.Guid"/> to <c>RAW(16)</c>); rewrite to
@@ -336,6 +340,8 @@ namespace Polhem.Db
         /// </summary>
         internal static DbType NormalizeDbType(DatabaseType databaseType, DbType dbType)
         {
+            if (dbType == DbType.Currency)
+                return DbType.Decimal;
             if (databaseType == DatabaseType.Oracle && dbType == DbType.Guid)
                 return DbType.Binary;
             if (databaseType == DatabaseType.SQLServer && dbType == DbType.DateTime)

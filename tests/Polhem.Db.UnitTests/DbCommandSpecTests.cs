@@ -443,6 +443,18 @@ namespace Polhem.Db.UnitTests
         }
 
         [Theory]
+        [InlineData(DatabaseType.SQLServer)]
+        [InlineData(DatabaseType.PostgreSQL)]
+        [InlineData(DatabaseType.MySQL)]
+        [InlineData(DatabaseType.SQLite)]
+        [InlineData(DatabaseType.Oracle)]
+        [DisplayName("NormalizeDbType rewrites DbType.Currency to DbType.Decimal on every database")]
+        public void NormalizeDbType_Currency_RewrittenToDecimal(DatabaseType dbType)
+        {
+            Assert.Equal(DbType.Decimal, DbCommandSpec.NormalizeDbType(dbType, DbType.Currency));
+        }
+
+        [Theory]
         [InlineData(DbType.String)]
         [InlineData(DbType.Int32)]
         [InlineData(DbType.Binary)]
