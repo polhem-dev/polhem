@@ -7,7 +7,7 @@ namespace Polhem.Db.UnitTests
 {
     /// <summary>
     /// Verifies that <see cref="DbCommandSpec.DateColumns"/> (path two: SQL written by the caller) marks calendar
-    /// date columns on the <c>DbAccess</c> read path. ADO.NET always reports a date column as <c>System.DateTime</c>,
+    /// date columns on the <c>DbAccess</c> read path. <c>DbAccess</c> never returns a date column as a type of its own,
     /// so the definition layer's Date / DateTime distinction disappears on the SQL read path; this declaration is how
     /// the caller restores it.
     /// </summary>

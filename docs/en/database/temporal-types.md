@@ -161,8 +161,8 @@ follows the `type` the payload declares (a JSON column that omits `type` is take
 
 ### Hand-written SQL: declare it yourself
 
-ADO.NET reports a `date` column as `System.DateTime`, so a query the framework did not generate has
-nothing to recover the semantics from. The rule is:
+`DbAccess` returns a `date` column as `System.DateTime` (on SQLite, as text), whichever type the driver
+reports, so a query the framework did not generate has nothing to recover the semantics from. The rule is:
 
 > **The framework marks schema-driven queries. You mark the SQL you write.**
 

@@ -130,6 +130,7 @@ namespace Polhem.Db
                     {
                         table = new DataTable("DataTable");
                         table.Load(reader);
+                        ReplaceDateOnlyColumns(table);
                     }
                     table.LowercaseColumnNames();
                     table.NormalizeDateTimeMode();

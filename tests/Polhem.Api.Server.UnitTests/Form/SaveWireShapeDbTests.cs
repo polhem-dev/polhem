@@ -104,7 +104,7 @@ namespace Polhem.Api.Server.UnitTests.Form
             row["big"] = 5_000_000_000L;
             row["price"] = 2m;
             row["active"] = true;
-            if (row.Table.Columns.Contains("day")) { row["day"] = s_day; }
+            row["day"] = s_day;
             row["starts"] = "08:30";
             row["name"] = "Name";
             row["note"] = "Note";
@@ -119,7 +119,7 @@ namespace Polhem.Api.Server.UnitTests.Form
             Assert.Equal(5_000_000_000m, ValueUtilities.CDecimal(row["big"]));
             Assert.Equal(2m, ValueUtilities.CDecimal(row["price"]));
             Assert.True(ValueUtilities.CBool(row["active"]));
-            if (row.Table.Columns.Contains("day")) { Assert.Equal(s_day, row["day"]); }
+            Assert.Equal(s_day, row["day"]);
             // The server owns an instant: it stamps a new row's and keeps a stored one, whatever the client sent.
             Assert.IsType<DateTime>(row["at"]);
             Assert.Equal("08:30", row["starts"]);
@@ -152,9 +152,7 @@ namespace Polhem.Api.Server.UnitTests.Form
             master.Add("big", "Big", FieldDbType.Long);
             master.Add("price", "Price", FieldDbType.Decimal);
             master.Add("active", "Active", FieldDbType.Boolean);
-            // Npgsql returns a date as `DateOnly`, which the MessagePack column codec does not write, so a record with a
-            // date cannot be read over the wire from PostgreSQL. That is a fault of the read, not of the save.
-            if (databaseType != DatabaseType.PostgreSQL) { master.Add("day", "Day", FieldDbType.Date); }
+            master.Add("day", "Day", FieldDbType.Date);
             master.Add("at", "At", FieldDbType.DateTime);
             master.Add("starts", "Starts", FieldDbType.Time);
             master.Add(new FormField("name", "Name", FieldDbType.String) { MaxLength = 20 });
