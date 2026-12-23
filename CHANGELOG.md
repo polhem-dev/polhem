@@ -11,52 +11,31 @@ it affects and how to migrate. The format follows [Keep a Changelog](https://kee
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.6,1.7)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-052](maintainers/adr/adr-052-breaking-changes-in-1-x-minors.md).
 
-## [Unreleased]
+## [1.17.0] - 2026-12-24
 
 Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1.17.0.md)
 
-- **Breaking:** The packages move to Polhem.JsonRpc 1.4.0: an application that references its packages itself moves with them, the ProgId `rpc` can no longer be called, and `HttpTransport` ignores an `Accept` header set on its `HttpClient`.
-- **Breaking:** `SystemSettings.xml` no longer names the master key source; the host supplies an `IMasterKeyProvider` (default: the `POLHEM_MASTER_KEY` variable), and a file that still has `MasterKeySource` fails to load.
-- **Breaking:** The permission models are stored through `IDefineStorage`: with `DbDefineStorage` they are read from `st_define` instead of `PermissionModels.xml`, and `PermissionModelsCache` takes an `IDefineStorage`.
-- **Breaking:** Every form is guarded through its permission model: a form without one is refused until its implicit model is granted, a ProgId that `ProgramSettings` does not register with its `Actions` is refused, `ScopeResolver` takes an `IPermissionModelService`, and POLHEM1008 is removed.
-- **Breaking:** `FormSchema.PermissionModelId` is removed: a form joins a model as one of its `Members` in `PermissionModels.xml`, and a definition that still carries the attribute falls to the form's implicit model.
-- **Breaking:** Front ends offer a form's commands from `ProgramCapabilities`, the actions per function that `Login` now returns: `IElementCapabilityResolver.Can` becomes `CanPerform`, and `SessionCompanyBinder` takes an `IPermissionModelService`.
-- **Breaking:** `System.Login` and `System.CreateSession` take the company and bind the session to it for its lifetime; `EnterCompany`, `LeaveCompany` and `ClientInfo.ApplyEnterCompanyResult` are removed, and the login tracker keys on the company and the login id.
-- **Breaking:** `System.Login` refuses a login id that differs from the stored one by more than letter case, such as a trailing space, even when the database matches the two; the login lockout counted such spellings separately.
-- **Breaking:** The login lockout counts password checks still under way, so requests sent at the same time cannot exceed its limit; `ILoginAttemptTracker` gains `TryBeginAttempt` and `EndAttempt`, and a limit of 1 locks on the first failure.
-- **Breaking:** Accounts live in each company database's `st_user`, owned by a company and granted to others through `st_user_access`; the common `st_user` and `st_user_company` are gone, and an existing database is rebuilt rather than migrated.
-- **Breaking:** The deployment administrator flag is removed: `SetDeploymentAdmin`, `db seed-admin --no-deployment-admin` and `IUserRepository` go, and deployment authorization belongs to operator accounts instead.
-- **Breaking (wire):** `LoginRequest` and `CreateSessionRequest` carry `companyId`, `LoginResponse` carries the company and capabilities, and the `EnterCompany`, `LeaveCompany` and `SetDeploymentAdmin` messages are removed.
-- **Breaking:** `st_user_role`, `st_user_query` and `st_user_query_default` name users by row id (`user_rowid`) instead of login id; `UserRoleRow`, `UserQueryOwner`, `CompanyRolePermissions.GetUserRoleIds` and `IUserQueryRepository` follow, and existing rows are deleted before the upgrade.
-- **Breaking:** Deployment operators have accounts of their own in common `st_operator`, sign in with `OperatorLogin` and belong to no company; `ICacheDataSourceProvider`, `ICacheContainer`, `ISessionRepository` and `ISystemBusinessObject` gain members, and `AccessTokenValidator` and `DeploymentAuthorizationService` take an `IOperatorInfoService`.
-- Hosts manage operator accounts with `db operator add|disable|reset`, the Blazor shell signs operators in at `/operator/sign-in` and the Avalonia shell with `--operator`, and `SystemApiConnector` gains `OperatorLoginAsync` and `ChangeOperatorPasswordAsync`.
-- **Breaking:** The operator console in both shells manages the API keys, reads the sign-ins and anomalies of every company, and changes the operator's password; `IAuditLogRepository`, `ICompanyRepository` and `IOperatorRepository` gain or change members.
-- **Breaking:** A method declared `Authenticated` needs a live access token in process as well; an in-process call skips only the protection level and `LocalOnly`, and `AddOperator`, `DisableOperator` and `ResetOperatorPassword` become `Authenticated`.
-- **Breaking:** An in-process call that manages API keys or operator accounts, saves definitions or plugin bindings, reads server-side definitions, or upgrades or tests a database needs an operator session; a company session is refused.
-- **Breaking:** `System.CreateSession` issues a session only for the accounts the host lists in `Polhem:ServiceSessions`, none by default, and refuses a call that carries an access token.
-- **Breaking:** A form save converts each value to the type its field declares, and refuses one that cannot be read as that type with `-32602 InvalidParams` naming the field; `DataFormRepository.Save` checks the same.
-- **Breaking:** A form save refuses a detail row that names no master record of the payload, and one added to a master the same save deletes.
-- Signing a company account out of the Blazor shell ends its session on the server, so the access token is refused from then on instead of at its expiry, and the sign-in log, where enabled, records the sign-out.
-- A session ended on one server is refused by every other server after its next cache-notify poll; `st_session` gains two columns, `ISessionRepository` and `ISessionInfoService` gain members, and several servers must keep cache-notify on.
-- The Avalonia and Blazor shells prefill the company last signed in to, and `PolhemShellOptions.HideCompanyField` hides the field and signs in to `DefaultCompanyId`.
-- `db seed-admin` gives the administrator an `Administrator` role holding every action of every permission model, and running it again grants the forms registered since.
-- Permission models list their functions as members, a company can keep its own models in its database, and `ProgramItem.Actions` declares the actions each function offers.
-- A company maintains its permission models in the framework's `PermissionModel` form, which checks each save and clears the company's permission snapshot.
-- A company maintains its roles, their grants and their users in the framework's `Role` form; `db upgrade` links the grants and user roles of an existing database to their role.
-- **Breaking:** The ProgId `User` is reserved for the framework's account form, where a company maintains its accounts and resets their passwords; users change their own with `System.ChangePassword`, and `ICompanyUserRepository`, `ISessionRepository` and `IEmployeeRepository` gain or change members.
-- The framework's `Employee` form links an employee to a login account, and a save refuses an account of another company or one already linked.
-- The Blazor and Avalonia front ends reset an account's password from the `User` form, ask for one when an account is added, and let users change their own from the menu under their name.
-- New analyzer rules check the permission definitions: POLHEM1009 reports a leftover `PermissionModelId`, and POLHEM2009 to POLHEM2011 a model member that is not registered, a ProgId in two models, and a function whose model does not cover its `Actions`.
-- A backend host can read `SystemSettings` and `DatabaseSettings` from `st_define` in its common database, named in its `Polhem:CommonDatabase` configuration, so several hosts share one copy; `polhem-db import` puts a definition folder there, and the other `polhem-db` commands read it.
-- Business objects do not publish streaming methods: `PolhemMethodPolicy` admits only methods that take one parameter.
-- The Fluent UI package keeps a date typed over a slow link instead of overwriting it with an earlier state.
-- The Blazor packages require ASP.NET Core Components 10.0.16, which fixes CVE-2026-136568 in `Microsoft.Extensions.Validation`.
-- A form workbook import reports an invalid List items or Relation mappings cell and stops, instead of dropping part of the cell.
-- On SQLite, `DbAccess` reports 0 affected rows for a statement that changed none, such as DDL, instead of the count of an earlier statement on the same connection.
-- On PostgreSQL, a `date` column reads as `DateTime`, as on the other databases, instead of the `DateOnly` Npgsql 10 returns; a form with a `Date` field failed to load over MessagePack.
-- A form save stores a `Currency` value with all four decimals: it failed on Oracle, and PostgreSQL rounded the value to two decimals without an error.
-- Avalonia 12.2.2 and Semi.Avalonia 12.2.0.
-- The iOS head of the `polhem-avalonia` template declares the UIKit scene manifest that the iOS 27 SDK requires.
+- **Breaking:** Accounts belong to a company and live in its database, and the company tables name users by row id; an existing database is rebuilt rather than migrated.
+- **Breaking (wire):** `System.Login` takes the company and binds the session to it for its lifetime; the `EnterCompany`, `LeaveCompany` and `SetDeploymentAdmin` messages are removed.
+- **Breaking:** Sign-in refuses a login id that differs from the stored one by more than letter case, and the lockout counts password checks still under way.
+- **Breaking:** Deployment operators have accounts of their own, managed with `db operator`, and an operator console in the Avalonia and Blazor shells; the deployment administrator flag is removed.
+- **Breaking:** In-process calls need a live access token, and an operator session for deployment-level methods; `System.CreateSession` serves only the accounts the host lists.
+- **Breaking:** The ProgId `User` is reserved for the framework's account form, where a company maintains its accounts and resets passwords; users can change their own.
+- **Breaking:** Every form is guarded through its permission model, which lists its functions as members; `FormSchema.PermissionModelId` and the analyzer rule POLHEM1008 are removed.
+- **Breaking:** Front ends offer only the commands the backend allows: `IElementCapabilityResolver.CanPerform` replaces `Can`, and `SessionCompanyBinder` and `ScopeResolver` take an `IPermissionModelService`.
+- **Breaking:** The permission models are stored through `IDefineStorage`, so a host on `DbDefineStorage` reads them from the database instead of `PermissionModels.xml`.
+- **Breaking:** A form save refuses a value that cannot be read as the type its field declares, and a detail row that names no master record of the payload.
+- **Breaking:** `SystemSettings.xml` no longer names the master key source; the host supplies an `IMasterKeyProvider`, by default the `POLHEM_MASTER_KEY` variable.
+- **Breaking:** The packages move to Polhem.JsonRpc 1.4.0: the ProgId `rpc` can no longer be called, and `HttpTransport` ignores an `Accept` header set on its `HttpClient`.
+- **Breaking:** Streaming from the `Polhem.AI.Claude` client throws when an answer is refused or cut short, as its non-streaming call does.
+- A company maintains its own permission models and roles in the framework's `PermissionModel` and `Role` forms, and `db seed-admin` gives the first administrator a role that holds every permission.
+- Several hosts can share their settings from the common database, which `polhem-db import` fills from a definition folder.
+- Signing out of the Blazor shell ends the session on the server, and a session ended on one server is refused by the others.
+- A form save keeps all four decimals of a `Currency` value on Oracle and PostgreSQL, and a form with a `Date` field loads over MessagePack on PostgreSQL.
+- DefineEditor streams the drafting and rule assistants' replies as Markdown, and shows the model's reasoning, time and tokens.
+- Analyzer rules POLHEM1009 and POLHEM2009 to POLHEM2011 check the permission definitions at build time.
+- ASP.NET Core Components 10.0.16, which fixes CVE-2026-136568, Avalonia 12.2.2 and Semi.Avalonia 12.2.0.
+- An eight-chapter tutorial builds an application from the first form to its deployment, and the documentation has a website, <https://docs.polhem.dev>.
 
 ## [1.16.0] - 2026-11-20
 
