@@ -1,5 +1,5 @@
-using Polhem.UI.Core.Accounts;
 using Polhem.UI.Avalonia.Controls;
+using Polhem.UI.Core.Accounts;
 
 namespace Polhem.UI.Avalonia.Views
 {

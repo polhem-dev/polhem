@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 
 namespace Polhem.UI.Avalonia.Controls.Editors
 {
@@ -10,13 +11,18 @@ namespace Polhem.UI.Avalonia.Controls.Editors
     internal static class PasswordDialog
     {
         /// <summary>Shows the dialog and returns whether the password was set.</summary>
-        /// <param name="host">A visual inside the owning top level. The dialog closes when it leaves the screen.</param>
+        /// <param name="host">
+        /// A visual inside the owning top level. The dialog closes when it leaves the screen, and does not open when it already has.
+        /// </param>
         /// <param name="title">The dialog's title.</param>
         /// <param name="panel">What the dialog shows.</param>
         public static async Task<bool> ShowAsync(Visual host, string title, PasswordPanel panel)
         {
             ArgumentNullException.ThrowIfNull(host);
             ArgumentNullException.ThrowIfNull(panel);
+            // The user may leave the page while the call that leads here runs, and then nothing is left to show it on.
+            if (TopLevel.GetTopLevel(host) is null && OverlayLayer.GetOverlayLayer(host) is null) { return false; }
+
             var isSet = false;
             var closed = new TaskCompletionSource();
             panel.Completed += (_, _) => { isSet = true; closed.TrySetResult(); };
@@ -44,6 +50,9 @@ namespace Polhem.UI.Avalonia.Controls.Editors
                     CanResize = false,
                     ShowInTaskbar = false,
                 };
+                // The title bar's close button waits for a running call, as Cancel does, so its outcome is seen.
+                window.Closing += (_, e) =>
+                    e.Cancel = e.CloseReason == WindowCloseReason.WindowClosing && panel.IsBusy && !closed.Task.IsCompleted;
                 _ = CloseWhenDoneAsync(window, closed.Task);
                 await window.ShowDialog(owner).ConfigureAwait(true);
                 return isSet;

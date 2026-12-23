@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using Bunit;
 using Bunit.Rendering;
+using Microsoft.Extensions.DependencyInjection;
+using Polhem.Api.Client;
 using Polhem.Web.Blazor.Components;
 
 namespace Polhem.Web.Blazor.BehaviorTests
@@ -76,6 +78,23 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
             cut.WaitForAssertion(() => Assert.Single(cut.FindAll(PasswordForm)));
             Assert.True(IsMenuToggled(cut));
+        }
+
+        [Fact]
+        [DisplayName("A session that ends while the user menu is open leaves it closed for the next sign-in")]
+        public async Task UserMenu_SessionRejected_IsClosedAfterNextSignIn()
+        {
+            var cut = RenderLayout();
+            SignInToMenu(cut);
+            OpenUserMenu(cut);
+            cut.WaitForAssertion(() => cut.Find(ChangePassword));
+            var client = Services.GetRequiredService<PolhemApiClient>();
+
+            await Task.Run(() => client.OnSessionRejected(client.Session.Credentials));
+            cut.WaitForAssertion(() => cut.Find(Company));
+            SignInToMenu(cut);
+
+            cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(ChangePassword)));
         }
 
         [Fact]

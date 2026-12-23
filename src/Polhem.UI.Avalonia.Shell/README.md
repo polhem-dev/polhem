@@ -25,7 +25,7 @@
 |------|--------|
 | Connect | Endpoint and API key, pinged before moving on. Both are remembered. |
 | Sign in | Company ID, user ID and password, in one `Login`. The company starts as the last one signed in to on this device; `PolhemShellOptions.HideCompanyField` hides it and signs in to `DefaultCompanyId`. `PolhemShellOptions.SignInLinks` are listed at the foot and open through the platform's launcher. |
-| Forms | A menu built from the server's `MenuSettings`; each entry opens its form in a tab, as a `ListView` that swaps in a `FormView` for the selected record. On iOS and Android one form fills the screen instead: the next entry replaces it, and the menu slides over the form and closes once an entry is picked. **Sign out** returns to sign-in; signing in again fetches every definition anew, so a definition changed while the application runs shows without restarting it. |
+| Forms | A menu built from the server's `MenuSettings`; each entry opens its form in a tab, as a `ListView` that swaps in a `FormView` for the selected record. On iOS and Android one form fills the screen instead: the next entry replaces it, and the menu slides over the form and closes once an entry is picked. The user's name opens a menu with **Change password**, which is at the bottom of the navigation menu on a narrow screen. **Sign out** returns to sign-in; signing in again fetches every definition anew, so a definition changed while the application runs shows without restarting it. |
 
 Started with the `--operator` argument on the desktop, the shell signs in a deployment operator instead: the sign-in
 screen asks only for the operator id and the password, with no company and no sign-in links, and after sign-in an

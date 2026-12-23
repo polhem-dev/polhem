@@ -80,6 +80,9 @@ namespace Polhem.UI.Avalonia.Controls.Editors
         /// <summary>Gets why the password was not set, or an empty string.</summary>
         internal string ErrorText => _error.Text;
 
+        /// <summary>Gets whether the call that sets the password is running.</summary>
+        internal bool IsBusy => _isBusy;
+
         /// <summary>Types the passwords, as the user does.</summary>
         /// <param name="current">The current password.</param>
         /// <param name="newPassword">The new password.</param>

@@ -10,7 +10,8 @@ namespace Polhem.Web.Blazor.Components
     /// </summary>
     /// <remarks>
     /// The host renders the dialog while it is open and removes it when either callback runs. A refused password keeps it
-    /// open with the server's message. Neither Escape nor a click outside closes it, so neither loses what was typed.
+    /// open with the server's message. A UI package draws it so that neither Escape nor a click outside closes it, which would
+    /// lose what was typed.
     /// </remarks>
     public abstract class PasswordDialogBase : ComponentBase
     {

@@ -100,6 +100,11 @@ namespace Polhem.Web.Blazor.Shell
         /// <summary>Gets the top bar's caption of the signed-in user and the company.</summary>
         internal string UserCaption => $"{UserContext.User?.UserName} · {UserContext.Company?.CompanyName}";
 
+        /// <summary>
+        /// Gets or sets whether the menu under the user's name is open, for a UI package whose menu does not keep it itself.
+        /// </summary>
+        internal bool IsUserMenuOpen { get; set; }
+
         /// <summary>Gets whether the dialog that changes the user's own password is open.</summary>
         internal bool IsChangingPassword { get; private set; }
 
@@ -129,6 +134,7 @@ namespace Polhem.Web.Blazor.Shell
         internal void OnCompactChanged(bool compact)
         {
             IsNarrow = compact;
+            IsUserMenuOpen = false;
             CloseMenu();
         }
 
@@ -227,6 +233,7 @@ namespace Polhem.Web.Blazor.Shell
             var signInUri = SignInUri;
             UserContext.SignOut();
             IsMenuToggled = false;
+            IsUserMenuOpen = false;
             IsChangingPassword = false;
             Navigation.NavigateTo(signInUri);
         }

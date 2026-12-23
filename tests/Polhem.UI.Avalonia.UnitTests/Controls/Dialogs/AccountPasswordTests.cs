@@ -141,6 +141,23 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Dialogs
         }
 
         [Fact]
+        [DisplayName("A new account whose page left the screen while it was saved raises Saved without asking for a password")]
+        public void FormView_SaveNewOffScreen_RaisesSaved()
+        {
+            using var scope = new InlineContinuationScope();
+            var connector = new AccountConnector();
+            var view = CreateRecordView(connector);
+            InlineContinuationScope.Completed(view.NewAsync());
+            var saved = 0;
+            view.Saved += (_, _) => saved++;
+
+            InlineContinuationScope.Completed(InvokePrivateAsync(view, "OnSaveClickedAsync"));
+
+            Assert.Equal(1, connector.SaveCount);
+            Assert.Equal(1, saved);
+        }
+
+        [Fact]
         [DisplayName("Saving a changed account does not ask for a password")]
         public void FormView_SaveEdited_DoesNotAsk()
         {
@@ -155,15 +172,20 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Dialogs
 
         private static (FormView View, OverlayTestHost Host, AccountConnector Connector) BuildRecord()
         {
-            var schema = BuildSchema();
             var connector = new AccountConnector();
-            var view = new FormView
+            var view = CreateRecordView(connector);
+            return (view, new OverlayTestHost(view), connector);
+        }
+
+        private static FormView CreateRecordView(AccountConnector connector)
+        {
+            var schema = BuildSchema();
+            return new FormView
             {
                 Schema = schema,
                 FormConnector = connector,
                 Layout = FormLayoutGenerator.Generate(schema, SysProgIds.User),
             };
-            return (view, new OverlayTestHost(view), connector);
         }
 
         private static FormSchema BuildSchema(string progId = SysProgIds.User)

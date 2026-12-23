@@ -47,9 +47,9 @@ else
             @if (!IsNarrow)
             {
                 @* WARNING: the popover stays in the markup and only its content comes and goes, as in UserQueryBar. *@
-                <button type="button" id="polhem-shell-user" class="polhem-shell__user" @ref="_userButton" @onclick="() => _isUserMenuOpen = !_isUserMenuOpen">@UserCaption</button>
-                <FluentPopover AnchorId="polhem-shell-user" Opened="_isUserMenuOpen" OpenedChanged="open => _isUserMenuOpen = open" Class="polhem-menu">
-                    @if (_isUserMenuOpen)
+                <button type="button" id="polhem-shell-user" class="polhem-shell__user" @ref="_userButton" @onclick="() => IsUserMenuOpen = !IsUserMenuOpen">@UserCaption</button>
+                <FluentPopover AnchorId="polhem-shell-user" Opened="IsUserMenuOpen" OpenedChanged="open => IsUserMenuOpen = open" Class="polhem-menu">
+                    @if (IsUserMenuOpen)
                     {
                         <div class="polhem-menu__list">
                             <button type="button" class="polhem-menu__item polhem-shell__change-password" @onclick="PickChangePasswordAsync">@Text(PolhemUIText.ChangePassword)</button>
@@ -88,13 +88,12 @@ else
 @code {
     private readonly ShellOperatorConsoleContent _operatorConsole = new(@<PolhemShellOperatorConsole />);
 
-    private bool _isUserMenuOpen;
     private ElementReference _userButton;
 
     // The popover does not hand the focus back when it closes, and the dialog returns it to where it was.
     private async Task PickChangePasswordAsync()
     {
-        _isUserMenuOpen = false;
+        IsUserMenuOpen = false;
         await _userButton.FocusAsync();
         OpenChangePassword();
     }

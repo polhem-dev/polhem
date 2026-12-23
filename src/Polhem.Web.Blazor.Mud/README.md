@@ -29,7 +29,8 @@ An editor, a grid or a page here is the same on every UI package: the rules are 
 
 - `FormPage` -- the list, shown a page at a time, and the record of one program, one at a time, as the Avalonia `ListView` and `FormView`:
   the list has View, New, Edit and Delete (a click selects a row, a double-click views it), a viewed record has Back
-  and an edited one Save and Cancel; a successful save returns to the reloaded list. Delete asks first unless the
+  and an edited one Save and Cancel; a successful save returns to the reloaded list. The framework's `User` form has Reset password
+  instead of Delete, and asks for a password after a new account is saved (`PasswordDialog`). Delete asks first unless the
   `ConfirmDelete` parameter is `false`. It
   loads its definitions through a `FormDefinitionLoader` by default, so captions follow the circuit's UI culture
   and the tenant's customized layout applies; its `DefinitionLoader` parameter overrides the loader for one page.

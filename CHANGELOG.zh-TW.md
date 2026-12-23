@@ -40,6 +40,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - 公司在框架的 `Role` 表單維護角色、其授權與使用者；`db upgrade` 會把既有資料庫的授權與使用者角色連到所屬角色。
 - **Breaking：** ProgId `User` 保留給框架的帳號表單，公司在此維護帳號並重設密碼；使用者以 `System.ChangePassword` 變更自己的密碼，`ICompanyUserRepository`、`ISessionRepository` 與 `IEmployeeRepository` 新增或變更成員。
 - 框架的 `Employee` 表單可把員工連到登入帳號，儲存時會拒絕其他公司的帳號與已被連結的帳號。
+- Blazor 與 Avalonia 前端可從 `User` 表單重設帳號的密碼，新增帳號後會接著要求設定密碼，使用者也能從自己名稱的選單變更密碼。
 - 新的分析器規則檢查權限定義：POLHEM1009 回報殘留的 `PermissionModelId`，POLHEM2009 至 POLHEM2011 回報未登記的模型成員、同時屬於兩個模型的 ProgId，以及所屬模型沒有涵蓋其 `Actions` 的功能。
 - 後端主機可改從 common 資料庫的 `st_define` 讀取 `SystemSettings` 與 `DatabaseSettings`（在 `Polhem:CommonDatabase` 設定中指定），讓多台主機共用同一份；`polhem-db import` 把定義資料夾寫入該處，其他 `polhem-db` 指令也改讀它。
 - business object 不公開串流方法：`PolhemMethodPolicy` 只放行一個參數的方法。
