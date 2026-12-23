@@ -3,6 +3,7 @@ using System.Data.Common;
 using Polhem.Core.Data;
 
 using Polhem.Db.Manager;
+using Polhem.Db.Providers.Sqlite;
 using Polhem.Definition.Database;
 using Polhem.Definition.Logging;
 
@@ -228,7 +229,12 @@ namespace Polhem.Db
             {
                 cmd.CommandTimeout = ResolveTimeout(command.CommandTimeout);
                 if (transaction != null) cmd.Transaction = transaction;
+                if (DatabaseType != DatabaseType.SQLite)
+                    return DbCommandResult.ForRowsAffected(cmd.ExecuteNonQuery());
+
+                var totalBefore = SqliteAffectedRows.ReadTotal(connection, transaction);
                 var rows = cmd.ExecuteNonQuery();
+                rows = SqliteAffectedRows.Correct(rows, totalBefore, connection, transaction);
                 return DbCommandResult.ForRowsAffected(rows);
             }
         }
