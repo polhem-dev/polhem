@@ -25,11 +25,15 @@ namespace Polhem.UI.Avalonia.Views
     /// <see cref="ConfirmDelete"/> is off. It carries no field form.
     /// </summary>
     /// <remarks>
+    /// The list of the login accounts (<see cref="Polhem.Definition.SysProgIds.User"/>) also has Reset password, for a
+    /// user who may update accounts, and has no Delete.
+    /// <para>
     /// Like <see cref="FormView"/>, the host typically supplies only <see cref="ProgId"/>;
     /// when <see cref="Schema"/> / <see cref="FormConnector"/> are left unset,
     /// <see cref="InitializeAsync"/> resolves them through the <c>Resolve*</c> hooks from the services
     /// registered in <see cref="UIServices.Provider"/>, and a subclass can override the hooks to supply them
     /// another way (the unit tests rely on this).
+    /// </para>
     /// </remarks>
     public partial class ListView : UserControl
     {
@@ -52,6 +56,7 @@ namespace Polhem.UI.Avalonia.Views
         private readonly Button _viewButton;
         private readonly Button _newButton;
         private readonly Button _editButton;
+        private readonly Button _resetPasswordButton;
         private readonly Button _deleteButton;
         private readonly MessageBar _errorLabel;
         private readonly TextBlock _loadingLabel;
@@ -102,6 +107,11 @@ namespace Polhem.UI.Avalonia.Views
             PermissionScope.SetAction(_editButton, PermissionActions.Update);
             _editButton.Click += (_, _) => OnEditClicked();
 
+            // Shown on the form of the login accounts only (see `UpdateToolbarState`).
+            _resetPasswordButton = new Button { Content = UIText.Get(PolhemUIText.ResetPassword), IsEnabled = false, IsVisible = false };
+            PermissionScope.SetAction(_resetPasswordButton, PermissionActions.Update);
+            _resetPasswordButton.Click += async (_, _) => await OnResetPasswordClickedAsync().ConfigureAwait(true);
+
             _deleteButton = new Button { Content = UIText.Get(PolhemUIText.Delete), IsEnabled = false };
             PermissionScope.SetAction(_deleteButton, PermissionActions.Delete);
             _deleteButton.Click += async (_, _) => await OnDeleteClickedAsync().ConfigureAwait(true);
@@ -114,6 +124,7 @@ namespace Polhem.UI.Avalonia.Views
             toolbar.Children.Add(_viewButton);
             toolbar.Children.Add(_newButton);
             toolbar.Children.Add(_editButton);
+            toolbar.Children.Add(_resetPasswordButton);
             toolbar.Children.Add(_deleteButton);
             CreateCriteriaChrome();
             toolbar.Children.Add(_queryButton);

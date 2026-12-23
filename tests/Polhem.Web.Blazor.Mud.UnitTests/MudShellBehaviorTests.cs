@@ -32,5 +32,8 @@ namespace Polhem.Web.Blazor.Mud.UnitTests
         /// <inheritdoc />
         protected override bool IsMenuToggled(IRenderedComponent<ContainerFragment> cut)
             => !cut.Find(".polhem-shell__nav").ClassList.Contains("mud-drawer--open");
+
+        /// <inheritdoc />
+        protected override void OpenUserMenu(IRenderedComponent<ContainerFragment> cut) => cut.Find(".polhem-shell__user button").Click();
     }
 }

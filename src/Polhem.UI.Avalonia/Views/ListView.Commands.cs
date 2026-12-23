@@ -1,10 +1,14 @@
 using System.Data;
 using Avalonia.Controls;
+using Polhem.Api.Contracts.Form;
 using Polhem.Definition;
 using Polhem.Definition.Language;
 using Polhem.Definition.Layouts;
+using Polhem.Definition.Settings;
 using Polhem.UI.Avalonia.Controls;
 using Polhem.UI.Avalonia.Controls.Editors;
+using Polhem.UI.Core;
+using Polhem.UI.Core.Accounts;
 using Polhem.UI.Core.Permissions;
 using Polhem.UI.Core.Lists;
 
@@ -110,6 +114,34 @@ namespace Polhem.UI.Avalonia.Views
             }
         }
 
+        private string FormProgId => string.IsNullOrEmpty(ProgId) ? Schema?.ProgId ?? string.Empty : ProgId;
+
+        private IUserPasswordConnector? PasswordConnector => AccountFormRules.PasswordConnector(FormProgId, FormConnector);
+
+        private async Task OnResetPasswordClickedAsync()
+        {
+            var rowId = _selectedRowId;
+            if (PasswordConnector is not { } connector || rowId == Guid.Empty || _isBusy) return;
+
+            // Busy while the dialog is open, so the toolbar cannot start something else behind an overlay.
+            _isBusy = true;
+            UpdateToolbarState();
+            ClearError();
+            try
+            {
+                await ResetPasswordPrompt.ShowAsync(this, connector, rowId, FindRow(rowId)).ConfigureAwait(true);
+            }
+            finally
+            {
+                _isBusy = false;
+                UpdateToolbarState();
+            }
+        }
+
+        private DataRow? FindRow(Guid rowId)
+            => (_isCompact ? _cardRows.Select(view => view.Row) : _grid.DataTable?.Rows.Cast<DataRow>() ?? [])
+                .FirstOrDefault(row => FormDataGuard.TryGetRowId(row, out var id) && id == rowId);
+
         /// <summary>
         /// Asks the user whether to delete a record, when <see cref="ConfirmDelete"/> is on. A subclass can
         /// override this to ask in its own words or its own dialog.
@@ -137,12 +169,14 @@ namespace Polhem.UI.Avalonia.Views
             _viewButton.IsEnabled = _initialized && !_isBusy && hasSelection;
             _editButton.IsEnabled = _initialized && !_isBusy && hasSelection;
             _deleteButton.IsEnabled = _initialized && !_isBusy && hasSelection;
+            _resetPasswordButton.IsEnabled = _initialized && !_isBusy && hasSelection;
 
             // Capability gate (independent of selection/busy): hide a command the user cannot perform.
             _viewButton.IsVisible = CanCommand(_viewButton);
             _newButton.IsVisible = CanCommand(_newButton);
             _editButton.IsVisible = CanCommand(_editButton);
-            _deleteButton.IsVisible = CanCommand(_deleteButton);
+            _deleteButton.IsVisible = CanCommand(_deleteButton) && AccountFormRules.Offers(FormProgId, PermissionActions.Delete);
+            _resetPasswordButton.IsVisible = PasswordConnector is not null && CanCommand(_resetPasswordButton);
         }
 
         // Resolves whether the button's tagged PermissionActions is permitted for the current schema

@@ -39,6 +39,10 @@
                 {
                     <FluentButton Disabled="@(IsListLocked || SelectedRowId is null)" OnClick="() => OnDeleteAsync()">@Text(PolhemUIText.Delete)</FluentButton>
                 }
+                @if (ShowsResetPassword)
+                {
+                    <FluentButton Class="polhem-form-page__reset-password" Disabled="@(IsListLocked || SelectedRowId is null)" OnClick="OnResetPassword">@Text(PolhemUIText.ResetPassword)</FluentButton>
+                }
                 @if (ShowsQueryButton)
                 {
                     <FluentButton Class="polhem-form-page__query" Appearance="@(IsQueryPaneOpen || CriteriaChips.Count > 0 ? ButtonAppearance.Primary : ButtonAppearance.Default)"
@@ -210,6 +214,15 @@
                        ConfirmText="@Text(PolhemUIText.Delete)"
                        OnCancelled="CancelDelete"
                        OnConfirmed="() => ConfirmDeleteAsync()" />
+    }
+    @if (IsResettingPassword)
+    {
+        <PasswordDialog Title="@Text(PolhemUIText.ResetPassword)"
+                        Account="@PasswordAccount"
+                        Hint="@Text(PolhemUIText.ResetPasswordHint)"
+                        Submit="ResetPasswordAsync"
+                        OnCompleted="CloseResetPassword"
+                        OnCancelled="CloseResetPassword" />
     }
     @if (IsNamePromptOpen)
     {

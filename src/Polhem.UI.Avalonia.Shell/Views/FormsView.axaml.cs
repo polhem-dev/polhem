@@ -1,9 +1,12 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Polhem.Definition.Language;
+using Polhem.UI.Avalonia.Controls.Editors;
 using Polhem.UI.Avalonia.Shell.Controls;
 using Polhem.UI.Avalonia.Shell.Navigation;
 using Polhem.UI.Avalonia.Shell.ViewModels;
@@ -33,6 +36,7 @@ namespace Polhem.UI.Avalonia.Shell.Views
         private readonly bool _singleForm = OperatingSystem.IsIOS() || OperatingSystem.IsAndroid();
         private bool _initialSelectionDone;
         private bool _selectingInCode;
+        private bool _isChangingPassword;
 
         /// <summary>
         /// Initializes a new instance of <see cref="FormsView"/>.
@@ -49,6 +53,38 @@ namespace Polhem.UI.Avalonia.Shell.Views
                 Tabs.IsVisible = false;
                 SingleHost.IsVisible = true;
                 Split.DisplayMode = SplitViewDisplayMode.Overlay;
+            }
+        }
+
+        /// <inheritdoc/>
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == BoundsProperty || change.Property == DataContextProperty) UpdateNarrow();
+        }
+
+        private bool IsNarrow => _singleForm || (Bounds.Width > 0 && Bounds.Width < FormView.DefaultCompactWidthThreshold);
+
+        private void UpdateNarrow()
+        {
+            if (DataContext is FormsViewModel vm) vm.IsNarrow = IsNarrow;
+        }
+
+        // The menu item of a flyout is not part of this view's tree, so the dialog is opened from here, over the view.
+        private async void OnChangePasswordClick(object? sender, RoutedEventArgs e)
+        {
+            if (DataContext is not FormsViewModel vm || _isChangingPassword) return;
+            // The menu lies over the form on a narrow screen.
+            if (IsNarrow) vm.IsPaneOpen = false;
+            _isChangingPassword = true;
+            try
+            {
+                await PasswordDialog.ShowAsync(this, vm.ChangePasswordText, new PasswordPanel(vm.ChangePasswordText, account: string.Empty,
+                    UIText.Get(PolhemUIText.ChangePasswordHint), asksCurrentPassword: true, vm.ChangePasswordAsync)).ConfigureAwait(true);
+            }
+            finally
+            {
+                _isChangingPassword = false;
             }
         }
 
@@ -126,8 +162,7 @@ namespace Polhem.UI.Avalonia.Shell.Views
                 // On a narrow (phone) layout the inline pane leaves the opened form almost no width,
                 // so collapse it after a selection; on a wide layout it stays open. Same width
                 // threshold as the responsive form layout, so menu and form switch together.
-                if (DataContext is FormsViewModel vm
-                    && (_singleForm || (Bounds.Width > 0 && Bounds.Width < FormView.DefaultCompactWidthThreshold)))
+                if (DataContext is FormsViewModel vm && IsNarrow)
                 {
                     vm.IsPaneOpen = false;
                 }

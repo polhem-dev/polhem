@@ -1,4 +1,5 @@
 using Polhem.UI.Avalonia.Controls;
+using Polhem.UI.Core.Accounts;
 
 namespace Polhem.UI.Avalonia.Views
 {
@@ -14,6 +15,7 @@ namespace Polhem.UI.Avalonia.Views
         {
             // Nothing renders until the record has both a layout and a data object.
             var ready = _formLayout is not null && _dataObject is not null;
+            AccountFormRules.LockOwn(_ownLockedFields, _dataObject?.MasterRow, ResolveUserContext()?.Identity);
             // Build against the current width so the first render (which may run before any Bounds
             // notification) already reflects the compact state; resize crossings re-enter via
             // ApplyResponsiveState.

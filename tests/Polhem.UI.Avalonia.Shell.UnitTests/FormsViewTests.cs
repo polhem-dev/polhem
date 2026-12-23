@@ -180,6 +180,25 @@ public class FormsViewTests(HeadlessSessionFixture session)
     });
 
     [Fact]
+    [DisplayName("A wide layout shows Change password under the user's name, a narrow one at the bottom of the menu")]
+    public Task ChangePassword_FollowsWidth() => session.RunAsync(() =>
+    {
+        var vm = CreateViewModel(s_header, s_orders);
+        var view = new FormsView { DataContext = vm };
+        var window = Show(view, FormView.DefaultCompactWidthThreshold + 400);
+
+        Assert.True(view.UserButton.IsEffectivelyVisible);
+        Assert.False(view.PaneChangePasswordButton.IsEffectivelyVisible);
+
+        window.Width = FormView.DefaultCompactWidthThreshold - 100;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(view.UserButton.IsEffectivelyVisible);
+        Assert.True(view.PaneChangePasswordButton.IsEffectivelyVisible);
+        window.Close();
+    });
+
+    [Fact]
     [DisplayName("Once loaded, the view opens the first form of the menu")]
     public Task OnLoaded_MenuArrived_OpensFirstForm() => session.RunAsync(async () =>
     {

@@ -75,6 +75,24 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         /// <summary>Gets the application title.</summary>
         public string AppTitle => _options.AppTitle;
 
+        /// <summary>Gets the top bar's caption of the signed-in user and the company.</summary>
+        public string UserCaption { get; } = $"{ClientInfo.UserInfo?.UserName} · {ClientInfo.Company?.CompanyName}";
+
+        /// <summary>Gets the caption of the command that changes the user's own password.</summary>
+        public string ChangePasswordText { get; } = UIText.Get(PolhemUIText.ChangePassword);
+
+        /// <summary>
+        /// Gets or sets whether the screen has no room for the user's name, so the command moves to the bottom of the menu.
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsNarrow { get; set; }
+
+        /// <summary>Changes the user's own password. The server keeps this session and ends the others.</summary>
+        /// <param name="currentPassword">The current password.</param>
+        /// <param name="newPassword">The new password.</param>
+        internal Task ChangePasswordAsync(string currentPassword, string newPassword)
+            => (_client ?? ClientInfo.ApiClient).System.ChangePasswordAsync(currentPassword, newPassword);
+
         /// <summary>Gets the menu rows.</summary>
         public ObservableCollection<NavItem> NavItems { get; } = [];
 

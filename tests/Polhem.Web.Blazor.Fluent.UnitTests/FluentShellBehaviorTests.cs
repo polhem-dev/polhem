@@ -35,5 +35,8 @@ namespace Polhem.Web.Blazor.Fluent.UnitTests
         /// <inheritdoc />
         protected override bool IsMenuToggled(IRenderedComponent<ContainerFragment> cut)
             => !cut.Find(".polhem-shell").ClassList.Contains("polhem-shell--menu-open");
+
+        /// <inheritdoc />
+        protected override void OpenUserMenu(IRenderedComponent<ContainerFragment> cut) => cut.Find("button.polhem-shell__user").Click();
     }
 }

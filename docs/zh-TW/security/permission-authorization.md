@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 8ff9ece4067f87ab7b836ee01d52e430a1d2b640 -->
+<!-- source: en/security/permission-authorization.md blob: 040e8b30cadd9fa6139f0f4398db5c7520797335 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -171,6 +171,10 @@ model 的每個動作，範圍一律為 `All`（見[初始化新部署](../datab
 session 會結束，重設自己的密碼時也包含自己的 session。沒有密碼的帳號無法登入。使用者以 `SystemBusinessObject.ChangePassword`
 變更自己的密碼：它會驗證目前的密碼，保留發出呼叫的 session，並結束其他 session。目前密碼輸入錯誤會累計鎖定，與登入的鎖定分開計算。
 新密碼的長度為 8 到 1024 個字元。
+
+Blazor 與 Avalonia 前端都提供這兩項操作。`User` 表單的清單對擁有 `Update` 的使用者顯示**重設密碼**，沒有刪除；新增帳號儲存後會開啟同一個對話框，
+取消時帳號仍會保留，但設定密碼之前無法登入。外殼的**變更密碼**在使用者名稱的選單中，窄螢幕則在導覽選單最下方。要讓同事能使用系統，
+請在 `User` 新增帳號並設定密碼，在 `Role` 把登入代號加入角色，再到這位同事的 `Employee` 資料選取該帳號。
 
 > **`User` 模型只應授予管理員。** 持有 `Update` 的人可以設定管理員的密碼，再以該管理員的身分登入，所以這項授權等同公司內的所有權限。
 > 這張表單是該模型唯一的成員，`db seed-admin` 會把模型授予 `Administrator`。它的動作有 `Create`、`Read` 與 `Update`。

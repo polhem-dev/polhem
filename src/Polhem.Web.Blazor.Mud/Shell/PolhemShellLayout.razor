@@ -1,5 +1,7 @@
 @namespace Polhem.Web.Blazor.Mud.Shell
 @inherits ShellLayoutBase
+@using Polhem.Definition.Language
+@using Polhem.Web.Blazor.Mud.Components
 @using Polhem.Web.Blazor.Mud.Theming
 
 @* The layout places the providers, so a host only sets it as the router's default layout. *@
@@ -46,16 +48,33 @@ else
             <MudSpacer />
             @if (!IsNarrow)
             {
-                <span class="polhem-shell__user">@UserContext.User?.UserName · @UserContext.Company.CompanyName</span>
+                <MudMenu Class="polhem-shell__user" Label="@UserCaption" EndIcon="@Icons.Material.Filled.ArrowDropDown" Color="Color.Inherit" Size="Size.Small" Dense="true">
+                    <MudMenuItem Class="polhem-shell__change-password" OnClick="OpenChangePassword">@Text(PolhemUIText.ChangePassword)</MudMenuItem>
+                </MudMenu>
             }
             <MudButton Class="polhem-shell__signout" Color="Color.Inherit" Size="Size.Small" Disabled="@IsSigningOut" OnClick="SignOutAsync">@PolhemShellText.Get(PolhemShellText.SignOut)</MudButton>
         </MudAppBar>
         <MudDrawer Open="IsDrawerOpen" OpenChanged="OnDrawerOpenChanged" Variant="@(IsNarrow ? DrawerVariant.Temporary : DrawerVariant.Persistent)"
                    ClipMode="DrawerClipMode.Always" Elevation="1" Width="@DrawerWidth" Class="polhem-shell__nav">
             <PolhemShellNavMenu OnNavigated="CloseMenu" />
+            @if (IsNarrow)
+            {
+                <div class="polhem-shell-nav__account">
+                    <MudButton Class="polhem-shell__change-password" Size="Size.Small" FullWidth="true" OnClick="OpenChangePassword">@Text(PolhemUIText.ChangePassword)</MudButton>
+                </div>
+            }
         </MudDrawer>
         <MudMainContent Class="polhem-shell__main">@Body</MudMainContent>
     </MudLayout>
+    @if (IsChangingPassword)
+    {
+        <PasswordDialog Title="@Text(PolhemUIText.ChangePassword)"
+                        Hint="@Text(PolhemUIText.ChangePasswordHint)"
+                        AsksCurrentPassword="true"
+                        Submit="ChangePasswordAsync"
+                        OnCompleted="CloseChangePassword"
+                        OnCancelled="CloseChangePassword" />
+    }
 }
 
 @code {

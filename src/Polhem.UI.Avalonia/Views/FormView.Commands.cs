@@ -3,9 +3,11 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Polhem.Definition.Forms;
 using Polhem.Definition.Layouts;
+using Polhem.Definition.Settings;
 using Polhem.UI.Avalonia.Controls;
 using Polhem.UI.Avalonia.DataObjects;
 using Polhem.UI.Core;
+using Polhem.UI.Core.Accounts;
 using Polhem.UI.Core.DataObjects;
 using Polhem.UI.Core.Fields;
 using Polhem.UI.Core.Permissions;
@@ -87,6 +89,7 @@ namespace Polhem.UI.Avalonia.Views
             // company context is active. The applier writes into the layout, which is this view's
             // own copy: `ResolveLayoutAsync` clones on every path.
             LayoutCapabilityApplier.Apply(_formLayout, Schema, ResolveUserContext()?.Capabilities);
+            _ownLockedFields = AccountFormRules.FindOwnLockedFields(layoutProgId, _formLayout);
             return _dataObject;
         }
 
@@ -106,14 +109,40 @@ namespace Polhem.UI.Avalonia.Views
                 return;
             }
 
+            var isNew = FormMode == SingleFormMode.Add;
             // RunGuardedAsync reports whether the action completed, rather than the action
             // mutating a captured local — the latter defeats the analyzer's data-flow
             // tracking through the closure and trips a false "always false" on the check below.
             var saved = await RunGuardedAsync(
                 () => _dataObject.SaveAsync(), CancellationToken.None).ConfigureAwait(true);
 
-            if (saved)
-                Saved?.Invoke(this, EventArgs.Empty);
+            if (!saved) return;
+            if (isNew) await PromptNewAccountPasswordAsync().ConfigureAwait(true);
+            Saved?.Invoke(this, EventArgs.Empty);
+        }
+
+        // An account without a password cannot sign in, so a new one is given its password right away. The account is
+        // already saved, so cancelling leaves it without one.
+        private async Task PromptNewAccountPasswordAsync()
+        {
+            if (Schema is not { } schema || _dataObject?.MasterRow is not { } account
+                || AccountFormRules.PasswordConnector(schema.ProgId, FormConnector) is not { } connector
+                || !ElementCapabilityResolver.Default.CanPerform(schema, PermissionActions.Update, ResolveUserContext()?.ProgramCapabilities)
+                || !FormDataGuard.TryGetRowId(account, out var rowId))
+                return;
+
+            // Busy while the dialog is open, so the record behind an overlay cannot be saved or closed.
+            _isBusy = true;
+            UpdateToolbarState();
+            try
+            {
+                await ResetPasswordPrompt.ShowAsync(this, connector, rowId, account).ConfigureAwait(true);
+            }
+            finally
+            {
+                _isBusy = false;
+                UpdateToolbarState();
+            }
         }
 
         private void OnCloseClicked()

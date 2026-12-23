@@ -60,6 +60,12 @@ namespace Polhem.Web.Blazor.BehaviorTests
                     LogoutTokens.Add(Server!.LastAccessToken);
                     return new LogoutResponse();
                 })
+                .On<ChangePasswordRequest>($"{SysProgIds.System}.{SystemActions.ChangePassword}", request =>
+                {
+                    if (request.CurrentPassword != CurrentPassword) throw new UserMessageException("The current password is incorrect.");
+                    PasswordChanges.Add(request.NewPassword);
+                    return new ChangePasswordResponse();
+                })
                 .On<GetDefineRequest>($"{SysProgIds.System}.{SystemActions.GetDefine}",
                     _ => MenuFailure is not null
                         ? throw new UserMessageException(MenuFailure)
@@ -68,6 +74,12 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
         /// <summary>The id of the one deployment operator the backend signs in.</summary>
         public const string OperatorId = "ops1";
+
+        /// <summary>The password the backend accepts as the current one when a user changes it.</summary>
+        public const string CurrentPassword = "secret";
+
+        /// <summary>Gets the passwords users changed theirs to, in order.</summary>
+        public List<string> PasswordChanges { get; } = [];
 
         /// <summary>How many sessions were ended on the server.</summary>
         public int LogoutCount => LogoutTokens.Count;

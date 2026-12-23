@@ -85,6 +85,7 @@ namespace Polhem.UI.Avalonia.Views
         private readonly FormLayoutPresenter _presenter;
         private FormDataObject? _dataObject;
         private FormLayout? _formLayout;
+        private IReadOnlyList<LayoutField> _ownLockedFields = [];
         // Client-side live recomputation of computed fields; created once with the data object.
         private FormLiveComputation? _liveComputation;
         // Reference-aware rounding context (Tier 2) resolved once at init: rounds computed previews and

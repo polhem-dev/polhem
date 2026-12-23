@@ -181,6 +181,12 @@ sign in. A user changes their own password with `SystemBusinessObject.ChangePass
 keeps the calling session and ends the others. Wrong current passwords count towards a lockout apart from that of the
 sign-in. A new password has 8 to 1024 characters.
 
+The Blazor and Avalonia front ends offer both. The list of the `User` form has **Reset password** for a user with
+`Update` and no Delete, and saving a new account opens the same dialog; cancelling it keeps the account, which cannot
+sign in until it has a password. The shells offer **Change password** in the menu under the user's name, or at the bottom
+of the navigation menu on a narrow screen. To give a colleague access, add the account and its password in `User`, add
+its login id to a role in `Role`, and pick the account in the colleague's `Employee` record.
+
 > **Grant the `User` model to administrators only.** Whoever holds its `Update` can set an administrator's password and
 > sign in as that administrator, so the grant is worth every permission in the company. The form is the only member of
 > the model, which `db seed-admin` grants to `Administrator`. Its actions are `Create`, `Read` and `Update`.
