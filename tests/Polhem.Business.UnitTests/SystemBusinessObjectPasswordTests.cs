@@ -39,6 +39,8 @@ namespace Polhem.Business.UnitTests
             public bool LockedOut { get; set; }
             public List<(string Scope, string Id)> Failures { get; } = [];
             public bool IsLockedOut(string companyId, string userId) => LockedOut;
+            public bool TryBeginAttempt(string companyId, string userId) => !IsLockedOut(companyId, userId);
+            public void EndAttempt(string companyId, string userId) { }
             public void RecordFailure(string companyId, string userId) => Failures.Add((companyId, userId));
             public void Reset(string companyId, string userId) { }
         }

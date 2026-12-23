@@ -17,7 +17,10 @@ namespace Polhem.Definition.Logging
         /// </summary>
         LoginFailed,
 
-        /// <summary>A login rejected because the account was temporarily locked.</summary>
+        /// <summary>
+        /// A login rejected because the account was temporarily locked, or because the attempts still being verified could
+        /// already use up the failures it has left.
+        /// </summary>
         LockedOut,
 
         /// <summary>A logout that destroyed the session.</summary>
