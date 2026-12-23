@@ -1,4 +1,4 @@
-<!-- source: en/architecture/development-constraints.md blob: 14b0f455f1e042b95cdc7675e6dd79f1f2b5c255 -->
+<!-- source: en/architecture/development-constraints.md blob: 15c50303a6c69c8859b718c8181ca30bd792c3a2 -->
 # 開發限制與反模式
 
 [English](../../en/architecture/development-constraints.md) · [← 文件索引](../README.md)
@@ -312,6 +312,8 @@ API Request/Response 與 BO Args/Result 型別必須遵守命名慣例，`ApiOut
 
 - `LoginAttemptTracker` 預設規則：15 分鐘內登入失敗 5 次，鎖定帳號 15 分鐘（`DefaultMaxFailedAttempts`、`DefaultLockoutMinutes`）
 - 鎖定期間，`SystemBusinessObject.Login` 在檢查密碼之前就拒絕嘗試
+- 驗證中的密碼也計入上限：同一帳號同時登入時，驗證中的次數加上已記錄的失敗達到上限，就會拒絕新的登入。只有失敗會鎖定帳號，
+  被拒絕的登入可以在其他登入結束後再試，除非它們已經鎖定帳號
 - 成功登入會重置失敗計數器
 - 計數依行程分開保存：多節點時，每個節點各自計數
 - `SystemBusinessObject.Login` 會把長度超過 `MaxLoginUserIdLength`（預設為 `UserInfo.UserIdMaxLength`，即

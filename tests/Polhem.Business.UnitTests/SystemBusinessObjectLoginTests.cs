@@ -35,6 +35,8 @@ namespace Polhem.Business.UnitTests
                 LookupCount++;
                 return LockedOut;
             }
+            public bool TryBeginAttempt(string companyId, string userId) => !IsLockedOut(companyId, userId);
+            public void EndAttempt(string companyId, string userId) { }
             public void RecordFailure(string companyId, string userId)
             {
                 FailureCount++;

@@ -84,9 +84,11 @@ override Polhem.Business.Permission.RoleBusinessObject.GetNewData(Polhem.Busines
 *REMOVED*virtual Polhem.Business.System.SystemBusinessObject.AuthenticateUser(Polhem.Business.System.LoginArgs! args, out string! userName) -> bool
 *REMOVED*virtual Polhem.Business.System.SystemBusinessObject.EnterCompany(Polhem.Business.System.EnterCompanyArgs! args) -> Polhem.Business.System.EnterCompanyResult!
 *REMOVED*virtual Polhem.Business.System.SystemBusinessObject.LeaveCompany(Polhem.Business.System.LeaveCompanyArgs! args) -> Polhem.Business.System.LeaveCompanyResult!
+Polhem.Business.Security.LoginAttemptTracker.EndAttempt(string! companyId, string! userId) -> void
 Polhem.Business.Security.LoginAttemptTracker.IsLockedOut(string! companyId, string! userId) -> bool
 Polhem.Business.Security.LoginAttemptTracker.RecordFailure(string! companyId, string! userId) -> void
 Polhem.Business.Security.LoginAttemptTracker.Reset(string! companyId, string! userId) -> void
+Polhem.Business.Security.LoginAttemptTracker.TryBeginAttempt(string! companyId, string! userId) -> bool
 Polhem.Business.Session.EmployeeContextResolver.Resolve(System.Guid userRowId, string! databaseId, string! companyId) -> Polhem.Definition.Identity.EmployeeContext!
 Polhem.Business.Session.SessionCompanyBinder.Bind(Polhem.Definition.Identity.SessionInfo! sessionInfo, string! companyId, System.Guid userRowId) -> Polhem.Business.Session.SessionCompanyBinding?
 Polhem.Business.Session.SessionCompanyBinding.Account.get -> Polhem.Repository.Abstractions.System.CompanyUserRow?

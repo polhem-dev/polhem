@@ -24,7 +24,9 @@ namespace Polhem.Definition.Language
         /// <summary>The language namespace of the framework's messages.</summary>
         public const string Namespace = nameof(PolhemMessages);
 
-        /// <summary>The account is locked after too many failed sign-ins.</summary>
+        /// <summary>
+        /// The account is locked after too many failed sign-ins, or too many sign-ins to it are being verified at once.
+        /// </summary>
         public const string LoginAccountLocked = Namespace + ".Login.AccountLocked";
         /// <summary>The user id or password is wrong.</summary>
         public const string LoginInvalidCredentials = Namespace + ".Login.InvalidCredentials";

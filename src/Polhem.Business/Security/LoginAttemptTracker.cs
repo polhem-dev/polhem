@@ -34,6 +34,12 @@ namespace Polhem.Business.Security
     /// worth of fresh failed sign-ins, each paying the full password hashing cost.
     /// </para>
     /// <para>
+    /// <b>Attempts under way count too.</b> <see cref="TryBeginAttempt"/> refuses once the failures and the attempts
+    /// still being verified reach <see cref="MaxFailedAttempts"/>, so requests sent at the same time cannot try more
+    /// passwords than that. Only recorded failures start a lockout. The attempts under way are kept apart from the
+    /// failures, where neither eviction nor <see cref="Reset"/> can drop them, and are bounded by the requests in flight.
+    /// </para>
+    /// <para>
     /// The state is per process: with several nodes, each one keeps its own count.
     /// </para>
     /// </remarks>
@@ -60,6 +66,9 @@ namespace Polhem.Business.Security
 
         private readonly ConcurrentDictionary<string, AttemptInfo> _attempts
             = new ConcurrentDictionary<string, AttemptInfo>(StringComparer.OrdinalIgnoreCase);
+
+        private readonly Dictionary<string, int> _underWay = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Lock _underWayLock = new();
 
         private readonly TimeProvider _timeProvider;
         private readonly Lock _sweepLock = new();
@@ -143,6 +152,48 @@ namespace Polhem.Business.Security
         }
 
         /// <inheritdoc />
+        public bool TryBeginAttempt(string companyId, string userId)
+        {
+            if (string.IsNullOrEmpty(userId))
+                return true;
+
+            string key = Key(companyId, userId);
+            // A failure is recorded before its attempt ends, and ending takes this lock too, so an attempt that failed is
+            // seen here as under way, as a failure, or briefly as both, but never as neither.
+            lock (_underWayLock)
+            {
+                if (IsLockedOut(companyId, userId))
+                    return false;
+
+                int underWay = _underWay.GetValueOrDefault(key);
+                int failed = _attempts.TryGetValue(key, out var info) ? info.FailedCount : 0;
+                if (failed + underWay >= MaxFailedAttempts)
+                    return false;
+
+                _underWay[key] = underWay + 1;
+                return true;
+            }
+        }
+
+        /// <inheritdoc />
+        public void EndAttempt(string companyId, string userId)
+        {
+            if (string.IsNullOrEmpty(userId))
+                return;
+
+            string key = Key(companyId, userId);
+            lock (_underWayLock)
+            {
+                if (!_underWay.TryGetValue(key, out int underWay))
+                    return;
+                if (underWay > 1)
+                    _underWay[key] = underWay - 1;
+                else
+                    _underWay.Remove(key);
+            }
+        }
+
+        /// <inheritdoc />
         public void RecordFailure(string companyId, string userId)
         {
             if (string.IsNullOrEmpty(userId))
@@ -158,7 +209,7 @@ namespace Polhem.Business.Security
                 MakeRoom(now);
 
             _attempts.AddOrUpdate(key,
-                _ => CreateFirstFailure(now),
+                _ => CreateFailure(1, now, now),
                 (_, existing) => IncrementFailure(existing, now));
         }
 
@@ -249,17 +300,6 @@ namespace Polhem.Business.Security
                 _attempts.TryRemove(victim.Value);
         }
 
-        private AttemptInfo CreateFirstFailure(DateTime now)
-        {
-            return new AttemptInfo
-            {
-                FailedCount = 1,
-                WindowStartUtc = now,
-                LockedUntilUtc = null,
-                ExpiresUtc = now.Add(LockoutDuration)
-            };
-        }
-
         private AttemptInfo IncrementFailure(AttemptInfo existing, DateTime now)
         {
             // Keep an active lockout as it stands: further failures must not extend it, or an
@@ -273,11 +313,16 @@ namespace Polhem.Business.Security
             var windowStart = withinWindow ? existing.WindowStartUtc : now;
             var newCount = withinWindow ? existing.FailedCount + 1 : 1;
 
-            DateTime? lockedUntil = newCount >= MaxFailedAttempts ? now.Add(LockoutDuration) : null;
+            return CreateFailure(newCount, windowStart, now);
+        }
+
+        private AttemptInfo CreateFailure(int count, DateTime windowStart, DateTime now)
+        {
+            DateTime? lockedUntil = count >= MaxFailedAttempts ? now.Add(LockoutDuration) : null;
 
             return new AttemptInfo
             {
-                FailedCount = newCount,
+                FailedCount = count,
                 WindowStartUtc = windowStart,
                 LockedUntilUtc = lockedUntil,
                 ExpiresUtc = lockedUntil ?? windowStart.Add(LockoutDuration)

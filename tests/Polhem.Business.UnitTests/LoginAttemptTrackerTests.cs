@@ -326,5 +326,76 @@ namespace Polhem.Business.UnitTests
             Assert.False(tracker.IsLockedOut(Company, "user01"));
         }
 
+        [Fact]
+        [DisplayName("With a limit of one, the first failure locks the account")]
+        public void RecordFailure_MaxOfOne_LocksOnTheFirstFailure()
+        {
+            var clock = new AdvanceableTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+            var tracker = new LoginAttemptTracker(1, TimeSpan.FromMinutes(15), clock);
+
+            tracker.RecordFailure(Company, "user01");
+
+            Assert.True(tracker.IsLockedOut(Company, "user01"));
+            clock.Advance(TimeSpan.FromMinutes(15));
+            Assert.False(tracker.IsLockedOut(Company, "user01"));
+        }
+
+        [Fact]
+        [DisplayName("Attempts under way are limited together with the failures, and only failures start a lockout")]
+        public void TryBeginAttempt_FailuresAndAttemptsReachTheLimit_RefusesWithoutLocking()
+        {
+            var tracker = new LoginAttemptTracker(3, TimeSpan.FromMinutes(15));
+            tracker.RecordFailure(Company, "user01");
+
+            Assert.True(tracker.TryBeginAttempt(Company, "user01"));
+            Assert.True(tracker.TryBeginAttempt(Company, "USER01"));
+            Assert.False(tracker.TryBeginAttempt(Company, "user01"));
+            Assert.False(tracker.IsLockedOut(Company, "user01"));
+            Assert.True(tracker.TryBeginAttempt(Company, "user02"));
+
+            tracker.EndAttempt(Company, "user01");
+            Assert.True(tracker.TryBeginAttempt(Company, "user01"));
+        }
+
+        [Fact]
+        [DisplayName("Reset clears the failures but not the attempts under way")]
+        public void Reset_AttemptsUnderWay_StayCounted()
+        {
+            var tracker = new LoginAttemptTracker(2, TimeSpan.FromMinutes(15));
+            Assert.True(tracker.TryBeginAttempt(Company, "user01"));
+            Assert.True(tracker.TryBeginAttempt(Company, "user01"));
+
+            tracker.Reset(Company, "user01");
+
+            Assert.False(tracker.TryBeginAttempt(Company, "user01"));
+        }
+
+        [Fact]
+        [DisplayName("Attempts can begin again once the lockout expires")]
+        public void TryBeginAttempt_AfterLockoutExpires_BeginsAgain()
+        {
+            var clock = new AdvanceableTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+            var tracker = new LoginAttemptTracker(1, TimeSpan.FromMinutes(15), clock);
+            Assert.True(tracker.TryBeginAttempt(Company, "user01"));
+            tracker.RecordFailure(Company, "user01");
+            tracker.EndAttempt(Company, "user01");
+            Assert.False(tracker.TryBeginAttempt(Company, "user01"));
+
+            clock.Advance(TimeSpan.FromMinutes(15));
+
+            Assert.True(tracker.TryBeginAttempt(Company, "user01"));
+        }
+
+        [Fact]
+        [DisplayName("Ending an attempt that never began does not widen the limit")]
+        public void EndAttempt_NothingUnderWay_ChangesNothing()
+        {
+            var tracker = new LoginAttemptTracker(1, TimeSpan.FromMinutes(15));
+
+            tracker.EndAttempt(Company, "user01");
+
+            Assert.True(tracker.TryBeginAttempt(Company, "user01"));
+            Assert.False(tracker.TryBeginAttempt(Company, "user01"));
+        }
     }
 }

@@ -59,9 +59,9 @@ namespace Polhem.Business.System
                 throw PasswordNotChangeable();
             PasswordPolicy.Require(args.NewPassword);
 
-            var tracker = Services.GetService<ILoginAttemptTracker>();
-            string trackerId = PasswordChangeLockout.IdOf(userRowId);
-            if (tracker != null && tracker.IsLockedOut(company.CompanyId, trackerId))
+            using var attempt = LoginAttempt.TryBegin(Services.GetService<ILoginAttemptTracker>(), company.CompanyId,
+                PasswordChangeLockout.IdOf(userRowId));
+            if (attempt is null)
             {
                 WriteLoginAudit(LoginEvent.LockedOut, session.UserId, company.CompanyId, company.CompanyName, session.UserName,
                     AccessToken, "Password change temporarily locked.", ChangePasswordSource);
@@ -76,7 +76,7 @@ namespace Polhem.Business.System
             if (!WithinCharacters(args.CurrentPassword, PasswordPolicy.MaxLength)
                 || !users.VerifyPassword(company.CompanyDatabaseId, userRowId, args.CurrentPassword ?? string.Empty, out verifiedStamp))
             {
-                tracker?.RecordFailure(company.CompanyId, trackerId);
+                attempt.RecordFailure();
                 WriteLoginAudit(LoginEvent.LoginFailed, session.UserId, company.CompanyId, company.CompanyName, session.UserName,
                     AccessToken, "The current password is incorrect.", ChangePasswordSource);
                 throw new UserMessageException(PolhemMessages.PasswordIncorrect, "The current password is incorrect.");
@@ -97,7 +97,7 @@ namespace Polhem.Business.System
             // Changed on the cached session itself, not stored through `Set`, which would bring back a session that
             // signed out meanwhile.
             session.AccountStamp = newStamp;
-            tracker?.Reset(company.CompanyId, trackerId);
+            attempt.Succeed();
             if (DeploymentAuditEnabled())
             {
                 // WARNING: a password, or its hash, must not reach the log database; the action alone is recorded.

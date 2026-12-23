@@ -91,6 +91,8 @@ namespace Polhem.Hosting.UnitTests
         {
             public bool IsLockedOut(string companyId, string userId) => false;
 
+            public bool TryBeginAttempt(string companyId, string userId) => true;
+            public void EndAttempt(string companyId, string userId) { }
             public void RecordFailure(string companyId, string userId) { }
 
             public void Reset(string companyId, string userId) { }

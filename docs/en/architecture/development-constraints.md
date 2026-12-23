@@ -327,6 +327,9 @@ API Request / Response and BO Args / Result types must follow naming conventions
 
 - `LoginAttemptTracker` default policy: 5 failed sign-ins within 15 minutes lock the account for 15 minutes (`DefaultMaxFailedAttempts`, `DefaultLockoutMinutes`)
 - During lockout, `SystemBusinessObject.Login` rejects the attempt before checking the password
+- Password checks still under way count towards the limit, so sign-ins to one account at the same time are refused once
+  they and the recorded failures reach it. Only failures lock the account; a refused sign-in can be tried again
+  once the others end, unless they locked it
 - Successful login resets the failure counter
 - The counts are kept per process: with several nodes, each node keeps its own
 - `SystemBusinessObject.Login` refuses a user id longer than `MaxLoginUserIdLength` (by default
