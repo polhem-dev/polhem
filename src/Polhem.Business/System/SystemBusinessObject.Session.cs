@@ -42,10 +42,6 @@ namespace Polhem.Business.System
         public virtual LoginResult Login(LoginArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
-            // Rare per-method needs (ILoginAttemptTracker, IApiEncryptionKeyProvider) are resolved
-            // through the IBusinessObjectContext.Services escape hatch. AddPolhemFramework registers a
-            // tracker by default; a host that removes it runs without lockout, hence the null checks.
-            var tracker = Services.GetService<ILoginAttemptTracker>();
             string companyId = CompanyInfo.NormalizeId(args.CompanyId ?? string.Empty);
 
             // IMPORTANT: refused before the tracker and the key derivation see the input, and audited with the ids cut
@@ -58,8 +54,11 @@ namespace Polhem.Business.System
                 throw new UserMessageException(PolhemMessages.LoginInvalidCredentials, "Invalid username or password.");
             }
 
-            // 0. Check if the account is locked out due to excessive failed attempts
-            if (tracker != null && tracker.IsLockedOut(companyId, args.UserId))
+            // 0. Take a place among the attempts the lockout allows before the slow password check, so requests sent
+            // together cannot all pass a check made ahead of it. The place is given back when the method leaves.
+            // `AddPolhemFramework` registers a tracker by default; a host that removes it runs without lockout.
+            using var attempt = LoginAttempt.TryBegin(Services.GetService<ILoginAttemptTracker>(), companyId, args.UserId);
+            if (attempt is null)
             {
                 WriteLoginAudit(LoginEvent.LockedOut, args.UserId, companyId, null, null, null, "Account temporarily locked.", LoginSource);
                 throw new UserMessageException(PolhemMessages.LoginAccountLocked,
@@ -85,14 +84,14 @@ namespace Polhem.Business.System
                 : CreateSessionInfo(company!.CompanyId, userRowId, s_defaultSessionLifetime);
             if (session is null)
             {
-                tracker?.RecordFailure(companyId, args.UserId);
+                attempt.RecordFailure();
                 WriteLoginAudit(LoginEvent.LoginFailed, args.UserId, companyId, company?.CompanyName, null, null,
                     "Invalid username or password.", LoginSource);
                 throw new UserMessageException(PolhemMessages.LoginInvalidCredentials, "Invalid username or password.");
             }
 
             // Clear failed attempt history on successful login
-            tracker?.Reset(companyId, args.UserId);
+            attempt.Succeed();
 
             var (sessionInfo, binding) = session.Value;
             byte[] encryptionKey = sessionInfo.ApiEncryptionKey;
