@@ -61,3 +61,19 @@ Polhem.Web.Blazor.Shell.ShellOperatorSignInBase.OnSignedIn.set -> void
 Polhem.Web.Blazor.Shell.ShellOperatorSignInBase.ShellOperatorSignInBase() -> void
 const Polhem.Web.Blazor.Shell.PolhemShellOperatorHome.Route = "/operator/sign-in" -> string!
 virtual Polhem.Web.Blazor.Shell.ShellOperatorPageBase.Dispose(bool disposing) -> void
+Polhem.Web.Blazor.Components.PasswordDialogBase.Title.set -> void
+Polhem.Web.Blazor.Components.PasswordDialogBase.Submit.set -> void
+Polhem.Web.Blazor.Components.PasswordDialogBase.Hint.get -> string?
+Polhem.Web.Blazor.Components.PasswordDialogBase.OnCompleted.set -> void
+Polhem.Web.Blazor.Components.PasswordDialogBase.OnCancelled.set -> void
+Polhem.Web.Blazor.Components.PasswordDialogBase.Account.get -> string?
+Polhem.Web.Blazor.Components.PasswordDialogBase.Title.get -> string?
+Polhem.Web.Blazor.Components.PasswordDialogBase.Hint.set -> void
+Polhem.Web.Blazor.Components.PasswordDialogBase.OnCompleted.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Components.PasswordDialogBase.OnCancelled.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Components.PasswordDialogBase.Submit.get -> System.Func<string!, string!, System.Threading.Tasks.Task!>?
+Polhem.Web.Blazor.Components.PasswordDialogBase.AsksCurrentPassword.get -> bool
+Polhem.Web.Blazor.Components.PasswordDialogBase
+Polhem.Web.Blazor.Components.PasswordDialogBase.PasswordDialogBase() -> void
+Polhem.Web.Blazor.Components.PasswordDialogBase.AsksCurrentPassword.set -> void
+Polhem.Web.Blazor.Components.PasswordDialogBase.Account.set -> void

@@ -140,5 +140,56 @@ namespace Polhem.Web.Blazor.BrowserTests
 
             await Assertions.Expect(page.Locator(Drawer + " a")).Not.ToBeInViewportAsync();
         }
+
+        private const string CurrentPassword = ".polhem-password-dialog__current input";
+
+        [BrowserTheory]
+        [InlineData(false)]
+        [InlineData(true)]
+        [DisplayName("Change password opens with the focus in the first box, keeps what was typed on Escape, and Enter sends it")]
+        public async Task ChangePassword_TypeEscapeEnter_ChangesPassword(bool slow)
+        {
+            var page = await OpenAsync(slow: slow);
+            await SignInAsync(page);
+            int changes = _shellBackend.PasswordChanges.Count;
+            await page.Locator(".polhem-shell__user").ClickAsync();
+            await page.Locator(".polhem-shell__change-password").ClickAsync();
+            await Assertions.Expect(page.Locator(CurrentPassword)).ToBeFocusedAsync();
+
+            await page.Keyboard.TypeAsync(ShellTestBackend.CurrentPassword);
+            await page.Keyboard.PressAsync("Escape");
+            // Longer than the slow link's round trip, so a dialog that closes on Escape would be gone.
+            await page.WaitForTimeoutAsync(800);
+            await Assertions.Expect(page.Locator(CurrentPassword)).ToHaveValueAsync(ShellTestBackend.CurrentPassword);
+            await page.Keyboard.PressAsync("Tab");
+            await page.Keyboard.TypeAsync("new-secret");
+            await page.Keyboard.PressAsync("Tab");
+            await page.Keyboard.TypeAsync("new-secret");
+            await page.Keyboard.PressAsync("Enter");
+
+            await Assertions.Expect(page.Locator(CurrentPassword)).ToHaveCountAsync(0);
+            Assert.Equal(changes + 1, _shellBackend.PasswordChanges.Count);
+            Assert.Equal("new-secret", _shellBackend.PasswordChanges[^1]);
+            await Assertions.Expect(page.Locator("#shell-page")).ToBeVisibleAsync();
+        }
+
+        [BrowserFact]
+        [DisplayName("On a narrow screen Change password sits at the bottom of the menu, and picking it closes the menu")]
+        public async Task ChangePassword_Narrow_IsAtMenuBottom()
+        {
+            var page = await OpenAsync(width: 390);
+            await SignInAsync(page);
+            await Assertions.Expect(page.Locator(".polhem-shell__user")).ToHaveCountAsync(0);
+            await page.Locator(".polhem-shell__menu-button").ClickAsync();
+            var command = page.Locator($"{Drawer} .polhem-shell__change-password");
+            await Assertions.Expect(command).ToBeInViewportAsync();
+            var box = (await command.BoundingBoxAsync())!;
+            Assert.True(box.Y + box.Height > 600, $"The command ends at {box.Y + box.Height} of a 700 pixel screen.");
+
+            await command.ClickAsync();
+
+            await Assertions.Expect(page.Locator(CurrentPassword)).ToBeFocusedAsync();
+            await Assertions.Expect(page.Locator(Drawer + " a")).Not.ToBeInViewportAsync();
+        }
     }
 }

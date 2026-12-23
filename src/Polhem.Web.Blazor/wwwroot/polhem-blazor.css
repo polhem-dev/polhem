@@ -41,6 +41,8 @@ body:has(.polhem-shell) { overflow: auto; }
 .polhem-login-panel { display: flex; flex-direction: column; gap: 12px; }
 .polhem-shell__title { font-weight: 600; }
 .polhem-shell__user { margin-right: 12px; font-size: 13px; opacity: 0.85; }
+/* On a phone the user's own commands sit at the bottom of the menu. */
+.polhem-shell-nav__account { margin-top: auto; padding: 8px 0; border-top: 1px solid; }
 .polhem-shell__main > :first-child { margin-top: 16px; }
 .polhem-card-list { display: flex; flex-direction: column; gap: 8px; }
 .polhem-card__line { display: flex; gap: 6px; font-size: 13px; line-height: 20px; }
@@ -73,6 +75,8 @@ body:has(.polhem-shell) { overflow: auto; }
 .polhem-criteria-row__line, .polhem-criteria-row__range, .polhem-criteria-row__choices, .polhem-criteria-row__values { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .polhem-user-query-bar { display: flex; gap: 4px; align-items: center; }
 .polhem-user-query-bar__picker { flex: 1 1 auto; min-width: 0; }
+.polhem-password-dialog__form { display: flex; flex-direction: column; gap: 12px; }
+.polhem-password-dialog__account, .polhem-password-dialog__hint { font-size: 13px; opacity: 0.8; }
 .polhem-name-prompt-dialog__form { display: flex; flex-direction: column; gap: 8px; }
 /* The operator console. The lists are plain tables and cards; a UI package adds its colors. */
 .polhem-operator { display: flex; flex-direction: column; gap: 12px; }

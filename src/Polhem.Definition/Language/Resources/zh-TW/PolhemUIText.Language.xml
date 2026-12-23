@@ -103,6 +103,16 @@
     <LanguageItem Key="UserQueryDeletePrompt" Value="要刪除查詢「{0}」嗎？" />
     <LanguageItem Key="UserQuerySkipped" Value="部分條件已不適用，已略過：{0}" />
     <LanguageItem Key="UserQueryUnreadable" Value="這個查詢的儲存格式無法讀取。" />
+    <LanguageItem Key="ResetPassword" Value="重設密碼" />
+    <LanguageItem Key="ResetPasswordHint" Value="使用這個帳號登入的所有裝置都會被登出。" />
+    <LanguageItem Key="ChangePassword" Value="變更密碼" />
+    <LanguageItem Key="ChangePasswordHint" Value="這部裝置維持登入，其他裝置會被登出。" />
+    <LanguageItem Key="CurrentPassword" Value="目前的密碼" />
+    <LanguageItem Key="NewPassword" Value="新密碼" />
+    <LanguageItem Key="ConfirmNewPassword" Value="確認新密碼" />
+    <LanguageItem Key="CurrentPasswordRequired" Value="請輸入目前的密碼。" />
+    <LanguageItem Key="NewPasswordRequired" Value="請輸入新密碼。" />
+    <LanguageItem Key="NewPasswordMismatch" Value="兩次輸入的新密碼不一致。" />
   </Items>
   <Enums />
 </LanguageResource>

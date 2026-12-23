@@ -20,3 +20,6 @@ Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorSignIn.PolhemShellOperatorSign
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellIssueApiKeyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorConsole.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorSignIn.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+Polhem.Web.Blazor.Fluent.Components.PasswordDialog.PasswordDialog() -> void
+~override Polhem.Web.Blazor.Fluent.Components.PasswordDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+Polhem.Web.Blazor.Fluent.Components.PasswordDialog

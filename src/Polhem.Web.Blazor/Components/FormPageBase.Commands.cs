@@ -1,6 +1,7 @@
 using Polhem.Definition.Forms;
 using Polhem.Definition.Layouts;
 using Polhem.UI.Core;
+using Polhem.UI.Core.Accounts;
 using Polhem.UI.Core.Fields;
 
 namespace Polhem.Web.Blazor.Components
@@ -85,7 +86,11 @@ namespace Polhem.Web.Blazor.Components
             {
                 await _dataObject.SaveAsync(cancellationToken).ConfigureAwait(true);
                 if (_dataObject.MasterRow is { } master && FormDataGuard.TryGetRowId(master, out var savedRowId))
+                {
                     _selectedRowId = savedRowId;
+                    // An account without a password cannot sign in, so a new one is given its password right away.
+                    if (_recordMode == SingleFormMode.Add && ShowsResetPassword) OpenResetPassword(savedRowId, master);
+                }
                 ShowList();
                 await ReloadListAsync(cancellationToken).ConfigureAwait(true);
             }).ConfigureAwait(true);
@@ -143,6 +148,7 @@ namespace Polhem.Web.Blazor.Components
         private void ShowRecord(SingleFormMode mode)
         {
             _pendingDeleteRowId = null;
+            AccountFormRules.LockOwn(_ownLockedFields, _dataObject?.MasterRow, UserContext?.Identity);
             _recordMode = mode;
             _isShowingRecord = true;
         }

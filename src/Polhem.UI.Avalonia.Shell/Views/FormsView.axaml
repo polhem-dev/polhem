@@ -12,6 +12,7 @@
   <UserControl.Resources>
     <StreamGeometry x:Key="ShellIconMenu">M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z</StreamGeometry>
     <StreamGeometry x:Key="ShellIconClose">M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z</StreamGeometry>
+    <StreamGeometry x:Key="ShellIconDown">M7,10L12,15L17,10H7Z</StreamGeometry>
   </UserControl.Resources>
 
   <UserControl.Styles>
@@ -40,7 +41,7 @@
             BorderBrush="{DynamicResource SemiColorBorder}"
             BorderThickness="0,0,0,1"
             Padding="8,6">
-      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" VerticalAlignment="Center">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" VerticalAlignment="Center">
         <Button Grid.Column="0"
                 Command="{Binding TogglePaneCommand}"
                 Classes="Tertiary"
@@ -57,6 +58,22 @@
                       VerticalAlignment="Center"
                       IsCheckedChanged="OnThemeToggled" />
         <Button Grid.Column="4"
+                x:Name="UserButton"
+                Classes="Tertiary"
+                Padding="8,4"
+                Margin="12,0,0,0"
+                IsVisible="{Binding !IsNarrow}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="{Binding UserCaption}" VerticalAlignment="Center" />
+            <PathIcon Data="{StaticResource ShellIconDown}" Width="8" Height="8" />
+          </StackPanel>
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuItem x:Name="ChangePasswordItem" Header="{Binding ChangePasswordText}" Click="OnChangePasswordClick" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+        <Button Grid.Column="5"
                 Command="{Binding SignOutCommand}"
                 Classes="Tertiary"
                 Padding="8,4"
@@ -74,36 +91,51 @@
                PaneBackground="{DynamicResource SemiColorBackground1}">
 
       <SplitView.Pane>
-        <ListBox x:Name="NavList"
-                 ItemsSource="{Binding NavItems}"
-                 Background="Transparent"
-                 BorderThickness="0"
-                 Padding="6,8"
-                 Tapped="OnNavTapped"
-                 SelectionChanged="OnNavSelectionChanged">
-          <ListBox.Styles>
-            <!-- Header rows are labels, not choices: disable so selection skips them. -->
-            <Style Selector="ListBoxItem">
-              <Setter Property="IsEnabled" Value="{Binding !IsHeader, x:DataType=models:NavItem}" />
-            </Style>
-          </ListBox.Styles>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="models:NavItem">
-              <Panel>
-                <TextBlock Text="{Binding Title}"
-                           IsVisible="{Binding IsHeader}"
-                           Classes="muted"
-                           FontSize="11"
-                           FontWeight="SemiBold"
-                           Margin="2,8,0,2"
-                           Foreground="{DynamicResource SemiColorText2}" />
-                <TextBlock Text="{Binding Title}"
-                           IsVisible="{Binding !IsHeader}"
-                           VerticalAlignment="Center" />
-              </Panel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+        <DockPanel>
+          <!-- The user's own commands, where the top bar has no room for the user's name. -->
+          <Border DockPanel.Dock="Bottom"
+                  IsVisible="{Binding IsNarrow}"
+                  BorderBrush="{DynamicResource SemiColorBorder}"
+                  BorderThickness="0,1,0,0"
+                  Padding="6,8">
+            <Button x:Name="PaneChangePasswordButton"
+                    Classes="Tertiary"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    Content="{Binding ChangePasswordText}"
+                    Click="OnChangePasswordClick" />
+          </Border>
+          <ListBox x:Name="NavList"
+                   ItemsSource="{Binding NavItems}"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   Padding="6,8"
+                   Tapped="OnNavTapped"
+                   SelectionChanged="OnNavSelectionChanged">
+            <ListBox.Styles>
+              <!-- Header rows are labels, not choices: disable so selection skips them. -->
+              <Style Selector="ListBoxItem">
+                <Setter Property="IsEnabled" Value="{Binding !IsHeader, x:DataType=models:NavItem}" />
+              </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="models:NavItem">
+                <Panel>
+                  <TextBlock Text="{Binding Title}"
+                             IsVisible="{Binding IsHeader}"
+                             Classes="muted"
+                             FontSize="11"
+                             FontWeight="SemiBold"
+                             Margin="2,8,0,2"
+                             Foreground="{DynamicResource SemiColorText2}" />
+                  <TextBlock Text="{Binding Title}"
+                             IsVisible="{Binding !IsHeader}"
+                             VerticalAlignment="Center" />
+                </Panel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
       </SplitView.Pane>
 
       <!-- Open forms as IDE-style document tabs. Selecting a menu entry opens a new tab

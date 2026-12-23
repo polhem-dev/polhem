@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Components;
 using Polhem.Api.Client;
+using Polhem.Definition.Language;
+using Polhem.Web.Blazor.Components;
 using Polhem.Web.Blazor.Identity;
 
 namespace Polhem.Web.Blazor.Shell
@@ -16,6 +18,10 @@ namespace Polhem.Web.Blazor.Shell
     /// <para>
     /// The menu button collapses the menu on a wide screen and slides it over the page on a narrow one; picking a form
     /// closes the narrow overlay.
+    /// </para>
+    /// <para>
+    /// The user changes their own password from the menu under their name; on a narrow screen, which has no room for the
+    /// name, the command is at the bottom of the menu. The operator's shell has its own page for that.
     /// </para>
     /// </remarks>
     public abstract class ShellLayoutBase : LayoutComponentBase, IDisposable
@@ -39,6 +45,9 @@ namespace Polhem.Web.Blazor.Shell
 
         [Inject]
         private PolhemApiClient Client { get; set; } = default!;
+
+        [Inject]
+        private IServiceProvider? Services { get; set; }
 
         /// <summary>
         /// Gets whether the menu is toggled. One switch for both widths: a wide screen shows the menu until it is
@@ -87,6 +96,33 @@ namespace Polhem.Web.Blazor.Shell
 
         // Signing out, or a session the server ended, returns to the sign-in screen of the page the user was on.
         private string SignInUri => IsOperatorRoute ? PolhemShellOperatorHome.Route.TrimStart('/') : string.Empty;
+
+        /// <summary>Gets the top bar's caption of the signed-in user and the company.</summary>
+        internal string UserCaption => $"{UserContext.User?.UserName} · {UserContext.Company?.CompanyName}";
+
+        /// <summary>Gets whether the dialog that changes the user's own password is open.</summary>
+        internal bool IsChangingPassword { get; private set; }
+
+        /// <summary>Gets the localized text of <paramref name="key"/>.</summary>
+        /// <param name="key">A <see cref="PolhemUIText"/> key.</param>
+        internal string Text(string key) => PolhemUIText.Get(PolhemBlazorText.GetLocalizer(Services), key);
+
+        /// <summary>Opens the dialog that changes the user's own password.</summary>
+        internal void OpenChangePassword()
+        {
+            IsChangingPassword = true;
+            // The menu lies over the page on a narrow screen, and the command is in it there.
+            if (IsNarrow) { CloseMenu(); }
+        }
+
+        /// <summary>Closes the dialog.</summary>
+        internal void CloseChangePassword() => IsChangingPassword = false;
+
+        /// <summary>Changes the user's own password. The server keeps this session and ends the others.</summary>
+        /// <param name="currentPassword">The current password.</param>
+        /// <param name="newPassword">The new password.</param>
+        internal Task ChangePasswordAsync(string currentPassword, string newPassword)
+            => Client.System.ChangePasswordAsync(currentPassword, newPassword);
 
         /// <summary>Follows a change of width and clears the toggle, so the menu starts in its default state.</summary>
         /// <param name="compact">Whether the screen is now narrow.</param>
@@ -191,6 +227,7 @@ namespace Polhem.Web.Blazor.Shell
             var signInUri = SignInUri;
             UserContext.SignOut();
             IsMenuToggled = false;
+            IsChangingPassword = false;
             Navigation.NavigateTo(signInUri);
         }
     }

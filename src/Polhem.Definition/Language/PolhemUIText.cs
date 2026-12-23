@@ -253,6 +253,26 @@ namespace Polhem.Definition.Language
         public const string UserQuerySkipped = "UserQuerySkipped";
         /// <summary>Key of the note when a saved query cannot be read.</summary>
         public const string UserQueryUnreadable = "UserQueryUnreadable";
+        /// <summary>Key of the command that sets a new password on an account.</summary>
+        public const string ResetPassword = "ResetPassword";
+        /// <summary>Key of the note that resetting a password signs the account out.</summary>
+        public const string ResetPasswordHint = "ResetPasswordHint";
+        /// <summary>Key of the command that changes the signed-in user's own password.</summary>
+        public const string ChangePassword = "ChangePassword";
+        /// <summary>Key of the note that changing a password signs the other devices out.</summary>
+        public const string ChangePasswordHint = "ChangePasswordHint";
+        /// <summary>Key of the current password box.</summary>
+        public const string CurrentPassword = "CurrentPassword";
+        /// <summary>Key of the new password box.</summary>
+        public const string NewPassword = "NewPassword";
+        /// <summary>Key of the box that takes the new password again.</summary>
+        public const string ConfirmNewPassword = "ConfirmNewPassword";
+        /// <summary>Key of the message for an empty current password.</summary>
+        public const string CurrentPasswordRequired = "CurrentPasswordRequired";
+        /// <summary>Key of the message for an empty new password.</summary>
+        public const string NewPasswordRequired = "NewPasswordRequired";
+        /// <summary>Key of the message for new passwords that differ.</summary>
+        public const string NewPasswordMismatch = "NewPasswordMismatch";
 
         private PolhemUIText()
         {
@@ -359,6 +379,16 @@ namespace Polhem.Definition.Language
             [UserQueryDeletePrompt] = "Delete the query \"{0}\"?",
             [UserQuerySkipped] = "Some conditions no longer apply and were left out: {0}",
             [UserQueryUnreadable] = "This query was saved in a format this version cannot read.",
+            [ResetPassword] = "Reset password",
+            [ResetPasswordHint] = "Every device signed in with this account is signed out.",
+            [ChangePassword] = "Change password",
+            [ChangePasswordHint] = "This device stays signed in; the others are signed out.",
+            [CurrentPassword] = "Current password",
+            [NewPassword] = "New password",
+            [ConfirmNewPassword] = "Confirm new password",
+            [CurrentPasswordRequired] = "Enter the current password.",
+            [NewPasswordRequired] = "Enter the new password.",
+            [NewPasswordMismatch] = "The new passwords do not match.",
         };
 
         /// <summary>

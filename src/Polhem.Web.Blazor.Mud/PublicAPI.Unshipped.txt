@@ -22,3 +22,7 @@ Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorSignIn.PolhemShellOperatorSignIn(
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellIssueApiKeyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorConsole.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorSignIn.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+Polhem.Web.Blazor.Mud.Components.PasswordDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+~override Polhem.Web.Blazor.Mud.Components.PasswordDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+Polhem.Web.Blazor.Mud.Components.PasswordDialog
+Polhem.Web.Blazor.Mud.Components.PasswordDialog.PasswordDialog() -> void

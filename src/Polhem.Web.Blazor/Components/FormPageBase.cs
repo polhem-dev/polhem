@@ -7,6 +7,7 @@ using Polhem.Definition.Forms;
 using Polhem.Definition.Language;
 using Polhem.Definition.Layouts;
 using Polhem.UI.Core;
+using Polhem.UI.Core.Accounts;
 using Polhem.UI.Core.Fields;
 using Polhem.UI.Core.Permissions;
 using Polhem.Definition.Settings;
@@ -51,6 +52,11 @@ namespace Polhem.Web.Blazor.Components
     /// edits. Delete removes the selected row from the list, after asking the user unless <see cref="ConfirmDelete"/> is off.
     /// </para>
     /// <para>
+    /// The form of the login accounts (<see cref="Polhem.Definition.SysProgIds.User"/>) also has Reset password, for a
+    /// user who may update accounts. It opens by itself after a new account is saved. That form has no Delete, and the
+    /// user's own account cannot be disabled.
+    /// </para>
+    /// <para>
     /// Save checks the fields marked <see cref="FormField.Required"/> first, through
     /// <see cref="RequiredFieldCheck"/>. When any is empty the page names them above the toolbar and
     /// sends nothing; the form stays open for the user to fill them in.
@@ -67,6 +73,7 @@ namespace Polhem.Web.Blazor.Components
         private FormSchema? _schema;
         private FormLayout? _formLayout;
         private LayoutGrid? _listLayout;
+        private IReadOnlyList<LayoutField> _ownLockedFields = [];
         private FormDataObject? _dataObject;
         private FormLiveComputation? _liveComputation;
         private RoundingContext? _roundingContext;
@@ -301,6 +308,7 @@ namespace Polhem.Web.Blazor.Components
             _relation = null;
             // An open question belongs to the previous program; answering it must not delete from the new one.
             _pendingDeleteRowId = null;
+            _passwordRowId = null;
             _isInitializing = true;
 
             if (string.IsNullOrWhiteSpace(ProgId))
@@ -343,6 +351,7 @@ namespace Polhem.Web.Blazor.Components
 
                 _schema = schema;
                 _formLayout = formLayout;
+                _ownLockedFields = AccountFormRules.FindOwnLockedFields(ProgId, formLayout);
                 _listLayout = listLayout;
                 _roundingContext = roundingContext;
                 _listRows = list.Table;
@@ -403,7 +412,8 @@ namespace Polhem.Web.Blazor.Components
         /// <param name="action">The command's action.</param>
         /// <returns>Whether to offer the command.</returns>
         internal bool Can(PermissionActions action)
-            => _schema is null || ElementCapabilityResolver.Default.CanPerform(_schema, action, UserContext?.ProgramCapabilities);
+            => AccountFormRules.Offers(ProgId, action)
+                && (_schema is null || ElementCapabilityResolver.Default.CanPerform(_schema, action, UserContext?.ProgramCapabilities));
 
         /// <summary>Gets the mode the form renders in.</summary>
         internal SingleFormMode FormMode

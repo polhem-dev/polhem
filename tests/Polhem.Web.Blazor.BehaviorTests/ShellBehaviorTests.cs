@@ -17,7 +17,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
     /// What every UI package's shell must do. A UI package derives from this class and supplies what its controls render
     /// differently; the shell's own class names are common to all of them.
     /// </summary>
-    public abstract class ShellBehaviorTests : BunitContext, IAsyncLifetime
+    public abstract partial class ShellBehaviorTests : BunitContext, IAsyncLifetime
     {
         private const string Company = "input[id^='polhem-shell-company-']";
         private const string Password = "input[type=password]";

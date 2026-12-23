@@ -241,3 +241,13 @@ const Polhem.Definition.ProtectedFields.Projection = "is_projection" -> string!
 Polhem.Definition.Identity.SessionInfo.AccountStamp.set -> void
 const Polhem.Definition.UserActions.ResetUserPassword = "ResetUserPassword" -> string!
 Polhem.Definition.Identity.SessionInfo.AccountStamp.get -> string!
+const Polhem.Definition.Language.PolhemUIText.ChangePassword = "ChangePassword" -> string!
+const Polhem.Definition.Language.PolhemUIText.NewPasswordMismatch = "NewPasswordMismatch" -> string!
+const Polhem.Definition.Language.PolhemUIText.CurrentPassword = "CurrentPassword" -> string!
+const Polhem.Definition.Language.PolhemUIText.ResetPassword = "ResetPassword" -> string!
+const Polhem.Definition.Language.PolhemUIText.ConfirmNewPassword = "ConfirmNewPassword" -> string!
+const Polhem.Definition.Language.PolhemUIText.ResetPasswordHint = "ResetPasswordHint" -> string!
+const Polhem.Definition.Language.PolhemUIText.NewPassword = "NewPassword" -> string!
+const Polhem.Definition.Language.PolhemUIText.NewPasswordRequired = "NewPasswordRequired" -> string!
+const Polhem.Definition.Language.PolhemUIText.ChangePasswordHint = "ChangePasswordHint" -> string!
+const Polhem.Definition.Language.PolhemUIText.CurrentPasswordRequired = "CurrentPasswordRequired" -> string!

@@ -27,6 +27,9 @@
 /* Only the sides and the bottom: MudMainContent's top padding clears the app bar. */
 .polhem-shell__main { padding-left: 16px; padding-right: 16px; padding-bottom: 16px; }
 .polhem-shell-nav__header { padding: 10px 16px 4px; font-size: 12px; font-weight: 600; color: var(--mud-palette-text-secondary); }
+.polhem-shell-nav__account { border-top-color: var(--mud-palette-lines-default); }
+.polhem-shell-nav__account .mud-button { justify-content: flex-start; padding: 6px 16px; text-transform: none; }
+.polhem-shell__user .mud-button { text-transform: none; }
 .polhem-shell-nav__loading, .polhem-shell-nav__empty { padding: 8px 16px; font-size: 13px; color: var(--mud-palette-text-secondary); }
 .polhem-card { padding: 10px; border: 1px solid var(--mud-palette-lines-default); border-radius: 6px; cursor: pointer; }
 .polhem-card--selected { background: var(--mud-palette-action-default-hover); }
