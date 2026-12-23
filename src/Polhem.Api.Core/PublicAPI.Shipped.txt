@@ -77,6 +77,12 @@ Polhem.Api.Core.Messages.AuditLog.GetApiAnomalySummaryRequest.FromUtc.set -> voi
 Polhem.Api.Core.Messages.AuditLog.GetApiAnomalySummaryRequest.GetApiAnomalySummaryRequest() -> void
 Polhem.Api.Core.Messages.AuditLog.GetApiAnomalySummaryRequest.ToUtc.get -> System.DateTime?
 Polhem.Api.Core.Messages.AuditLog.GetApiAnomalySummaryRequest.ToUtc.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesRequest
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesRequest.GetAuditCompaniesRequest() -> void
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesResponse
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesResponse.Companies.get -> System.Collections.Generic.List<Polhem.Definition.Identity.CompanyListItem!>!
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesResponse.Companies.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetAuditCompaniesResponse.GetAuditCompaniesResponse() -> void
 Polhem.Api.Core.Messages.AuditLog.GetChangeDetailRequest
 Polhem.Api.Core.Messages.AuditLog.GetChangeDetailRequest.GetChangeDetailRequest() -> void
 Polhem.Api.Core.Messages.AuditLog.GetChangeDetailRequest.SysRowId.get -> System.Guid
@@ -121,6 +127,34 @@ Polhem.Api.Core.Messages.AuditLog.GetChangeLogRequest.ToUtc.get -> System.DateTi
 Polhem.Api.Core.Messages.AuditLog.GetChangeLogRequest.ToUtc.set -> void
 Polhem.Api.Core.Messages.AuditLog.GetChangeLogRequest.UserId.get -> string?
 Polhem.Api.Core.Messages.AuditLog.GetChangeLogRequest.UserId.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.CompanyId.get -> string?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.CompanyId.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.FromUtc.get -> System.DateTime?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.FromUtc.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.GetCrossCompanyApiAnomalyLogRequest() -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.Kind.get -> Polhem.Definition.Logging.AnomalyKind?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.Kind.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.Paging.get -> Polhem.Definition.Paging.PagingOptions?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.Paging.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.ToUtc.get -> System.DateTime?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.ToUtc.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.UserId.get -> string?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest.UserId.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.CompanyId.get -> string?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.CompanyId.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.Event.get -> Polhem.Definition.Logging.LoginEvent?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.Event.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.FromUtc.get -> System.DateTime?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.FromUtc.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.GetCrossCompanyLoginLogRequest() -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.Paging.get -> Polhem.Definition.Paging.PagingOptions?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.Paging.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.ToUtc.get -> System.DateTime?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.ToUtc.set -> void
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.UserId.get -> string?
+Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest.UserId.set -> void
 Polhem.Api.Core.Messages.AuditLog.GetDbAnomalyLogRequest
 Polhem.Api.Core.Messages.AuditLog.GetDbAnomalyLogRequest.DatabaseId.get -> string?
 Polhem.Api.Core.Messages.AuditLog.GetDbAnomalyLogRequest.DatabaseId.set -> void
@@ -250,6 +284,14 @@ Polhem.Api.Core.Messages.Form.GetUserQueriesResponse.DefaultRowId.set -> void
 Polhem.Api.Core.Messages.Form.GetUserQueriesResponse.GetUserQueriesResponse() -> void
 Polhem.Api.Core.Messages.Form.GetUserQueriesResponse.Table.get -> System.Data.DataTable?
 Polhem.Api.Core.Messages.Form.GetUserQueriesResponse.Table.set -> void
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.NewPassword.get -> string!
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.NewPassword.set -> void
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.ResetUserPasswordRequest() -> void
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.RowId.get -> System.Guid
+Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest.RowId.set -> void
+Polhem.Api.Core.Messages.Form.ResetUserPasswordResponse
+Polhem.Api.Core.Messages.Form.ResetUserPasswordResponse.ResetUserPasswordResponse() -> void
 Polhem.Api.Core.Messages.Form.SaveRequest
 Polhem.Api.Core.Messages.Form.SaveRequest.DataSet.get -> System.Data.DataSet?
 Polhem.Api.Core.Messages.Form.SaveRequest.DataSet.set -> void
@@ -282,6 +324,32 @@ Polhem.Api.Core.Messages.Form.SetDefaultUserQueryResponse
 Polhem.Api.Core.Messages.Form.SetDefaultUserQueryResponse.DefaultRowId.get -> System.Guid
 Polhem.Api.Core.Messages.Form.SetDefaultUserQueryResponse.DefaultRowId.set -> void
 Polhem.Api.Core.Messages.Form.SetDefaultUserQueryResponse.SetDefaultUserQueryResponse() -> void
+Polhem.Api.Core.Messages.System.AddOperatorRequest
+Polhem.Api.Core.Messages.System.AddOperatorRequest.AddOperatorRequest() -> void
+Polhem.Api.Core.Messages.System.AddOperatorRequest.OperatorId.get -> string!
+Polhem.Api.Core.Messages.System.AddOperatorRequest.OperatorId.set -> void
+Polhem.Api.Core.Messages.System.AddOperatorRequest.OperatorName.get -> string!
+Polhem.Api.Core.Messages.System.AddOperatorRequest.OperatorName.set -> void
+Polhem.Api.Core.Messages.System.AddOperatorRequest.Password.get -> string!
+Polhem.Api.Core.Messages.System.AddOperatorRequest.Password.set -> void
+Polhem.Api.Core.Messages.System.AddOperatorResponse
+Polhem.Api.Core.Messages.System.AddOperatorResponse.AddOperatorResponse() -> void
+Polhem.Api.Core.Messages.System.ChangeOperatorPasswordRequest
+Polhem.Api.Core.Messages.System.ChangeOperatorPasswordRequest.ChangeOperatorPasswordRequest() -> void
+Polhem.Api.Core.Messages.System.ChangeOperatorPasswordRequest.CurrentPassword.get -> string!
+Polhem.Api.Core.Messages.System.ChangeOperatorPasswordRequest.CurrentPassword.set -> void
+Polhem.Api.Core.Messages.System.ChangeOperatorPasswordRequest.NewPassword.get -> string!
+Polhem.Api.Core.Messages.System.ChangeOperatorPasswordRequest.NewPassword.set -> void
+Polhem.Api.Core.Messages.System.ChangeOperatorPasswordResponse
+Polhem.Api.Core.Messages.System.ChangeOperatorPasswordResponse.ChangeOperatorPasswordResponse() -> void
+Polhem.Api.Core.Messages.System.ChangePasswordRequest
+Polhem.Api.Core.Messages.System.ChangePasswordRequest.ChangePasswordRequest() -> void
+Polhem.Api.Core.Messages.System.ChangePasswordRequest.CurrentPassword.get -> string!
+Polhem.Api.Core.Messages.System.ChangePasswordRequest.CurrentPassword.set -> void
+Polhem.Api.Core.Messages.System.ChangePasswordRequest.NewPassword.get -> string!
+Polhem.Api.Core.Messages.System.ChangePasswordRequest.NewPassword.set -> void
+Polhem.Api.Core.Messages.System.ChangePasswordResponse
+Polhem.Api.Core.Messages.System.ChangePasswordResponse.ChangePasswordResponse() -> void
 Polhem.Api.Core.Messages.System.CreateApiKeyRequest
 Polhem.Api.Core.Messages.System.CreateApiKeyRequest.Contact.get -> string?
 Polhem.Api.Core.Messages.System.CreateApiKeyRequest.Contact.set -> void
@@ -301,6 +369,8 @@ Polhem.Api.Core.Messages.System.CreateApiKeyResponse.CreateApiKeyResponse() -> v
 Polhem.Api.Core.Messages.System.CreateApiKeyResponse.SysId.get -> string!
 Polhem.Api.Core.Messages.System.CreateApiKeyResponse.SysId.set -> void
 Polhem.Api.Core.Messages.System.CreateSessionRequest
+Polhem.Api.Core.Messages.System.CreateSessionRequest.CompanyId.get -> string!
+Polhem.Api.Core.Messages.System.CreateSessionRequest.CompanyId.set -> void
 Polhem.Api.Core.Messages.System.CreateSessionRequest.CreateSessionRequest() -> void
 Polhem.Api.Core.Messages.System.CreateSessionRequest.ExpiresIn.get -> int
 Polhem.Api.Core.Messages.System.CreateSessionRequest.ExpiresIn.set -> void
@@ -312,20 +382,12 @@ Polhem.Api.Core.Messages.System.CreateSessionResponse.AccessToken.set -> void
 Polhem.Api.Core.Messages.System.CreateSessionResponse.CreateSessionResponse() -> void
 Polhem.Api.Core.Messages.System.CreateSessionResponse.ExpiredAt.get -> System.DateTime
 Polhem.Api.Core.Messages.System.CreateSessionResponse.ExpiredAt.set -> void
-Polhem.Api.Core.Messages.System.EnterCompanyRequest
-Polhem.Api.Core.Messages.System.EnterCompanyRequest.CompanyId.get -> string!
-Polhem.Api.Core.Messages.System.EnterCompanyRequest.CompanyId.set -> void
-Polhem.Api.Core.Messages.System.EnterCompanyRequest.EnterCompanyRequest() -> void
-Polhem.Api.Core.Messages.System.EnterCompanyResponse
-Polhem.Api.Core.Messages.System.EnterCompanyResponse.Capabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
-Polhem.Api.Core.Messages.System.EnterCompanyResponse.Capabilities.set -> void
-Polhem.Api.Core.Messages.System.EnterCompanyResponse.Company.get -> Polhem.Definition.Identity.CompanyInfo!
-Polhem.Api.Core.Messages.System.EnterCompanyResponse.Company.set -> void
-Polhem.Api.Core.Messages.System.EnterCompanyResponse.EmployeeRowId.get -> System.Guid
-Polhem.Api.Core.Messages.System.EnterCompanyResponse.EmployeeRowId.set -> void
-Polhem.Api.Core.Messages.System.EnterCompanyResponse.EnterCompanyResponse() -> void
-Polhem.Api.Core.Messages.System.EnterCompanyResponse.UserRowId.get -> System.Guid
-Polhem.Api.Core.Messages.System.EnterCompanyResponse.UserRowId.set -> void
+Polhem.Api.Core.Messages.System.DisableOperatorRequest
+Polhem.Api.Core.Messages.System.DisableOperatorRequest.DisableOperatorRequest() -> void
+Polhem.Api.Core.Messages.System.DisableOperatorRequest.OperatorId.get -> string!
+Polhem.Api.Core.Messages.System.DisableOperatorRequest.OperatorId.set -> void
+Polhem.Api.Core.Messages.System.DisableOperatorResponse
+Polhem.Api.Core.Messages.System.DisableOperatorResponse.DisableOperatorResponse() -> void
 Polhem.Api.Core.Messages.System.GetCommonConfigurationRequest
 Polhem.Api.Core.Messages.System.GetCommonConfigurationRequest.GetCommonConfigurationRequest() -> void
 Polhem.Api.Core.Messages.System.GetCommonConfigurationResponse
@@ -384,10 +446,6 @@ Polhem.Api.Core.Messages.System.GetLanguageResponse
 Polhem.Api.Core.Messages.System.GetLanguageResponse.GetLanguageResponse() -> void
 Polhem.Api.Core.Messages.System.GetLanguageResponse.Xml.get -> string?
 Polhem.Api.Core.Messages.System.GetLanguageResponse.Xml.set -> void
-Polhem.Api.Core.Messages.System.LeaveCompanyRequest
-Polhem.Api.Core.Messages.System.LeaveCompanyRequest.LeaveCompanyRequest() -> void
-Polhem.Api.Core.Messages.System.LeaveCompanyResponse
-Polhem.Api.Core.Messages.System.LeaveCompanyResponse.LeaveCompanyResponse() -> void
 Polhem.Api.Core.Messages.System.ListApiKeysRequest
 Polhem.Api.Core.Messages.System.ListApiKeysRequest.ListApiKeysRequest() -> void
 Polhem.Api.Core.Messages.System.ListApiKeysResponse
@@ -397,6 +455,8 @@ Polhem.Api.Core.Messages.System.ListApiKeysResponse.ListApiKeysResponse() -> voi
 Polhem.Api.Core.Messages.System.LoginRequest
 Polhem.Api.Core.Messages.System.LoginRequest.ClientPublicKey.get -> string!
 Polhem.Api.Core.Messages.System.LoginRequest.ClientPublicKey.set -> void
+Polhem.Api.Core.Messages.System.LoginRequest.CompanyId.get -> string!
+Polhem.Api.Core.Messages.System.LoginRequest.CompanyId.set -> void
 Polhem.Api.Core.Messages.System.LoginRequest.LoginRequest() -> void
 Polhem.Api.Core.Messages.System.LoginRequest.Password.get -> string!
 Polhem.Api.Core.Messages.System.LoginRequest.Password.set -> void
@@ -407,21 +467,55 @@ Polhem.Api.Core.Messages.System.LoginResponse.AccessToken.get -> System.Guid
 Polhem.Api.Core.Messages.System.LoginResponse.AccessToken.set -> void
 Polhem.Api.Core.Messages.System.LoginResponse.ApiEncryptionKey.get -> string!
 Polhem.Api.Core.Messages.System.LoginResponse.ApiEncryptionKey.set -> void
+Polhem.Api.Core.Messages.System.LoginResponse.Capabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Api.Core.Messages.System.LoginResponse.Capabilities.set -> void
+Polhem.Api.Core.Messages.System.LoginResponse.Company.get -> Polhem.Definition.Identity.CompanyInfo!
+Polhem.Api.Core.Messages.System.LoginResponse.Company.set -> void
 Polhem.Api.Core.Messages.System.LoginResponse.Culture.get -> string!
 Polhem.Api.Core.Messages.System.LoginResponse.Culture.set -> void
+Polhem.Api.Core.Messages.System.LoginResponse.EmployeeRowId.get -> System.Guid
+Polhem.Api.Core.Messages.System.LoginResponse.EmployeeRowId.set -> void
 Polhem.Api.Core.Messages.System.LoginResponse.ExpiredAt.get -> System.DateTime
 Polhem.Api.Core.Messages.System.LoginResponse.ExpiredAt.set -> void
 Polhem.Api.Core.Messages.System.LoginResponse.LoginResponse() -> void
+Polhem.Api.Core.Messages.System.LoginResponse.ProgramCapabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Api.Core.Messages.System.LoginResponse.ProgramCapabilities.set -> void
 Polhem.Api.Core.Messages.System.LoginResponse.TimeZone.get -> string!
 Polhem.Api.Core.Messages.System.LoginResponse.TimeZone.set -> void
 Polhem.Api.Core.Messages.System.LoginResponse.UserId.get -> string!
 Polhem.Api.Core.Messages.System.LoginResponse.UserId.set -> void
 Polhem.Api.Core.Messages.System.LoginResponse.UserName.get -> string!
 Polhem.Api.Core.Messages.System.LoginResponse.UserName.set -> void
+Polhem.Api.Core.Messages.System.LoginResponse.UserRowId.get -> System.Guid
+Polhem.Api.Core.Messages.System.LoginResponse.UserRowId.set -> void
 Polhem.Api.Core.Messages.System.LogoutRequest
 Polhem.Api.Core.Messages.System.LogoutRequest.LogoutRequest() -> void
 Polhem.Api.Core.Messages.System.LogoutResponse
 Polhem.Api.Core.Messages.System.LogoutResponse.LogoutResponse() -> void
+Polhem.Api.Core.Messages.System.OperatorLoginRequest
+Polhem.Api.Core.Messages.System.OperatorLoginRequest.ClientPublicKey.get -> string!
+Polhem.Api.Core.Messages.System.OperatorLoginRequest.ClientPublicKey.set -> void
+Polhem.Api.Core.Messages.System.OperatorLoginRequest.OperatorId.get -> string!
+Polhem.Api.Core.Messages.System.OperatorLoginRequest.OperatorId.set -> void
+Polhem.Api.Core.Messages.System.OperatorLoginRequest.OperatorLoginRequest() -> void
+Polhem.Api.Core.Messages.System.OperatorLoginRequest.Password.get -> string!
+Polhem.Api.Core.Messages.System.OperatorLoginRequest.Password.set -> void
+Polhem.Api.Core.Messages.System.OperatorLoginResponse
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.AccessToken.get -> System.Guid
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.AccessToken.set -> void
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.ApiEncryptionKey.get -> string!
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.ApiEncryptionKey.set -> void
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.Culture.get -> string!
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.Culture.set -> void
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.ExpiredAt.get -> System.DateTime
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.ExpiredAt.set -> void
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.OperatorId.get -> string!
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.OperatorId.set -> void
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.OperatorLoginResponse() -> void
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.OperatorName.get -> string!
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.OperatorName.set -> void
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.TimeZone.get -> string!
+Polhem.Api.Core.Messages.System.OperatorLoginResponse.TimeZone.set -> void
 Polhem.Api.Core.Messages.System.PingRequest
 Polhem.Api.Core.Messages.System.PingRequest.ClientName.get -> string?
 Polhem.Api.Core.Messages.System.PingRequest.ClientName.set -> void
@@ -440,6 +534,14 @@ Polhem.Api.Core.Messages.System.PingResponse.TraceId.get -> string?
 Polhem.Api.Core.Messages.System.PingResponse.TraceId.set -> void
 Polhem.Api.Core.Messages.System.PingResponse.Version.get -> string?
 Polhem.Api.Core.Messages.System.PingResponse.Version.set -> void
+Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest
+Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest.OperatorId.get -> string!
+Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest.OperatorId.set -> void
+Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest.Password.get -> string!
+Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest.Password.set -> void
+Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest.ResetOperatorPasswordRequest() -> void
+Polhem.Api.Core.Messages.System.ResetOperatorPasswordResponse
+Polhem.Api.Core.Messages.System.ResetOperatorPasswordResponse.ResetOperatorPasswordResponse() -> void
 Polhem.Api.Core.Messages.System.SaveCustomizePluginSettingsRequest
 Polhem.Api.Core.Messages.System.SaveCustomizePluginSettingsRequest.CustomizeId.get -> string!
 Polhem.Api.Core.Messages.System.SaveCustomizePluginSettingsRequest.CustomizeId.set -> void
@@ -484,18 +586,6 @@ Polhem.Api.Core.Messages.System.SetApiKeyExpiryResponse.ExpiredAt.set -> void
 Polhem.Api.Core.Messages.System.SetApiKeyExpiryResponse.SetApiKeyExpiryResponse() -> void
 Polhem.Api.Core.Messages.System.SetApiKeyExpiryResponse.SysId.get -> string!
 Polhem.Api.Core.Messages.System.SetApiKeyExpiryResponse.SysId.set -> void
-Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest
-Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.IsDeploymentAdmin.get -> bool
-Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.IsDeploymentAdmin.set -> void
-Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.SetDeploymentAdminRequest() -> void
-Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.UserId.get -> string!
-Polhem.Api.Core.Messages.System.SetDeploymentAdminRequest.UserId.set -> void
-Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse
-Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.IsDeploymentAdmin.get -> bool
-Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.IsDeploymentAdmin.set -> void
-Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.SetDeploymentAdminResponse() -> void
-Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.UserId.get -> string!
-Polhem.Api.Core.Messages.System.SetDeploymentAdminResponse.UserId.set -> void
 Polhem.Api.Core.Transformers.MessagePackPayloadCodec
 Polhem.Api.Core.Transformers.MessagePackPayloadCodec.Deserialize(byte[]! bytes, System.Type! type) -> object?
 Polhem.Api.Core.Transformers.MessagePackPayloadCodec.MessagePackPayloadCodec() -> void
@@ -503,6 +593,7 @@ Polhem.Api.Core.Transformers.MessagePackPayloadCodec.Name.get -> string!
 Polhem.Api.Core.Transformers.MessagePackPayloadCodec.Serialize(object! value, System.Type! type) -> byte[]!
 Polhem.Api.Core.Transformers.PayloadCodecNames
 Polhem.Api.Core.Transformers.PolhemPayload
+const Polhem.Api.Core.Messages.ApiHeaders.AcceptLanguage = "Accept-Language" -> string!
 const Polhem.Api.Core.Messages.ApiHeaders.ApiKey = "X-Api-Key" -> string!
 const Polhem.Api.Core.Messages.ApiHeaders.Authorization = "Authorization" -> string!
 const Polhem.Api.Core.Transformers.PayloadCodecNames.Json = "json" -> string!

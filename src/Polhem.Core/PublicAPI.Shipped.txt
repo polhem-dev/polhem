@@ -252,6 +252,7 @@ static Polhem.Core.Security.ApiKeyFormat.IsValidSysId(string? sysId) -> bool
 static Polhem.Core.Security.ApiKeyFormat.TryParse(string? key, out string! sysId, out string! secret) -> bool
 static Polhem.Core.Security.ApiKeyHasher.HashSecret(string! secret) -> string!
 static Polhem.Core.Security.ApiKeyHasher.VerifySecret(string? secret, string? hashedSecret) -> bool
+static Polhem.Core.Security.PasswordHasher.ComputeStamp(string? hashedPassword) -> string!
 static Polhem.Core.Security.PasswordHasher.HashPassword(string! password) -> string!
 static Polhem.Core.Security.PasswordHasher.NeedsRehash(string! hashedPassword) -> bool
 static Polhem.Core.Security.PasswordHasher.VerifyPassword(string! password, string! hashedPassword) -> bool

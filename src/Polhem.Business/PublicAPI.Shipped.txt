@@ -52,6 +52,12 @@ Polhem.Business.AuditLog.GetApiAnomalySummaryArgs.FromUtc.set -> void
 Polhem.Business.AuditLog.GetApiAnomalySummaryArgs.GetApiAnomalySummaryArgs() -> void
 Polhem.Business.AuditLog.GetApiAnomalySummaryArgs.ToUtc.get -> System.DateTime?
 Polhem.Business.AuditLog.GetApiAnomalySummaryArgs.ToUtc.set -> void
+Polhem.Business.AuditLog.GetAuditCompaniesArgs
+Polhem.Business.AuditLog.GetAuditCompaniesArgs.GetAuditCompaniesArgs() -> void
+Polhem.Business.AuditLog.GetAuditCompaniesResult
+Polhem.Business.AuditLog.GetAuditCompaniesResult.Companies.get -> System.Collections.Generic.List<Polhem.Definition.Identity.CompanyListItem!>!
+Polhem.Business.AuditLog.GetAuditCompaniesResult.Companies.set -> void
+Polhem.Business.AuditLog.GetAuditCompaniesResult.GetAuditCompaniesResult() -> void
 Polhem.Business.AuditLog.GetChangeDetailArgs
 Polhem.Business.AuditLog.GetChangeDetailArgs.GetChangeDetailArgs() -> void
 Polhem.Business.AuditLog.GetChangeDetailArgs.SysRowId.get -> System.Guid
@@ -96,6 +102,34 @@ Polhem.Business.AuditLog.GetChangeLogArgs.ToUtc.get -> System.DateTime?
 Polhem.Business.AuditLog.GetChangeLogArgs.ToUtc.set -> void
 Polhem.Business.AuditLog.GetChangeLogArgs.UserId.get -> string?
 Polhem.Business.AuditLog.GetChangeLogArgs.UserId.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.CompanyId.get -> string?
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.CompanyId.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.FromUtc.get -> System.DateTime?
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.FromUtc.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.GetCrossCompanyApiAnomalyLogArgs() -> void
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.Kind.get -> Polhem.Definition.Logging.AnomalyKind?
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.Kind.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.Paging.get -> Polhem.Definition.Paging.PagingOptions?
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.Paging.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.ToUtc.get -> System.DateTime?
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.ToUtc.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.UserId.get -> string?
+Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs.UserId.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.CompanyId.get -> string?
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.CompanyId.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.Event.get -> Polhem.Definition.Logging.LoginEvent?
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.Event.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.FromUtc.get -> System.DateTime?
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.FromUtc.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.GetCrossCompanyLoginLogArgs() -> void
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.Paging.get -> Polhem.Definition.Paging.PagingOptions?
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.Paging.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.ToUtc.get -> System.DateTime?
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.ToUtc.set -> void
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.UserId.get -> string?
+Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs.UserId.set -> void
 Polhem.Business.AuditLog.GetDbAnomalyLogArgs
 Polhem.Business.AuditLog.GetDbAnomalyLogArgs.DatabaseId.get -> string?
 Polhem.Business.AuditLog.GetDbAnomalyLogArgs.DatabaseId.set -> void
@@ -329,6 +363,14 @@ Polhem.Business.Form.PluginSettingsResolver
 Polhem.Business.Form.PluginSettingsResolver.PluginSettingsResolver(Polhem.Definition.Storage.IDefineAccess! defineAccess) -> void
 Polhem.Business.Form.PluginSettingsResolver.PluginSettingsResolver(Polhem.Definition.Storage.IDefineAccess! defineAccess, Polhem.Definition.Storage.ICustomizeDefineReader? customizeReader) -> void
 Polhem.Business.Form.PluginSettingsResolver.Resolve(string! customizeId, string! progId) -> Polhem.Business.Form.FormPluginChain!
+Polhem.Business.Form.ResetUserPasswordArgs
+Polhem.Business.Form.ResetUserPasswordArgs.NewPassword.get -> string!
+Polhem.Business.Form.ResetUserPasswordArgs.NewPassword.set -> void
+Polhem.Business.Form.ResetUserPasswordArgs.ResetUserPasswordArgs() -> void
+Polhem.Business.Form.ResetUserPasswordArgs.RowId.get -> System.Guid
+Polhem.Business.Form.ResetUserPasswordArgs.RowId.set -> void
+Polhem.Business.Form.ResetUserPasswordResult
+Polhem.Business.Form.ResetUserPasswordResult.ResetUserPasswordResult() -> void
 Polhem.Business.Form.SaveArgs
 Polhem.Business.Form.SaveArgs.DataSet.get -> System.Data.DataSet?
 Polhem.Business.Form.SaveArgs.DataSet.set -> void
@@ -377,10 +419,16 @@ Polhem.Business.IBusinessObject
 Polhem.Business.IBusinessObject.ExecFunc(Polhem.Business.ExecFuncArgs! args) -> Polhem.Business.ExecFuncResult!
 Polhem.Business.IBusinessObject.ExecFuncAnonymous(Polhem.Business.ExecFuncArgs! args) -> Polhem.Business.ExecFuncResult!
 Polhem.Business.IExecFuncHandler
+Polhem.Business.Permission.PermissionModelBusinessObject
+Polhem.Business.Permission.PermissionModelBusinessObject.PermissionModelBusinessObject(Polhem.Definition.IBusinessObjectContext! ctx, System.Guid accessToken, string! progId, bool isLocalCall = false) -> void
+Polhem.Business.Permission.RoleBusinessObject
+Polhem.Business.Permission.RoleBusinessObject.RoleBusinessObject(Polhem.Definition.IBusinessObjectContext! ctx, System.Guid accessToken, string! progId, bool isLocalCall = false) -> void
 Polhem.Business.Permission.ScopeResolver
 Polhem.Business.Permission.ScopeResolver.ResolveFilter(Polhem.Definition.Identity.SessionCompanyScope! companyScope, string! modelId, Polhem.Definition.Settings.PermissionActions action, Polhem.Definition.Forms.FormSchema! formSchema) -> Polhem.Definition.Filters.FilterNode?
 Polhem.Business.Permission.ScopeResolver.ResolveFilter(System.Guid accessToken, string! modelId, Polhem.Definition.Settings.PermissionActions action, Polhem.Definition.Forms.FormSchema! formSchema) -> Polhem.Definition.Filters.FilterNode?
-Polhem.Business.Permission.ScopeResolver.ScopeResolver(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService, Polhem.Definition.Identity.IRolePermissionService! rolePermissionService, Polhem.Definition.Organization.IDepartmentTreeService! departmentTreeService, Polhem.Definition.Storage.IDefineAccess! defineAccess) -> void
+Polhem.Business.Permission.ScopeResolver.ScopeResolver(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService, Polhem.Definition.Identity.IRolePermissionService! rolePermissionService, Polhem.Definition.Organization.IDepartmentTreeService! departmentTreeService, Polhem.Definition.Settings.IPermissionModelService! permissionModels) -> void
+Polhem.Business.Permission.UserBusinessObject
+Polhem.Business.Permission.UserBusinessObject.UserBusinessObject(Polhem.Definition.IBusinessObjectContext! ctx, System.Guid accessToken, string! progId, bool isLocalCall = false) -> void
 Polhem.Business.ProgramSettingsBoTypeResolver
 Polhem.Business.ProgramSettingsBoTypeResolver.ProgramSettingsBoTypeResolver(Polhem.Definition.Storage.IDefineAccess! defineAccess) -> void
 Polhem.Business.ProgramSettingsBoTypeResolver.ProgramSettingsBoTypeResolver(Polhem.Definition.Storage.IDefineAccess! defineAccess, Polhem.Definition.Storage.ICustomizeDefineReader? customizeReader) -> void
@@ -394,6 +442,7 @@ Polhem.Business.Providers.CacheDataSourceProvider.GetCompanyAuditRules(string! c
 Polhem.Business.Providers.CacheDataSourceProvider.GetCompanyInfo(string! companyId) -> Polhem.Definition.Identity.CompanyInfo?
 Polhem.Business.Providers.CacheDataSourceProvider.GetCompanyRolePermissions(string! companyId) -> Polhem.Definition.Identity.CompanyRolePermissions?
 Polhem.Business.Providers.CacheDataSourceProvider.GetDepartmentTree(string! companyId) -> Polhem.Definition.Organization.DepartmentTree?
+Polhem.Business.Providers.CacheDataSourceProvider.GetOperatorInfo(System.Guid rowId) -> Polhem.Definition.Identity.OperatorInfo?
 Polhem.Business.Providers.CacheDataSourceProvider.GetSessionInfo(System.Guid accessToken) -> Polhem.Definition.Identity.SessionInfo?
 Polhem.Business.Providers.DerivedApiEncryptionKeyProvider
 Polhem.Business.Providers.DerivedApiEncryptionKeyProvider.DerivedApiEncryptionKeyProvider(byte[]! rootKey) -> void
@@ -412,6 +461,8 @@ Polhem.Business.Providers.StaticApiEncryptionKeyProvider.StaticApiEncryptionKeyP
 Polhem.Business.Providers.StaticApiEncryptionKeyProvider.SupportsSessionRebuild.get -> bool
 Polhem.Business.ReservedProgIdBinding
 Polhem.Business.ReservedProgIdBinding.<Clone>$() -> Polhem.Business.ReservedProgIdBinding!
+Polhem.Business.ReservedProgIdBinding.Actions.get -> Polhem.Definition.Settings.PermissionActions
+Polhem.Business.ReservedProgIdBinding.Actions.init -> void
 Polhem.Business.ReservedProgIdBinding.Deconstruct(out string! ProgId, out System.Type! DefaultType, out System.Type! ExpectedBaseType) -> void
 Polhem.Business.ReservedProgIdBinding.DefaultType.get -> System.Type!
 Polhem.Business.ReservedProgIdBinding.DefaultType.init -> void
@@ -425,9 +476,10 @@ Polhem.Business.ReservedProgIdBinding.ReservedProgIdBinding(string! ProgId, Syst
 Polhem.Business.ReservedProgIds
 Polhem.Business.Security.DeploymentAuthorizationService
 Polhem.Business.Security.DeploymentAuthorizationService.Can(System.Guid accessToken, Polhem.Definition.Identity.DeploymentAction action) -> bool
-Polhem.Business.Security.DeploymentAuthorizationService.DeploymentAuthorizationService(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService, Polhem.Repository.Abstractions.Factories.IRepositoryFactory! repositoryFactory) -> void
+Polhem.Business.Security.DeploymentAuthorizationService.DeploymentAuthorizationService(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService, Polhem.Definition.Identity.IOperatorInfoService! operatorInfoService) -> void
 Polhem.Business.Security.LoginAttemptTracker
-Polhem.Business.Security.LoginAttemptTracker.IsLockedOut(string! userId) -> bool
+Polhem.Business.Security.LoginAttemptTracker.EndAttempt(string! companyId, string! userId) -> void
+Polhem.Business.Security.LoginAttemptTracker.IsLockedOut(string! companyId, string! userId) -> bool
 Polhem.Business.Security.LoginAttemptTracker.LockoutDuration.get -> System.TimeSpan
 Polhem.Business.Security.LoginAttemptTracker.LoginAttemptTracker() -> void
 Polhem.Business.Security.LoginAttemptTracker.LoginAttemptTracker(int maxFailedAttempts, System.TimeSpan lockoutDuration) -> void
@@ -435,16 +487,31 @@ Polhem.Business.Security.LoginAttemptTracker.LoginAttemptTracker(int maxFailedAt
 Polhem.Business.Security.LoginAttemptTracker.MaxFailedAttempts.get -> int
 Polhem.Business.Security.LoginAttemptTracker.MaxTrackedAccounts.get -> int
 Polhem.Business.Security.LoginAttemptTracker.MaxTrackedAccounts.init -> void
-Polhem.Business.Security.LoginAttemptTracker.RecordFailure(string! userId) -> void
-Polhem.Business.Security.LoginAttemptTracker.Reset(string! userId) -> void
+Polhem.Business.Security.LoginAttemptTracker.RecordFailure(string! companyId, string! userId) -> void
+Polhem.Business.Security.LoginAttemptTracker.Reset(string! companyId, string! userId) -> void
+Polhem.Business.Security.LoginAttemptTracker.TryBeginAttempt(string! companyId, string! userId) -> bool
+Polhem.Business.Security.ServiceSessionAccount
+Polhem.Business.Security.ServiceSessionAccount.<Clone>$() -> Polhem.Business.Security.ServiceSessionAccount!
+Polhem.Business.Security.ServiceSessionAccount.CompanyId.get -> string!
+Polhem.Business.Security.ServiceSessionAccount.CompanyId.init -> void
+Polhem.Business.Security.ServiceSessionAccount.Deconstruct(out string! CompanyId, out string! UserId) -> void
+Polhem.Business.Security.ServiceSessionAccount.Equals(Polhem.Business.Security.ServiceSessionAccount? other) -> bool
+Polhem.Business.Security.ServiceSessionAccount.ServiceSessionAccount(string! CompanyId, string! UserId) -> void
+Polhem.Business.Security.ServiceSessionAccount.UserId.get -> string!
+Polhem.Business.Security.ServiceSessionAccount.UserId.init -> void
+Polhem.Business.Security.ServiceSessionAllowList
+Polhem.Business.Security.ServiceSessionAllowList.Contains(string! companyId, string! userId) -> bool
+Polhem.Business.Security.ServiceSessionAllowList.ServiceSessionAllowList(System.Collections.Generic.IEnumerable<Polhem.Business.Security.ServiceSessionAccount!>! accounts) -> void
 Polhem.Business.Session.EmployeeContextResolver
 Polhem.Business.Session.EmployeeContextResolver.EmployeeContextResolver(Polhem.Repository.Abstractions.Factories.IRepositoryFactory! repositoryFactory) -> void
-Polhem.Business.Session.EmployeeContextResolver.Resolve(string! userId, string! databaseId, string! companyId) -> Polhem.Definition.Identity.EmployeeContext!
+Polhem.Business.Session.EmployeeContextResolver.Resolve(System.Guid userRowId, string! databaseId, string! companyId) -> Polhem.Definition.Identity.EmployeeContext!
 Polhem.Business.Session.SessionCompanyBinder
-Polhem.Business.Session.SessionCompanyBinder.Bind(Polhem.Definition.Identity.SessionInfo! sessionInfo, string! companyId) -> Polhem.Business.Session.SessionCompanyBinding?
-Polhem.Business.Session.SessionCompanyBinder.SessionCompanyBinder(Polhem.Definition.Identity.ICompanyInfoService! companyInfoService, Polhem.Repository.Abstractions.Factories.IRepositoryFactory! repositoryFactory, Polhem.Definition.Identity.IRolePermissionService! rolePermissionService, Polhem.Definition.Identity.IEmployeeContextResolver! employeeContextResolver) -> void
+Polhem.Business.Session.SessionCompanyBinder.Bind(Polhem.Definition.Identity.SessionInfo! sessionInfo, string! companyId, System.Guid userRowId) -> Polhem.Business.Session.SessionCompanyBinding?
+Polhem.Business.Session.SessionCompanyBinder.SessionCompanyBinder(Polhem.Definition.Identity.ICompanyInfoService! companyInfoService, Polhem.Repository.Abstractions.Factories.IRepositoryFactory! repositoryFactory, Polhem.Definition.Identity.IRolePermissionService! rolePermissionService, Polhem.Definition.Identity.IEmployeeContextResolver! employeeContextResolver, Polhem.Definition.Settings.IPermissionModelService! permissionModelService) -> void
 Polhem.Business.Session.SessionCompanyBinding
 Polhem.Business.Session.SessionCompanyBinding.<Clone>$() -> Polhem.Business.Session.SessionCompanyBinding!
+Polhem.Business.Session.SessionCompanyBinding.Account.get -> Polhem.Repository.Abstractions.System.CompanyUserRow?
+Polhem.Business.Session.SessionCompanyBinding.Account.init -> void
 Polhem.Business.Session.SessionCompanyBinding.Capabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>!
 Polhem.Business.Session.SessionCompanyBinding.Capabilities.init -> void
 Polhem.Business.Session.SessionCompanyBinding.Company.get -> Polhem.Definition.Identity.CompanyInfo!
@@ -453,9 +520,37 @@ Polhem.Business.Session.SessionCompanyBinding.Deconstruct(out Polhem.Definition.
 Polhem.Business.Session.SessionCompanyBinding.EmployeeRowId.get -> System.Guid
 Polhem.Business.Session.SessionCompanyBinding.EmployeeRowId.init -> void
 Polhem.Business.Session.SessionCompanyBinding.Equals(Polhem.Business.Session.SessionCompanyBinding? other) -> bool
+Polhem.Business.Session.SessionCompanyBinding.ProgramCapabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Business.Session.SessionCompanyBinding.ProgramCapabilities.init -> void
 Polhem.Business.Session.SessionCompanyBinding.SessionCompanyBinding(Polhem.Definition.Identity.CompanyInfo! Company, System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>! Capabilities) -> void
 Polhem.Business.Session.SessionCompanyBinding.UserRowId.get -> System.Guid
 Polhem.Business.Session.SessionCompanyBinding.UserRowId.init -> void
+Polhem.Business.System.AddOperatorArgs
+Polhem.Business.System.AddOperatorArgs.AddOperatorArgs() -> void
+Polhem.Business.System.AddOperatorArgs.OperatorId.get -> string!
+Polhem.Business.System.AddOperatorArgs.OperatorId.set -> void
+Polhem.Business.System.AddOperatorArgs.OperatorName.get -> string!
+Polhem.Business.System.AddOperatorArgs.OperatorName.set -> void
+Polhem.Business.System.AddOperatorArgs.Password.get -> string!
+Polhem.Business.System.AddOperatorArgs.Password.set -> void
+Polhem.Business.System.AddOperatorResult
+Polhem.Business.System.AddOperatorResult.AddOperatorResult() -> void
+Polhem.Business.System.ChangeOperatorPasswordArgs
+Polhem.Business.System.ChangeOperatorPasswordArgs.ChangeOperatorPasswordArgs() -> void
+Polhem.Business.System.ChangeOperatorPasswordArgs.CurrentPassword.get -> string!
+Polhem.Business.System.ChangeOperatorPasswordArgs.CurrentPassword.set -> void
+Polhem.Business.System.ChangeOperatorPasswordArgs.NewPassword.get -> string!
+Polhem.Business.System.ChangeOperatorPasswordArgs.NewPassword.set -> void
+Polhem.Business.System.ChangeOperatorPasswordResult
+Polhem.Business.System.ChangeOperatorPasswordResult.ChangeOperatorPasswordResult() -> void
+Polhem.Business.System.ChangePasswordArgs
+Polhem.Business.System.ChangePasswordArgs.ChangePasswordArgs() -> void
+Polhem.Business.System.ChangePasswordArgs.CurrentPassword.get -> string!
+Polhem.Business.System.ChangePasswordArgs.CurrentPassword.set -> void
+Polhem.Business.System.ChangePasswordArgs.NewPassword.get -> string!
+Polhem.Business.System.ChangePasswordArgs.NewPassword.set -> void
+Polhem.Business.System.ChangePasswordResult
+Polhem.Business.System.ChangePasswordResult.ChangePasswordResult() -> void
 Polhem.Business.System.CreateApiKeyArgs
 Polhem.Business.System.CreateApiKeyArgs.Contact.get -> string?
 Polhem.Business.System.CreateApiKeyArgs.Contact.set -> void
@@ -475,6 +570,8 @@ Polhem.Business.System.CreateApiKeyResult.CreateApiKeyResult() -> void
 Polhem.Business.System.CreateApiKeyResult.SysId.get -> string!
 Polhem.Business.System.CreateApiKeyResult.SysId.set -> void
 Polhem.Business.System.CreateSessionArgs
+Polhem.Business.System.CreateSessionArgs.CompanyId.get -> string!
+Polhem.Business.System.CreateSessionArgs.CompanyId.set -> void
 Polhem.Business.System.CreateSessionArgs.CreateSessionArgs() -> void
 Polhem.Business.System.CreateSessionArgs.ExpiresIn.get -> int
 Polhem.Business.System.CreateSessionArgs.ExpiresIn.set -> void
@@ -486,20 +583,12 @@ Polhem.Business.System.CreateSessionResult.AccessToken.set -> void
 Polhem.Business.System.CreateSessionResult.CreateSessionResult() -> void
 Polhem.Business.System.CreateSessionResult.ExpiredAt.get -> System.DateTime
 Polhem.Business.System.CreateSessionResult.ExpiredAt.set -> void
-Polhem.Business.System.EnterCompanyArgs
-Polhem.Business.System.EnterCompanyArgs.CompanyId.get -> string!
-Polhem.Business.System.EnterCompanyArgs.CompanyId.set -> void
-Polhem.Business.System.EnterCompanyArgs.EnterCompanyArgs() -> void
-Polhem.Business.System.EnterCompanyResult
-Polhem.Business.System.EnterCompanyResult.Capabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
-Polhem.Business.System.EnterCompanyResult.Capabilities.set -> void
-Polhem.Business.System.EnterCompanyResult.Company.get -> Polhem.Definition.Identity.CompanyInfo!
-Polhem.Business.System.EnterCompanyResult.Company.set -> void
-Polhem.Business.System.EnterCompanyResult.EmployeeRowId.get -> System.Guid
-Polhem.Business.System.EnterCompanyResult.EmployeeRowId.set -> void
-Polhem.Business.System.EnterCompanyResult.EnterCompanyResult() -> void
-Polhem.Business.System.EnterCompanyResult.UserRowId.get -> System.Guid
-Polhem.Business.System.EnterCompanyResult.UserRowId.set -> void
+Polhem.Business.System.DisableOperatorArgs
+Polhem.Business.System.DisableOperatorArgs.DisableOperatorArgs() -> void
+Polhem.Business.System.DisableOperatorArgs.OperatorId.get -> string!
+Polhem.Business.System.DisableOperatorArgs.OperatorId.set -> void
+Polhem.Business.System.DisableOperatorResult
+Polhem.Business.System.DisableOperatorResult.DisableOperatorResult() -> void
 Polhem.Business.System.GetCommonConfigurationArgs
 Polhem.Business.System.GetCommonConfigurationArgs.GetCommonConfigurationArgs() -> void
 Polhem.Business.System.GetCommonConfigurationResult
@@ -559,15 +648,13 @@ Polhem.Business.System.GetLanguageResult.GetLanguageResult() -> void
 Polhem.Business.System.GetLanguageResult.Xml.get -> string?
 Polhem.Business.System.GetLanguageResult.Xml.set -> void
 Polhem.Business.System.ISystemBusinessObject
+Polhem.Business.System.ISystemBusinessObject.AddOperator(Polhem.Business.System.AddOperatorArgs! args) -> Polhem.Business.System.AddOperatorResult!
 Polhem.Business.System.ISystemBusinessObject.CreateSession(Polhem.Business.System.CreateSessionArgs! args) -> Polhem.Business.System.CreateSessionResult!
-Polhem.Business.System.ISystemBusinessObject.EnterCompany(Polhem.Business.System.EnterCompanyArgs! args) -> Polhem.Business.System.EnterCompanyResult!
-Polhem.Business.System.ISystemBusinessObject.LeaveCompany(Polhem.Business.System.LeaveCompanyArgs! args) -> Polhem.Business.System.LeaveCompanyResult!
+Polhem.Business.System.ISystemBusinessObject.DisableOperator(Polhem.Business.System.DisableOperatorArgs! args) -> Polhem.Business.System.DisableOperatorResult!
 Polhem.Business.System.ISystemBusinessObject.Login(Polhem.Business.System.LoginArgs! args) -> Polhem.Business.System.LoginResult!
 Polhem.Business.System.ISystemBusinessObject.Logout(Polhem.Business.System.LogoutArgs! args) -> Polhem.Business.System.LogoutResult!
-Polhem.Business.System.LeaveCompanyArgs
-Polhem.Business.System.LeaveCompanyArgs.LeaveCompanyArgs() -> void
-Polhem.Business.System.LeaveCompanyResult
-Polhem.Business.System.LeaveCompanyResult.LeaveCompanyResult() -> void
+Polhem.Business.System.ISystemBusinessObject.OperatorLogin(Polhem.Business.System.OperatorLoginArgs! args) -> Polhem.Business.System.OperatorLoginResult!
+Polhem.Business.System.ISystemBusinessObject.ResetOperatorPassword(Polhem.Business.System.ResetOperatorPasswordArgs! args) -> Polhem.Business.System.ResetOperatorPasswordResult!
 Polhem.Business.System.ListApiKeysArgs
 Polhem.Business.System.ListApiKeysArgs.ListApiKeysArgs() -> void
 Polhem.Business.System.ListApiKeysResult
@@ -577,6 +664,8 @@ Polhem.Business.System.ListApiKeysResult.ListApiKeysResult() -> void
 Polhem.Business.System.LoginArgs
 Polhem.Business.System.LoginArgs.ClientPublicKey.get -> string!
 Polhem.Business.System.LoginArgs.ClientPublicKey.set -> void
+Polhem.Business.System.LoginArgs.CompanyId.get -> string!
+Polhem.Business.System.LoginArgs.CompanyId.set -> void
 Polhem.Business.System.LoginArgs.LoginArgs() -> void
 Polhem.Business.System.LoginArgs.Password.get -> string!
 Polhem.Business.System.LoginArgs.Password.set -> void
@@ -587,21 +676,55 @@ Polhem.Business.System.LoginResult.AccessToken.get -> System.Guid
 Polhem.Business.System.LoginResult.AccessToken.set -> void
 Polhem.Business.System.LoginResult.ApiEncryptionKey.get -> string!
 Polhem.Business.System.LoginResult.ApiEncryptionKey.set -> void
+Polhem.Business.System.LoginResult.Capabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Business.System.LoginResult.Capabilities.set -> void
+Polhem.Business.System.LoginResult.Company.get -> Polhem.Definition.Identity.CompanyInfo!
+Polhem.Business.System.LoginResult.Company.set -> void
 Polhem.Business.System.LoginResult.Culture.get -> string!
 Polhem.Business.System.LoginResult.Culture.set -> void
+Polhem.Business.System.LoginResult.EmployeeRowId.get -> System.Guid
+Polhem.Business.System.LoginResult.EmployeeRowId.set -> void
 Polhem.Business.System.LoginResult.ExpiredAt.get -> System.DateTime
 Polhem.Business.System.LoginResult.ExpiredAt.set -> void
 Polhem.Business.System.LoginResult.LoginResult() -> void
+Polhem.Business.System.LoginResult.ProgramCapabilities.get -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Business.System.LoginResult.ProgramCapabilities.set -> void
 Polhem.Business.System.LoginResult.TimeZone.get -> string!
 Polhem.Business.System.LoginResult.TimeZone.set -> void
 Polhem.Business.System.LoginResult.UserId.get -> string!
 Polhem.Business.System.LoginResult.UserId.set -> void
 Polhem.Business.System.LoginResult.UserName.get -> string!
 Polhem.Business.System.LoginResult.UserName.set -> void
+Polhem.Business.System.LoginResult.UserRowId.get -> System.Guid
+Polhem.Business.System.LoginResult.UserRowId.set -> void
 Polhem.Business.System.LogoutArgs
 Polhem.Business.System.LogoutArgs.LogoutArgs() -> void
 Polhem.Business.System.LogoutResult
 Polhem.Business.System.LogoutResult.LogoutResult() -> void
+Polhem.Business.System.OperatorLoginArgs
+Polhem.Business.System.OperatorLoginArgs.ClientPublicKey.get -> string!
+Polhem.Business.System.OperatorLoginArgs.ClientPublicKey.set -> void
+Polhem.Business.System.OperatorLoginArgs.OperatorId.get -> string!
+Polhem.Business.System.OperatorLoginArgs.OperatorId.set -> void
+Polhem.Business.System.OperatorLoginArgs.OperatorLoginArgs() -> void
+Polhem.Business.System.OperatorLoginArgs.Password.get -> string!
+Polhem.Business.System.OperatorLoginArgs.Password.set -> void
+Polhem.Business.System.OperatorLoginResult
+Polhem.Business.System.OperatorLoginResult.AccessToken.get -> System.Guid
+Polhem.Business.System.OperatorLoginResult.AccessToken.set -> void
+Polhem.Business.System.OperatorLoginResult.ApiEncryptionKey.get -> string!
+Polhem.Business.System.OperatorLoginResult.ApiEncryptionKey.set -> void
+Polhem.Business.System.OperatorLoginResult.Culture.get -> string!
+Polhem.Business.System.OperatorLoginResult.Culture.set -> void
+Polhem.Business.System.OperatorLoginResult.ExpiredAt.get -> System.DateTime
+Polhem.Business.System.OperatorLoginResult.ExpiredAt.set -> void
+Polhem.Business.System.OperatorLoginResult.OperatorId.get -> string!
+Polhem.Business.System.OperatorLoginResult.OperatorId.set -> void
+Polhem.Business.System.OperatorLoginResult.OperatorLoginResult() -> void
+Polhem.Business.System.OperatorLoginResult.OperatorName.get -> string!
+Polhem.Business.System.OperatorLoginResult.OperatorName.set -> void
+Polhem.Business.System.OperatorLoginResult.TimeZone.get -> string!
+Polhem.Business.System.OperatorLoginResult.TimeZone.set -> void
 Polhem.Business.System.PingArgs
 Polhem.Business.System.PingArgs.ClientName.get -> string?
 Polhem.Business.System.PingArgs.ClientName.set -> void
@@ -620,6 +743,14 @@ Polhem.Business.System.PingResult.TraceId.get -> string?
 Polhem.Business.System.PingResult.TraceId.set -> void
 Polhem.Business.System.PingResult.Version.get -> string?
 Polhem.Business.System.PingResult.Version.set -> void
+Polhem.Business.System.ResetOperatorPasswordArgs
+Polhem.Business.System.ResetOperatorPasswordArgs.OperatorId.get -> string!
+Polhem.Business.System.ResetOperatorPasswordArgs.OperatorId.set -> void
+Polhem.Business.System.ResetOperatorPasswordArgs.Password.get -> string!
+Polhem.Business.System.ResetOperatorPasswordArgs.Password.set -> void
+Polhem.Business.System.ResetOperatorPasswordArgs.ResetOperatorPasswordArgs() -> void
+Polhem.Business.System.ResetOperatorPasswordResult
+Polhem.Business.System.ResetOperatorPasswordResult.ResetOperatorPasswordResult() -> void
 Polhem.Business.System.SaveCustomizePluginSettingsArgs
 Polhem.Business.System.SaveCustomizePluginSettingsArgs.CustomizeId.get -> string!
 Polhem.Business.System.SaveCustomizePluginSettingsArgs.CustomizeId.set -> void
@@ -664,33 +795,38 @@ Polhem.Business.System.SetApiKeyExpiryResult.ExpiredAt.set -> void
 Polhem.Business.System.SetApiKeyExpiryResult.SetApiKeyExpiryResult() -> void
 Polhem.Business.System.SetApiKeyExpiryResult.SysId.get -> string!
 Polhem.Business.System.SetApiKeyExpiryResult.SysId.set -> void
-Polhem.Business.System.SetDeploymentAdminArgs
-Polhem.Business.System.SetDeploymentAdminArgs.IsDeploymentAdmin.get -> bool
-Polhem.Business.System.SetDeploymentAdminArgs.IsDeploymentAdmin.set -> void
-Polhem.Business.System.SetDeploymentAdminArgs.SetDeploymentAdminArgs() -> void
-Polhem.Business.System.SetDeploymentAdminArgs.UserId.get -> string!
-Polhem.Business.System.SetDeploymentAdminArgs.UserId.set -> void
-Polhem.Business.System.SetDeploymentAdminResult
-Polhem.Business.System.SetDeploymentAdminResult.IsDeploymentAdmin.get -> bool
-Polhem.Business.System.SetDeploymentAdminResult.IsDeploymentAdmin.set -> void
-Polhem.Business.System.SetDeploymentAdminResult.SetDeploymentAdminResult() -> void
-Polhem.Business.System.SetDeploymentAdminResult.UserId.get -> string!
-Polhem.Business.System.SetDeploymentAdminResult.UserId.set -> void
 Polhem.Business.System.SystemBusinessObject
 Polhem.Business.System.SystemBusinessObject.SystemBusinessObject(Polhem.Definition.IBusinessObjectContext! ctx, System.Guid accessToken, string! progId, bool isLocalCall = false) -> void
 Polhem.Business.Validator.AccessTokenValidator
-Polhem.Business.Validator.AccessTokenValidator.AccessTokenValidator(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService) -> void
+Polhem.Business.Validator.AccessTokenValidator.AccessTokenValidator(Polhem.Definition.Identity.ISessionInfoService! sessionInfoService, Polhem.Definition.Identity.IOperatorInfoService! operatorInfoService) -> void
 Polhem.Business.Validator.AccessTokenValidator.Validate(System.Guid accessToken) -> bool
 const Polhem.Business.Form.FormBusinessObject.UserQueryCriteriaMaxLength = 65536 -> int
 const Polhem.Business.Form.FormBusinessObject.UserQueryNameMaxLength = 100 -> int
+const Polhem.Business.System.SystemBusinessObject.MinOperatorPasswordLength = 8 -> int
 override Polhem.Business.AuditLog.AuditRuleBusinessObject.DoAfterDelete(Polhem.Business.Form.DeleteContext! context) -> void
 override Polhem.Business.AuditLog.AuditRuleBusinessObject.DoAfterSave(Polhem.Business.Form.SaveContext! context) -> void
 override Polhem.Business.Form.FormBusinessObject.DoExecFunc(Polhem.Business.ExecFuncArgs! args, Polhem.Business.ExecFuncResult! result) -> void
 override Polhem.Business.Form.FormBusinessObject.DoExecFuncAnonymous(Polhem.Business.ExecFuncArgs! args, Polhem.Business.ExecFuncResult! result) -> void
 override Polhem.Business.Form.FormPluginBinding.GetHashCode() -> int
+override Polhem.Business.Permission.PermissionModelBusinessObject.DoAfterDelete(Polhem.Business.Form.DeleteContext! context) -> void
+override Polhem.Business.Permission.PermissionModelBusinessObject.DoAfterSave(Polhem.Business.Form.SaveContext! context) -> void
+override Polhem.Business.Permission.PermissionModelBusinessObject.DoBeforeSave(Polhem.Business.Form.SaveContext! context) -> void
+override Polhem.Business.Permission.PermissionModelBusinessObject.FieldValueChange(Polhem.Business.Form.FieldValueChangeArgs! args) -> Polhem.Business.Form.FieldValueChangeResult!
+override Polhem.Business.Permission.RoleBusinessObject.DoAfterDelete(Polhem.Business.Form.DeleteContext! context) -> void
+override Polhem.Business.Permission.RoleBusinessObject.DoAfterSave(Polhem.Business.Form.SaveContext! context) -> void
+override Polhem.Business.Permission.RoleBusinessObject.DoBeforeSave(Polhem.Business.Form.SaveContext! context) -> void
+override Polhem.Business.Permission.RoleBusinessObject.FieldValueChange(Polhem.Business.Form.FieldValueChangeArgs! args) -> Polhem.Business.Form.FieldValueChangeResult!
+override Polhem.Business.Permission.RoleBusinessObject.GetData(Polhem.Business.Form.GetDataArgs! args) -> Polhem.Business.Form.GetDataResult!
+override Polhem.Business.Permission.RoleBusinessObject.GetNewData(Polhem.Business.Form.GetNewDataArgs! args) -> Polhem.Business.Form.GetNewDataResult!
+override Polhem.Business.Permission.UserBusinessObject.DoAfterSave(Polhem.Business.Form.SaveContext! context) -> void
+override Polhem.Business.Permission.UserBusinessObject.DoBeforeDelete(Polhem.Business.Form.DeleteContext! context) -> void
+override Polhem.Business.Permission.UserBusinessObject.DoBeforeSave(Polhem.Business.Form.SaveContext! context) -> void
 override Polhem.Business.ReservedProgIdBinding.Equals(object? obj) -> bool
 override Polhem.Business.ReservedProgIdBinding.GetHashCode() -> int
 override Polhem.Business.ReservedProgIdBinding.ToString() -> string!
+override Polhem.Business.Security.ServiceSessionAccount.Equals(object? obj) -> bool
+override Polhem.Business.Security.ServiceSessionAccount.GetHashCode() -> int
+override Polhem.Business.Security.ServiceSessionAccount.ToString() -> string!
 override Polhem.Business.Session.SessionCompanyBinding.Equals(object? obj) -> bool
 override Polhem.Business.Session.SessionCompanyBinding.GetHashCode() -> int
 override Polhem.Business.Session.SessionCompanyBinding.ToString() -> string!
@@ -711,6 +847,8 @@ static Polhem.Business.ReservedProgIdBinding.operator !=(Polhem.Business.Reserve
 static Polhem.Business.ReservedProgIdBinding.operator ==(Polhem.Business.ReservedProgIdBinding? left, Polhem.Business.ReservedProgIdBinding? right) -> bool
 static Polhem.Business.ReservedProgIds.All.get -> System.Collections.Generic.IReadOnlyList<Polhem.Business.ReservedProgIdBinding!>!
 static Polhem.Business.ReservedProgIds.Find(string! progId) -> Polhem.Business.ReservedProgIdBinding?
+static Polhem.Business.Security.ServiceSessionAccount.operator !=(Polhem.Business.Security.ServiceSessionAccount? left, Polhem.Business.Security.ServiceSessionAccount? right) -> bool
+static Polhem.Business.Security.ServiceSessionAccount.operator ==(Polhem.Business.Security.ServiceSessionAccount? left, Polhem.Business.Security.ServiceSessionAccount? right) -> bool
 static Polhem.Business.Session.SessionCompanyBinding.operator !=(Polhem.Business.Session.SessionCompanyBinding? left, Polhem.Business.Session.SessionCompanyBinding? right) -> bool
 static Polhem.Business.Session.SessionCompanyBinding.operator ==(Polhem.Business.Session.SessionCompanyBinding? left, Polhem.Business.Session.SessionCompanyBinding? right) -> bool
 static readonly Polhem.Business.Security.LoginAttemptTracker.DefaultLockoutMinutes -> int
@@ -719,8 +857,11 @@ static readonly Polhem.Business.Security.LoginAttemptTracker.DefaultMaxTrackedAc
 virtual Polhem.Business.AuditLog.AuditLogBusinessObject.GetAccessLog(Polhem.Business.AuditLog.GetAccessLogArgs! args) -> Polhem.Business.AuditLog.AuditLogListResult!
 virtual Polhem.Business.AuditLog.AuditLogBusinessObject.GetApiAnomalyLog(Polhem.Business.AuditLog.GetApiAnomalyLogArgs! args) -> Polhem.Business.AuditLog.AuditLogListResult!
 virtual Polhem.Business.AuditLog.AuditLogBusinessObject.GetApiAnomalySummary(Polhem.Business.AuditLog.GetApiAnomalySummaryArgs! args) -> Polhem.Business.AuditLog.AuditLogAggregateResult!
+virtual Polhem.Business.AuditLog.AuditLogBusinessObject.GetAuditCompanies(Polhem.Business.AuditLog.GetAuditCompaniesArgs! args) -> Polhem.Business.AuditLog.GetAuditCompaniesResult!
 virtual Polhem.Business.AuditLog.AuditLogBusinessObject.GetChangeDetail(Polhem.Business.AuditLog.GetChangeDetailArgs! args) -> Polhem.Business.AuditLog.GetChangeDetailResult!
 virtual Polhem.Business.AuditLog.AuditLogBusinessObject.GetChangeLog(Polhem.Business.AuditLog.GetChangeLogArgs! args) -> Polhem.Business.AuditLog.AuditLogListResult!
+virtual Polhem.Business.AuditLog.AuditLogBusinessObject.GetCrossCompanyApiAnomalyLog(Polhem.Business.AuditLog.GetCrossCompanyApiAnomalyLogArgs! args) -> Polhem.Business.AuditLog.AuditLogListResult!
+virtual Polhem.Business.AuditLog.AuditLogBusinessObject.GetCrossCompanyLoginLog(Polhem.Business.AuditLog.GetCrossCompanyLoginLogArgs! args) -> Polhem.Business.AuditLog.AuditLogListResult!
 virtual Polhem.Business.AuditLog.AuditLogBusinessObject.GetDbAnomalyLog(Polhem.Business.AuditLog.GetDbAnomalyLogArgs! args) -> Polhem.Business.AuditLog.AuditLogListResult!
 virtual Polhem.Business.AuditLog.AuditLogBusinessObject.GetDbAnomalySummary(Polhem.Business.AuditLog.GetDbAnomalySummaryArgs! args) -> Polhem.Business.AuditLog.AuditLogAggregateResult!
 virtual Polhem.Business.AuditLog.AuditLogBusinessObject.GetLoginLog(Polhem.Business.AuditLog.GetLoginLogArgs! args) -> Polhem.Business.AuditLog.AuditLogListResult!
@@ -749,11 +890,15 @@ virtual Polhem.Business.Form.FormBusinessPlugin.AfterDelete(Polhem.Business.Form
 virtual Polhem.Business.Form.FormBusinessPlugin.AfterSave(Polhem.Business.Form.SaveContext! context) -> void
 virtual Polhem.Business.Form.FormBusinessPlugin.BeforeDelete(Polhem.Business.Form.DeleteContext! context) -> void
 virtual Polhem.Business.Form.FormBusinessPlugin.BeforeSave(Polhem.Business.Form.SaveContext! context) -> void
-virtual Polhem.Business.System.SystemBusinessObject.ApplyUserLocale(Polhem.Definition.Identity.SessionInfo! sessionInfo) -> void
-virtual Polhem.Business.System.SystemBusinessObject.AuthenticateUser(Polhem.Business.System.LoginArgs! args, out string! userName) -> bool
+virtual Polhem.Business.Permission.UserBusinessObject.ResetUserPassword(Polhem.Business.Form.ResetUserPasswordArgs! args) -> Polhem.Business.Form.ResetUserPasswordResult!
+virtual Polhem.Business.System.SystemBusinessObject.AddOperator(Polhem.Business.System.AddOperatorArgs! args) -> Polhem.Business.System.AddOperatorResult!
+virtual Polhem.Business.System.SystemBusinessObject.ApplyUserLocale(Polhem.Definition.Identity.SessionInfo! sessionInfo, Polhem.Definition.Identity.CompanyInfo! company) -> void
+virtual Polhem.Business.System.SystemBusinessObject.AuthenticateUser(Polhem.Business.System.LoginArgs! args, Polhem.Definition.Identity.CompanyInfo! company) -> System.Guid
+virtual Polhem.Business.System.SystemBusinessObject.ChangeOperatorPassword(Polhem.Business.System.ChangeOperatorPasswordArgs! args) -> Polhem.Business.System.ChangeOperatorPasswordResult!
+virtual Polhem.Business.System.SystemBusinessObject.ChangePassword(Polhem.Business.System.ChangePasswordArgs! args) -> Polhem.Business.System.ChangePasswordResult!
 virtual Polhem.Business.System.SystemBusinessObject.CreateApiKey(Polhem.Business.System.CreateApiKeyArgs! args) -> Polhem.Business.System.CreateApiKeyResult!
 virtual Polhem.Business.System.SystemBusinessObject.CreateSession(Polhem.Business.System.CreateSessionArgs! args) -> Polhem.Business.System.CreateSessionResult!
-virtual Polhem.Business.System.SystemBusinessObject.EnterCompany(Polhem.Business.System.EnterCompanyArgs! args) -> Polhem.Business.System.EnterCompanyResult!
+virtual Polhem.Business.System.SystemBusinessObject.DisableOperator(Polhem.Business.System.DisableOperatorArgs! args) -> Polhem.Business.System.DisableOperatorResult!
 virtual Polhem.Business.System.SystemBusinessObject.GetCommonConfiguration(Polhem.Business.System.GetCommonConfigurationArgs! args) -> Polhem.Business.System.GetCommonConfigurationResult!
 virtual Polhem.Business.System.SystemBusinessObject.GetCustomizeFormLayout(Polhem.Business.System.GetFormLayoutArgs! args) -> Polhem.Business.System.GetFormLayoutResult!
 virtual Polhem.Business.System.SystemBusinessObject.GetCustomizeLanguage(Polhem.Business.System.GetLanguageArgs! args) -> Polhem.Business.System.GetLanguageResult!
@@ -763,16 +908,16 @@ virtual Polhem.Business.System.SystemBusinessObject.GetDepartmentTree(Polhem.Bus
 virtual Polhem.Business.System.SystemBusinessObject.GetFormLayout(Polhem.Business.System.GetFormLayoutArgs! args) -> Polhem.Business.System.GetFormLayoutResult!
 virtual Polhem.Business.System.SystemBusinessObject.GetFormSchema(Polhem.Business.System.GetFormSchemaArgs! args) -> Polhem.Business.System.GetFormSchemaResult!
 virtual Polhem.Business.System.SystemBusinessObject.GetLanguage(Polhem.Business.System.GetLanguageArgs! args) -> Polhem.Business.System.GetLanguageResult!
-virtual Polhem.Business.System.SystemBusinessObject.LeaveCompany(Polhem.Business.System.LeaveCompanyArgs! args) -> Polhem.Business.System.LeaveCompanyResult!
 virtual Polhem.Business.System.SystemBusinessObject.ListApiKeys(Polhem.Business.System.ListApiKeysArgs! args) -> Polhem.Business.System.ListApiKeysResult!
 virtual Polhem.Business.System.SystemBusinessObject.Login(Polhem.Business.System.LoginArgs! args) -> Polhem.Business.System.LoginResult!
 virtual Polhem.Business.System.SystemBusinessObject.Logout(Polhem.Business.System.LogoutArgs! args) -> Polhem.Business.System.LogoutResult!
 virtual Polhem.Business.System.SystemBusinessObject.MaxLoginUserIdLength.get -> int
+virtual Polhem.Business.System.SystemBusinessObject.OperatorLogin(Polhem.Business.System.OperatorLoginArgs! args) -> Polhem.Business.System.OperatorLoginResult!
 virtual Polhem.Business.System.SystemBusinessObject.Ping(Polhem.Business.System.PingArgs! args) -> Polhem.Business.System.PingResult!
+virtual Polhem.Business.System.SystemBusinessObject.ResetOperatorPassword(Polhem.Business.System.ResetOperatorPasswordArgs! args) -> Polhem.Business.System.ResetOperatorPasswordResult!
 virtual Polhem.Business.System.SystemBusinessObject.SaveCustomizePluginSettings(Polhem.Business.System.SaveCustomizePluginSettingsArgs! args) -> Polhem.Business.System.SaveCustomizePluginSettingsResult!
 virtual Polhem.Business.System.SystemBusinessObject.SaveDefine(Polhem.Business.System.SaveDefineArgs! args) -> Polhem.Business.System.SaveDefineResult!
 virtual Polhem.Business.System.SystemBusinessObject.SetApiKeyEnabled(Polhem.Business.System.SetApiKeyEnabledArgs! args) -> Polhem.Business.System.SetApiKeyEnabledResult!
 virtual Polhem.Business.System.SystemBusinessObject.SetApiKeyExpiry(Polhem.Business.System.SetApiKeyExpiryArgs! args) -> Polhem.Business.System.SetApiKeyExpiryResult!
-virtual Polhem.Business.System.SystemBusinessObject.SetDeploymentAdmin(Polhem.Business.System.SetDeploymentAdminArgs! args) -> Polhem.Business.System.SetDeploymentAdminResult!
 ~override Polhem.Business.Form.FormPluginBinding.Equals(object obj) -> bool
 ~override Polhem.Business.Form.FormPluginBinding.ToString() -> string

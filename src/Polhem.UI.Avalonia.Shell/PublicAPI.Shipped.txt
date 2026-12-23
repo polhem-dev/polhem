@@ -30,6 +30,8 @@ Polhem.UI.Avalonia.Shell.PolhemShellOptions.DefaultUserId.get -> string!
 Polhem.UI.Avalonia.Shell.PolhemShellOptions.DefaultUserId.set -> void
 Polhem.UI.Avalonia.Shell.PolhemShellOptions.Description.get -> string!
 Polhem.UI.Avalonia.Shell.PolhemShellOptions.Description.set -> void
+Polhem.UI.Avalonia.Shell.PolhemShellOptions.HideCompanyField.get -> bool
+Polhem.UI.Avalonia.Shell.PolhemShellOptions.HideCompanyField.set -> void
 Polhem.UI.Avalonia.Shell.PolhemShellOptions.PolhemShellOptions() -> void
 Polhem.UI.Avalonia.Shell.PolhemShellOptions.PreferenceStorage.get -> Polhem.UI.Avalonia.Shell.Preferences.IShellPreferenceStorage?
 Polhem.UI.Avalonia.Shell.PolhemShellOptions.PreferenceStorage.set -> void

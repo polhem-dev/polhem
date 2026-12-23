@@ -10,52 +10,31 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 > 版號自 2.0.0 起依循[語意化版本](https://semver.org/lang/zh-TW/)。引用套件時請使用不跨 minor 版的範圍，例如
 > `[1.6,1.7)`，不要用 `1.*`。這項政策與理由見 [ADR-052](maintainers/adr/adr-052-breaking-changes-in-1-x-minors.md)。
 
-## [Unreleased]
+## [1.17.0] - 2026-12-24
 
 詳細內容與遷移步驟：[docs/zh-TW/changelogs/1.17.0.md](docs/zh-TW/changelogs/1.17.0.md)
 
-- **破壞性：** 各套件改用 Polhem.JsonRpc 1.4.0：自己直接參考其套件的應用要一起升版，ProgId `rpc` 不再能被呼叫，`HttpTransport` 不再採用其 `HttpClient` 上設定的 `Accept` 標頭。
-- **破壞性：** `SystemSettings.xml` 不再記錄主金鑰來源，改由宿主提供 `IMasterKeyProvider`（預設讀環境變數 `POLHEM_MASTER_KEY`）；仍含 `MasterKeySource` 的檔案會載入失敗。
-- **破壞性：** 權限模型改經 `IDefineStorage` 儲存：使用 `DbDefineStorage` 時從 `st_define` 讀取，不再讀 `PermissionModels.xml`；`PermissionModelsCache` 改接收 `IDefineStorage`。
-- **破壞性：** 每張表單都經由所屬的權限模型把關：沒有模型的表單在其隱含模型被授權前一律拒絕；`ProgramSettings` 沒有連同 `Actions` 登記的 ProgId 一律拒絕；`ScopeResolver` 改接收 `IPermissionModelService`；移除 POLHEM1008。
-- **破壞性：** 移除 `FormSchema.PermissionModelId`：表單改以 `PermissionModels.xml` 中模型的 `Members` 加入模型，仍帶有這個屬性的定義會落到表單的隱含模型。
-- **破壞性：** 前端改以 `ProgramCapabilities`（`Login` 新回傳的每個功能的動作）決定表單命令：`IElementCapabilityResolver.Can` 改為 `CanPerform`，`SessionCompanyBinder` 改接收 `IPermissionModelService`。
-- **破壞性：** `System.Login` 與 `System.CreateSession` 改為帶公司，並把工作階段在整個生命週期綁定於該公司；移除 `EnterCompany`、`LeaveCompany` 與 `ClientInfo.ApplyEnterCompanyResult`，登入鎖定改以公司加登入帳號為鍵。
-- **破壞性：** 登入帳號與儲存的內容除了大小寫以外還有其他差異（例如尾端空白）時，即使資料庫視為相同，`System.Login` 也會拒絕；登入鎖定先前把這些寫法分開計數。
-- **破壞性：** 登入鎖定會計入驗證中的密碼，同時送出的請求不再能超過上限；`ILoginAttemptTracker` 新增 `TryBeginAttempt` 與 `EndAttempt`，上限設為 1 時第一次失敗就鎖定。
-- **破壞性：** 帳號改存於各公司資料庫的 `st_user`，屬於一家公司，經 `st_user_access` 授權給其他公司；移除 common 的 `st_user` 與 `st_user_company`，既有資料庫要重建，不提供移轉。
-- **破壞性：** 移除部署管理員旗標：`SetDeploymentAdmin`、`db seed-admin --no-deployment-admin` 與 `IUserRepository` 一併移除，部署授權改屬於維運帳號。
-- **破壞性（wire）：** `LoginRequest` 與 `CreateSessionRequest` 帶 `companyId`，`LoginResponse` 帶公司與能力，並移除 `EnterCompany`、`LeaveCompany` 與 `SetDeploymentAdmin` 的訊息。
-- **破壞性：** `st_user_role`、`st_user_query` 與 `st_user_query_default` 改以 row id（`user_rowid`）指向使用者，不再用登入帳號；`UserRoleRow`、`UserQueryOwner`、`CompanyRolePermissions.GetUserRoleIds` 與 `IUserQueryRepository` 隨之調整，既有資料列要在升級前刪除。
-- **破壞性：** 部署維運人員有自己的帳號，存於 common 的 `st_operator`，以 `OperatorLogin` 登入且不屬於任何公司；`ICacheDataSourceProvider`、`ICacheContainer`、`ISessionRepository` 與 `ISystemBusinessObject` 新增成員，`AccessTokenValidator` 與 `DeploymentAuthorizationService` 改接收 `IOperatorInfoService`。
-- 主機以 `db operator add|disable|reset` 管理維運帳號；Blazor 殼層在 `/operator/sign-in`、Avalonia 殼層以 `--operator` 讓維運人員登入；`SystemApiConnector` 新增 `OperatorLoginAsync` 與 `ChangeOperatorPasswordAsync`。
-- **破壞性：** 兩個殼層的維運主控台可管理 API key、查閱所有公司的登入與異常紀錄，以及變更維運人員的密碼；`IAuditLogRepository`、`ICompanyRepository` 與 `IOperatorRepository` 新增或變更成員。
-- **破壞性：** 宣告為 `Authenticated` 的方法在行程內同樣需要有效的存取權杖；行程內呼叫只略過保護等級與 `LocalOnly`，`AddOperator`、`DisableOperator` 與 `ResetOperatorPassword` 改為 `Authenticated`。
-- **破壞性：** 在行程內管理 API key 或維運帳號、儲存定義或 plugin 綁定、讀取伺服器端定義，或升級、測試資料庫，都需要維運工作階段；公司的工作階段會被拒絕。
-- **破壞性：** `System.CreateSession` 只為主機在 `Polhem:ServiceSessions` 列出的帳號建立工作階段，清單預設是空的，並拒絕帶存取權杖的呼叫。
-- **破壞性：** 表單存檔會把每個值轉成欄位宣告的型別，無法讀成該型別的值以 `-32602 InvalidParams` 拒絕並指出欄位；`DataFormRepository.Save` 也做同樣的檢查。
-- **破壞性：** 表單存檔會拒絕沒有指向 payload 中主檔記錄的明細列，以及加到同一次存檔所刪除主檔的明細列。
-- 公司帳號從 Blazor 殼層登出時會結束伺服器上的工作階段：存取權杖從此被拒絕，不再等到期；啟用登入紀錄時也會記下這次登出。
-- 在一台伺服器結束的工作階段，其他伺服器在下一次 cache-notify 輪詢後就會拒絕；`st_session` 新增兩個欄位，`ISessionRepository` 與 `ISessionInfoService` 新增成員，多台伺服器必須保持啟用 cache-notify。
-- Avalonia 與 Blazor 殼層預先填入上次登入的公司；`PolhemShellOptions.HideCompanyField` 隱藏公司欄位並登入 `DefaultCompanyId`。
-- `db seed-admin` 會給管理員 `Administrator` 角色，持有每個權限模型的每個動作；再執行一次會補上之後登記的表單。
-- 權限模型以成員列出它的功能，公司可以在自己的資料庫保存自己的模型，`ProgramItem.Actions` 宣告每個功能提供的動作。
-- 公司在框架的 `PermissionModel` 表單維護自己的權限模型，每次儲存都會檢查，並清除該公司的權限快照。
-- 公司在框架的 `Role` 表單維護角色、其授權與使用者；`db upgrade` 會把既有資料庫的授權與使用者角色連到所屬角色。
-- **Breaking：** ProgId `User` 保留給框架的帳號表單，公司在此維護帳號並重設密碼；使用者以 `System.ChangePassword` 變更自己的密碼，`ICompanyUserRepository`、`ISessionRepository` 與 `IEmployeeRepository` 新增或變更成員。
-- 框架的 `Employee` 表單可把員工連到登入帳號，儲存時會拒絕其他公司的帳號與已被連結的帳號。
-- Blazor 與 Avalonia 前端可從 `User` 表單重設帳號的密碼，新增帳號後會接著要求設定密碼，使用者也能從自己名稱的選單變更密碼。
-- 新的分析器規則檢查權限定義：POLHEM1009 回報殘留的 `PermissionModelId`，POLHEM2009 至 POLHEM2011 回報未登記的模型成員、同時屬於兩個模型的 ProgId，以及所屬模型沒有涵蓋其 `Actions` 的功能。
-- 後端主機可改從 common 資料庫的 `st_define` 讀取 `SystemSettings` 與 `DatabaseSettings`（在 `Polhem:CommonDatabase` 設定中指定），讓多台主機共用同一份；`polhem-db import` 把定義資料夾寫入該處，其他 `polhem-db` 指令也改讀它。
-- business object 不公開串流方法：`PolhemMethodPolicy` 只放行一個參數的方法。
-- Fluent UI 套件在慢速連線下會保留正在輸入的日期，不再以較早的內容蓋掉。
-- Blazor 套件改需 ASP.NET Core Components 10.0.16，修正 `Microsoft.Extensions.Validation` 的 CVE-2026-136568。
-- 匯入表單活頁簿時，「下拉選項」或「關聯帶回欄位」的儲存格內容無效會回報錯誤並停止匯入，不再略過部分內容。
-- 在 SQLite 上，沒有異動資料列的指令（例如 DDL），`DbAccess` 回報的影響列數改為 0，不再是同一條連線上先前指令的列數。
-- 在 PostgreSQL 上，`date` 欄位和其他資料庫一樣讀成 `DateTime`，不再是 Npgsql 10 回傳的 `DateOnly`；過去含 `Date` 欄位的表單經 MessagePack 讀取會失敗。
-- 表單存檔會完整保存 `Currency` 值的四位小數：過去在 Oracle 存檔會失敗，在 PostgreSQL 則會不報錯地捨入成兩位小數。
-- Avalonia 12.2.2 與 Semi.Avalonia 12.2.0。
-- `polhem-avalonia` 範本的 iOS 用戶端宣告 iOS 27 SDK 要求的 UIKit scene manifest。
+- **破壞性：** 帳號屬於一家公司並存於該公司的資料庫，公司資料表改以 row id 指向使用者；既有資料庫要重建，不提供移轉。
+- **破壞性（wire）：** `System.Login` 改為帶公司，工作階段在整個生命週期綁定於該公司；移除 `EnterCompany`、`LeaveCompany` 與 `SetDeploymentAdmin` 的訊息。
+- **破壞性：** 登入帳號與儲存的內容除了大小寫以外還有其他差異時會被拒絕，登入鎖定也會計入驗證中的密碼。
+- **破壞性：** 部署維運人員有自己的帳號，以 `db operator` 管理，並可使用 Avalonia 與 Blazor 殼層的維運主控台；移除部署管理員旗標。
+- **破壞性：** 行程內呼叫同樣需要有效的存取權杖，部署層級的方法則需要維運工作階段；`System.CreateSession` 只服務主機列出的帳號。
+- **破壞性：** ProgId `User` 保留給框架的帳號表單，公司在此維護帳號並重設密碼；使用者可以變更自己的密碼。
+- **破壞性：** 每張表單都經由所屬的權限模型把關，模型以成員列出它的功能；移除 `FormSchema.PermissionModelId` 與分析器規則 POLHEM1008。
+- **破壞性：** 前端只提供後端允許的命令：`IElementCapabilityResolver.CanPerform` 取代 `Can`，`SessionCompanyBinder` 與 `ScopeResolver` 改接收 `IPermissionModelService`。
+- **破壞性：** 權限模型改經 `IDefineStorage` 儲存，使用 `DbDefineStorage` 的主機改從資料庫讀取，不再讀 `PermissionModels.xml`。
+- **破壞性：** 表單存檔會拒絕無法讀成欄位宣告型別的值，以及沒有指向 payload 中主檔記錄的明細列。
+- **破壞性：** `SystemSettings.xml` 不再記錄主金鑰來源，改由主機提供 `IMasterKeyProvider`，預設讀環境變數 `POLHEM_MASTER_KEY`。
+- **破壞性：** 各套件改用 Polhem.JsonRpc 1.4.0：ProgId `rpc` 不再能被呼叫，`HttpTransport` 不再採用其 `HttpClient` 上設定的 `Accept` 標頭。
+- **破壞性：** 以串流方式使用 `Polhem.AI.Claude` 的 client 時，回答被拒絕或中途截斷會擲出例外，與非串流呼叫一致。
+- 公司在框架的 `PermissionModel` 與 `Role` 表單維護自己的權限模型與角色，`db seed-admin` 會給第一位管理員持有所有權限的角色。
+- 多台主機可從 common 資料庫共用設定，由 `polhem-db import` 把定義資料夾寫入該處。
+- 從 Blazor 殼層登出會結束伺服器上的工作階段，在一台伺服器結束的工作階段也會被其他伺服器拒絕。
+- 在 Oracle 與 PostgreSQL 上，表單存檔會保留 `Currency` 值的四位小數；在 PostgreSQL 上，含 `Date` 欄位的表單可經 MessagePack 載入。
+- DefineEditor 的草擬助理與規則助理會以 Markdown 串流顯示回覆，並顯示模型的推理、時間與 token 用量。
+- 分析器規則 POLHEM1009 與 POLHEM2009 至 POLHEM2011 在建置時檢查權限定義。
+- ASP.NET Core Components 10.0.16（修正 CVE-2026-136568）、Avalonia 12.2.2 與 Semi.Avalonia 12.2.0。
+- 八章的教學從第一張表單做到部署，文件也有了網站：<https://docs.polhem.dev>。
 
 ## [1.16.0] - 2026-11-20
 

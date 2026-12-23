@@ -65,6 +65,8 @@ Polhem.Repository.Abstractions.AuditLog.IAuditLogRepository.GetApiAnomalyLog(Pol
 Polhem.Repository.Abstractions.AuditLog.IAuditLogRepository.GetApiAnomalySummary(System.DateTime? fromUtc, System.DateTime? toUtc, string? companyId) -> System.Data.DataTable!
 Polhem.Repository.Abstractions.AuditLog.IAuditLogRepository.GetChangeById(System.Guid sysRowId, string? companyId) -> System.Data.DataTable?
 Polhem.Repository.Abstractions.AuditLog.IAuditLogRepository.GetChangeLog(Polhem.Repository.Abstractions.AuditLog.ChangeLogQuery! query, Polhem.Definition.Paging.PagingOptions! paging) -> Polhem.Repository.Abstractions.AuditLog.AuditLogPage!
+Polhem.Repository.Abstractions.AuditLog.IAuditLogRepository.GetCrossCompanyApiAnomalyLog(Polhem.Repository.Abstractions.AuditLog.ApiAnomalyLogQuery! query, Polhem.Definition.Paging.PagingOptions! paging) -> Polhem.Repository.Abstractions.AuditLog.AuditLogPage!
+Polhem.Repository.Abstractions.AuditLog.IAuditLogRepository.GetCrossCompanyLoginLog(Polhem.Repository.Abstractions.AuditLog.LoginLogQuery! query, Polhem.Definition.Paging.PagingOptions! paging) -> Polhem.Repository.Abstractions.AuditLog.AuditLogPage!
 Polhem.Repository.Abstractions.AuditLog.IAuditLogRepository.GetDbAnomalyLog(Polhem.Repository.Abstractions.AuditLog.DbAnomalyLogQuery! query, Polhem.Definition.Paging.PagingOptions! paging) -> Polhem.Repository.Abstractions.AuditLog.AuditLogPage!
 Polhem.Repository.Abstractions.AuditLog.IAuditLogRepository.GetDbAnomalySummary(System.DateTime? fromUtc, System.DateTime? toUtc) -> System.Data.DataTable!
 Polhem.Repository.Abstractions.AuditLog.IAuditLogRepository.GetLoginLog(Polhem.Repository.Abstractions.AuditLog.LoginLogQuery! query, Polhem.Definition.Paging.PagingOptions! paging) -> Polhem.Repository.Abstractions.AuditLog.AuditLogPage!
@@ -107,10 +109,11 @@ Polhem.Repository.Abstractions.Form.IDataFormRepository.Save(System.Data.DataSet
 Polhem.Repository.Abstractions.Form.IUserQueryRepository
 Polhem.Repository.Abstractions.Form.IUserQueryRepository.Delete(System.Guid rowId) -> int
 Polhem.Repository.Abstractions.Form.IUserQueryRepository.GetOwner(System.Guid rowId) -> Polhem.Repository.Abstractions.Form.UserQueryOwner?
-Polhem.Repository.Abstractions.Form.IUserQueryRepository.GetQueries(string! progId, string! userId) -> Polhem.Repository.Abstractions.Form.UserQueryList!
-Polhem.Repository.Abstractions.Form.IUserQueryRepository.Insert(System.Guid rowId, string! progId, string! userId, string! name, bool isShared, string! criteria) -> void
-Polhem.Repository.Abstractions.Form.IUserQueryRepository.SetDefault(string! progId, string! userId, System.Guid rowId) -> void
+Polhem.Repository.Abstractions.Form.IUserQueryRepository.GetQueries(string! progId, System.Guid userRowId) -> Polhem.Repository.Abstractions.Form.UserQueryList!
+Polhem.Repository.Abstractions.Form.IUserQueryRepository.Insert(System.Guid rowId, string! progId, System.Guid userRowId, string! name, bool isShared, string! criteria) -> void
+Polhem.Repository.Abstractions.Form.IUserQueryRepository.SetDefault(string! progId, System.Guid userRowId, System.Guid rowId) -> void
 Polhem.Repository.Abstractions.Form.IUserQueryRepository.Update(System.Guid rowId, string! name, bool isShared, string! criteria) -> int
+Polhem.Repository.Abstractions.Form.SaveValueNormalizer
 Polhem.Repository.Abstractions.Form.UserQueryList
 Polhem.Repository.Abstractions.Form.UserQueryList.<Clone>$() -> Polhem.Repository.Abstractions.Form.UserQueryList!
 Polhem.Repository.Abstractions.Form.UserQueryList.Deconstruct(out System.Data.DataTable! Table, out System.Guid DefaultRowId) -> void
@@ -122,26 +125,49 @@ Polhem.Repository.Abstractions.Form.UserQueryList.Table.init -> void
 Polhem.Repository.Abstractions.Form.UserQueryList.UserQueryList(System.Data.DataTable! Table, System.Guid DefaultRowId) -> void
 Polhem.Repository.Abstractions.Form.UserQueryOwner
 Polhem.Repository.Abstractions.Form.UserQueryOwner.<Clone>$() -> Polhem.Repository.Abstractions.Form.UserQueryOwner!
-Polhem.Repository.Abstractions.Form.UserQueryOwner.Deconstruct(out string! ProgId, out string! UserId, out bool IsShared) -> void
+Polhem.Repository.Abstractions.Form.UserQueryOwner.Deconstruct(out string! ProgId, out System.Guid UserRowId, out bool IsShared) -> void
 Polhem.Repository.Abstractions.Form.UserQueryOwner.Equals(Polhem.Repository.Abstractions.Form.UserQueryOwner? other) -> bool
 Polhem.Repository.Abstractions.Form.UserQueryOwner.IsShared.get -> bool
 Polhem.Repository.Abstractions.Form.UserQueryOwner.IsShared.init -> void
 Polhem.Repository.Abstractions.Form.UserQueryOwner.ProgId.get -> string!
 Polhem.Repository.Abstractions.Form.UserQueryOwner.ProgId.init -> void
-Polhem.Repository.Abstractions.Form.UserQueryOwner.UserId.get -> string!
-Polhem.Repository.Abstractions.Form.UserQueryOwner.UserId.init -> void
-Polhem.Repository.Abstractions.Form.UserQueryOwner.UserQueryOwner(string! ProgId, string! UserId, bool IsShared) -> void
+Polhem.Repository.Abstractions.Form.UserQueryOwner.UserQueryOwner(string! ProgId, System.Guid UserRowId, bool IsShared) -> void
+Polhem.Repository.Abstractions.Form.UserQueryOwner.UserRowId.get -> System.Guid
+Polhem.Repository.Abstractions.Form.UserQueryOwner.UserRowId.init -> void
 Polhem.Repository.Abstractions.IRepositoryDatabaseRouter
 Polhem.Repository.Abstractions.IRepositoryDatabaseRouter.Resolve(Polhem.Definition.DbScope scope, Polhem.Definition.Identity.SessionCompanyScope! companyScope) -> string!
 Polhem.Repository.Abstractions.IRepositoryDatabaseRouter.Resolve(Polhem.Definition.DbScope scope, System.Guid accessToken) -> string!
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.AdministratorRoleOutcome() -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.AdministratorRoleOutcome(bool RoleCreated, bool RoleAssigned, int GrantsAdded) -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.Deconstruct(out bool RoleCreated, out bool RoleAssigned, out int GrantsAdded) -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.Equals(Polhem.Repository.Abstractions.System.AdministratorRoleOutcome other) -> bool
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.GrantsAdded.get -> int
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.GrantsAdded.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.RoleAssigned.get -> bool
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.RoleAssigned.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.RoleCreated.get -> bool
+Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.RoleCreated.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.AdministratorRoleRecord() -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.CompanyDatabaseId.get -> string!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.CompanyDatabaseId.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.CompanyId.get -> string!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.CompanyId.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.Grants.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.RoleGrantRow!>!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.Grants.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.RoleId.get -> string!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.RoleId.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.RoleName.get -> string!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.RoleName.init -> void
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.UserId.get -> string!
+Polhem.Repository.Abstractions.System.AdministratorRoleRecord.UserId.init -> void
 Polhem.Repository.Abstractions.System.AdministratorSeedOutcome
-Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.AccessGranted.get -> bool
-Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.AccessGranted.init -> void
 Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.AdministratorSeedOutcome() -> void
-Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.AdministratorSeedOutcome(bool UserCreated, bool CompanyCreated, bool AccessGranted) -> void
+Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.AdministratorSeedOutcome(bool UserCreated, bool CompanyCreated) -> void
 Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.CompanyCreated.get -> bool
 Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.CompanyCreated.init -> void
-Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.Deconstruct(out bool UserCreated, out bool CompanyCreated, out bool AccessGranted) -> void
+Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.Deconstruct(out bool UserCreated, out bool CompanyCreated) -> void
 Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.Equals(Polhem.Repository.Abstractions.System.AdministratorSeedOutcome other) -> bool
 Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.UserCreated.get -> bool
 Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.UserCreated.init -> void
@@ -155,8 +181,6 @@ Polhem.Repository.Abstractions.System.AdministratorSeedRecord.CompanyName.get ->
 Polhem.Repository.Abstractions.System.AdministratorSeedRecord.CompanyName.init -> void
 Polhem.Repository.Abstractions.System.AdministratorSeedRecord.DefaultCurrency.get -> string!
 Polhem.Repository.Abstractions.System.AdministratorSeedRecord.DefaultCurrency.init -> void
-Polhem.Repository.Abstractions.System.AdministratorSeedRecord.DeploymentAdmin.get -> bool
-Polhem.Repository.Abstractions.System.AdministratorSeedRecord.DeploymentAdmin.init -> void
 Polhem.Repository.Abstractions.System.AdministratorSeedRecord.PasswordHash.get -> string!
 Polhem.Repository.Abstractions.System.AdministratorSeedRecord.PasswordHash.init -> void
 Polhem.Repository.Abstractions.System.AdministratorSeedRecord.UserId.get -> string!
@@ -172,8 +196,20 @@ Polhem.Repository.Abstractions.System.CompanyDatabase.DatabaseId.get -> string!
 Polhem.Repository.Abstractions.System.CompanyDatabase.DatabaseId.init -> void
 Polhem.Repository.Abstractions.System.CompanyDatabase.Deconstruct(out string! CompanyId, out string! DatabaseId) -> void
 Polhem.Repository.Abstractions.System.CompanyDatabase.Equals(Polhem.Repository.Abstractions.System.CompanyDatabase? other) -> bool
+Polhem.Repository.Abstractions.System.CompanyUserRow
+Polhem.Repository.Abstractions.System.CompanyUserRow.CompanyUserRow(System.Guid rowId, string! ownerCompanyId, string! userId, string! userName, bool enabled) -> void
+Polhem.Repository.Abstractions.System.CompanyUserRow.Enabled.get -> bool
+Polhem.Repository.Abstractions.System.CompanyUserRow.IsProjection.get -> bool
+Polhem.Repository.Abstractions.System.CompanyUserRow.IsProjection.init -> void
+Polhem.Repository.Abstractions.System.CompanyUserRow.OwnerCompanyId.get -> string!
+Polhem.Repository.Abstractions.System.CompanyUserRow.RowId.get -> System.Guid
+Polhem.Repository.Abstractions.System.CompanyUserRow.SessionStamp.get -> string!
+Polhem.Repository.Abstractions.System.CompanyUserRow.SessionStamp.init -> void
+Polhem.Repository.Abstractions.System.CompanyUserRow.UserId.get -> string!
+Polhem.Repository.Abstractions.System.CompanyUserRow.UserName.get -> string!
 Polhem.Repository.Abstractions.System.IAdministratorSeedRepository
 Polhem.Repository.Abstractions.System.IAdministratorSeedRepository.SeedAdministrator(Polhem.Repository.Abstractions.System.AdministratorSeedRecord! record) -> Polhem.Repository.Abstractions.System.AdministratorSeedOutcome
+Polhem.Repository.Abstractions.System.IAdministratorSeedRepository.SeedAdministratorRole(Polhem.Repository.Abstractions.System.AdministratorRoleRecord! record) -> Polhem.Repository.Abstractions.System.AdministratorRoleOutcome
 Polhem.Repository.Abstractions.System.IApiKeyRepository
 Polhem.Repository.Abstractions.System.IApiKeyRepository.Exists(string! sysId) -> bool
 Polhem.Repository.Abstractions.System.IApiKeyRepository.GetEnabledById(string! sysId) -> Polhem.Definition.Security.ApiKeyInfo?
@@ -184,35 +220,65 @@ Polhem.Repository.Abstractions.System.IApiKeyRepository.SetEnabled(string! sysId
 Polhem.Repository.Abstractions.System.IApiKeyRepository.SetExpiry(string! sysId, System.DateTime? expiredAt) -> bool
 Polhem.Repository.Abstractions.System.ICompanyRepository
 Polhem.Repository.Abstractions.System.ICompanyRepository.GetById(string! companyId) -> Polhem.Definition.Identity.CompanyInfo?
+Polhem.Repository.Abstractions.System.ICompanyRepository.GetCompanies() -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanyListItem!>!
 Polhem.Repository.Abstractions.System.ICompanyRepository.GetCompanyDatabases(string! databaseId) -> System.Collections.Generic.IReadOnlyList<Polhem.Repository.Abstractions.System.CompanyDatabase!>!
 Polhem.Repository.Abstractions.System.ICompanyRowAssignmentRepository
 Polhem.Repository.Abstractions.System.ICompanyRowAssignmentRepository.AssignUnassignedRows(string! databaseId, string! tableName, string! companyId) -> void
 Polhem.Repository.Abstractions.System.ICompanyRowAssignmentRepository.CountUnassignedRows(string! databaseId, string! tableName, bool hasCompanyColumn) -> int
+Polhem.Repository.Abstractions.System.ICompanyUserRepository
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.ChangePassword(string! databaseId, string! ownerCompanyId, System.Guid userRowId, string! verifiedStamp, string! passwordHash) -> bool
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.FindAccount(string! databaseId, string! companyId, System.Guid userRowId) -> Polhem.Repository.Abstractions.System.CompanyUserRow?
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.FindAccount(string! databaseId, string! companyId, string! userId) -> Polhem.Repository.Abstractions.System.CompanyUserRow?
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.GetLocale(string! databaseId, System.Guid userRowId) -> Polhem.Repository.Abstractions.System.UserLocale
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.GetUserId(string! databaseId, System.Guid userRowId) -> string!
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.ListAccessible(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Repository.Abstractions.System.CompanyUserRow!>!
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.ListOwned(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Repository.Abstractions.System.CompanyUserRow!>!
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.ResetPassword(string! databaseId, string! ownerCompanyId, System.Guid userRowId, string! passwordHash) -> bool
+Polhem.Repository.Abstractions.System.ICompanyUserRepository.VerifyPassword(string! databaseId, System.Guid userRowId, string! password, out string! sessionStamp) -> bool
 Polhem.Repository.Abstractions.System.IDatabaseRepository
 Polhem.Repository.Abstractions.System.IDatabaseRepository.TestConnection(Polhem.Definition.Settings.DatabaseItem! item) -> void
 Polhem.Repository.Abstractions.System.IDatabaseRepository.UpgradeTableSchema(string! databaseId, string! categoryId, string! tableName) -> bool
 Polhem.Repository.Abstractions.System.IDepartmentRepository
 Polhem.Repository.Abstractions.System.IDepartmentRepository.GetDepartments(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Organization.DepartmentRow!>!
+Polhem.Repository.Abstractions.System.IDetailRowLinkRepository
+Polhem.Repository.Abstractions.System.IDetailRowLinkRepository.LinkUnlinkedRows(string! databaseId, string! detailTable, string! masterTable, string! masterIdField) -> int
 Polhem.Repository.Abstractions.System.IEmployeeRepository
 Polhem.Repository.Abstractions.System.IEmployeeRepository.GetByUserRowId(string! databaseId, string! companyId, System.Guid userRowId) -> Polhem.Definition.Organization.EmployeeRow?
+Polhem.Repository.Abstractions.System.IEmployeeRepository.ListRowIdsByUser(string! databaseId, string! companyId, System.Guid userRowId) -> System.Collections.Generic.IReadOnlyList<System.Guid>!
+Polhem.Repository.Abstractions.System.IOperatorRepository
+Polhem.Repository.Abstractions.System.IOperatorRepository.ChangePassword(Polhem.Definition.Identity.SessionUser! currentSession, string! verifiedStamp, string! passwordHash) -> string!
+Polhem.Repository.Abstractions.System.IOperatorRepository.Disable(string! operatorId) -> System.Guid
+Polhem.Repository.Abstractions.System.IOperatorRepository.FindById(string! operatorId) -> Polhem.Repository.Abstractions.System.OperatorRow?
+Polhem.Repository.Abstractions.System.IOperatorRepository.FindByRowId(System.Guid rowId) -> Polhem.Repository.Abstractions.System.OperatorRow?
+Polhem.Repository.Abstractions.System.IOperatorRepository.GetLocale(System.Guid rowId) -> Polhem.Repository.Abstractions.System.UserLocale
+Polhem.Repository.Abstractions.System.IOperatorRepository.Insert(string! operatorId, string! operatorName, string! passwordHash) -> System.Guid
+Polhem.Repository.Abstractions.System.IOperatorRepository.ResetPassword(string! operatorId, string! passwordHash) -> System.Guid
+Polhem.Repository.Abstractions.System.IOperatorRepository.VerifyPassword(System.Guid rowId, string! password, out string! sessionStamp) -> bool
 Polhem.Repository.Abstractions.System.IRolePermissionRepository
+Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModelMembers(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelMemberRow!>!
+Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModelRules(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRuleRow!>!
+Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetPermissionModels(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRow!>!
 Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetRoleGrants(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.RoleGrantRow!>!
 Polhem.Repository.Abstractions.System.IRolePermissionRepository.GetUserRoles(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.UserRoleRow!>!
+Polhem.Repository.Abstractions.System.IRolePermissionRepository.NotifyPermissionsChanged(string! companyId) -> void
 Polhem.Repository.Abstractions.System.ISessionRepository
 Polhem.Repository.Abstractions.System.ISessionRepository.DeleteExpiredSessions() -> int
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteOperatorSessions(System.Guid operatorRowId, string! endedStamp, System.Action<System.Guid>! ended) -> int
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteOutdatedUserSessions(System.Guid userRowId, string! companyId, System.Func<string!>! currentStamp, System.Action<System.Guid>! ended) -> int
 Polhem.Repository.Abstractions.System.ISessionRepository.DeleteSession(System.Guid accessToken) -> void
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteUserSessions(System.Guid userRowId, System.Action<System.Guid>! ended) -> int
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteUserSessions(System.Guid userRowId, string! companyId, System.Action<System.Guid>! ended) -> int
 Polhem.Repository.Abstractions.System.ISessionRepository.GetSession(System.Guid accessToken) -> Polhem.Definition.Identity.SessionUser?
 Polhem.Repository.Abstractions.System.ISessionRepository.InsertSession(Polhem.Definition.Identity.SessionUser! sessionUser) -> void
+Polhem.Repository.Abstractions.System.ISessionRepository.TryUpdateSession(Polhem.Definition.Identity.SessionUser! sessionUser, string! expectedStamp, string! expectedReplacedStamp) -> bool
 Polhem.Repository.Abstractions.System.ISessionRepository.UpdateSession(Polhem.Definition.Identity.SessionUser! sessionUser) -> void
-Polhem.Repository.Abstractions.System.IUserCompanyRepository
-Polhem.Repository.Abstractions.System.IUserCompanyRepository.HasAccess(string! userId, string! companyId) -> bool
-Polhem.Repository.Abstractions.System.IUserRepository
-Polhem.Repository.Abstractions.System.IUserRepository.GetLocale(string! userId) -> Polhem.Repository.Abstractions.System.UserLocale
-Polhem.Repository.Abstractions.System.IUserRepository.GetName(string! userId) -> string?
-Polhem.Repository.Abstractions.System.IUserRepository.GetRowIdBySysId(string! userId) -> System.Guid
-Polhem.Repository.Abstractions.System.IUserRepository.IsDeploymentAdmin(string! userId) -> bool
-Polhem.Repository.Abstractions.System.IUserRepository.SetDeploymentAdmin(string! userId, bool isDeploymentAdmin) -> bool
-Polhem.Repository.Abstractions.System.IUserRepository.VerifyPassword(string! userId, string! password) -> bool
+Polhem.Repository.Abstractions.System.OperatorRow
+Polhem.Repository.Abstractions.System.OperatorRow.Enabled.get -> bool
+Polhem.Repository.Abstractions.System.OperatorRow.OperatorId.get -> string!
+Polhem.Repository.Abstractions.System.OperatorRow.OperatorName.get -> string!
+Polhem.Repository.Abstractions.System.OperatorRow.OperatorRow(System.Guid rowId, string! operatorId, string! operatorName, bool enabled, string! sessionStamp) -> void
+Polhem.Repository.Abstractions.System.OperatorRow.RowId.get -> System.Guid
+Polhem.Repository.Abstractions.System.OperatorRow.SessionStamp.get -> string!
 Polhem.Repository.Abstractions.System.UserLocale
 Polhem.Repository.Abstractions.System.UserLocale.Culture.get -> string!
 Polhem.Repository.Abstractions.System.UserLocale.Culture.init -> void
@@ -228,15 +294,19 @@ override Polhem.Repository.Abstractions.Form.UserQueryList.ToString() -> string!
 override Polhem.Repository.Abstractions.Form.UserQueryOwner.Equals(object? obj) -> bool
 override Polhem.Repository.Abstractions.Form.UserQueryOwner.GetHashCode() -> int
 override Polhem.Repository.Abstractions.Form.UserQueryOwner.ToString() -> string!
+override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.GetHashCode() -> int
 override Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.GetHashCode() -> int
 override Polhem.Repository.Abstractions.System.CompanyDatabase.Equals(object? obj) -> bool
 override Polhem.Repository.Abstractions.System.CompanyDatabase.GetHashCode() -> int
 override Polhem.Repository.Abstractions.System.CompanyDatabase.ToString() -> string!
 override Polhem.Repository.Abstractions.System.UserLocale.GetHashCode() -> int
+static Polhem.Repository.Abstractions.Form.SaveValueNormalizer.Normalize(Polhem.Definition.Forms.FormSchema! schema, System.Data.DataSet! dataSet, Polhem.Repository.Abstractions.Form.IDataFormRepository! repository, bool keepGuidText) -> void
 static Polhem.Repository.Abstractions.Form.UserQueryList.operator !=(Polhem.Repository.Abstractions.Form.UserQueryList? left, Polhem.Repository.Abstractions.Form.UserQueryList? right) -> bool
 static Polhem.Repository.Abstractions.Form.UserQueryList.operator ==(Polhem.Repository.Abstractions.Form.UserQueryList? left, Polhem.Repository.Abstractions.Form.UserQueryList? right) -> bool
 static Polhem.Repository.Abstractions.Form.UserQueryOwner.operator !=(Polhem.Repository.Abstractions.Form.UserQueryOwner? left, Polhem.Repository.Abstractions.Form.UserQueryOwner? right) -> bool
 static Polhem.Repository.Abstractions.Form.UserQueryOwner.operator ==(Polhem.Repository.Abstractions.Form.UserQueryOwner? left, Polhem.Repository.Abstractions.Form.UserQueryOwner? right) -> bool
+static Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.operator !=(Polhem.Repository.Abstractions.System.AdministratorRoleOutcome left, Polhem.Repository.Abstractions.System.AdministratorRoleOutcome right) -> bool
+static Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.operator ==(Polhem.Repository.Abstractions.System.AdministratorRoleOutcome left, Polhem.Repository.Abstractions.System.AdministratorRoleOutcome right) -> bool
 static Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.operator !=(Polhem.Repository.Abstractions.System.AdministratorSeedOutcome left, Polhem.Repository.Abstractions.System.AdministratorSeedOutcome right) -> bool
 static Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.operator ==(Polhem.Repository.Abstractions.System.AdministratorSeedOutcome left, Polhem.Repository.Abstractions.System.AdministratorSeedOutcome right) -> bool
 static Polhem.Repository.Abstractions.System.CompanyDatabase.operator !=(Polhem.Repository.Abstractions.System.CompanyDatabase? left, Polhem.Repository.Abstractions.System.CompanyDatabase? right) -> bool
@@ -244,6 +314,8 @@ static Polhem.Repository.Abstractions.System.CompanyDatabase.operator ==(Polhem.
 static Polhem.Repository.Abstractions.System.UserLocale.Empty.get -> Polhem.Repository.Abstractions.System.UserLocale
 static Polhem.Repository.Abstractions.System.UserLocale.operator !=(Polhem.Repository.Abstractions.System.UserLocale left, Polhem.Repository.Abstractions.System.UserLocale right) -> bool
 static Polhem.Repository.Abstractions.System.UserLocale.operator ==(Polhem.Repository.Abstractions.System.UserLocale left, Polhem.Repository.Abstractions.System.UserLocale right) -> bool
+~override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.Equals(object obj) -> bool
+~override Polhem.Repository.Abstractions.System.AdministratorRoleOutcome.ToString() -> string
 ~override Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.Equals(object obj) -> bool
 ~override Polhem.Repository.Abstractions.System.AdministratorSeedOutcome.ToString() -> string
 ~override Polhem.Repository.Abstractions.System.UserLocale.Equals(object obj) -> bool
