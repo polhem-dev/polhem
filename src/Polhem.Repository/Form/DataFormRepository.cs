@@ -125,6 +125,10 @@ namespace Polhem.Repository.Form
                 ?? throw new InvalidOperationException(
                     $"FormSchema '{ProgId}' has no master table; cannot Save.");
 
+            // The last check before the write: SQLite would store a value of another type than the declared one as it
+            // stands. Values that a plugin or a custom business object wrote are seen here for the first time.
+            SaveValueNormalizer.Normalize(_schema, dataSet, this, keepGuidText: dbType == DatabaseType.SQLite);
+
             // Build one DataTableUpdateSpec per changed table, master before details so a new
             // master is inserted before the detail rows that reference it. Each spec drives an
             // ADO.NET DataAdapter: Added rows INSERT, Deleted rows DELETE, and Modified rows

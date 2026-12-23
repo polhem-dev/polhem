@@ -196,7 +196,7 @@ namespace Polhem.Northwind.Backend.UnitTests
             AddGrant(dataSet, Guid.Empty, "2", "0");
             dataSet.Tables["RoleGrant"]!.Rows[0]["role_id"] = "OrderViewer";
 
-            AssertRefused("DemoSite.RolePayloadInvalid", () => role.Save(new SaveArgs { DataSet = dataSet }));
+            Assert.Throws<ForbiddenException>(() => role.Save(new SaveArgs { DataSet = dataSet }));
         }
 
         [Theory]
@@ -212,14 +212,13 @@ namespace Polhem.Northwind.Backend.UnitTests
             Retype(dataSet, "RoleGrant", typeof(string), "action", "scope");
             AddGrant(dataSet, rowId, action, scope);
 
-            AssertRefused("DemoSite.RolePayloadInvalid", () => role.Save(new SaveArgs { DataSet = dataSet }));
+            Assert.Throws<InvalidRequestValueException>(() => role.Save(new SaveArgs { DataSet = dataSet }));
 
             Assert.Equal(0, ValueUtilities.CInt(Scalar(
                 "SELECT COUNT(*) FROM st_role_grant WHERE sys_master_rowid = {0}", rowId) ?? 0));
         }
 
         [Theory]
-        [InlineData("RoleUser", "user_rowid")]
         [InlineData("RoleUser", "role_id")]
         [InlineData("RoleGrant", "role_id")]
         [InlineData("RoleGrant", "model_id")]
@@ -236,7 +235,23 @@ namespace Polhem.Northwind.Backend.UnitTests
             row[column] = Guid.NewGuid().ToByteArray();
             dataSet.Tables[table]!.Rows.Add(row);
 
-            AssertRefused("DemoSite.RolePayloadInvalid", () => role.Save(new SaveArgs { DataSet = dataSet }));
+            Assert.Throws<InvalidRequestValueException>(() => role.Save(new SaveArgs { DataSet = dataSet }));
+        }
+
+        [Fact]
+        [DisplayName("A binary user row id is read as the GUID it holds, and refused when it names no account")]
+        public void SaveRole_BinaryUserRowId_IsCheckedAsGuid()
+        {
+            var role = Bo<RoleBusinessObject>(SignIn(), SysProgIds.Role);
+            var dataSet = NewRole(role, TestId("r"));
+            Retype(dataSet, "RoleUser", typeof(byte[]), "user_rowid");
+            var row = dataSet.Tables["RoleUser"]!.NewRow();
+            row[SysFields.RowId] = Guid.NewGuid();
+            row[SysFields.MasterRowId] = dataSet.Tables["Role"]!.Rows[0][SysFields.RowId];
+            row["user_rowid"] = Guid.NewGuid().ToByteArray();
+            dataSet.Tables["RoleUser"]!.Rows.Add(row);
+
+            AssertRefused(PolhemMessages.RoleUserUnknown, () => role.Save(new SaveArgs { DataSet = dataSet }));
         }
 
         [Fact]
@@ -248,7 +263,7 @@ namespace Polhem.Northwind.Backend.UnitTests
             Retype(dataSet, "RoleGrant", typeof(long), "scope");
             AddGrant(dataSet, (Guid)dataSet.Tables["Role"]!.Rows[0][SysFields.RowId], "2", "1099511627776");
 
-            AssertRefused("DemoSite.RolePayloadInvalid", () => role.Save(new SaveArgs { DataSet = dataSet }));
+            Assert.Throws<InvalidRequestValueException>(() => role.Save(new SaveArgs { DataSet = dataSet }));
         }
 
         [Fact]
@@ -358,7 +373,6 @@ namespace Polhem.Northwind.Backend.UnitTests
             [
                 SharedAccounts.AccountRefused(), SharedAccounts.RoleRefused(),
                 SharedAccounts.RoleUserRefused(), SharedAccounts.PermissionModelRefused(),
-                SharedAccounts.RolePayloadRefused(),
             ];
 
             Assert.All(refusals, refusal => Assert.True(language!.Items!.Contains(refusal.MessageKey["DemoSite.".Length..])));

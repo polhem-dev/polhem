@@ -480,6 +480,191 @@ namespace Polhem.Business.UnitTests.Permission
             }
         }
 
+        [DbTheory(DatabaseType.SQLite)]
+        [InlineData("scope", "garbage")]
+        [InlineData("action", "2x")]
+        [DisplayName("Saving refuses a grant whose action or scope is text that is not a number")]
+        public void Save_GrantValueThatIsNotANumber_IsRefused(string fieldName, string value)
+        {
+            var rowId = Guid.NewGuid();
+            var dataSet = NewRole(rowId, $"R{RunId()}", s_readGrant);
+            SetAsType(dataSet.Tables[GrantTable]!, fieldName, typeof(string), value);
+            try
+            {
+                Assert.Throws<InvalidRequestValueException>(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
+                Assert.Null(_repository.GetData(rowId));
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("A user row id sent as bytes is stored in the form the permission load reads")]
+        public void Save_BinaryUserRowId_IsStoredReadable()
+        {
+            var rowId = Guid.NewGuid();
+            var dataSet = NewRole(rowId, $"R{RunId()}", s_readGrant, KnownUser);
+            SetAsType(dataSet.Tables[UserTable]!, "user_rowid", typeof(byte[]), s_knownUserRowId.ToByteArray());
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = dataSet });
+
+                string databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLite, "company");
+                Assert.Equal("text", _fx.NewDbAccess(databaseId).ExecuteScalar(
+                    "SELECT typeof(user_rowid) FROM st_user_role WHERE sys_master_rowid = {0}", rowId));
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbTheory(DatabaseType.SQLite)]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("Saving refuses a grant or a user that comes without its role, whatever role id it claims")]
+        public void Save_DetailWithoutItsRole_IsRefused(bool grant)
+        {
+            var dataSet = NewRole(Guid.NewGuid(), $"R{RunId()}", grant ? s_readGrant : [], grant ? [] : [KnownUser]);
+            dataSet.Tables[SysProgIds.Role]!.Rows.Clear();
+            var detail = dataSet.Tables[grant ? GrantTable : UserTable]!.Rows[0];
+            detail["role_id"] = "ADMIN";
+            detail[SysFields.MasterRowId] = Guid.Empty;
+            if (!grant) { detail["user_rowid"] = s_knownUserRowId; }
+            var detailRowId = ValueUtilities.CGuid(detail[SysFields.RowId]);
+            try
+            {
+                Assert.Throws<ForbiddenException>(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
+            }
+            finally
+            {
+                string databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLite, "company");
+                _fx.NewDbAccess(databaseId).ExecuteNonQuery(
+                    $"DELETE FROM {(grant ? "st_role_grant" : "st_user_role")} WHERE sys_rowid = {{0}}", detailRowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a grant added to the role the same save deletes")]
+        public void Save_GrantAddedToDeletedRole_IsRefused()
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewRole(rowId, $"R{RunId()}", []) });
+                var dataSet = _repository.GetData(rowId)!;
+                dataSet.Tables[SysProgIds.Role]!.Rows[0].Delete();
+                AddGrant(dataSet, rowId, GrantableModel, PermissionActions.Read);
+                dataSet.Tables[GrantTable]!.Rows[0]["role_id"] = "ADMIN";
+
+                Assert.Throws<ForbiddenException>(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
+                Assert.NotNull(_repository.GetData(rowId));
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbTheory(DatabaseType.SQLite)]
+        [InlineData(false)]
+        [InlineData(true)]
+        [DisplayName("Saving refuses a stored role under another id, also when the payload calls that id the original one")]
+        public void Save_RoleIdOfAnotherRole_IsRefused(bool modified)
+        {
+            var rowId = Guid.NewGuid();
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewRole(rowId, $"R{RunId()}", s_readGrant) });
+                var dataSet = _repository.GetData(rowId)!;
+                var role = dataSet.Tables[SysProgIds.Role]!.Rows[0];
+                role[SysFields.Id] = "ADMIN";
+                role.AcceptChanges();
+                if (modified) { role.SetModified(); }
+
+                Assert.Equal(PolhemMessages.RoleIdChanged, SaveFails(dataSet).MessageKey);
+            }
+            finally
+            {
+                TryDelete(rowId);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses a role the payload calls stored but the database does not hold")]
+        public void Save_StoredRoleThatDoesNotExist_IsRefused()
+        {
+            var dataSet = NewRole(Guid.NewGuid(), "ADMIN", s_readGrant);
+            dataSet.Tables[SysProgIds.Role]!.AcceptChanges();
+
+            Assert.Equal(PolhemMessages.SaveConcurrencyConflict, SaveFails(dataSet).MessageKey);
+        }
+
+        // Rebuilds one column with the type a payload could declare for it and sets every row's value.
+        [DbTheory(DatabaseType.SQLite)]
+        [InlineData(GrantTable, false)]
+        [InlineData(GrantTable, true)]
+        [InlineData(UserTable, false)]
+        [InlineData(UserTable, true)]
+        [DisplayName("Saving refuses a row of another role that the payload lists as unchanged")]
+        public void Save_UnchangedRowOfAnotherRole_IsRefused(string table, bool claimed)
+        {
+            var (own, other) = (Guid.NewGuid(), Guid.NewGuid());
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewRole(own, $"R{RunId()}", []) });
+                CreateBo().Save(new SaveArgs { DataSet = NewRole(other, $"R{RunId()}", s_readGrant, KnownUser) });
+                var dataSet = _repository.GetData(own)!;
+                var foreign = _repository.GetData(other)!.Tables[table]!.Rows[0];
+                if (claimed) { foreign[SysFields.MasterRowId] = dataSet.Tables[SysProgIds.Role]!.Rows[0][SysFields.RowId]; }
+                foreign.AcceptChanges();
+                dataSet.Tables[table]!.ImportRow(foreign);
+
+                Assert.Throws<ForbiddenException>(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
+
+                Assert.Single(_repository.GetData(other)!.Tables[table]!.Rows);
+            }
+            finally
+            {
+                TryDelete(own);
+                TryDelete(other);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Saving refuses to move an own grant into another role by listing it there as unchanged")]
+        public void Save_OwnUnchangedRowClaimingAnotherRole_IsRefused()
+        {
+            var (own, other) = (Guid.NewGuid(), Guid.NewGuid());
+            try
+            {
+                CreateBo().Save(new SaveArgs { DataSet = NewRole(own, $"R{RunId()}", s_readGrant) });
+                CreateBo().Save(new SaveArgs { DataSet = NewRole(other, $"R{RunId()}", []) });
+                var dataSet = _repository.GetData(own)!;
+                var grant = dataSet.Tables[GrantTable]!.Rows[0];
+                grant[SysFields.MasterRowId] = other;
+                // Another id, so that the form stamps its own and the row is written.
+                grant["role_id"] = "OTHER";
+                grant.AcceptChanges();
+
+                Assert.Throws<ForbiddenException>(() => CreateBo().Save(new SaveArgs { DataSet = dataSet }));
+            }
+            finally
+            {
+                TryDelete(own);
+                TryDelete(other);
+            }
+        }
+
+        private static void SetAsType(DataTable table, string fieldName, Type type, object value)
+        {
+            table.Columns.Remove(fieldName);
+            table.Columns.Add(fieldName, type);
+            foreach (DataRow row in table.Rows) { row[fieldName] = value; }
+        }
+
         private void TryDelete(Guid rowId)
         {
             try { _repository.Delete(rowId); } catch (InvalidOperationException) { /* best effort */ }

@@ -143,6 +143,30 @@ namespace Polhem.Business.UnitTests.Form
         }
 
         [DbFact(DatabaseType.SQLite)]
+        [DisplayName("A value that is not a time of day is refused when only the payload says it is the original one")]
+        public void Save_InvalidValueClaimedAsOriginal_IsRefused()
+        {
+            var form = NewForm();
+            form.CreateTables();
+            try
+            {
+                var rowId = Guid.NewGuid();
+                NewBo(form).Save(new SaveArgs { DataSet = NewRecord(form, rowId, starts: "08:00") });
+                var loaded = NewBo(form).GetData(new GetDataArgs { RowId = rowId }).DataSet!;
+                var row = loaded.Tables[form.Schema.ProgId]!.Rows[0];
+                row[Starts] = "noon";
+                row.AcceptChanges();
+                row[Note] = "edited";
+
+                Assert.Throws<InvalidRequestValueException>(() => NewBo(form).Save(new SaveArgs { DataSet = loaded }));
+            }
+            finally
+            {
+                form.DropTables();
+            }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
         [DisplayName("A value of white space is stored as the empty string, the form for not filled in")]
         public void Save_BlankTimeOfDay_StoresEmpty()
         {

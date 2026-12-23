@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Globalization;
 using Polhem.Business.Form;
 using Polhem.Core;
+using Polhem.Core.Exceptions;
 using Polhem.Definition;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
@@ -51,17 +52,31 @@ namespace Polhem.Business.Permission
         /// <summary>
         /// Adds the stored detail rows the payload does not carry, so the checks read the whole record.
         /// </summary>
-        internal static void CompleteStoredRows(SaveContext context, DataRow masterRow, string[] detailTables)
+        /// <param name="context">The save.</param>
+        /// <param name="masterRow">The payload's master row.</param>
+        /// <param name="idField">The master field that holds the record's id.</param>
+        /// <param name="detailTables">The detail tables to complete.</param>
+        /// <returns>The id the record is stored under, or <c>null</c> for a record the save adds.</returns>
+        /// <remarks>
+        /// The details name their record by its id, so the caller compares the payload's id with the returned one. The
+        /// payload's own original value is no substitute: whoever sent the payload wrote that as well.
+        /// </remarks>
+        /// <exception cref="UserMessageException">The record is not stored, or no longer.</exception>
+        internal static string? CompleteStoredRows(SaveContext context, DataRow masterRow, string idField, string[] detailTables)
         {
-            if (masterRow.RowState == DataRowState.Added) { return; }
-            var rowId = ValueUtilities.CGuid(masterRow[SysFields.RowId]);
-            if (rowId == Guid.Empty) { return; }
+            if (masterRow.RowState == DataRowState.Added) { return null; }
 
             // Read without a scope filter: the save's own scope checks have already run, and the rows read here are
             // not returned to the caller.
-            var stored = context.Repository.GetData(rowId);
-            if (stored is null) { return; }
+            var rowId = ValueUtilities.CGuid(masterRow[SysFields.RowId]);
+            var stored = rowId == Guid.Empty ? null : context.Repository.GetData(rowId);
+            if (stored is null || stored.Tables[masterRow.Table.TableName] is not { Rows.Count: > 0 } storedMaster)
+            {
+                throw new UserMessageException(PolhemMessages.SaveConcurrencyConflict,
+                    "The record was changed or deleted by someone else while it was open. Reload it and try again.");
+            }
             AggregatedDetailCompletion.ImportMissingRows(context.DataSet, stored, detailTables);
+            return ValueUtilities.CStr(storedMaster.Rows[0][idField]).Trim();
         }
 
         /// <summary>
