@@ -222,7 +222,8 @@ namespace Polhem.Web.Blazor.BehaviorTests
         {
             var cut = RenderOperatorPage();
 
-            SignInOperator(cut, ShellTestBackend.OperatorId);
+            // The spaces around the id are not sent.
+            SignInOperator(cut, $" {ShellTestBackend.OperatorId} ");
 
             cut.WaitForAssertion(() => Assert.Equal("Ops (operator)", cut.Find(".polhem-shell__user").TextContent.Trim()));
             Assert.Equal((ShellTestBackend.OperatorId, "secret"), _backend.LastOperatorLogin);

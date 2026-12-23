@@ -24,16 +24,18 @@ namespace Polhem.Hosting.Database
         {
             ArgumentNullException.ThrowIfNull(seed);
 
-            var userName = string.IsNullOrWhiteSpace(seed.UserName) ? seed.UserId : seed.UserName;
+            // Sign-in reads a stored id without the spaces around it, so an id stored with them could not sign in.
+            var userId = seed.UserId?.Trim() ?? string.Empty;
+            var userName = string.IsNullOrWhiteSpace(seed.UserName) ? userId : seed.UserName;
             var companyName = string.IsNullOrWhiteSpace(seed.CompanyName) ? seed.CompanyId : seed.CompanyName;
-            ValidateSeed(seed, userName, companyName);
+            ValidateSeed(seed, userId, userName, companyName);
             var companyId = CompanyInfo.NormalizeId(seed.CompanyId);
             var companyDatabaseId = ResolveCompanyDatabase(seed.CompanyDatabaseId);
 
             var outcome = _repositoryFactory.Value.Create<IAdministratorSeedRepository>().SeedAdministrator(
                 new AdministratorSeedRecord
                 {
-                    UserId = seed.UserId,
+                    UserId = userId,
                     UserName = userName,
                     PasswordHash = PasswordHasher.HashPassword(seed.Password),
                     CompanyId = companyId,
@@ -43,7 +45,7 @@ namespace Polhem.Hosting.Database
                 });
 
             var role = seed.AdministratorRole
-                ? SeedAdministratorRole(seed.UserId, companyId, companyDatabaseId)
+                ? SeedAdministratorRole(userId, companyId, companyDatabaseId)
                 : default;
 
             return new AdministratorSeedResult
@@ -111,9 +113,9 @@ namespace Polhem.Hosting.Database
             }
         }
 
-        private void ValidateSeed(AdministratorSeed seed, string userName, string companyName)
+        private void ValidateSeed(AdministratorSeed seed, string userId, string userName, string companyName)
         {
-            RequireText(seed.UserId, UserInfo.UserIdMaxLength, "user id", nameof(seed.UserId));
+            RequireText(userId, UserInfo.UserIdMaxLength, "user id", nameof(seed.UserId));
             RequireText(userName, MaxUserNameLength, "user name", nameof(seed.UserName));
             RequireText(seed.CompanyId, CompanyInfo.CompanyIdMaxLength, "company id", nameof(seed.CompanyId));
             if (!CompanyInfo.IsValidId(CompanyInfo.NormalizeId(seed.CompanyId)))

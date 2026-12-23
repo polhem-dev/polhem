@@ -1,12 +1,17 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Polhem.Core.Security;
+using Polhem.Business.Security;
 using Polhem.Business.System;
+using Polhem.Db;
 using Polhem.Db.Manager;
 using Polhem.Definition;
 using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
+using Polhem.Definition.Language;
+using Polhem.Definition.Security;
 using Polhem.Repository.Abstractions.System;
 using Polhem.Tests.Shared;
 using Polhem.Core.Exceptions;
@@ -34,6 +39,20 @@ namespace Polhem.Business.UnitTests
         private IDbConnectionManager ConnectionManager => _fx.GetRequiredService<IDbConnectionManager>();
 
         private SystemBusinessObject NewBo() => new(TestBusinessObjectContext.Create(_fx), Guid.Empty, SysProgIds.System);
+
+        private SystemBusinessObject NewBo(ILoginAttemptTracker tracker)
+            => new(TestBusinessObjectContext.CreateWithOverrides(_fx, (typeof(ILoginAttemptTracker), tracker)), Guid.Empty, SysProgIds.System);
+
+        private static LoginResult Login(SystemBusinessObject bo, string userId, string password)
+            => bo.Login(new LoginArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, Password = password });
+
+        private void Rename(string userId, string newUserId)
+            => _fx.NewDbAccess(TestUsers.DefaultDatabaseId).Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                "UPDATE st_user SET sys_id = {0} WHERE sys_id = {1}", newUserId, userId));
+
+        private CompanyUserRow? FindAccount(string userId)
+            => _fx.GetRequiredService<Repository.Abstractions.Factories.IRepositoryFactory>().Create<ICompanyUserRepository>()
+                .FindAccount(TestUsers.DefaultDatabaseId, SharedDatabaseState.SeedCompanyId, userId);
 
         /// <summary>
         /// Runs <paramref name="test"/> against a fresh user row whose stored hash is <paramref name="storedHash"/>.
@@ -108,6 +127,66 @@ namespace Polhem.Business.UnitTests
                 var ex = Assert.Throws<UserMessageException>(
                     () => NewBo().Login(new LoginArgs { CompanyId = SharedDatabaseState.SeedCompanyId, UserId = userId, Password = "wrong " + Password }));
                 Assert.Equal(RejectionMessage, ex.Message);
+            });
+        }
+
+        // Spellings SQL Server matches with the stored id: it ignores trailing spaces, and its default collation ignores
+        // width.
+        [DbTheory(DatabaseType.SQLServer)]
+        [InlineData("{0} ")]
+        [InlineData("{0}  ")]
+        [InlineData("\uFF41{1}")]
+        [DisplayName("A locked-out account cannot be signed in to with the right password under another spelling the database matches")]
+        public void Login_LockedOutAccount_VariantSpellingRefusedLikeWrongPassword(string format)
+        {
+            WithUser(PasswordHasher.HashPassword(Password), longId =>
+            {
+                // Short enough that the longer spellings pass the length check, which would refuse them by itself.
+                string userId = longId[..16];
+                Rename(longId, userId);
+                try
+                {
+                    string variant = string.Format(CultureInfo.InvariantCulture, format, userId, userId[1..]);
+                    Assert.True(variant.Length <= UserInfo.UserIdMaxLength);
+                    Assert.Equal(userId, FindAccount(variant)?.UserId);
+                    var tracker = new LoginAttemptTracker(2, TimeSpan.FromMinutes(5));
+                    var wrong = Assert.Throws<UserMessageException>(() => Login(NewBo(tracker), userId, "wrong " + Password));
+                    Assert.Throws<UserMessageException>(() => Login(NewBo(tracker), userId, "wrong " + Password));
+                    var locked = Assert.Throws<UserMessageException>(() => Login(NewBo(tracker), userId, Password));
+                    Assert.Equal(PolhemMessages.LoginAccountLocked, locked.MessageKey);
+
+                    var refused = Assert.Throws<UserMessageException>(() => Login(NewBo(tracker), variant, Password));
+
+                    Assert.Equal(PolhemMessages.LoginInvalidCredentials, refused.MessageKey);
+                    Assert.Equal(wrong.Message, refused.Message);
+                    // The refusal counts as a failure of its own.
+                    Assert.Throws<UserMessageException>(() => Login(NewBo(tracker), variant, Password));
+                    Assert.True(tracker.IsLockedOut(SharedDatabaseState.SeedCompanyId, variant));
+                }
+                finally
+                {
+                    Rename(userId, longId);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Login accepts the login id in another letter case, which the lockout counts as the same account")]
+        public void Login_DifferentCase_Succeeds()
+        {
+            WithUser(PasswordHasher.HashPassword(Password), userId =>
+            {
+                Assert.NotEqual(userId, userId.ToUpperInvariant());
+
+                var result = Login(NewBo(), userId.ToUpperInvariant(), Password);
+                try
+                {
+                    Assert.Equal(userId, result.UserId);
+                }
+                finally
+                {
+                    RemoveSession(result.AccessToken);
+                }
             });
         }
 

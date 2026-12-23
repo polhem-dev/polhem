@@ -7,6 +7,11 @@ namespace Polhem.Definition.Security
     /// An account is named by the company signed in to and the login id, because a login id is unique only within its
     /// owner company (ADR-071): two companies' accounts with the same id are counted apart and never lock each other
     /// out.
+    /// <para>
+    /// IMPORTANT: an implementation compares both ids with <see cref="StringComparison.OrdinalIgnoreCase"/>, as the
+    /// framework's tracker does. Sign-in accepts a login id in any letter case where the database does, so a tracker
+    /// that tells letter cases apart gives each of them failure attempts of its own.
+    /// </para>
     /// </remarks>
     public interface ILoginAttemptTracker
     {

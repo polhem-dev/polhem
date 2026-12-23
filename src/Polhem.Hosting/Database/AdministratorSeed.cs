@@ -7,7 +7,7 @@ namespace Polhem.Hosting.Database
     public sealed class AdministratorSeed
     {
         /// <summary>
-        /// Gets or sets the user id the administrator signs in with.
+        /// Gets or sets the user id the administrator signs in with; spaces around it are not stored.
         /// </summary>
         public string UserId { get; set; } = "admin";
 
