@@ -169,6 +169,12 @@ rate-limited per client address (read from the `CF-Connecting-IP` header of the 
 batches and bodies over 1 MB. Since an operator manages the installation, the host also refuses to start while the
 deployment has any operator account (`db operator add`). `Demo/NorthwindDemo.cs` has the details.
 
+What every visitor shares stays as seeded there, whether the change comes from a front end or straight from `/api`: the
+`demo`, `demo-tw` and `demo-ro` accounts cannot be edited or disabled and their passwords cannot be changed or reset, the
+seeded roles cannot be changed or deleted, no other role can list a seeded account, and permission models are read-only.
+The answer says why. Accounts and roles a visitor adds work as usual, so every account command can be tried on them.
+`Demo/SharedAccounts.cs` has the details; the development hosts have none of these limits.
+
 The same site runs as one container, built from the repository root with [`Dockerfile`](Dockerfile). The database
 lives inside the container and is seeded at startup, so a new container starts from the seed data again:
 

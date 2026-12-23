@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- zh-TW text of the messages the public demo site answers with when a visitor changes what every visitor shares
+     (Polhem.Northwind.Blazor/Demo/SharedAccounts.cs, which carries the English text inline). -->
+<LanguageResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Namespace="DemoSite" Lang="zh-TW">
+  <Items>
+    <LanguageItem Key="AccountFixed" Value="這個帳號由示範網站的所有訪客共用，不能變更。請新增自己的帳號來試用。" />
+    <LanguageItem Key="RoleFixed" Value="示範網站的共用帳號依賴這個角色，不能變更。請新增自己的角色來試用。" />
+    <LanguageItem Key="RoleUserFixed" Value="示範網站的共用帳號不能變更角色。請新增自己的帳號來試用。" />
+    <LanguageItem Key="PermissionModelFixed" Value="權限模型會影響示範網站的所有訪客，在這裡只能檢視。" />
+  </Items>
+</LanguageResource>

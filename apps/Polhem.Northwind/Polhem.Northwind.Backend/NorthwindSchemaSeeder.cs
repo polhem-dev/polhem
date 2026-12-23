@@ -150,6 +150,15 @@ public static partial class NorthwindSchemaSeeder
             NorthwindCredentials.ReadOnlyDisplayName, NorthwindCredentials.Culture, "E003"),
     };
 
+    private static readonly Lazy<string[]> s_roleIds = new(() =>
+        [.. ReadRows(Path.Combine(AppContext.BaseDirectory, "SeedData"), "Role.json").Select(row => row["sys_id"].GetString()!)]);
+
+    /// <summary>Gets the login ids of the accounts the seeder writes.</summary>
+    public static IReadOnlyList<string> AccountIds { get; } = [.. s_accounts.Select(account => account.UserId)];
+
+    /// <summary>Gets the ids of the roles the seeder writes.</summary>
+    public static IReadOnlyList<string> RoleIds => s_roleIds.Value;
+
     public static void EnsureSchemaAndSeed(
         IDefineAccess defineAccess, IDbConnectionManager connectionManager, IDbAccessFactory dbAccessFactory)
     {
