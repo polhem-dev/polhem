@@ -9,10 +9,9 @@ the `pull_request` trigger deliberately has none, because `build` is a required 
 `main` and a required check that never starts would leave a documentation-only pull request waiting forever (the
 reason is also written next to the trigger).
 
-A pull request whose changes are **all `.md` files** still starts the `build` job, but the job skips every build,
-test, pack and SonarCloud step and reports success (the "Detect documentation-only pull request" step). Only the
-`sqlserver` service container starts anyway, because `services:` has no `if:`. **One `.md` file next to any other file
-builds normally**, and `[all-db]` in the title of a documentation-only pull request has no effect. The documents
+A pull request whose changes are **all `.md` files** still starts the jobs of `build-ci.yml`, but each skips every build,
+test and pack step and reports success (the "Detect documentation-only pull request" step). **One `.md` file next to any
+other file builds normally**, and `[all-db]` in the title of a documentation-only pull request has no effect. The documents
 themselves are checked by `docs-check.yml`, which always runs.
 
 **Why the push filter exists**: samples/ are demos and docs/ are documents; changes to either do not affect the
@@ -21,7 +20,7 @@ correctness of the NuGet packages, and this saves runner time.
 **Day-to-day effect**: every change reaches `main` through a pull request (`maintainers/branch-protection-setup.md`),
 so the pull request's own run is the check. After a pull request that touches only `samples/**` or `docs/**` is
 merged, **the push to `main` starts no Build CI run**: there is nothing to wait for and nothing for `/ci-watch` to look
-at. SonarCloud only runs in full mode after the tests, so a samples-only fix is not reflected there either.
+at. SonarCloud scans `main` in a workflow of its own, once a week or when dispatched, whatever a merge touched.
 (If the same merge touches both src/ and samples/, CI runs.)
 
 ### ⚠️ The related gap: three solutions are never built at all
@@ -190,7 +189,7 @@ dotnet build <project>.csproj -c Release --no-incremental -p:TreatWarningsAsErro
 # After reading the warnings, remove the PackageReference again.
 ```
 
-Much faster than waiting for a full-mode CI run, and the only way to run Sonar rules on the C# under `tools/`.
+Much faster than waiting for a scan of `main`, and the only way to run Sonar rules on the C# under `tools/`.
 
 ### One claim this method overturned: where the guard sits has nothing to do with S2077
 

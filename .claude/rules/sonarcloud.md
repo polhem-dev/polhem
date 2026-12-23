@@ -62,7 +62,7 @@ cannot be merged), mark it *Won't Fix* in the SonarCloud UI with the reason writ
 unnamed method just to lower the score.** That only moves the score elsewhere, and the reader still has to jump
 around.
 
-**Local reproduction** (CI runs Sonar only in full mode): S3776 is not enabled by default in the NuGet analyzer
+**Local reproduction** (CI scans `main` once a week, never a pull request): S3776 is not enabled by default in the NuGet analyzer
 package. You need to temporarily add a `PackageReference` and enable it explicitly in `.editorconfig`; details are in
 `maintainers/gotchas/test-ci-release.md`.
 

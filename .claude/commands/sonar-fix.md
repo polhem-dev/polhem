@@ -12,6 +12,14 @@ State files: `.claude/sonar-fix-state/` (created on the first run)
 
 ## FETCH phase
 
+The data is that of the last scan of `main`: `sonarcloud.yml` runs once a week and when dispatched by hand. Compare the
+commit of the latest analysis with `main` first; when it is behind, ask the user whether to dispatch a scan
+(`gh workflow run sonarcloud.yml --ref main`) and wait for it, so that fixed issues are not handled again:
+
+```bash
+curl -s "https://sonarcloud.io/api/project_analyses/search?project=polhem-dev_polhem&ps=1"
+```
+
 The SonarCloud API allows anonymous reads for a public project, so the queries below need no token:
 
 ```bash
@@ -102,7 +110,9 @@ Fix mode uses `/loop` to repeat until an end condition holds.
       <the Co-Authored-By trailer this session's own instructions specify>
       ); do not hard-code a model name in the trailer
    b. Get the commit to main as .claude/rules/pull-request.md describes
-   c. Call /ci-watch to watch CI + the quality gate until they pass (do not implement this logic yourself)
+   c. Call /ci-watch to watch CI until it passes (do not implement this logic yourself)
+   d. After the merge, dispatch a scan and wait for it: `gh workflow run sonarcloud.yml --ref main`. Without it the next
+      round reads the old issue list and coverage
 
 7. Go to the next round, back to step 1
 
@@ -160,3 +170,4 @@ If after 2 rounds the total issue count, coverage and skip list are all unchange
 - `.claude/rules/testing.md`: test writing patterns
 - `.claude/rules/pull-request.md`: how changes reach `main`, and CI failure handling
 - `.claude/commands/ci-watch.md`: the downstream skill that watches CI after the change is pushed
+- `maintainers/ci-sonarcloud-setup.md`: when `main` is scanned, and how the scan is set up

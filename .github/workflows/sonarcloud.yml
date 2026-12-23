@@ -1,0 +1,107 @@
+name: SonarCloud
+
+# Analyses `main` once a week, and on demand before a release (`.claude/rules/releasing.md`). It is separate from
+# `build-ci.yml` because the scanner, its second build and the coverage collection added several minutes to every
+# full-mode pull request. What guards a pull request is the strict build and the tests there.
+# `maintainers/ci-sonarcloud-setup.md` describes the SonarCloud side.
+on:
+  schedule:
+    # Sunday 18:17 UTC. Away from the full hour, when GitHub delays scheduled runs most.
+    - cron: '17 18 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonarcloud
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+    # A manual dispatch can name any branch, and SonarCloud's free plan serves the data of the main branch only. Without
+    # this check such a run would look successful and leave the results of `main` as they were.
+    - name: Check that the run is on main
+      if: github.ref != 'refs/heads/main'
+      run: |
+        echo "::error::SonarCloud analyses main only. Run this workflow on main."
+        exit 1
+
+    - name: Checkout code
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+      with:
+        # SonarCloud reads the whole history to date each line for the new code period.
+        fetch-depth: 0
+
+    # Always full mode, so the coverage includes every database provider.
+    - name: Resolve database scope
+      id: scope
+      env:
+        DISPATCH_SCOPE: all
+      run: .github/scripts/resolve-db-scope.sh
+
+    - name: Start test databases
+      env:
+        FULL: ${{ steps.scope.outputs.full }}
+      run: .github/scripts/start-test-databases.sh
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7  # v5.2.0
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Setup Java (for SonarScanner)
+      uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654  # v5.2.0
+      with:
+        distribution: zulu
+        java-version: '17'
+
+    - name: Cache SonarCloud packages
+      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae  # v5.0.5
+      with:
+        path: ~/.sonar/cache
+        key: ${{ runner.os }}-sonar
+        restore-keys: ${{ runner.os }}-sonar
+
+    - name: Install SonarScanner for .NET
+      run: dotnet tool install --global dotnet-sonarscanner
+
+    - name: SonarScanner Begin
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      run: |
+        dotnet sonarscanner begin \
+          /k:"polhem-dev_polhem" \
+          /o:"polhem-dev" \
+          /d:sonar.token="$SONAR_TOKEN" \
+          /d:sonar.host.url="https://sonarcloud.io" \
+          /s:"$GITHUB_WORKSPACE/SonarQube.Analysis.xml"
+
+    # The scanner analyses what the compiler sees between Begin and End, so the solution must be compiled completely
+    # here: `--no-incremental` keeps that true even if a step above ever builds something.
+    # This is also the only build that checks S2699, which tests/Directory.Build.props makes an error.
+    - name: Build
+      run: dotnet build Polhem.slnx --configuration Release --no-incremental
+
+    - name: Prepare test databases
+      env:
+        FULL: ${{ steps.scope.outputs.full }}
+      run: .github/scripts/prepare-test-databases.sh
+
+    # The browser tests run here too, so their coverage counts. The template tests stay out: they
+    # generate, build and start whole applications, which takes several minutes and is not a test of the code in `src/`.
+    # SonarScanner for .NET cannot read coverlet's default Cobertura output, hence the OpenCover format.
+    - name: Test with coverage
+      run: >-
+        dotnet test Polhem.slnx --configuration Release --no-build --verbosity normal
+        --filter "FullyQualifiedName!~Polhem.Templates.UnitTests."
+        --collect:"XPlat Code Coverage;Format=opencover"
+
+    - name: SonarScanner End
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"

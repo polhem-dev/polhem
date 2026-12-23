@@ -7,7 +7,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
-    <!-- Second safeguard: the Sonar-wrapped build in build-ci.yml weakens the effect of TreatWarningsAsErrors on
+    <!-- Second safeguard: the Sonar-wrapped build in sonarcloud.yml weakens the effect of TreatWarningsAsErrors on
          some analyzer rules. WarningsAsErrors hardens them by name, and the Sonar ruleset cannot override it. -->
     <WarningsAsErrors>$(WarningsAsErrors);IDE0005;CA1861;S2699</WarningsAsErrors>
 

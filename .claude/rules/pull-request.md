@@ -3,8 +3,8 @@
 ## Every change reaches `main` through a pull request
 
 `main` is protected and merges through GitHub's merge queue: the queue builds `main` with the pull requests queued
-ahead and this one, and merges when the `build`, `templates` and `browser` checks of `.github/workflows/build-ci.yml`
-and the `docs` check of `.github/workflows/docs-check.yml` pass there. A branch does not have to be up to date with
+ahead and this one, and merges when the `build`, `aot`, `templates` and `browser` checks of
+`.github/workflows/build-ci.yml` and the `docs` check of `.github/workflows/docs-check.yml` pass there. A branch does not have to be up to date with
 `main`, so another merge does not send it back to update and run CI again. The protection applies to administrators
 too. Nobody pushes to `main` directly, maintainers included. Pull requests are squash merged. The settings themselves are the polhem-dev baseline (`repo-baseline.json` in polhem-dev/.github);
 `maintainers/branch-protection-setup.md` records what is specific to this repository.
