@@ -68,7 +68,7 @@ for (const { tag } of releases) {
   execFileSync('tar', ['-x', '-C', tree], { input: git(['archive', '--format=tar', tag], 'buffer') });
   execFileSync(
     process.execPath,
-    [path.join(scriptsDir, 'sync-docs.mjs'), '--version', tag.slice(1), '--ref', tag, '--tree', tree],
+    [path.join(scriptsDir, 'sync-docs.mjs'), '--version', tag.slice(1)],
     { stdio: 'inherit' },
   );
 }

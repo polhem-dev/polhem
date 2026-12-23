@@ -23,10 +23,11 @@
 // sections of their own README.md, matched by position. A document the index does not list is put in a last category
 // and reported, so the index and the site do not drift apart unnoticed.
 //
-// With `--version <name> --ref <tag> --tree <dir>` it writes a released version of the documents instead, for the
-// site's default: <dir> holds the files of the release tag <tag> (scripts/sync-versions.mjs extracts them), and the output goes to
-// the folders Docusaurus reads a version <name> from (versioned_docs/, versioned_sidebars/ and the zh-TW copies), with
-// the links that leave docs/ pointing to GitHub at the tag and the last-updated dates read from the tag's history.
+// With `--version <name>` it writes a released version of the documents instead, for the site's default: it reads the
+// files of the release tag v<name>, which scripts/sync-versions.mjs has extracted into generated/versions/v<name>/, and
+// the output goes to the folders Docusaurus reads a version <name> from (versioned_docs/, versioned_sidebars/ and the
+// zh-TW copies), with the links that leave docs/ pointing to GitHub at the tag and the last-updated dates read from the
+// tag's history.
 //
 // The documents under tutorials/ have a sidebar of their own, reached from the Tutorials item of the navbar. The
 // index lists them like any others: the first link of their section names the series and opens its README.md, the
@@ -42,17 +43,25 @@ import { expandSnippets } from './snippets.mjs';
 
 const websiteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const gitDir = path.resolve(websiteDir, '..');
-const { values: options } = parseArgs({
-  options: { version: { type: 'string' }, ref: { type: 'string' }, tree: { type: 'string' } },
-});
-if (options.version && !(options.ref && options.tree)) {
-  throw new Error('sync-docs: --version needs --ref and --tree.');
+const { values: options } = parseArgs({ options: { version: { type: 'string' } } });
+
+// The release tag to read, or undefined for the working tree. The argument only selects one of the extracted trees, so
+// no text from the command line reaches a path or a git command.
+function findReleaseTag(name) {
+  if (name === undefined) return undefined;
+  const treesDir = path.join(websiteDir, 'generated', 'versions');
+  const extracted = fs.existsSync(treesDir) ? fs.readdirSync(treesDir) : [];
+  const tag = extracted.find((entry) => entry === `v${name}`);
+  if (!tag) throw new Error('sync-docs: --version must name a release that sync-versions.mjs has extracted.');
+  return tag;
 }
-const version = options.version;
+
+const releaseTag = findReleaseTag(options.version);
+const version = releaseTag?.slice(1);
 // The files the documents come from: the working tree, or the extracted files of a release tag.
-const repoDir = options.tree ? path.resolve(options.tree) : gitDir;
+const repoDir = releaseTag ? path.join(websiteDir, 'generated', 'versions', releaseTag) : gitDir;
 const docsDir = path.join(repoDir, 'docs');
-const githubRef = options.ref ?? 'main';
+const githubRef = releaseTag ?? 'main';
 
 const SOURCE_LANG = 'en';
 const GITHUB_BLOB = `https://github.com/polhem-dev/polhem/blob/${githubRef}/`;
@@ -164,7 +173,7 @@ function readLastUpdates() {
   const dates = new Map();
   let output = '';
   try {
-    const range = options.ref ? [options.ref] : [];
+    const range = releaseTag ? [releaseTag] : [];
     output = execFileSync('git', ['log', '--format=@%cs', '--name-only', ...range, '--', 'docs'], {
       cwd: gitDir,
       encoding: 'utf8',
@@ -373,4 +382,4 @@ function writeSidebarTranslations(lang) {
 for (const lang of Object.keys(targets)) syncLanguage(lang);
 buildSidebars();
 for (const lang of Object.keys(targets)) if (lang !== SOURCE_LANG) writeSidebarTranslations(lang);
-console.log(version ? `sync-docs: copied docs/ of ${options.ref} into version ${version}.` : 'sync-docs: copied docs/ into the site.');
+console.log(version ? `sync-docs: copied docs/ of ${releaseTag} into version ${version}.` : 'sync-docs: copied docs/ into the site.');
