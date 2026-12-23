@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { themes as prismThemes } from 'prism-react-renderer';
 
 const repoUrl = 'https://github.com/polhem-dev/polhem';
-const siteUrl = 'https://polhem-dev.github.io';
+const siteUrl = 'https://docs.polhem.dev';
 const baseUrl = '/polhem/';
 
 // The order of the documents in llms.txt and llms-full.txt: the index, getting started and the tutorials first, the
