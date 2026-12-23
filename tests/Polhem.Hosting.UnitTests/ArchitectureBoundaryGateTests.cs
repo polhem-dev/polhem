@@ -177,8 +177,8 @@ namespace Polhem.Hosting.UnitTests
             // The filter is by namespace rather than by tool name, because each instrumentation tool injects
             // under its own namespace.
             //
-            // Lite-mode CI cannot catch this: coverage is collected only in full mode (the
-            // `--collect:"XPlat Code Coverage"` in build-ci.yml). A local reproduction needs the same flag.
+            // A pull request cannot catch this: coverage is collected only by the scan of `main` (the
+            // `--collect:"XPlat Code Coverage"` in sonarcloud.yml). A local reproduction needs the same flag.
             var types = assembly.GetTypes()
                 .Where(type => !type.IsNested)
                 .Where(type => type.Namespace is not null

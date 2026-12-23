@@ -19,26 +19,26 @@ queue tests every merge on top of the latest `main` instead.
 
 ## Required checks
 
-`build`, `templates` and `browser` are the jobs of `build-ci.yml`, and `docs` is the job of `docs-check.yml`.
+`build`, `aot`, `templates` and `browser` are the jobs of `build-ci.yml`, and `docs` is the job of `docs-check.yml`.
+`aot` runs the test projects of what a mobile head ships again without dynamic code; it builds everything with a setting
+of its own, so nothing was gained by running it at the end of `build`.
 `templates` runs the template tests (`tests/Polhem.Templates.UnitTests`) beside `build`, which leaves them out: they
 generate, build, publish and start whole applications one after another, and in `build` they decided how long its test
-step took. `browser` runs the browser tests (the `*.BrowserTests` projects) beside `build` in lite mode, for the same
-reason; in full mode `build` runs them so that their coverage reaches SonarCloud, and `browser` skips them.
+step took. `browser` runs the browser tests (the `*.BrowserTests` projects) beside `build`, for the same reason.
 
 ## Constraints on the workflows
 
 - **Every required check runs on `merge_group`.** `build-ci.yml` and `docs-check.yml` both trigger on it, so `build`,
-  `templates`, `browser` and `docs` report on the queue's commit. In the queue:
+  `aot`, `templates`, `browser` and `docs` report on the queue's commit. In the queue:
   - `.github/scripts/resolve-db-scope.sh` reads `[all-db]` from the queued commit, whose message starts with the pull
-    request's title, and leaves SonarCloud out: the queue builds on a temporary branch with a new name each time;
+    request's title;
   - `.github/scripts/detect-docs-only.sh` compares with the `main` the queue starts from.
 
   The headers of both scripts record the reasons.
 
 - **Documentation-only pull requests pass inside `build`.** The `pull_request` trigger of `build-ci.yml` has no `paths`
   filter; its `push` trigger still has one. A pull request that changes only `.md` files is recognized inside the
-  `build`, `templates` and `browser` jobs: each starts, skips its build and tests (and `build` its SonarCloud
-  analysis), and reports success. The detection is a step of each job, not a job of its own: GitHub reports a job
+  `build`, `aot`, `templates` and `browser` jobs: each starts, skips its build and tests, and reports success. The detection is a step of each job, not a job of its own: GitHub reports a job
   skipped by `if:` as passing, so a failed detection job would let the pull request merge. Every job runs
   `.github/scripts/detect-docs-only.sh`, whose header records the rules and their reasons.
 - **The push that created `main` did not start `build-ci.yml`.** On 2026-09-26 the first push of this repository
