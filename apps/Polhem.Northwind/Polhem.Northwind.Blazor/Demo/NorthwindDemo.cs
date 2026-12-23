@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.FileProviders;
+using Polhem.Business;
 using Polhem.Core;
 using Polhem.Db;
 using Polhem.Definition.Database;
@@ -110,9 +111,26 @@ public static class NorthwindDemo
         // which only permits the `none` encryptor, changes nothing here.
         SysInfo.IsDebugMode = false;
         builder.Services.Replace(ServiceDescriptor.Singleton<ILoginAttemptTracker, NoLockoutLoginAttemptTracker>());
+        ProtectSharedAccounts(builder.Services);
 
         AddForwardedClientAddress(builder.Services);
         AddRateLimits(builder.Services);
+    }
+
+    /// <summary>
+    /// Keeps a visitor from changing the accounts every visitor shares, and the roles and permission models they work
+    /// through.
+    /// </summary>
+    /// <param name="services">The services, with the backend already registered.</param>
+    /// <remarks>See <see cref="SharedAccounts"/>.</remarks>
+    internal static void ProtectSharedAccounts(IServiceCollection services)
+    {
+        // The backend's resolver stays the one that reads the registry; `Single` stops the host if it is not there.
+        var registered = services.Single(service => service.ServiceType == typeof(IBoTypeResolver));
+        var create = registered.ImplementationFactory
+            ?? throw new InvalidOperationException($"{nameof(IBoTypeResolver)} is expected to be registered with a factory.");
+        services.Replace(ServiceDescriptor.Singleton<IBoTypeResolver>(
+            provider => new SharedAccountBoTypeResolver((IBoTypeResolver)create(provider))));
     }
 
     /// <summary>

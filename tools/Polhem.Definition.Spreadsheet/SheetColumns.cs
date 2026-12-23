@@ -34,6 +34,23 @@ internal static class SheetColumns
             },
         };
 
+    /// <summary>
+    /// A column whose cell holds a small collection as text. <c>parse</c> returns an error message, or
+    /// <see langword="null"/> when the text was accepted; <see cref="Text"/> would discard that message.
+    /// </summary>
+    public static SheetColumn<T> List<T>(
+        string key, SheetText label, Func<T, string> format, Func<T, string, string?> parse,
+        SheetText hint = default, double width = 14)
+        => new()
+        {
+            Key = key,
+            Label = label,
+            Hint = hint == default ? SheetText.Empty : hint,
+            Width = width,
+            Export = row => format(row),
+            Import = parse,
+        };
+
     public static SheetColumn<T> Int<T>(
         string key, SheetText label, Func<T, int> get, Action<T, int> set,
         SheetText hint = default, bool advanced = false, double width = 10)

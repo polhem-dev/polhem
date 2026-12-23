@@ -47,6 +47,7 @@ Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1
 - Business objects do not publish streaming methods: `PolhemMethodPolicy` admits only methods that take one parameter.
 - The Fluent UI package keeps a date typed over a slow link instead of overwriting it with an earlier state.
 - The Blazor packages require ASP.NET Core Components 10.0.16, which fixes CVE-2026-136568 in `Microsoft.Extensions.Validation`.
+- A form workbook import reports an invalid List items or Relation mappings cell and stops, instead of dropping part of the cell.
 - Avalonia 12.2.2 and Semi.Avalonia 12.2.0.
 - The iOS head of the `polhem-avalonia` template declares the UIKit scene manifest that the iOS 27 SDK requires.
 

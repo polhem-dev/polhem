@@ -26,6 +26,10 @@
     <Compile Include="..\Shared\NorthwindDemoSite.cs" Link="Demo\NorthwindDemoSite.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Polhem.Northwind.Backend.UnitTests" />
+  </ItemGroup>
+
   <!-- Polhem.JsonRpc.AspNetCore serves the endpoint of the Demo environment (Demo/NorthwindDemo.cs).
        PolhemJsonRpcSource switches to a local checkout; see PolhemJsonRpc.props. -->
   <Import Project="..\..\..\PolhemJsonRpc.props" />

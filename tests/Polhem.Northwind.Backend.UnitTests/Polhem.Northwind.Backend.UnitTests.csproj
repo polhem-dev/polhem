@@ -28,6 +28,8 @@
     <!-- The demo backend's seeder runs here as the demo runs it; its SeedData files reach this output folder through
          the reference. -->
     <ProjectReference Include="..\..\apps\Polhem.Northwind\Polhem.Northwind.Backend\Polhem.Northwind.Backend.csproj" />
+    <!-- The public demo site's own rules (Demo/), which run over the same seeded backend. -->
+    <ProjectReference Include="..\..\apps\Polhem.Northwind\Polhem.Northwind.Blazor\Polhem.Northwind.Blazor.csproj" />
     <ProjectReference Include="..\Polhem.Tests.Shared\Polhem.Tests.Shared.csproj" />
   </ItemGroup>
 
