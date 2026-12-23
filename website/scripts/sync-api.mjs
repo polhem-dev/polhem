@@ -47,7 +47,7 @@ const KINDS = [
 ];
 
 // Marks the place of a block set aside while the text around it is converted. A private use character has no meaning in
-// text, so documentation comments have no reason to hold one.
+// text; convertPages fails on a page that holds one.
 const MARK = '\uE000';
 
 const toPosix = (p) => p.split(path.sep).join('/');
@@ -198,6 +198,7 @@ function convertPages({ types, namespacePages, anchors }) {
   }
 
   for (const t of types.values()) {
+    if (t.text.includes(MARK)) throw new Error(`The API page of ${t.base} holds U+E000, which sync-api uses as a mark.`);
     const blocks = [];
     const keep = (block) => `${MARK}${blocks.push(block) - 1}${MARK}`;
     let text = t.text.replace(/^```[\s\S]*?^```$/gm, keep);
