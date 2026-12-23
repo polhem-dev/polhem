@@ -589,25 +589,31 @@ Polhem.Db.Storage.DbDefineStorage.GetCustomizeLanguage(string! customizeId, stri
 Polhem.Db.Storage.DbDefineStorage.GetCustomizeMenuSettings(string! customizeId) -> Polhem.Definition.Settings.MenuSettings?
 Polhem.Db.Storage.DbDefineStorage.GetCustomizePluginSettings(string! customizeId) -> Polhem.Definition.Settings.PluginSettings?
 Polhem.Db.Storage.DbDefineStorage.GetCustomizeProgramSettings(string! customizeId) -> Polhem.Definition.Settings.ProgramSettings?
+Polhem.Db.Storage.DbDefineStorage.GetDatabaseSettings() -> Polhem.Definition.Settings.DatabaseSettings!
 Polhem.Db.Storage.DbDefineStorage.GetDbCategorySettings() -> Polhem.Definition.Settings.DbCategorySettings?
 Polhem.Db.Storage.DbDefineStorage.GetFormLayout(string! layoutId) -> Polhem.Definition.Layouts.FormLayout?
 Polhem.Db.Storage.DbDefineStorage.GetFormSchema(string! progId) -> Polhem.Definition.Forms.FormSchema?
 Polhem.Db.Storage.DbDefineStorage.GetFormSchemaIds() -> System.Collections.Generic.IReadOnlyList<string!>!
 Polhem.Db.Storage.DbDefineStorage.GetLanguage(string! lang, string! ns) -> Polhem.Definition.Language.LanguageResource?
 Polhem.Db.Storage.DbDefineStorage.GetMenuSettings() -> Polhem.Definition.Settings.MenuSettings?
+Polhem.Db.Storage.DbDefineStorage.GetPermissionModels() -> Polhem.Definition.Settings.PermissionModels?
 Polhem.Db.Storage.DbDefineStorage.GetPluginSettings() -> Polhem.Definition.Settings.PluginSettings?
 Polhem.Db.Storage.DbDefineStorage.GetProgramSettings() -> Polhem.Definition.Settings.ProgramSettings?
+Polhem.Db.Storage.DbDefineStorage.GetSystemSettings() -> Polhem.Definition.Settings.SystemSettings!
 Polhem.Db.Storage.DbDefineStorage.GetTableSchema(string! categoryId, string! tableName) -> Polhem.Definition.Database.TableSchema?
 Polhem.Db.Storage.DbDefineStorage.GetUnitSettings() -> Polhem.Definition.Settings.UnitSettings?
 Polhem.Db.Storage.DbDefineStorage.SaveCurrencySettings(Polhem.Definition.Settings.CurrencySettings! settings) -> void
 Polhem.Db.Storage.DbDefineStorage.SaveCustomizePluginSettings(string! customizeId, Polhem.Definition.Settings.PluginSettings! settings) -> void
+Polhem.Db.Storage.DbDefineStorage.SaveDatabaseSettings(Polhem.Definition.Settings.DatabaseSettings! settings) -> void
 Polhem.Db.Storage.DbDefineStorage.SaveDbCategorySettings(Polhem.Definition.Settings.DbCategorySettings! settings) -> void
 Polhem.Db.Storage.DbDefineStorage.SaveFormLayout(Polhem.Definition.Layouts.FormLayout! formLayout) -> void
 Polhem.Db.Storage.DbDefineStorage.SaveFormSchema(Polhem.Definition.Forms.FormSchema! formSchema) -> void
 Polhem.Db.Storage.DbDefineStorage.SaveLanguage(Polhem.Definition.Language.LanguageResource! resource) -> void
 Polhem.Db.Storage.DbDefineStorage.SaveMenuSettings(Polhem.Definition.Settings.MenuSettings! settings) -> void
+Polhem.Db.Storage.DbDefineStorage.SavePermissionModels(Polhem.Definition.Settings.PermissionModels! models) -> void
 Polhem.Db.Storage.DbDefineStorage.SavePluginSettings(Polhem.Definition.Settings.PluginSettings! settings) -> void
 Polhem.Db.Storage.DbDefineStorage.SaveProgramSettings(Polhem.Definition.Settings.ProgramSettings! settings) -> void
+Polhem.Db.Storage.DbDefineStorage.SaveSystemSettings(Polhem.Definition.Settings.SystemSettings! settings) -> void
 Polhem.Db.Storage.DbDefineStorage.SaveTableSchema(string! categoryId, Polhem.Definition.Database.TableSchema! tableSchema) -> void
 Polhem.Db.Storage.DbDefineStorage.SaveUnitSettings(Polhem.Definition.Settings.UnitSettings! settings) -> void
 const Polhem.Db.CommandTextVariable.CompanyId = "{@CompanyId}" -> string!

@@ -274,6 +274,7 @@ Polhem.UI.Core.IUserContext.Capabilities.get -> System.Collections.Generic.IRead
 Polhem.UI.Core.IUserContext.Company.get -> Polhem.Definition.Identity.CompanyInfo?
 Polhem.UI.Core.IUserContext.DefaultLanguage.get -> string!
 Polhem.UI.Core.IUserContext.Identity.get -> Polhem.UI.Core.UserIdentity?
+Polhem.UI.Core.IUserContext.ProgramCapabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>?
 Polhem.UI.Core.IUserContext.User.get -> Polhem.Definition.Identity.UserInfo?
 Polhem.UI.Core.Lists.ColumnFilterKind
 Polhem.UI.Core.Lists.ColumnFilterKind.Boolean = 5 -> Polhem.UI.Core.Lists.ColumnFilterKind
@@ -294,7 +295,7 @@ Polhem.UI.Core.LiveComputationDegradation.Reason.get -> string!
 Polhem.UI.Core.LiveComputationDegradation.Table.get -> Polhem.Definition.Forms.FormTable!
 Polhem.UI.Core.Navigation.MenuRows
 Polhem.UI.Core.Permissions.ElementCapabilityResolver
-Polhem.UI.Core.Permissions.ElementCapabilityResolver.Can(Polhem.Definition.Forms.FormSchema! schema, Polhem.Definition.Settings.PermissionActions action, System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>? capabilities) -> bool
+Polhem.UI.Core.Permissions.ElementCapabilityResolver.CanPerform(Polhem.Definition.Forms.FormSchema! schema, Polhem.Definition.Settings.PermissionActions action, System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>? programCapabilities) -> bool
 Polhem.UI.Core.Permissions.ElementCapabilityResolver.ElementCapabilityResolver() -> void
 Polhem.UI.Core.Permissions.ElementCapabilityResolver.ResolveField(Polhem.Definition.Forms.FormSchema! schema, string! fieldName, string! tableName, System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>? capabilities) -> Polhem.UI.Core.Permissions.FieldCapability
 Polhem.UI.Core.Permissions.FieldCapability
@@ -307,7 +308,7 @@ Polhem.UI.Core.Permissions.FieldCapability.ReadOnly.init -> void
 Polhem.UI.Core.Permissions.FieldCapability.Visible.get -> bool
 Polhem.UI.Core.Permissions.FieldCapability.Visible.init -> void
 Polhem.UI.Core.Permissions.IElementCapabilityResolver
-Polhem.UI.Core.Permissions.IElementCapabilityResolver.Can(Polhem.Definition.Forms.FormSchema! schema, Polhem.Definition.Settings.PermissionActions action, System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>? capabilities) -> bool
+Polhem.UI.Core.Permissions.IElementCapabilityResolver.CanPerform(Polhem.Definition.Forms.FormSchema! schema, Polhem.Definition.Settings.PermissionActions action, System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>? programCapabilities) -> bool
 Polhem.UI.Core.Permissions.IElementCapabilityResolver.ResolveField(Polhem.Definition.Forms.FormSchema! schema, string! fieldName, string! tableName, System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>? capabilities) -> Polhem.UI.Core.Permissions.FieldCapability
 Polhem.UI.Core.Permissions.LayoutCapabilityApplier
 Polhem.UI.Core.Trees.ITreeNodeCommandProvider

@@ -1,6 +1,1 @@
 #nullable enable
-static Polhem.UI.ApiBridge.ClientInfo.ApplyCulture(string! culture) -> bool
-Polhem.UI.ApiBridge.ClientUserContext.ProgramCapabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>?
-static Polhem.UI.ApiBridge.ClientInfo.ProgramCapabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>?
-*REMOVED*static Polhem.UI.ApiBridge.ClientInfo.ApplyEnterCompanyResult(Polhem.Api.Core.Messages.System.EnterCompanyResponse! response) -> void
-static Polhem.UI.ApiBridge.ClientInfo.ApplyOperatorLoginResult(Polhem.Api.Core.Messages.System.OperatorLoginResponse! loginResponse) -> void

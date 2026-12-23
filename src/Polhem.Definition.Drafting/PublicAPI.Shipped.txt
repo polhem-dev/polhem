@@ -1,4 +1,7 @@
 #nullable enable
+Polhem.Definition.Drafting.AssistantMessageDeltaEventArgs
+Polhem.Definition.Drafting.AssistantMessageDeltaEventArgs.AssistantMessageDeltaEventArgs(string! text) -> void
+Polhem.Definition.Drafting.AssistantMessageDeltaEventArgs.Text.get -> string!
 Polhem.Definition.Drafting.AssistantMessageEventArgs
 Polhem.Definition.Drafting.AssistantMessageEventArgs.AssistantMessageEventArgs(string! text) -> void
 Polhem.Definition.Drafting.AssistantMessageEventArgs.Text.get -> string!
@@ -132,14 +135,36 @@ Polhem.Definition.Drafting.FormDraftSession
 Polhem.Definition.Drafting.FormDraftSession.Activity -> System.EventHandler<Polhem.Definition.Drafting.DraftActivityEventArgs!>?
 Polhem.Definition.Drafting.FormDraftSession.ApplyUserEdit(System.Action<Polhem.Definition.Drafting.FormDraft!>! edit, string! description) -> void
 Polhem.Definition.Drafting.FormDraftSession.AssistantMessage -> System.EventHandler<Polhem.Definition.Drafting.AssistantMessageEventArgs!>?
+Polhem.Definition.Drafting.FormDraftSession.AssistantMessageDelta -> System.EventHandler<Polhem.Definition.Drafting.AssistantMessageDeltaEventArgs!>?
 Polhem.Definition.Drafting.FormDraftSession.Draft.get -> Polhem.Definition.Drafting.FormDraft!
 Polhem.Definition.Drafting.FormDraftSession.DraftChanged -> System.EventHandler?
 Polhem.Definition.Drafting.FormDraftSession.FormDraftSession(Microsoft.Extensions.AI.IChatClient! chatClient, Polhem.Definition.Drafting.IFormDraftingHost! host, Polhem.Definition.Drafting.FormDraftingOptions? options = null) -> void
 Polhem.Definition.Drafting.FormDraftSession.History.get -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.ChatMessage!>!
 Polhem.Definition.Drafting.FormDraftSession.IsReady.get -> bool
+Polhem.Definition.Drafting.FormDraftSession.LastTurnUsage.get -> Polhem.Definition.Drafting.FormDraftUsage!
 Polhem.Definition.Drafting.FormDraftSession.QuestionsAsked -> System.EventHandler<Polhem.Definition.Drafting.DraftQuestionsEventArgs!>?
+Polhem.Definition.Drafting.FormDraftSession.ReasoningDelta -> System.EventHandler<Polhem.Definition.Drafting.ReasoningDeltaEventArgs!>?
 Polhem.Definition.Drafting.FormDraftSession.SendAsync(string! userText, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Polhem.Definition.Drafting.FormDraftSession.StartAsync(System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIContent!>! documents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Polhem.Definition.Drafting.FormDraftSession.UsageChanged -> System.EventHandler<Polhem.Definition.Drafting.FormDraftUsageEventArgs!>?
+Polhem.Definition.Drafting.FormDraftUsage
+Polhem.Definition.Drafting.FormDraftUsage.<Clone>$() -> Polhem.Definition.Drafting.FormDraftUsage!
+Polhem.Definition.Drafting.FormDraftUsage.CachedInputTokens.get -> long
+Polhem.Definition.Drafting.FormDraftUsage.CachedInputTokens.init -> void
+Polhem.Definition.Drafting.FormDraftUsage.Calls.get -> int
+Polhem.Definition.Drafting.FormDraftUsage.Calls.init -> void
+Polhem.Definition.Drafting.FormDraftUsage.Deconstruct(out int Calls, out long InputTokens, out long OutputTokens, out long CachedInputTokens, out System.TimeSpan Elapsed) -> void
+Polhem.Definition.Drafting.FormDraftUsage.Elapsed.get -> System.TimeSpan
+Polhem.Definition.Drafting.FormDraftUsage.Elapsed.init -> void
+Polhem.Definition.Drafting.FormDraftUsage.Equals(Polhem.Definition.Drafting.FormDraftUsage? other) -> bool
+Polhem.Definition.Drafting.FormDraftUsage.FormDraftUsage(int Calls, long InputTokens, long OutputTokens, long CachedInputTokens, System.TimeSpan Elapsed) -> void
+Polhem.Definition.Drafting.FormDraftUsage.InputTokens.get -> long
+Polhem.Definition.Drafting.FormDraftUsage.InputTokens.init -> void
+Polhem.Definition.Drafting.FormDraftUsage.OutputTokens.get -> long
+Polhem.Definition.Drafting.FormDraftUsage.OutputTokens.init -> void
+Polhem.Definition.Drafting.FormDraftUsageEventArgs
+Polhem.Definition.Drafting.FormDraftUsageEventArgs.FormDraftUsageEventArgs(Polhem.Definition.Drafting.FormDraftUsage! usage) -> void
+Polhem.Definition.Drafting.FormDraftUsageEventArgs.Usage.get -> Polhem.Definition.Drafting.FormDraftUsage!
 Polhem.Definition.Drafting.FormDraftingOptions
 Polhem.Definition.Drafting.FormDraftingOptions.ChatOptions.get -> Microsoft.Extensions.AI.ChatOptions?
 Polhem.Definition.Drafting.FormDraftingOptions.ChatOptions.set -> void
@@ -156,6 +181,9 @@ Polhem.Definition.Drafting.IFormDraftingHost
 Polhem.Definition.Drafting.IFormDraftingHost.GetCatalog() -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Drafting.DraftCatalogEntry!>!
 Polhem.Definition.Drafting.IFormDraftingHost.GetFields(string! progId) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Drafting.DraftCatalogField!>!
 Polhem.Definition.Drafting.IFormDraftingHost.Validate(Polhem.Definition.Drafting.FormDraftResult! result) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Drafting.DraftIssue!>!
+Polhem.Definition.Drafting.ReasoningDeltaEventArgs
+Polhem.Definition.Drafting.ReasoningDeltaEventArgs.ReasoningDeltaEventArgs(string! text) -> void
+Polhem.Definition.Drafting.ReasoningDeltaEventArgs.Text.get -> string!
 Polhem.Definition.Drafting.Rules.RuleDraft
 Polhem.Definition.Drafting.Rules.RuleDraft.<Clone>$() -> Polhem.Definition.Drafting.Rules.RuleDraft!
 Polhem.Definition.Drafting.Rules.RuleDraft.Condition.get -> string!
@@ -219,6 +247,8 @@ Polhem.Definition.Drafting.Rules.RuleDrafting
 Polhem.Definition.Drafting.Rules.RuleDrafting.DraftAsync(string! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Definition.Drafting.Rules.RuleDraftResult!>!
 Polhem.Definition.Drafting.Rules.RuleDrafting.ExplainAsync(Polhem.Definition.Forms.FormRule! rule, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Definition.Drafting.Rules.RuleExplanationResult!>!
 Polhem.Definition.Drafting.Rules.RuleDrafting.Progress -> System.EventHandler<Polhem.Definition.Drafting.Rules.RuleDraftingProgress!>?
+Polhem.Definition.Drafting.Rules.RuleDrafting.ReasoningDelta -> System.EventHandler<Polhem.Definition.Drafting.ReasoningDeltaEventArgs!>?
+Polhem.Definition.Drafting.Rules.RuleDrafting.ReplyDelta -> System.EventHandler<Polhem.Definition.Drafting.AssistantMessageDeltaEventArgs!>?
 Polhem.Definition.Drafting.Rules.RuleDrafting.ReviseAsync(string! feedback, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Definition.Drafting.Rules.RuleDraftResult!>!
 Polhem.Definition.Drafting.Rules.RuleDrafting.RuleDrafting(Microsoft.Extensions.AI.IChatClient! chatClient, Polhem.Definition.Forms.FormSchema! schema, Polhem.Definition.Forms.FormExpressionCalculator! calculator, Polhem.Definition.Drafting.Rules.RuleDraftingOptions? options = null) -> void
 Polhem.Definition.Drafting.Rules.RuleDraftingOptions
@@ -226,6 +256,8 @@ Polhem.Definition.Drafting.Rules.RuleDraftingOptions.ChatOptions.get -> Microsof
 Polhem.Definition.Drafting.Rules.RuleDraftingOptions.ChatOptions.set -> void
 Polhem.Definition.Drafting.Rules.RuleDraftingOptions.Functions.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Drafting.Rules.RuleDraftFunction!>!
 Polhem.Definition.Drafting.Rules.RuleDraftingOptions.Functions.set -> void
+Polhem.Definition.Drafting.Rules.RuleDraftingOptions.MarkdownReplies.get -> bool
+Polhem.Definition.Drafting.Rules.RuleDraftingOptions.MarkdownReplies.set -> void
 Polhem.Definition.Drafting.Rules.RuleDraftingOptions.MaxToolRounds.get -> int
 Polhem.Definition.Drafting.Rules.RuleDraftingOptions.MaxToolRounds.set -> void
 Polhem.Definition.Drafting.Rules.RuleDraftingOptions.MessageLanguages.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -285,6 +317,9 @@ const Polhem.Definition.Drafting.Documents.DocumentSource.MaxDocumentBytes = 335
 const Polhem.Definition.Drafting.Documents.DocumentSource.MaxImageBytes = 5242880 -> long
 const Polhem.Definition.Drafting.FormDraftConverter.PlaceholderProgId = "NewForm" -> string!
 override Polhem.Definition.Drafting.DraftIssue.ToString() -> string!
+override Polhem.Definition.Drafting.FormDraftUsage.Equals(object? obj) -> bool
+override Polhem.Definition.Drafting.FormDraftUsage.GetHashCode() -> int
+override Polhem.Definition.Drafting.FormDraftUsage.ToString() -> string!
 override Polhem.Definition.Drafting.Rules.RuleDraft.Equals(object? obj) -> bool
 override Polhem.Definition.Drafting.Rules.RuleDraft.GetHashCode() -> int
 override Polhem.Definition.Drafting.Rules.RuleDraft.ToString() -> string!
@@ -314,6 +349,9 @@ static Polhem.Definition.Drafting.Documents.DocumentSource.FromFiles(System.Coll
 static Polhem.Definition.Drafting.Documents.DocumentSource.FromStream(System.IO.Stream! stream, string! fileName) -> Microsoft.Extensions.AI.AIContent!
 static Polhem.Definition.Drafting.Documents.DocumentSource.SupportedExtensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static Polhem.Definition.Drafting.FormDraftConverter.Convert(Polhem.Definition.Drafting.FormDraft! draft) -> Polhem.Definition.Drafting.FormDraftResult!
+static Polhem.Definition.Drafting.FormDraftUsage.None.get -> Polhem.Definition.Drafting.FormDraftUsage!
+static Polhem.Definition.Drafting.FormDraftUsage.operator !=(Polhem.Definition.Drafting.FormDraftUsage? left, Polhem.Definition.Drafting.FormDraftUsage? right) -> bool
+static Polhem.Definition.Drafting.FormDraftUsage.operator ==(Polhem.Definition.Drafting.FormDraftUsage? left, Polhem.Definition.Drafting.FormDraftUsage? right) -> bool
 static Polhem.Definition.Drafting.Rules.RuleDraft.operator !=(Polhem.Definition.Drafting.Rules.RuleDraft? left, Polhem.Definition.Drafting.Rules.RuleDraft? right) -> bool
 static Polhem.Definition.Drafting.Rules.RuleDraft.operator ==(Polhem.Definition.Drafting.Rules.RuleDraft? left, Polhem.Definition.Drafting.Rules.RuleDraft? right) -> bool
 static Polhem.Definition.Drafting.Rules.RuleDraftFunction.operator !=(Polhem.Definition.Drafting.Rules.RuleDraftFunction? left, Polhem.Definition.Drafting.Rules.RuleDraftFunction? right) -> bool

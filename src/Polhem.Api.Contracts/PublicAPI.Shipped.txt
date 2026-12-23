@@ -21,6 +21,9 @@ Polhem.Api.Contracts.AuditLog.IGetApiAnomalyLogRequest.UserId.get -> string?
 Polhem.Api.Contracts.AuditLog.IGetApiAnomalySummaryRequest
 Polhem.Api.Contracts.AuditLog.IGetApiAnomalySummaryRequest.FromUtc.get -> System.DateTime?
 Polhem.Api.Contracts.AuditLog.IGetApiAnomalySummaryRequest.ToUtc.get -> System.DateTime?
+Polhem.Api.Contracts.AuditLog.IGetAuditCompaniesRequest
+Polhem.Api.Contracts.AuditLog.IGetAuditCompaniesResponse
+Polhem.Api.Contracts.AuditLog.IGetAuditCompaniesResponse.Companies.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanyListItem!>!
 Polhem.Api.Contracts.AuditLog.IGetChangeDetailRequest
 Polhem.Api.Contracts.AuditLog.IGetChangeDetailRequest.SysRowId.get -> System.Guid
 Polhem.Api.Contracts.AuditLog.IGetChangeDetailResponse
@@ -43,6 +46,20 @@ Polhem.Api.Contracts.AuditLog.IGetChangeLogRequest.ProgId.get -> string?
 Polhem.Api.Contracts.AuditLog.IGetChangeLogRequest.RowKey.get -> string?
 Polhem.Api.Contracts.AuditLog.IGetChangeLogRequest.ToUtc.get -> System.DateTime?
 Polhem.Api.Contracts.AuditLog.IGetChangeLogRequest.UserId.get -> string?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.CompanyId.get -> string?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.FromUtc.get -> System.DateTime?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.Kind.get -> Polhem.Definition.Logging.AnomalyKind?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.Paging.get -> Polhem.Definition.Paging.PagingOptions?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.ToUtc.get -> System.DateTime?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyApiAnomalyLogRequest.UserId.get -> string?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.CompanyId.get -> string?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.Event.get -> Polhem.Definition.Logging.LoginEvent?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.FromUtc.get -> System.DateTime?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.Paging.get -> Polhem.Definition.Paging.PagingOptions?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.ToUtc.get -> System.DateTime?
+Polhem.Api.Contracts.AuditLog.IGetCrossCompanyLoginLogRequest.UserId.get -> string?
 Polhem.Api.Contracts.AuditLog.IGetDbAnomalyLogRequest
 Polhem.Api.Contracts.AuditLog.IGetDbAnomalyLogRequest.DatabaseId.get -> string?
 Polhem.Api.Contracts.AuditLog.IGetDbAnomalyLogRequest.FromUtc.get -> System.DateTime?
@@ -130,6 +147,10 @@ Polhem.Api.Contracts.Form.IGetUserQueriesRequest
 Polhem.Api.Contracts.Form.IGetUserQueriesResponse
 Polhem.Api.Contracts.Form.IGetUserQueriesResponse.DefaultRowId.get -> System.Guid
 Polhem.Api.Contracts.Form.IGetUserQueriesResponse.Table.get -> System.Data.DataTable?
+Polhem.Api.Contracts.Form.IResetUserPasswordRequest
+Polhem.Api.Contracts.Form.IResetUserPasswordRequest.NewPassword.get -> string!
+Polhem.Api.Contracts.Form.IResetUserPasswordRequest.RowId.get -> System.Guid
+Polhem.Api.Contracts.Form.IResetUserPasswordResponse
 Polhem.Api.Contracts.Form.ISaveRequest
 Polhem.Api.Contracts.Form.ISaveRequest.DataSet.get -> System.Data.DataSet?
 Polhem.Api.Contracts.Form.ISaveResponse
@@ -146,6 +167,8 @@ Polhem.Api.Contracts.Form.ISetDefaultUserQueryRequest
 Polhem.Api.Contracts.Form.ISetDefaultUserQueryRequest.RowId.get -> System.Guid
 Polhem.Api.Contracts.Form.ISetDefaultUserQueryResponse
 Polhem.Api.Contracts.Form.ISetDefaultUserQueryResponse.DefaultRowId.get -> System.Guid
+Polhem.Api.Contracts.Form.IUserPasswordConnector
+Polhem.Api.Contracts.Form.IUserPasswordConnector.ResetUserPasswordAsync(System.Guid rowId, string! newPassword, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.IResetUserPasswordResponse!>!
 Polhem.Api.Contracts.Form.IUserQueryConnector
 Polhem.Api.Contracts.Form.IUserQueryConnector.DeleteUserQueryAsync(System.Guid rowId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.IDeleteUserQueryResponse!>!
 Polhem.Api.Contracts.Form.IUserQueryConnector.GetUserQueriesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.IGetUserQueriesResponse!>!
@@ -154,6 +177,19 @@ Polhem.Api.Contracts.Form.IUserQueryConnector.SetDefaultUserQueryAsync(System.Gu
 Polhem.Api.Contracts.IExecFuncRequest
 Polhem.Api.Contracts.IExecFuncRequest.FuncId.get -> string!
 Polhem.Api.Contracts.IExecFuncResponse
+Polhem.Api.Contracts.System.IAddOperatorRequest
+Polhem.Api.Contracts.System.IAddOperatorRequest.OperatorId.get -> string!
+Polhem.Api.Contracts.System.IAddOperatorRequest.OperatorName.get -> string!
+Polhem.Api.Contracts.System.IAddOperatorRequest.Password.get -> string!
+Polhem.Api.Contracts.System.IAddOperatorResponse
+Polhem.Api.Contracts.System.IChangeOperatorPasswordRequest
+Polhem.Api.Contracts.System.IChangeOperatorPasswordRequest.CurrentPassword.get -> string!
+Polhem.Api.Contracts.System.IChangeOperatorPasswordRequest.NewPassword.get -> string!
+Polhem.Api.Contracts.System.IChangeOperatorPasswordResponse
+Polhem.Api.Contracts.System.IChangePasswordRequest
+Polhem.Api.Contracts.System.IChangePasswordRequest.CurrentPassword.get -> string!
+Polhem.Api.Contracts.System.IChangePasswordRequest.NewPassword.get -> string!
+Polhem.Api.Contracts.System.IChangePasswordResponse
 Polhem.Api.Contracts.System.ICreateApiKeyRequest
 Polhem.Api.Contracts.System.ICreateApiKeyRequest.Contact.get -> string?
 Polhem.Api.Contracts.System.ICreateApiKeyRequest.ExpiredAt.get -> System.DateTime?
@@ -164,18 +200,15 @@ Polhem.Api.Contracts.System.ICreateApiKeyResponse
 Polhem.Api.Contracts.System.ICreateApiKeyResponse.ApiKey.get -> string!
 Polhem.Api.Contracts.System.ICreateApiKeyResponse.SysId.get -> string!
 Polhem.Api.Contracts.System.ICreateSessionRequest
+Polhem.Api.Contracts.System.ICreateSessionRequest.CompanyId.get -> string!
 Polhem.Api.Contracts.System.ICreateSessionRequest.ExpiresIn.get -> int
 Polhem.Api.Contracts.System.ICreateSessionRequest.UserId.get -> string!
 Polhem.Api.Contracts.System.ICreateSessionResponse
 Polhem.Api.Contracts.System.ICreateSessionResponse.AccessToken.get -> System.Guid
 Polhem.Api.Contracts.System.ICreateSessionResponse.ExpiredAt.get -> System.DateTime
-Polhem.Api.Contracts.System.IEnterCompanyRequest
-Polhem.Api.Contracts.System.IEnterCompanyRequest.CompanyId.get -> string!
-Polhem.Api.Contracts.System.IEnterCompanyResponse
-Polhem.Api.Contracts.System.IEnterCompanyResponse.Capabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>!
-Polhem.Api.Contracts.System.IEnterCompanyResponse.Company.get -> Polhem.Definition.Identity.CompanyInfo!
-Polhem.Api.Contracts.System.IEnterCompanyResponse.EmployeeRowId.get -> System.Guid
-Polhem.Api.Contracts.System.IEnterCompanyResponse.UserRowId.get -> System.Guid
+Polhem.Api.Contracts.System.IDisableOperatorRequest
+Polhem.Api.Contracts.System.IDisableOperatorRequest.OperatorId.get -> string!
+Polhem.Api.Contracts.System.IDisableOperatorResponse
 Polhem.Api.Contracts.System.IGetCommonConfigurationRequest
 Polhem.Api.Contracts.System.IGetCommonConfigurationResponse
 Polhem.Api.Contracts.System.IGetCommonConfigurationResponse.CommonConfiguration.get -> string!
@@ -205,25 +238,41 @@ Polhem.Api.Contracts.System.IGetLanguageRequest.Lang.get -> string!
 Polhem.Api.Contracts.System.IGetLanguageRequest.Namespace.get -> string!
 Polhem.Api.Contracts.System.IGetLanguageResponse
 Polhem.Api.Contracts.System.IGetLanguageResponse.Xml.get -> string?
-Polhem.Api.Contracts.System.ILeaveCompanyRequest
-Polhem.Api.Contracts.System.ILeaveCompanyResponse
 Polhem.Api.Contracts.System.IListApiKeysRequest
 Polhem.Api.Contracts.System.IListApiKeysResponse
 Polhem.Api.Contracts.System.IListApiKeysResponse.ApiKeys.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Security.ApiKeySummary!>!
 Polhem.Api.Contracts.System.ILoginRequest
 Polhem.Api.Contracts.System.ILoginRequest.ClientPublicKey.get -> string!
+Polhem.Api.Contracts.System.ILoginRequest.CompanyId.get -> string!
 Polhem.Api.Contracts.System.ILoginRequest.Password.get -> string!
 Polhem.Api.Contracts.System.ILoginRequest.UserId.get -> string!
 Polhem.Api.Contracts.System.ILoginResponse
 Polhem.Api.Contracts.System.ILoginResponse.AccessToken.get -> System.Guid
 Polhem.Api.Contracts.System.ILoginResponse.ApiEncryptionKey.get -> string!
+Polhem.Api.Contracts.System.ILoginResponse.Capabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Api.Contracts.System.ILoginResponse.Company.get -> Polhem.Definition.Identity.CompanyInfo!
 Polhem.Api.Contracts.System.ILoginResponse.Culture.get -> string!
+Polhem.Api.Contracts.System.ILoginResponse.EmployeeRowId.get -> System.Guid
 Polhem.Api.Contracts.System.ILoginResponse.ExpiredAt.get -> System.DateTime
+Polhem.Api.Contracts.System.ILoginResponse.ProgramCapabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>!
 Polhem.Api.Contracts.System.ILoginResponse.TimeZone.get -> string!
 Polhem.Api.Contracts.System.ILoginResponse.UserId.get -> string!
 Polhem.Api.Contracts.System.ILoginResponse.UserName.get -> string!
+Polhem.Api.Contracts.System.ILoginResponse.UserRowId.get -> System.Guid
 Polhem.Api.Contracts.System.ILogoutRequest
 Polhem.Api.Contracts.System.ILogoutResponse
+Polhem.Api.Contracts.System.IOperatorLoginRequest
+Polhem.Api.Contracts.System.IOperatorLoginRequest.ClientPublicKey.get -> string!
+Polhem.Api.Contracts.System.IOperatorLoginRequest.OperatorId.get -> string!
+Polhem.Api.Contracts.System.IOperatorLoginRequest.Password.get -> string!
+Polhem.Api.Contracts.System.IOperatorLoginResponse
+Polhem.Api.Contracts.System.IOperatorLoginResponse.AccessToken.get -> System.Guid
+Polhem.Api.Contracts.System.IOperatorLoginResponse.ApiEncryptionKey.get -> string!
+Polhem.Api.Contracts.System.IOperatorLoginResponse.Culture.get -> string!
+Polhem.Api.Contracts.System.IOperatorLoginResponse.ExpiredAt.get -> System.DateTime
+Polhem.Api.Contracts.System.IOperatorLoginResponse.OperatorId.get -> string!
+Polhem.Api.Contracts.System.IOperatorLoginResponse.OperatorName.get -> string!
+Polhem.Api.Contracts.System.IOperatorLoginResponse.TimeZone.get -> string!
 Polhem.Api.Contracts.System.IPingRequest
 Polhem.Api.Contracts.System.IPingRequest.ClientName.get -> string?
 Polhem.Api.Contracts.System.IPingRequest.TraceId.get -> string?
@@ -233,6 +282,10 @@ Polhem.Api.Contracts.System.IPingResponse.ServerTime.get -> System.DateTime
 Polhem.Api.Contracts.System.IPingResponse.Status.get -> string!
 Polhem.Api.Contracts.System.IPingResponse.TraceId.get -> string?
 Polhem.Api.Contracts.System.IPingResponse.Version.get -> string?
+Polhem.Api.Contracts.System.IResetOperatorPasswordRequest
+Polhem.Api.Contracts.System.IResetOperatorPasswordRequest.OperatorId.get -> string!
+Polhem.Api.Contracts.System.IResetOperatorPasswordRequest.Password.get -> string!
+Polhem.Api.Contracts.System.IResetOperatorPasswordResponse
 Polhem.Api.Contracts.System.ISaveCustomizePluginSettingsRequest
 Polhem.Api.Contracts.System.ISaveCustomizePluginSettingsRequest.CustomizeId.get -> string!
 Polhem.Api.Contracts.System.ISaveCustomizePluginSettingsRequest.Xml.get -> string!
@@ -255,9 +308,3 @@ Polhem.Api.Contracts.System.ISetApiKeyExpiryRequest.SysId.get -> string!
 Polhem.Api.Contracts.System.ISetApiKeyExpiryResponse
 Polhem.Api.Contracts.System.ISetApiKeyExpiryResponse.ExpiredAt.get -> System.DateTime?
 Polhem.Api.Contracts.System.ISetApiKeyExpiryResponse.SysId.get -> string!
-Polhem.Api.Contracts.System.ISetDeploymentAdminRequest
-Polhem.Api.Contracts.System.ISetDeploymentAdminRequest.IsDeploymentAdmin.get -> bool
-Polhem.Api.Contracts.System.ISetDeploymentAdminRequest.UserId.get -> string!
-Polhem.Api.Contracts.System.ISetDeploymentAdminResponse
-Polhem.Api.Contracts.System.ISetDeploymentAdminResponse.IsDeploymentAdmin.get -> bool
-Polhem.Api.Contracts.System.ISetDeploymentAdminResponse.UserId.get -> string!

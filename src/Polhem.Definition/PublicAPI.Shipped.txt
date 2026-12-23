@@ -398,8 +398,6 @@ Polhem.Definition.Forms.FormSchema.LookupFields.get -> string!
 Polhem.Definition.Forms.FormSchema.LookupFields.set -> void
 Polhem.Definition.Forms.FormSchema.MasterTable.get -> Polhem.Definition.Forms.FormTable?
 Polhem.Definition.Forms.FormSchema.ObjectFilePath.get -> string!
-Polhem.Definition.Forms.FormSchema.PermissionModelId.get -> string!
-Polhem.Definition.Forms.FormSchema.PermissionModelId.set -> void
 Polhem.Definition.Forms.FormSchema.ProgId.get -> string!
 Polhem.Definition.Forms.FormSchema.ProgId.set -> void
 Polhem.Definition.Forms.FormSchema.QueryFields.get -> string!
@@ -481,6 +479,7 @@ Polhem.Definition.ICacheDataSourceProvider.GetCompanyAuditRules(string! companyI
 Polhem.Definition.ICacheDataSourceProvider.GetCompanyInfo(string! companyId) -> Polhem.Definition.Identity.CompanyInfo?
 Polhem.Definition.ICacheDataSourceProvider.GetCompanyRolePermissions(string! companyId) -> Polhem.Definition.Identity.CompanyRolePermissions?
 Polhem.Definition.ICacheDataSourceProvider.GetDepartmentTree(string! companyId) -> Polhem.Definition.Organization.DepartmentTree?
+Polhem.Definition.ICacheDataSourceProvider.GetOperatorInfo(System.Guid rowId) -> Polhem.Definition.Identity.OperatorInfo?
 Polhem.Definition.ICacheDataSourceProvider.GetSessionInfo(System.Guid accessToken) -> Polhem.Definition.Identity.SessionInfo?
 Polhem.Definition.IDatabaseSettingsProvider
 Polhem.Definition.IDatabaseSettingsProvider.Get() -> Polhem.Definition.Settings.DatabaseSettings!
@@ -508,19 +507,34 @@ Polhem.Definition.Identity.CompanyInfo.GetDecimals(Polhem.Definition.Numbers.Num
 Polhem.Definition.Identity.CompanyInfo.GetKey() -> string!
 Polhem.Definition.Identity.CompanyInfo.NumberFormats.get -> Polhem.Definition.Numbers.CompanyNumberFormats!
 Polhem.Definition.Identity.CompanyInfo.NumberFormats.init -> void
+Polhem.Definition.Identity.CompanyListItem
+Polhem.Definition.Identity.CompanyListItem.CompanyId.get -> string!
+Polhem.Definition.Identity.CompanyListItem.CompanyId.set -> void
+Polhem.Definition.Identity.CompanyListItem.CompanyListItem() -> void
+Polhem.Definition.Identity.CompanyListItem.CompanyName.get -> string!
+Polhem.Definition.Identity.CompanyListItem.CompanyName.set -> void
 Polhem.Definition.Identity.CompanyRolePermissions
+Polhem.Definition.Identity.CompanyRolePermissions.BuildPermissionModels() -> Polhem.Definition.Settings.PermissionModels!
 Polhem.Definition.Identity.CompanyRolePermissions.CompanyId.get -> string!
 Polhem.Definition.Identity.CompanyRolePermissions.CompanyRolePermissions(string! companyId, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.RoleGrantRow!>! grants, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.UserRoleRow!>! userRoles) -> void
+Polhem.Definition.Identity.CompanyRolePermissions.CompanyRolePermissions(string! companyId, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.RoleGrantRow!>! grants, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.UserRoleRow!>! userRoles, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRow!>! models, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRuleRow!>! modelRules, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelMemberRow!>! modelMembers) -> void
 Polhem.Definition.Identity.CompanyRolePermissions.GetAllowed(System.Collections.Generic.IEnumerable<string!>! roleIds, string! modelId) -> Polhem.Definition.Settings.PermissionActions
 Polhem.Definition.Identity.CompanyRolePermissions.GetAllowedByModel(System.Collections.Generic.IEnumerable<string!>! roleIds) -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
 Polhem.Definition.Identity.CompanyRolePermissions.GetEffectiveScopes(System.Collections.Generic.IEnumerable<string!>! roleIds, string! modelId, Polhem.Definition.Settings.PermissionActions action) -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Settings.ScopeStrategy>!
 Polhem.Definition.Identity.CompanyRolePermissions.GetKey() -> string!
-Polhem.Definition.Identity.CompanyRolePermissions.GetUserRoleIds(string! userId) -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Definition.Identity.CompanyRolePermissions.GetUserRoleIds(System.Guid userRowId) -> System.Collections.Generic.IReadOnlyList<string!>!
 Polhem.Definition.Identity.CompanyRolePermissions.Grants.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.RoleGrantRow!>!
+Polhem.Definition.Identity.CompanyRolePermissions.ModelMembers.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelMemberRow!>!
+Polhem.Definition.Identity.CompanyRolePermissions.ModelRules.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRuleRow!>!
+Polhem.Definition.Identity.CompanyRolePermissions.Models.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRow!>!
 Polhem.Definition.Identity.CompanyRolePermissions.UserRoles.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.UserRoleRow!>!
 Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.DeploymentAction.ManageApiKey = 1 -> Polhem.Definition.Identity.DeploymentAction
+Polhem.Definition.Identity.DeploymentAction.ManageDatabase = 6 -> Polhem.Definition.Identity.DeploymentAction
+Polhem.Definition.Identity.DeploymentAction.ManageDefinition = 5 -> Polhem.Definition.Identity.DeploymentAction
+Polhem.Definition.Identity.DeploymentAction.ManageOperator = 4 -> Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.DeploymentAction.None = 0 -> Polhem.Definition.Identity.DeploymentAction
+Polhem.Definition.Identity.DeploymentAction.ReadCrossCompanyLog = 3 -> Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.DeploymentAction.ReadDbAnomalyLog = 2 -> Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.EmployeeContext
 Polhem.Definition.Identity.EmployeeContext.<Clone>$() -> Polhem.Definition.Identity.EmployeeContext!
@@ -543,7 +557,10 @@ Polhem.Definition.Identity.ICompanyInfoService.Set(Polhem.Definition.Identity.Co
 Polhem.Definition.Identity.IDeploymentAuthorizationService
 Polhem.Definition.Identity.IDeploymentAuthorizationService.Can(System.Guid accessToken, Polhem.Definition.Identity.DeploymentAction action) -> bool
 Polhem.Definition.Identity.IEmployeeContextResolver
-Polhem.Definition.Identity.IEmployeeContextResolver.Resolve(string! userId, string! databaseId, string! companyId) -> Polhem.Definition.Identity.EmployeeContext!
+Polhem.Definition.Identity.IEmployeeContextResolver.Resolve(System.Guid userRowId, string! databaseId, string! companyId) -> Polhem.Definition.Identity.EmployeeContext!
+Polhem.Definition.Identity.IOperatorInfoService
+Polhem.Definition.Identity.IOperatorInfoService.Get(System.Guid rowId) -> Polhem.Definition.Identity.OperatorInfo?
+Polhem.Definition.Identity.IOperatorInfoService.Remove(System.Guid rowId) -> void
 Polhem.Definition.Identity.IRolePermissionService
 Polhem.Definition.Identity.IRolePermissionService.Get(string! companyId) -> Polhem.Definition.Identity.CompanyRolePermissions?
 Polhem.Definition.Identity.IRolePermissionService.Remove(string! companyId) -> void
@@ -553,12 +570,49 @@ Polhem.Definition.Identity.IScopeResolver.ResolveFilter(System.Guid accessToken,
 Polhem.Definition.Identity.ISessionInfoService
 Polhem.Definition.Identity.ISessionInfoService.Get(System.Guid accessToken) -> Polhem.Definition.Identity.SessionInfo!
 Polhem.Definition.Identity.ISessionInfoService.Remove(System.Guid accessToken) -> void
+Polhem.Definition.Identity.ISessionInfoService.RemoveByStorageKey(System.Guid storageKey) -> void
 Polhem.Definition.Identity.ISessionInfoService.Set(Polhem.Definition.Identity.SessionInfo! sessionInfo) -> void
 Polhem.Definition.Identity.IUserInfo
 Polhem.Definition.Identity.IUserInfo.Culture.get -> string!
 Polhem.Definition.Identity.IUserInfo.TimeZone.get -> string!
 Polhem.Definition.Identity.IUserInfo.UserId.get -> string!
 Polhem.Definition.Identity.IUserInfo.UserName.get -> string!
+Polhem.Definition.Identity.OperatorInfo
+Polhem.Definition.Identity.OperatorInfo.GetKey() -> string!
+Polhem.Definition.Identity.OperatorInfo.OperatorId.get -> string!
+Polhem.Definition.Identity.OperatorInfo.OperatorInfo(System.Guid rowId, string! operatorId, string! operatorName, string! sessionStamp) -> void
+Polhem.Definition.Identity.OperatorInfo.OperatorName.get -> string!
+Polhem.Definition.Identity.OperatorInfo.RowId.get -> System.Guid
+Polhem.Definition.Identity.OperatorInfo.SessionStamp.get -> string!
+Polhem.Definition.Identity.PermissionModelMemberRow
+Polhem.Definition.Identity.PermissionModelMemberRow.<Clone>$() -> Polhem.Definition.Identity.PermissionModelMemberRow!
+Polhem.Definition.Identity.PermissionModelMemberRow.Deconstruct(out string! ModelId, out string! ProgId) -> void
+Polhem.Definition.Identity.PermissionModelMemberRow.Equals(Polhem.Definition.Identity.PermissionModelMemberRow? other) -> bool
+Polhem.Definition.Identity.PermissionModelMemberRow.ModelId.get -> string!
+Polhem.Definition.Identity.PermissionModelMemberRow.ModelId.init -> void
+Polhem.Definition.Identity.PermissionModelMemberRow.PermissionModelMemberRow(string! ModelId, string! ProgId) -> void
+Polhem.Definition.Identity.PermissionModelMemberRow.ProgId.get -> string!
+Polhem.Definition.Identity.PermissionModelMemberRow.ProgId.init -> void
+Polhem.Definition.Identity.PermissionModelRow
+Polhem.Definition.Identity.PermissionModelRow.<Clone>$() -> Polhem.Definition.Identity.PermissionModelRow!
+Polhem.Definition.Identity.PermissionModelRow.Deconstruct(out string! ModelId, out string! DisplayName) -> void
+Polhem.Definition.Identity.PermissionModelRow.DisplayName.get -> string!
+Polhem.Definition.Identity.PermissionModelRow.DisplayName.init -> void
+Polhem.Definition.Identity.PermissionModelRow.Equals(Polhem.Definition.Identity.PermissionModelRow? other) -> bool
+Polhem.Definition.Identity.PermissionModelRow.ModelId.get -> string!
+Polhem.Definition.Identity.PermissionModelRow.ModelId.init -> void
+Polhem.Definition.Identity.PermissionModelRow.PermissionModelRow(string! ModelId, string! DisplayName) -> void
+Polhem.Definition.Identity.PermissionModelRuleRow
+Polhem.Definition.Identity.PermissionModelRuleRow.<Clone>$() -> Polhem.Definition.Identity.PermissionModelRuleRow!
+Polhem.Definition.Identity.PermissionModelRuleRow.Action.get -> Polhem.Definition.Settings.PermissionActions
+Polhem.Definition.Identity.PermissionModelRuleRow.Action.init -> void
+Polhem.Definition.Identity.PermissionModelRuleRow.Deconstruct(out string! ModelId, out Polhem.Definition.Settings.PermissionActions Action, out Polhem.Definition.Settings.ScopeStrategy Scope) -> void
+Polhem.Definition.Identity.PermissionModelRuleRow.Equals(Polhem.Definition.Identity.PermissionModelRuleRow? other) -> bool
+Polhem.Definition.Identity.PermissionModelRuleRow.ModelId.get -> string!
+Polhem.Definition.Identity.PermissionModelRuleRow.ModelId.init -> void
+Polhem.Definition.Identity.PermissionModelRuleRow.PermissionModelRuleRow(string! ModelId, Polhem.Definition.Settings.PermissionActions Action, Polhem.Definition.Settings.ScopeStrategy Scope) -> void
+Polhem.Definition.Identity.PermissionModelRuleRow.Scope.get -> Polhem.Definition.Settings.ScopeStrategy
+Polhem.Definition.Identity.PermissionModelRuleRow.Scope.init -> void
 Polhem.Definition.Identity.RoleGrantRow
 Polhem.Definition.Identity.RoleGrantRow.<Clone>$() -> Polhem.Definition.Identity.RoleGrantRow!
 Polhem.Definition.Identity.RoleGrantRow.Action.get -> Polhem.Definition.Settings.PermissionActions
@@ -583,6 +637,8 @@ Polhem.Definition.Identity.SessionCompanyScope.UserRowId.get -> System.Guid
 Polhem.Definition.Identity.SessionInfo
 Polhem.Definition.Identity.SessionInfo.AccessToken.get -> System.Guid
 Polhem.Definition.Identity.SessionInfo.AccessToken.set -> void
+Polhem.Definition.Identity.SessionInfo.AccountStamp.get -> string!
+Polhem.Definition.Identity.SessionInfo.AccountStamp.set -> void
 Polhem.Definition.Identity.SessionInfo.ApiEncryptionKey.get -> byte[]!
 Polhem.Definition.Identity.SessionInfo.ApiEncryptionKey.set -> void
 Polhem.Definition.Identity.SessionInfo.CompanyId.get -> string?
@@ -600,6 +656,13 @@ Polhem.Definition.Identity.SessionInfo.EmployeeRowId.init -> void
 Polhem.Definition.Identity.SessionInfo.ExpiredAt.get -> System.DateTime
 Polhem.Definition.Identity.SessionInfo.ExpiredAt.set -> void
 Polhem.Definition.Identity.SessionInfo.GetKey() -> string!
+Polhem.Definition.Identity.SessionInfo.IsOperator.get -> bool
+Polhem.Definition.Identity.SessionInfo.OperatorRowId.get -> System.Guid
+Polhem.Definition.Identity.SessionInfo.OperatorRowId.init -> void
+Polhem.Definition.Identity.SessionInfo.OperatorStamp.get -> string!
+Polhem.Definition.Identity.SessionInfo.OperatorStamp.set -> void
+Polhem.Definition.Identity.SessionInfo.OwnerCompanyId.get -> string!
+Polhem.Definition.Identity.SessionInfo.OwnerCompanyId.set -> void
 Polhem.Definition.Identity.SessionInfo.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Polhem.Definition.Identity.SessionInfo.Roles.init -> void
 Polhem.Definition.Identity.SessionInfo.SessionInfo() -> void
@@ -614,15 +677,28 @@ Polhem.Definition.Identity.SessionInfo.UserRowId.init -> void
 Polhem.Definition.Identity.SessionUser
 Polhem.Definition.Identity.SessionUser.AccessToken.get -> System.Guid
 Polhem.Definition.Identity.SessionUser.AccessToken.set -> void
+Polhem.Definition.Identity.SessionUser.AccountStamp.get -> string!
+Polhem.Definition.Identity.SessionUser.AccountStamp.set -> void
 Polhem.Definition.Identity.SessionUser.CompanyId.get -> string?
 Polhem.Definition.Identity.SessionUser.CompanyId.set -> void
 Polhem.Definition.Identity.SessionUser.EndTime.get -> System.DateTime
 Polhem.Definition.Identity.SessionUser.EndTime.set -> void
+Polhem.Definition.Identity.SessionUser.MatchesAccountStamp(string! stamp) -> bool
+Polhem.Definition.Identity.SessionUser.OperatorRowId.get -> System.Guid
+Polhem.Definition.Identity.SessionUser.OperatorRowId.set -> void
+Polhem.Definition.Identity.SessionUser.OperatorStamp.get -> string!
+Polhem.Definition.Identity.SessionUser.OperatorStamp.set -> void
+Polhem.Definition.Identity.SessionUser.OwnerCompanyId.get -> string!
+Polhem.Definition.Identity.SessionUser.OwnerCompanyId.set -> void
+Polhem.Definition.Identity.SessionUser.ReplacedAccountStamp.get -> string!
+Polhem.Definition.Identity.SessionUser.ReplacedAccountStamp.set -> void
 Polhem.Definition.Identity.SessionUser.SessionUser() -> void
 Polhem.Definition.Identity.SessionUser.UserId.get -> string!
 Polhem.Definition.Identity.SessionUser.UserId.set -> void
 Polhem.Definition.Identity.SessionUser.UserName.get -> string!
 Polhem.Definition.Identity.SessionUser.UserName.set -> void
+Polhem.Definition.Identity.SessionUser.UserRowId.get -> System.Guid
+Polhem.Definition.Identity.SessionUser.UserRowId.set -> void
 Polhem.Definition.Identity.UserInfo
 Polhem.Definition.Identity.UserInfo.Culture.get -> string!
 Polhem.Definition.Identity.UserInfo.Culture.set -> void
@@ -635,13 +711,13 @@ Polhem.Definition.Identity.UserInfo.UserName.get -> string!
 Polhem.Definition.Identity.UserInfo.UserName.set -> void
 Polhem.Definition.Identity.UserRoleRow
 Polhem.Definition.Identity.UserRoleRow.<Clone>$() -> Polhem.Definition.Identity.UserRoleRow!
-Polhem.Definition.Identity.UserRoleRow.Deconstruct(out string! UserId, out string! RoleId) -> void
+Polhem.Definition.Identity.UserRoleRow.Deconstruct(out System.Guid UserRowId, out string! RoleId) -> void
 Polhem.Definition.Identity.UserRoleRow.Equals(Polhem.Definition.Identity.UserRoleRow? other) -> bool
 Polhem.Definition.Identity.UserRoleRow.RoleId.get -> string!
 Polhem.Definition.Identity.UserRoleRow.RoleId.init -> void
-Polhem.Definition.Identity.UserRoleRow.UserId.get -> string!
-Polhem.Definition.Identity.UserRoleRow.UserId.init -> void
-Polhem.Definition.Identity.UserRoleRow.UserRoleRow(string! UserId, string! RoleId) -> void
+Polhem.Definition.Identity.UserRoleRow.UserRoleRow(System.Guid UserRowId, string! RoleId) -> void
+Polhem.Definition.Identity.UserRoleRow.UserRowId.get -> System.Guid
+Polhem.Definition.Identity.UserRoleRow.UserRowId.init -> void
 Polhem.Definition.Language.FormSchemaLocalizer
 Polhem.Definition.Language.FormSchemaLocalizer.FormSchemaLocalizer(Polhem.Definition.Language.ILanguageService! languageService) -> void
 Polhem.Definition.Language.FormSchemaLocalizer.Localize(Polhem.Definition.Forms.FormSchema! schema, string! customizeId, string! lang) -> void
@@ -1299,6 +1375,19 @@ Polhem.Definition.Security.ApiReplayProtection
 Polhem.Definition.Security.ApiReplayProtection.None = 0 -> Polhem.Definition.Security.ApiReplayProtection
 Polhem.Definition.Security.ApiReplayProtection.UniqueSequence = 1 -> Polhem.Definition.Security.ApiReplayProtection
 Polhem.Definition.Security.EncryptionKeyProtector
+Polhem.Definition.Security.EnvironmentMasterKeyProvider
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.AutoCreate.get -> bool
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.EnvironmentMasterKeyProvider() -> void
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.EnvironmentMasterKeyProvider(string! variableName) -> void
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.EnvironmentMasterKeyProvider(string! variableName, bool autoCreate) -> void
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.GetMasterKey() -> byte[]!
+Polhem.Definition.Security.EnvironmentMasterKeyProvider.VariableName.get -> string!
+Polhem.Definition.Security.FileMasterKeyProvider
+Polhem.Definition.Security.FileMasterKeyProvider.AutoCreate.get -> bool
+Polhem.Definition.Security.FileMasterKeyProvider.FileMasterKeyProvider(string! filePath) -> void
+Polhem.Definition.Security.FileMasterKeyProvider.FileMasterKeyProvider(string! filePath, bool autoCreate) -> void
+Polhem.Definition.Security.FileMasterKeyProvider.FilePath.get -> string!
+Polhem.Definition.Security.FileMasterKeyProvider.GetMasterKey() -> byte[]!
 Polhem.Definition.Security.IAccessTokenValidator
 Polhem.Definition.Security.IAccessTokenValidator.Validate(System.Guid accessToken) -> bool
 Polhem.Definition.Security.IApiEncryptionKeyProvider
@@ -1313,13 +1402,13 @@ Polhem.Definition.Security.IApiKeyGateStateProvider.GetState() -> Polhem.Definit
 Polhem.Definition.Security.IApiKeyValidator
 Polhem.Definition.Security.IApiKeyValidator.Validate(string? apiKey) -> Polhem.Definition.Security.ApiKeyValidationResult!
 Polhem.Definition.Security.ILoginAttemptTracker
-Polhem.Definition.Security.ILoginAttemptTracker.IsLockedOut(string! userId) -> bool
-Polhem.Definition.Security.ILoginAttemptTracker.RecordFailure(string! userId) -> void
-Polhem.Definition.Security.ILoginAttemptTracker.Reset(string! userId) -> void
-Polhem.Definition.Security.MasterKeyProvider
-Polhem.Definition.Security.MasterKeySourceType
-Polhem.Definition.Security.MasterKeySourceType.Environment = 1 -> Polhem.Definition.Security.MasterKeySourceType
-Polhem.Definition.Security.MasterKeySourceType.File = 0 -> Polhem.Definition.Security.MasterKeySourceType
+Polhem.Definition.Security.ILoginAttemptTracker.EndAttempt(string! companyId, string! userId) -> void
+Polhem.Definition.Security.ILoginAttemptTracker.IsLockedOut(string! companyId, string! userId) -> bool
+Polhem.Definition.Security.ILoginAttemptTracker.RecordFailure(string! companyId, string! userId) -> void
+Polhem.Definition.Security.ILoginAttemptTracker.Reset(string! companyId, string! userId) -> void
+Polhem.Definition.Security.ILoginAttemptTracker.TryBeginAttempt(string! companyId, string! userId) -> bool
+Polhem.Definition.Security.IMasterKeyProvider
+Polhem.Definition.Security.IMasterKeyProvider.GetMasterKey() -> byte[]!
 Polhem.Definition.Settings.ApiPayloadOptions
 Polhem.Definition.Settings.ApiPayloadOptions.ApiPayloadOptions() -> void
 Polhem.Definition.Settings.ApiPayloadOptions.Compressor.get -> string!
@@ -1408,6 +1497,13 @@ Polhem.Definition.Settings.CommonConfiguration.IsDebugMode.get -> bool
 Polhem.Definition.Settings.CommonConfiguration.IsDebugMode.set -> void
 Polhem.Definition.Settings.CommonConfiguration.Version.get -> string!
 Polhem.Definition.Settings.CommonConfiguration.Version.set -> void
+Polhem.Definition.Settings.ComposedPermissionModels
+Polhem.Definition.Settings.ComposedPermissionModels.GetAllowedByProgId(System.Collections.Generic.IReadOnlyDictionary<string!, Polhem.Definition.Settings.PermissionActions>! allowedByModel) -> System.Collections.Generic.Dictionary<string!, Polhem.Definition.Settings.PermissionActions>!
+Polhem.Definition.Settings.ComposedPermissionModels.GetGrantableActions(string! progId) -> Polhem.Definition.Settings.PermissionActions
+Polhem.Definition.Settings.ComposedPermissionModels.GetModelId(string! progId) -> string!
+Polhem.Definition.Settings.ComposedPermissionModels.GetOfferedActions(string! progId) -> Polhem.Definition.Settings.PermissionActions
+Polhem.Definition.Settings.ComposedPermissionModels.GetUncoveredActions(string! progId) -> Polhem.Definition.Settings.PermissionActions
+Polhem.Definition.Settings.ComposedPermissionModels.Models.get -> Polhem.Definition.Settings.PermissionModels!
 Polhem.Definition.Settings.CurrencyItem
 Polhem.Definition.Settings.CurrencyItem.Code.get -> string!
 Polhem.Definition.Settings.CurrencyItem.Code.set -> void
@@ -1497,12 +1593,8 @@ Polhem.Definition.Settings.DbCategorySettings.ObjectFilePath.get -> string!
 Polhem.Definition.Settings.DbCategorySettings.SetObjectFilePath(string! filePath) -> void
 Polhem.Definition.Settings.FrontendConfiguration
 Polhem.Definition.Settings.FrontendConfiguration.FrontendConfiguration() -> void
-Polhem.Definition.Settings.MasterKeySource
-Polhem.Definition.Settings.MasterKeySource.MasterKeySource() -> void
-Polhem.Definition.Settings.MasterKeySource.Type.get -> Polhem.Definition.Security.MasterKeySourceType
-Polhem.Definition.Settings.MasterKeySource.Type.set -> void
-Polhem.Definition.Settings.MasterKeySource.Value.get -> string!
-Polhem.Definition.Settings.MasterKeySource.Value.set -> void
+Polhem.Definition.Settings.IPermissionModelService
+Polhem.Definition.Settings.IPermissionModelService.Get(string! companyId) -> Polhem.Definition.Settings.ComposedPermissionModels?
 Polhem.Definition.Settings.MenuEntry
 Polhem.Definition.Settings.MenuEntry.MenuEntry() -> void
 Polhem.Definition.Settings.MenuEntry.MenuEntry(string! id, string! progId, string! caption) -> void
@@ -1550,8 +1642,11 @@ Polhem.Definition.Settings.PermissionActions.Read = 2 -> Polhem.Definition.Setti
 Polhem.Definition.Settings.PermissionActions.Update = 4 -> Polhem.Definition.Settings.PermissionActions
 Polhem.Definition.Settings.PermissionBindingValidator
 Polhem.Definition.Settings.PermissionModel
+Polhem.Definition.Settings.PermissionModel.Actions.get -> Polhem.Definition.Settings.PermissionActions
 Polhem.Definition.Settings.PermissionModel.DisplayName.get -> string!
 Polhem.Definition.Settings.PermissionModel.DisplayName.set -> void
+Polhem.Definition.Settings.PermissionModel.Members.get -> Polhem.Definition.Settings.PermissionModelMemberCollection?
+Polhem.Definition.Settings.PermissionModel.MembersSpecified.get -> bool
 Polhem.Definition.Settings.PermissionModel.ModelId.get -> string!
 Polhem.Definition.Settings.PermissionModel.ModelId.set -> void
 Polhem.Definition.Settings.PermissionModel.PermissionModel() -> void
@@ -1562,6 +1657,15 @@ Polhem.Definition.Settings.PermissionModelCollection
 Polhem.Definition.Settings.PermissionModelCollection.PermissionModelCollection() -> void
 Polhem.Definition.Settings.PermissionModelCollection.PermissionModelCollection(Polhem.Definition.Settings.PermissionModels! models) -> void
 Polhem.Definition.Settings.PermissionModelCollectionExtensions
+Polhem.Definition.Settings.PermissionModelMember
+Polhem.Definition.Settings.PermissionModelMember.PermissionModelMember() -> void
+Polhem.Definition.Settings.PermissionModelMember.PermissionModelMember(string! progId) -> void
+Polhem.Definition.Settings.PermissionModelMember.ProgId.get -> string!
+Polhem.Definition.Settings.PermissionModelMember.ProgId.set -> void
+Polhem.Definition.Settings.PermissionModelMemberCollection
+Polhem.Definition.Settings.PermissionModelMemberCollection.PermissionModelMemberCollection() -> void
+Polhem.Definition.Settings.PermissionModelMemberCollection.PermissionModelMemberCollection(Polhem.Definition.Settings.PermissionModel! model) -> void
+Polhem.Definition.Settings.PermissionModelMemberCollectionExtensions
 Polhem.Definition.Settings.PermissionModels
 Polhem.Definition.Settings.PermissionModels.Models.get -> Polhem.Definition.Settings.PermissionModelCollection?
 Polhem.Definition.Settings.PermissionModels.ModelsSpecified.get -> bool
@@ -1614,6 +1718,8 @@ Polhem.Definition.Settings.PluginStage.BeforeDelete = 3 -> Polhem.Definition.Set
 Polhem.Definition.Settings.PluginStage.BeforeSave = 1 -> Polhem.Definition.Settings.PluginStage
 Polhem.Definition.Settings.PluginStage.None = 0 -> Polhem.Definition.Settings.PluginStage
 Polhem.Definition.Settings.ProgramItem
+Polhem.Definition.Settings.ProgramItem.Actions.get -> Polhem.Definition.Settings.PermissionActions
+Polhem.Definition.Settings.ProgramItem.Actions.set -> void
 Polhem.Definition.Settings.ProgramItem.BusinessObject.get -> string!
 Polhem.Definition.Settings.ProgramItem.BusinessObject.set -> void
 Polhem.Definition.Settings.ProgramItem.DisplayName.get -> string!
@@ -1660,8 +1766,6 @@ Polhem.Definition.Settings.SecurityKeySettings.CookieEncryptionKey.get -> string
 Polhem.Definition.Settings.SecurityKeySettings.CookieEncryptionKey.set -> void
 Polhem.Definition.Settings.SecurityKeySettings.DatabaseEncryptionKey.get -> string!
 Polhem.Definition.Settings.SecurityKeySettings.DatabaseEncryptionKey.set -> void
-Polhem.Definition.Settings.SecurityKeySettings.MasterKeySource.get -> Polhem.Definition.Settings.MasterKeySource!
-Polhem.Definition.Settings.SecurityKeySettings.MasterKeySource.set -> void
 Polhem.Definition.Settings.SecurityKeySettings.SecurityKeySettings() -> void
 Polhem.Definition.Settings.SessionCleanupOptions
 Polhem.Definition.Settings.SessionCleanupOptions.Enabled.get -> bool
@@ -1733,6 +1837,7 @@ Polhem.Definition.Storage.CustomizeOnlyStorage.GetFormLayout(string! layoutId) -
 Polhem.Definition.Storage.CustomizeOnlyStorage.GetFormSchema(string! progId) -> Polhem.Definition.Forms.FormSchema?
 Polhem.Definition.Storage.CustomizeOnlyStorage.GetLanguage(string! lang, string! ns) -> Polhem.Definition.Language.LanguageResource?
 Polhem.Definition.Storage.CustomizeOnlyStorage.GetMenuSettings() -> Polhem.Definition.Settings.MenuSettings?
+Polhem.Definition.Storage.CustomizeOnlyStorage.GetPermissionModels() -> Polhem.Definition.Settings.PermissionModels?
 Polhem.Definition.Storage.CustomizeOnlyStorage.GetPluginSettings() -> Polhem.Definition.Settings.PluginSettings?
 Polhem.Definition.Storage.CustomizeOnlyStorage.GetProgramSettings() -> Polhem.Definition.Settings.ProgramSettings?
 Polhem.Definition.Storage.CustomizeOnlyStorage.GetTableSchema(string! categoryId, string! tableName) -> Polhem.Definition.Database.TableSchema?
@@ -1743,6 +1848,7 @@ Polhem.Definition.Storage.CustomizeOnlyStorage.SaveFormLayout(Polhem.Definition.
 Polhem.Definition.Storage.CustomizeOnlyStorage.SaveFormSchema(Polhem.Definition.Forms.FormSchema! formSchema) -> void
 Polhem.Definition.Storage.CustomizeOnlyStorage.SaveLanguage(Polhem.Definition.Language.LanguageResource! resource) -> void
 Polhem.Definition.Storage.CustomizeOnlyStorage.SaveMenuSettings(Polhem.Definition.Settings.MenuSettings! settings) -> void
+Polhem.Definition.Storage.CustomizeOnlyStorage.SavePermissionModels(Polhem.Definition.Settings.PermissionModels! models) -> void
 Polhem.Definition.Storage.CustomizeOnlyStorage.SavePluginSettings(Polhem.Definition.Settings.PluginSettings! settings) -> void
 Polhem.Definition.Storage.CustomizeOnlyStorage.SaveProgramSettings(Polhem.Definition.Settings.ProgramSettings! settings) -> void
 Polhem.Definition.Storage.CustomizeOnlyStorage.SaveTableSchema(string! categoryId, Polhem.Definition.Database.TableSchema! tableSchema) -> void
@@ -1768,6 +1874,7 @@ Polhem.Definition.Storage.FileDefineStorage.GetFormSchema(string! progId) -> Pol
 Polhem.Definition.Storage.FileDefineStorage.GetFormSchemaIds() -> System.Collections.Generic.IReadOnlyList<string!>!
 Polhem.Definition.Storage.FileDefineStorage.GetLanguage(string! lang, string! ns) -> Polhem.Definition.Language.LanguageResource?
 Polhem.Definition.Storage.FileDefineStorage.GetMenuSettings() -> Polhem.Definition.Settings.MenuSettings?
+Polhem.Definition.Storage.FileDefineStorage.GetPermissionModels() -> Polhem.Definition.Settings.PermissionModels?
 Polhem.Definition.Storage.FileDefineStorage.GetPluginSettings() -> Polhem.Definition.Settings.PluginSettings?
 Polhem.Definition.Storage.FileDefineStorage.GetProgramSettings() -> Polhem.Definition.Settings.ProgramSettings?
 Polhem.Definition.Storage.FileDefineStorage.GetTableSchema(string! categoryId, string! tableName) -> Polhem.Definition.Database.TableSchema?
@@ -1778,10 +1885,18 @@ Polhem.Definition.Storage.FileDefineStorage.SaveFormLayout(Polhem.Definition.Lay
 Polhem.Definition.Storage.FileDefineStorage.SaveFormSchema(Polhem.Definition.Forms.FormSchema! formSchema) -> void
 Polhem.Definition.Storage.FileDefineStorage.SaveLanguage(Polhem.Definition.Language.LanguageResource! resource) -> void
 Polhem.Definition.Storage.FileDefineStorage.SaveMenuSettings(Polhem.Definition.Settings.MenuSettings! settings) -> void
+Polhem.Definition.Storage.FileDefineStorage.SavePermissionModels(Polhem.Definition.Settings.PermissionModels! models) -> void
 Polhem.Definition.Storage.FileDefineStorage.SavePluginSettings(Polhem.Definition.Settings.PluginSettings! settings) -> void
 Polhem.Definition.Storage.FileDefineStorage.SaveProgramSettings(Polhem.Definition.Settings.ProgramSettings! settings) -> void
 Polhem.Definition.Storage.FileDefineStorage.SaveTableSchema(string! categoryId, Polhem.Definition.Database.TableSchema! tableSchema) -> void
 Polhem.Definition.Storage.FileDefineStorage.SaveUnitSettings(Polhem.Definition.Settings.UnitSettings! settings) -> void
+Polhem.Definition.Storage.FileSettingsStorage
+Polhem.Definition.Storage.FileSettingsStorage.FileSettingsStorage(Polhem.Definition.PathOptions! paths) -> void
+Polhem.Definition.Storage.FileSettingsStorage.GetChangeSource(Polhem.Definition.DefineType defineType) -> Polhem.Definition.Storage.DefineChangeSource
+Polhem.Definition.Storage.FileSettingsStorage.GetDatabaseSettings() -> Polhem.Definition.Settings.DatabaseSettings!
+Polhem.Definition.Storage.FileSettingsStorage.GetSystemSettings() -> Polhem.Definition.Settings.SystemSettings!
+Polhem.Definition.Storage.FileSettingsStorage.SaveDatabaseSettings(Polhem.Definition.Settings.DatabaseSettings! settings) -> void
+Polhem.Definition.Storage.FileSettingsStorage.SaveSystemSettings(Polhem.Definition.Settings.SystemSettings! settings) -> void
 Polhem.Definition.Storage.ICustomizeDefineReader
 Polhem.Definition.Storage.ICustomizeDefineReader.GetCustomizeFormLayout(string! customizeId, string! layoutId) -> Polhem.Definition.Layouts.FormLayout?
 Polhem.Definition.Storage.ICustomizeDefineReader.GetCustomizeLanguage(string! customizeId, string! lang, string! ns) -> Polhem.Definition.Language.LanguageResource?
@@ -1831,6 +1946,7 @@ Polhem.Definition.Storage.IDefineStorage.GetFormSchema(string! progId) -> Polhem
 Polhem.Definition.Storage.IDefineStorage.GetFormSchemaIds() -> System.Collections.Generic.IReadOnlyList<string!>!
 Polhem.Definition.Storage.IDefineStorage.GetLanguage(string! lang, string! ns) -> Polhem.Definition.Language.LanguageResource?
 Polhem.Definition.Storage.IDefineStorage.GetMenuSettings() -> Polhem.Definition.Settings.MenuSettings?
+Polhem.Definition.Storage.IDefineStorage.GetPermissionModels() -> Polhem.Definition.Settings.PermissionModels?
 Polhem.Definition.Storage.IDefineStorage.GetPluginSettings() -> Polhem.Definition.Settings.PluginSettings?
 Polhem.Definition.Storage.IDefineStorage.GetProgramSettings() -> Polhem.Definition.Settings.ProgramSettings?
 Polhem.Definition.Storage.IDefineStorage.GetTableSchema(string! categoryId, string! tableName) -> Polhem.Definition.Database.TableSchema?
@@ -1841,22 +1957,33 @@ Polhem.Definition.Storage.IDefineStorage.SaveFormLayout(Polhem.Definition.Layout
 Polhem.Definition.Storage.IDefineStorage.SaveFormSchema(Polhem.Definition.Forms.FormSchema! formSchema) -> void
 Polhem.Definition.Storage.IDefineStorage.SaveLanguage(Polhem.Definition.Language.LanguageResource! resource) -> void
 Polhem.Definition.Storage.IDefineStorage.SaveMenuSettings(Polhem.Definition.Settings.MenuSettings! settings) -> void
+Polhem.Definition.Storage.IDefineStorage.SavePermissionModels(Polhem.Definition.Settings.PermissionModels! models) -> void
 Polhem.Definition.Storage.IDefineStorage.SavePluginSettings(Polhem.Definition.Settings.PluginSettings! settings) -> void
 Polhem.Definition.Storage.IDefineStorage.SaveProgramSettings(Polhem.Definition.Settings.ProgramSettings! settings) -> void
 Polhem.Definition.Storage.IDefineStorage.SaveTableSchema(string! categoryId, Polhem.Definition.Database.TableSchema! tableSchema) -> void
 Polhem.Definition.Storage.IDefineStorage.SaveUnitSettings(Polhem.Definition.Settings.UnitSettings! settings) -> void
+Polhem.Definition.Storage.ISettingsStorage
+Polhem.Definition.Storage.ISettingsStorage.GetChangeSource(Polhem.Definition.DefineType defineType) -> Polhem.Definition.Storage.DefineChangeSource
+Polhem.Definition.Storage.ISettingsStorage.GetDatabaseSettings() -> Polhem.Definition.Settings.DatabaseSettings!
+Polhem.Definition.Storage.ISettingsStorage.GetSystemSettings() -> Polhem.Definition.Settings.SystemSettings!
+Polhem.Definition.Storage.ISettingsStorage.SaveDatabaseSettings(Polhem.Definition.Settings.DatabaseSettings! settings) -> void
+Polhem.Definition.Storage.ISettingsStorage.SaveSystemSettings(Polhem.Definition.Settings.SystemSettings! settings) -> void
 Polhem.Definition.SysFields
 Polhem.Definition.SysProgIds
 Polhem.Definition.SystemActions
 Polhem.Definition.SystemSettingsLoader
+Polhem.Definition.UserActions
 abstract Polhem.Definition.Filters.FilterNode.Kind.get -> Polhem.Definition.Filters.FilterNodeKind
 abstract Polhem.Definition.Logging.AuditEntry.AddColumns(System.Collections.Generic.IList<Polhem.Definition.Logging.AuditColumn>! columns) -> void
 abstract Polhem.Definition.Logging.AuditEntry.TableName.get -> string!
 const Polhem.Definition.AuditLogActions.GetAccessLog = "GetAccessLog" -> string!
 const Polhem.Definition.AuditLogActions.GetApiAnomalyLog = "GetApiAnomalyLog" -> string!
 const Polhem.Definition.AuditLogActions.GetApiAnomalySummary = "GetApiAnomalySummary" -> string!
+const Polhem.Definition.AuditLogActions.GetAuditCompanies = "GetAuditCompanies" -> string!
 const Polhem.Definition.AuditLogActions.GetChangeDetail = "GetChangeDetail" -> string!
 const Polhem.Definition.AuditLogActions.GetChangeLog = "GetChangeLog" -> string!
+const Polhem.Definition.AuditLogActions.GetCrossCompanyApiAnomalyLog = "GetCrossCompanyApiAnomalyLog" -> string!
+const Polhem.Definition.AuditLogActions.GetCrossCompanyLoginLog = "GetCrossCompanyLoginLog" -> string!
 const Polhem.Definition.AuditLogActions.GetDbAnomalyLog = "GetDbAnomalyLog" -> string!
 const Polhem.Definition.AuditLogActions.GetDbAnomalySummary = "GetDbAnomalySummary" -> string!
 const Polhem.Definition.AuditLogActions.GetLoginLog = "GetLoginLog" -> string!
@@ -1876,6 +2003,9 @@ const Polhem.Definition.FormActions.Save = "Save" -> string!
 const Polhem.Definition.FormActions.SaveUserQuery = "SaveUserQuery" -> string!
 const Polhem.Definition.FormActions.SetDefaultUserQuery = "SetDefaultUserQuery" -> string!
 const Polhem.Definition.Identity.CompanyInfo.CompanyIdMaxLength = 10 -> int
+const Polhem.Definition.Identity.OperatorInfo.CompanyPlaceholder = "*" -> string!
+const Polhem.Definition.Identity.OperatorInfo.OperatorIdMaxLength = 20 -> int
+const Polhem.Definition.Identity.OperatorInfo.OperatorNameMaxLength = 50 -> int
 const Polhem.Definition.Identity.UserInfo.UserIdMaxLength = 20 -> int
 const Polhem.Definition.Language.FormSchemaLocalizer.FieldCaptionKeyFormat = "Field.{0}.Caption" -> string!
 const Polhem.Definition.Language.FormSchemaLocalizer.RuleMessageKeyFormat = "Rule.{0}.Message" -> string!
@@ -1896,19 +2026,36 @@ const Polhem.Definition.Language.PolhemMessages.AuditLogReadDenied = "PolhemMess
 const Polhem.Definition.Language.PolhemMessages.CompanyAccessDenied = "PolhemMessages.Company.AccessDenied" -> string!
 const Polhem.Definition.Language.PolhemMessages.CompanyInfoUnavailable = "PolhemMessages.Company.InfoUnavailable" -> string!
 const Polhem.Definition.Language.PolhemMessages.CompanyNotEntered = "PolhemMessages.Company.NotEntered" -> string!
-const Polhem.Definition.Language.PolhemMessages.DeploymentAdminUserIdRequired = "PolhemMessages.DeploymentAdmin.UserIdRequired" -> string!
-const Polhem.Definition.Language.PolhemMessages.DeploymentAdminUserNotFound = "PolhemMessages.DeploymentAdmin.UserNotFound" -> string!
+const Polhem.Definition.Language.PolhemMessages.EmployeeUserLinked = "PolhemMessages.Employee.UserLinked" -> string!
+const Polhem.Definition.Language.PolhemMessages.EmployeeUserUnknown = "PolhemMessages.Employee.UserUnknown" -> string!
 const Polhem.Definition.Language.PolhemMessages.FieldValueChangeRelationNotFound = "PolhemMessages.FieldValueChange.RelationNotFound" -> string!
 const Polhem.Definition.Language.PolhemMessages.FuncAuthenticationRequired = "PolhemMessages.Func.AuthenticationRequired" -> string!
 const Polhem.Definition.Language.PolhemMessages.LoginAccountLocked = "PolhemMessages.Login.AccountLocked" -> string!
 const Polhem.Definition.Language.PolhemMessages.LoginInvalidCredentials = "PolhemMessages.Login.InvalidCredentials" -> string!
 const Polhem.Definition.Language.PolhemMessages.Namespace = "PolhemMessages" -> string!
+const Polhem.Definition.Language.PolhemMessages.OperatorSessionRequired = "PolhemMessages.Operator.SessionRequired" -> string!
+const Polhem.Definition.Language.PolhemMessages.PasswordIncorrect = "PolhemMessages.Password.Incorrect" -> string!
+const Polhem.Definition.Language.PolhemMessages.PasswordLength = "PolhemMessages.Password.Length" -> string!
 const Polhem.Definition.Language.PolhemMessages.PermissionDenied = "PolhemMessages.Permission.Denied" -> string!
 const Polhem.Definition.Language.PolhemMessages.PermissionDetailOutOfScope = "PolhemMessages.Permission.DetailOutOfScope" -> string!
 const Polhem.Definition.Language.PolhemMessages.PermissionMasterRowMissing = "PolhemMessages.Permission.MasterRowMissing" -> string!
+const Polhem.Definition.Language.PolhemMessages.PermissionModelActionsUncovered = "PolhemMessages.PermissionModel.ActionsUncovered" -> string!
+const Polhem.Definition.Language.PolhemMessages.PermissionModelIdChanged = "PolhemMessages.PermissionModel.IdChanged" -> string!
+const Polhem.Definition.Language.PolhemMessages.PermissionModelMemberDuplicated = "PolhemMessages.PermissionModel.MemberDuplicated" -> string!
+const Polhem.Definition.Language.PolhemMessages.PermissionModelMemberInOtherModel = "PolhemMessages.PermissionModel.MemberInOtherModel" -> string!
+const Polhem.Definition.Language.PolhemMessages.PermissionModelMemberNotRegistered = "PolhemMessages.PermissionModel.MemberNotRegistered" -> string!
+const Polhem.Definition.Language.PolhemMessages.PermissionModelRuleDuplicated = "PolhemMessages.PermissionModel.RuleDuplicated" -> string!
+const Polhem.Definition.Language.PolhemMessages.PermissionModelRuleInvalidAction = "PolhemMessages.PermissionModel.RuleInvalidAction" -> string!
 const Polhem.Definition.Language.PolhemMessages.PermissionRecordOutOfScope = "PolhemMessages.Permission.RecordOutOfScope" -> string!
 const Polhem.Definition.Language.PolhemMessages.PermissionRowKeyChanged = "PolhemMessages.Permission.RowKeyChanged" -> string!
 const Polhem.Definition.Language.PolhemMessages.PermissionSavedRecordOutOfScope = "PolhemMessages.Permission.SavedRecordOutOfScope" -> string!
+const Polhem.Definition.Language.PolhemMessages.RoleGrantActionNotGranted = "PolhemMessages.Role.GrantActionNotGranted" -> string!
+const Polhem.Definition.Language.PolhemMessages.RoleGrantDuplicated = "PolhemMessages.Role.GrantDuplicated" -> string!
+const Polhem.Definition.Language.PolhemMessages.RoleGrantInvalidAction = "PolhemMessages.Role.GrantInvalidAction" -> string!
+const Polhem.Definition.Language.PolhemMessages.RoleGrantModelUnknown = "PolhemMessages.Role.GrantModelUnknown" -> string!
+const Polhem.Definition.Language.PolhemMessages.RoleIdChanged = "PolhemMessages.Role.IdChanged" -> string!
+const Polhem.Definition.Language.PolhemMessages.RoleUserDuplicated = "PolhemMessages.Role.UserDuplicated" -> string!
+const Polhem.Definition.Language.PolhemMessages.RoleUserUnknown = "PolhemMessages.Role.UserUnknown" -> string!
 const Polhem.Definition.Language.PolhemMessages.SaveConcurrencyConflict = "PolhemMessages.Save.ConcurrencyConflict" -> string!
 const Polhem.Definition.Language.PolhemMessages.SaveDetailFieldRequired = "PolhemMessages.Save.DetailFieldRequired" -> string!
 const Polhem.Definition.Language.PolhemMessages.SaveDetailRecordMismatch = "PolhemMessages.Save.DetailRecordMismatch" -> string!
@@ -1920,21 +2067,31 @@ const Polhem.Definition.Language.PolhemMessages.SessionAccessTokenInvalid = "Pol
 const Polhem.Definition.Language.PolhemMessages.SessionAccessTokenRequired = "PolhemMessages.Session.AccessTokenRequired" -> string!
 const Polhem.Definition.Language.PolhemMessages.SessionExpired = "PolhemMessages.Session.Expired" -> string!
 const Polhem.Definition.Language.PolhemMessages.SessionNotFound = "PolhemMessages.Session.NotFound" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserDeleteRefused = "PolhemMessages.User.DeleteRefused" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserDisablesSelf = "PolhemMessages.User.DisablesSelf" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserIdChanged = "PolhemMessages.User.IdChanged" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserIdDuplicated = "PolhemMessages.User.IdDuplicated" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserNotMaintained = "PolhemMessages.User.NotMaintained" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserPasswordNotChangeable = "PolhemMessages.User.PasswordNotChangeable" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserQueryNameRequired = "PolhemMessages.UserQuery.NameRequired" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserQueryNameTooLong = "PolhemMessages.UserQuery.NameTooLong" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserQueryNotFound = "PolhemMessages.UserQuery.NotFound" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserQueryNotOwner = "PolhemMessages.UserQuery.NotOwner" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserQueryTooLarge = "PolhemMessages.UserQuery.TooLarge" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserTimeZoneUnknown = "PolhemMessages.User.TimeZoneUnknown" -> string!
 const Polhem.Definition.Language.PolhemUIText.Add = "Add" -> string!
 const Polhem.Definition.Language.PolhemUIText.AddCondition = "AddCondition" -> string!
 const Polhem.Definition.Language.PolhemUIText.Back = "Back" -> string!
 const Polhem.Definition.Language.PolhemUIText.Cancel = "Cancel" -> string!
+const Polhem.Definition.Language.PolhemUIText.ChangePassword = "ChangePassword" -> string!
+const Polhem.Definition.Language.PolhemUIText.ChangePasswordHint = "ChangePasswordHint" -> string!
 const Polhem.Definition.Language.PolhemUIText.ClearFilters = "ClearFilters" -> string!
 const Polhem.Definition.Language.PolhemUIText.Close = "Close" -> string!
 const Polhem.Definition.Language.PolhemUIText.CollectionKeyDuplicate = "CollectionKeyDuplicate" -> string!
 const Polhem.Definition.Language.PolhemUIText.CollectionKeyMissing = "CollectionKeyMissing" -> string!
 const Polhem.Definition.Language.PolhemUIText.CollectionKeyTaken = "CollectionKeyTaken" -> string!
 const Polhem.Definition.Language.PolhemUIText.CollectionSummary = "CollectionSummary" -> string!
+const Polhem.Definition.Language.PolhemUIText.ConfirmNewPassword = "ConfirmNewPassword" -> string!
 const Polhem.Definition.Language.PolhemUIText.CriteriaAny = "CriteriaAny" -> string!
 const Polhem.Definition.Language.PolhemUIText.CriteriaContains = "CriteriaContains" -> string!
 const Polhem.Definition.Language.PolhemUIText.CriteriaEqual = "CriteriaEqual" -> string!
@@ -1945,6 +2102,8 @@ const Polhem.Definition.Language.PolhemUIText.CriteriaRange = "CriteriaRange" ->
 const Polhem.Definition.Language.PolhemUIText.CriteriaRangeValue = "CriteriaRangeValue" -> string!
 const Polhem.Definition.Language.PolhemUIText.CriteriaStartsWith = "CriteriaStartsWith" -> string!
 const Polhem.Definition.Language.PolhemUIText.CriteriaValueSeparator = "CriteriaValueSeparator" -> string!
+const Polhem.Definition.Language.PolhemUIText.CurrentPassword = "CurrentPassword" -> string!
+const Polhem.Definition.Language.PolhemUIText.CurrentPasswordRequired = "CurrentPasswordRequired" -> string!
 const Polhem.Definition.Language.PolhemUIText.CurrentUser = "CurrentUser" -> string!
 const Polhem.Definition.Language.PolhemUIText.DateLastDays = "DateLastDays" -> string!
 const Polhem.Definition.Language.PolhemUIText.DateLastMonth = "DateLastMonth" -> string!
@@ -1976,6 +2135,9 @@ const Polhem.Definition.Language.PolhemUIText.MoveDown = "MoveDown" -> string!
 const Polhem.Definition.Language.PolhemUIText.MoveUp = "MoveUp" -> string!
 const Polhem.Definition.Language.PolhemUIText.Namespace = "PolhemUIText" -> string!
 const Polhem.Definition.Language.PolhemUIText.New = "New" -> string!
+const Polhem.Definition.Language.PolhemUIText.NewPassword = "NewPassword" -> string!
+const Polhem.Definition.Language.PolhemUIText.NewPasswordMismatch = "NewPasswordMismatch" -> string!
+const Polhem.Definition.Language.PolhemUIText.NewPasswordRequired = "NewPasswordRequired" -> string!
 const Polhem.Definition.Language.PolhemUIText.NextPage = "NextPage" -> string!
 const Polhem.Definition.Language.PolhemUIText.NoData = "NoData" -> string!
 const Polhem.Definition.Language.PolhemUIText.Ok = "OK" -> string!
@@ -1993,6 +2155,8 @@ const Polhem.Definition.Language.PolhemUIText.RelatedRecordDenied = "RelatedReco
 const Polhem.Definition.Language.PolhemUIText.RemoveCondition = "RemoveCondition" -> string!
 const Polhem.Definition.Language.PolhemUIText.RemoveItem = "RemoveItem" -> string!
 const Polhem.Definition.Language.PolhemUIText.RequiredFieldsEmpty = "RequiredFieldsEmpty" -> string!
+const Polhem.Definition.Language.PolhemUIText.ResetPassword = "ResetPassword" -> string!
+const Polhem.Definition.Language.PolhemUIText.ResetPasswordHint = "ResetPasswordHint" -> string!
 const Polhem.Definition.Language.PolhemUIText.ResetValue = "ResetValue" -> string!
 const Polhem.Definition.Language.PolhemUIText.RowsPerPage = "RowsPerPage" -> string!
 const Polhem.Definition.Language.PolhemUIText.Save = "Save" -> string!
@@ -2027,9 +2191,11 @@ const Polhem.Definition.PropertyCategories.Appearance = "Appearance" -> string!
 const Polhem.Definition.PropertyCategories.Behavior = "Behavior" -> string!
 const Polhem.Definition.PropertyCategories.Data = "Data" -> string!
 const Polhem.Definition.PropertyCategories.Layout = "Layout" -> string!
-const Polhem.Definition.ProtectedFields.DeploymentAdmin = "deployment_admin" -> string!
 const Polhem.Definition.ProtectedFields.Password = "password" -> string!
+const Polhem.Definition.ProtectedFields.Projection = "is_projection" -> string!
 const Polhem.Definition.Security.ApiKeyGateState.CacheKey = "[gate]" -> string!
+const Polhem.Definition.Security.EnvironmentMasterKeyProvider.DefaultVariableName = "POLHEM_MASTER_KEY" -> string!
+const Polhem.Definition.Security.FileMasterKeyProvider.DefaultFileName = "Master.key" -> string!
 const Polhem.Definition.SysFields.CompanyId = "sys_company_id" -> string!
 const Polhem.Definition.SysFields.Id = "sys_id" -> string!
 const Polhem.Definition.SysFields.InsertTime = "sys_insert_time" -> string!
@@ -2045,10 +2211,16 @@ const Polhem.Definition.SysFields.ValidDate = "sys_valid_date" -> string!
 const Polhem.Definition.SysProgIds.AuditLog = "AuditLog" -> string!
 const Polhem.Definition.SysProgIds.AuditRule = "AuditRule" -> string!
 const Polhem.Definition.SysProgIds.Employee = "Employee" -> string!
+const Polhem.Definition.SysProgIds.PermissionModel = "PermissionModel" -> string!
+const Polhem.Definition.SysProgIds.Role = "Role" -> string!
 const Polhem.Definition.SysProgIds.System = "System" -> string!
+const Polhem.Definition.SysProgIds.User = "User" -> string!
+const Polhem.Definition.SystemActions.AddOperator = "AddOperator" -> string!
+const Polhem.Definition.SystemActions.ChangeOperatorPassword = "ChangeOperatorPassword" -> string!
+const Polhem.Definition.SystemActions.ChangePassword = "ChangePassword" -> string!
 const Polhem.Definition.SystemActions.CreateApiKey = "CreateApiKey" -> string!
 const Polhem.Definition.SystemActions.CreateSession = "CreateSession" -> string!
-const Polhem.Definition.SystemActions.EnterCompany = "EnterCompany" -> string!
+const Polhem.Definition.SystemActions.DisableOperator = "DisableOperator" -> string!
 const Polhem.Definition.SystemActions.ExecFunc = "ExecFunc" -> string!
 const Polhem.Definition.SystemActions.ExecFuncAnonymous = "ExecFuncAnonymous" -> string!
 const Polhem.Definition.SystemActions.GetCommonConfiguration = "GetCommonConfiguration" -> string!
@@ -2060,16 +2232,17 @@ const Polhem.Definition.SystemActions.GetDepartmentTree = "GetDepartmentTree" ->
 const Polhem.Definition.SystemActions.GetFormLayout = "GetFormLayout" -> string!
 const Polhem.Definition.SystemActions.GetFormSchema = "GetFormSchema" -> string!
 const Polhem.Definition.SystemActions.GetLanguage = "GetLanguage" -> string!
-const Polhem.Definition.SystemActions.LeaveCompany = "LeaveCompany" -> string!
 const Polhem.Definition.SystemActions.ListApiKeys = "ListApiKeys" -> string!
 const Polhem.Definition.SystemActions.Login = "Login" -> string!
 const Polhem.Definition.SystemActions.Logout = "Logout" -> string!
+const Polhem.Definition.SystemActions.OperatorLogin = "OperatorLogin" -> string!
 const Polhem.Definition.SystemActions.Ping = "Ping" -> string!
+const Polhem.Definition.SystemActions.ResetOperatorPassword = "ResetOperatorPassword" -> string!
 const Polhem.Definition.SystemActions.SaveCustomizePluginSettings = "SaveCustomizePluginSettings" -> string!
 const Polhem.Definition.SystemActions.SaveDefine = "SaveDefine" -> string!
 const Polhem.Definition.SystemActions.SetApiKeyEnabled = "SetApiKeyEnabled" -> string!
 const Polhem.Definition.SystemActions.SetApiKeyExpiry = "SetApiKeyExpiry" -> string!
-const Polhem.Definition.SystemActions.SetDeploymentAdmin = "SetDeploymentAdmin" -> string!
+const Polhem.Definition.UserActions.ResetUserPassword = "ResetUserPassword" -> string!
 override Polhem.Definition.Collections.ListItem.ToString() -> string!
 override Polhem.Definition.Collections.Parameter.ToString() -> string!
 override Polhem.Definition.Collections.Property.ToString() -> string!
@@ -2098,6 +2271,15 @@ override Polhem.Definition.Identity.CompanyInfo.ToString() -> string!
 override Polhem.Definition.Identity.EmployeeContext.Equals(object? obj) -> bool
 override Polhem.Definition.Identity.EmployeeContext.GetHashCode() -> int
 override Polhem.Definition.Identity.EmployeeContext.ToString() -> string!
+override Polhem.Definition.Identity.PermissionModelMemberRow.Equals(object? obj) -> bool
+override Polhem.Definition.Identity.PermissionModelMemberRow.GetHashCode() -> int
+override Polhem.Definition.Identity.PermissionModelMemberRow.ToString() -> string!
+override Polhem.Definition.Identity.PermissionModelRow.Equals(object? obj) -> bool
+override Polhem.Definition.Identity.PermissionModelRow.GetHashCode() -> int
+override Polhem.Definition.Identity.PermissionModelRow.ToString() -> string!
+override Polhem.Definition.Identity.PermissionModelRuleRow.Equals(object? obj) -> bool
+override Polhem.Definition.Identity.PermissionModelRuleRow.GetHashCode() -> int
+override Polhem.Definition.Identity.PermissionModelRuleRow.ToString() -> string!
 override Polhem.Definition.Identity.RoleGrantRow.Equals(object? obj) -> bool
 override Polhem.Definition.Identity.RoleGrantRow.GetHashCode() -> int
 override Polhem.Definition.Identity.RoleGrantRow.ToString() -> string!
@@ -2137,6 +2319,8 @@ override Polhem.Definition.Organization.DepartmentRow.ToString() -> string!
 override Polhem.Definition.Organization.EmployeeRow.Equals(object? obj) -> bool
 override Polhem.Definition.Organization.EmployeeRow.GetHashCode() -> int
 override Polhem.Definition.Organization.EmployeeRow.ToString() -> string!
+override Polhem.Definition.Security.EnvironmentMasterKeyProvider.ToString() -> string!
+override Polhem.Definition.Security.FileMasterKeyProvider.ToString() -> string!
 override Polhem.Definition.Settings.ApiPayloadOptions.ToString() -> string!
 override Polhem.Definition.Settings.AuditLogOptions.ToString() -> string!
 override Polhem.Definition.Settings.BackendConfiguration.ToString() -> string!
@@ -2147,10 +2331,10 @@ override Polhem.Definition.Settings.DatabaseItem.ToString() -> string!
 override Polhem.Definition.Settings.DatabaseServer.ToString() -> string!
 override Polhem.Definition.Settings.DbCategory.ToString() -> string!
 override Polhem.Definition.Settings.FrontendConfiguration.ToString() -> string!
-override Polhem.Definition.Settings.MasterKeySource.ToString() -> string!
 override Polhem.Definition.Settings.MenuEntry.ToString() -> string!
 override Polhem.Definition.Settings.MenuFolder.ToString() -> string!
 override Polhem.Definition.Settings.PermissionModel.ToString() -> string!
+override Polhem.Definition.Settings.PermissionModelMember.ToString() -> string!
 override Polhem.Definition.Settings.PermissionRule.ToString() -> string!
 override Polhem.Definition.Settings.PluginBinding.GetHashCode() -> int
 override Polhem.Definition.Settings.PluginItem.ToString() -> string!
@@ -2215,6 +2399,12 @@ static Polhem.Definition.Identity.CompanyInfo.NormalizeId(string! companyId) -> 
 static Polhem.Definition.Identity.EmployeeContext.Empty.get -> Polhem.Definition.Identity.EmployeeContext!
 static Polhem.Definition.Identity.EmployeeContext.operator !=(Polhem.Definition.Identity.EmployeeContext? left, Polhem.Definition.Identity.EmployeeContext? right) -> bool
 static Polhem.Definition.Identity.EmployeeContext.operator ==(Polhem.Definition.Identity.EmployeeContext? left, Polhem.Definition.Identity.EmployeeContext? right) -> bool
+static Polhem.Definition.Identity.PermissionModelMemberRow.operator !=(Polhem.Definition.Identity.PermissionModelMemberRow? left, Polhem.Definition.Identity.PermissionModelMemberRow? right) -> bool
+static Polhem.Definition.Identity.PermissionModelMemberRow.operator ==(Polhem.Definition.Identity.PermissionModelMemberRow? left, Polhem.Definition.Identity.PermissionModelMemberRow? right) -> bool
+static Polhem.Definition.Identity.PermissionModelRow.operator !=(Polhem.Definition.Identity.PermissionModelRow? left, Polhem.Definition.Identity.PermissionModelRow? right) -> bool
+static Polhem.Definition.Identity.PermissionModelRow.operator ==(Polhem.Definition.Identity.PermissionModelRow? left, Polhem.Definition.Identity.PermissionModelRow? right) -> bool
+static Polhem.Definition.Identity.PermissionModelRuleRow.operator !=(Polhem.Definition.Identity.PermissionModelRuleRow? left, Polhem.Definition.Identity.PermissionModelRuleRow? right) -> bool
+static Polhem.Definition.Identity.PermissionModelRuleRow.operator ==(Polhem.Definition.Identity.PermissionModelRuleRow? left, Polhem.Definition.Identity.PermissionModelRuleRow? right) -> bool
 static Polhem.Definition.Identity.RoleGrantRow.operator !=(Polhem.Definition.Identity.RoleGrantRow? left, Polhem.Definition.Identity.RoleGrantRow? right) -> bool
 static Polhem.Definition.Identity.RoleGrantRow.operator ==(Polhem.Definition.Identity.RoleGrantRow? left, Polhem.Definition.Identity.RoleGrantRow? right) -> bool
 static Polhem.Definition.Identity.SessionCompanyScope.None.get -> Polhem.Definition.Identity.SessionCompanyScope!
@@ -2263,7 +2453,7 @@ static Polhem.Definition.PathOptions.ValidatePathSegment(string! segment, string
 static Polhem.Definition.ProtectedFields.IsProtected(string! tableName, string! fieldName) -> bool
 static Polhem.Definition.Security.EncryptionKeyProtector.DecryptEncryptedKey(byte[]! masterKey, string! base64CipherText) -> byte[]!
 static Polhem.Definition.Security.EncryptionKeyProtector.GenerateEncryptedKey(byte[]! masterKey) -> string!
-static Polhem.Definition.Security.MasterKeyProvider.GetMasterKey(Polhem.Definition.Settings.MasterKeySource! source, string! definePath, bool autoCreate = false) -> byte[]!
+static Polhem.Definition.Settings.ComposedPermissionModels.Compose(Polhem.Definition.Settings.ProgramSettings! programs, Polhem.Definition.Settings.PermissionModels! definition, Polhem.Definition.Settings.PermissionModels? company) -> Polhem.Definition.Settings.ComposedPermissionModels!
 static Polhem.Definition.Settings.CurrencySettings.DecimalsFromRounding(decimal rounding) -> int
 static Polhem.Definition.Settings.DatabaseSettingsCryptor.DecryptInPlace(Polhem.Definition.Settings.DatabaseSettings! settings, byte[]? combinedKey) -> void
 static Polhem.Definition.Settings.DatabaseSettingsCryptor.EncryptInPlace(Polhem.Definition.Settings.DatabaseSettings! settings, byte[]? combinedKey) -> void
@@ -2272,6 +2462,7 @@ static Polhem.Definition.Settings.MenuNodeCollectionExtensions.AddEntry(this Pol
 static Polhem.Definition.Settings.MenuNodeCollectionExtensions.AddFolder(this Polhem.Definition.Settings.MenuNodeCollection? collection, string! id, string! caption) -> Polhem.Definition.Settings.MenuFolder!
 static Polhem.Definition.Settings.PermissionBindingValidator.Validate(System.Collections.Generic.IEnumerable<Polhem.Definition.Forms.FormSchema!>! schemas, Polhem.Definition.Settings.PermissionModels! models) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Polhem.Definition.Settings.PermissionModelCollectionExtensions.Add(this Polhem.Definition.Settings.PermissionModelCollection? collection, string! modelId, string! displayName) -> Polhem.Definition.Settings.PermissionModel!
+static Polhem.Definition.Settings.PermissionModelMemberCollectionExtensions.Add(this Polhem.Definition.Settings.PermissionModelMemberCollection? collection, string! progId) -> Polhem.Definition.Settings.PermissionModelMember!
 static Polhem.Definition.Settings.PermissionRuleCollectionExtensions.Add(this Polhem.Definition.Settings.PermissionRuleCollection? collection, Polhem.Definition.Settings.PermissionActions action, Polhem.Definition.Settings.ScopeStrategy scope = Polhem.Definition.Settings.ScopeStrategy.Inherit) -> Polhem.Definition.Settings.PermissionRule!
 static Polhem.Definition.Settings.PluginBinding.operator !=(Polhem.Definition.Settings.PluginBinding left, Polhem.Definition.Settings.PluginBinding right) -> bool
 static Polhem.Definition.Settings.PluginBinding.operator ==(Polhem.Definition.Settings.PluginBinding left, Polhem.Definition.Settings.PluginBinding right) -> bool
@@ -2283,6 +2474,7 @@ static Polhem.Definition.Storage.DefineChangeSource.operator !=(Polhem.Definitio
 static Polhem.Definition.Storage.DefineChangeSource.operator ==(Polhem.Definition.Storage.DefineChangeSource left, Polhem.Definition.Storage.DefineChangeSource right) -> bool
 static Polhem.Definition.SystemSettingsLoader.Load(Polhem.Definition.PathOptions! paths) -> Polhem.Definition.Settings.SystemSettings!
 static Polhem.Definition.SystemSettingsLoader.Load(string! filePath) -> Polhem.Definition.Settings.SystemSettings!
+static Polhem.Definition.SystemSettingsLoader.LoadXml(string! xml, string! sourceName) -> Polhem.Definition.Settings.SystemSettings!
 static readonly Polhem.Definition.Paging.PagingOptions.MaxPageSize -> int
 static readonly Polhem.Definition.Security.ApiKeyValidationResult.NotChecked -> Polhem.Definition.Security.ApiKeyValidationResult!
 static readonly Polhem.Definition.Settings.CurrencySettings.FallbackRounding -> decimal

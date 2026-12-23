@@ -8,6 +8,7 @@ Polhem.ObjectCaching.CacheContainerService.ApiKeyGate.get -> Polhem.ObjectCachin
 Polhem.ObjectCaching.CacheContainerService.CacheContainerService(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.PathOptions! paths) -> void
 Polhem.ObjectCaching.CacheContainerService.CacheContainerService(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.PathOptions! paths, string! cachePrefix) -> void
 Polhem.ObjectCaching.CacheContainerService.CacheContainerService(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.PathOptions! paths, string! cachePrefix, System.Func<Polhem.Definition.ICacheDataSourceProvider!>? dataSource) -> void
+Polhem.ObjectCaching.CacheContainerService.CacheContainerService(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.Storage.ISettingsStorage! settingsStorage, string! cachePrefix, System.Func<Polhem.Definition.ICacheDataSourceProvider!>? dataSource) -> void
 Polhem.ObjectCaching.CacheContainerService.CachePrefix.get -> string!
 Polhem.ObjectCaching.CacheContainerService.CompanyAuditRules.get -> Polhem.ObjectCaching.Database.CompanyAuditRulesCache!
 Polhem.ObjectCaching.CacheContainerService.CompanyInfo.get -> Polhem.ObjectCaching.Database.CompanyInfoCache!
@@ -20,6 +21,7 @@ Polhem.ObjectCaching.CacheContainerService.FormLayout.get -> Polhem.ObjectCachin
 Polhem.ObjectCaching.CacheContainerService.FormSchema.get -> Polhem.ObjectCaching.Define.FormSchemaCache!
 Polhem.ObjectCaching.CacheContainerService.LanguageResource.get -> Polhem.ObjectCaching.Define.LanguageResourceCache!
 Polhem.ObjectCaching.CacheContainerService.MenuSettings.get -> Polhem.ObjectCaching.Define.MenuSettingsCache!
+Polhem.ObjectCaching.CacheContainerService.OperatorInfo.get -> Polhem.ObjectCaching.Database.OperatorInfoCache!
 Polhem.ObjectCaching.CacheContainerService.PermissionModels.get -> Polhem.ObjectCaching.Define.PermissionModelsCache!
 Polhem.ObjectCaching.CacheContainerService.PluginSettings.get -> Polhem.ObjectCaching.Define.PluginSettingsCache!
 Polhem.ObjectCaching.CacheContainerService.ProgramSettings.get -> Polhem.ObjectCaching.Define.ProgramSettingsCache!
@@ -32,6 +34,7 @@ Polhem.ObjectCaching.CacheDefineAccess.CacheDefineAccess(Polhem.Definition.Stora
 Polhem.ObjectCaching.CacheDefineAccess.CacheDefineAccess(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.PathOptions! paths, Polhem.ObjectCaching.ICacheContainer! cache, byte[]! configEncryptionKey) -> void
 Polhem.ObjectCaching.CacheDefineAccess.CacheDefineAccess(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.PathOptions! paths, Polhem.ObjectCaching.ICacheContainer! cache, byte[]! configEncryptionKey, Polhem.Definition.Storage.ICustomizeDefineReader? customizeReader) -> void
 Polhem.ObjectCaching.CacheDefineAccess.CacheDefineAccess(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.PathOptions! paths, Polhem.ObjectCaching.ICacheContainer! cache, byte[]! configEncryptionKey, Polhem.Definition.Storage.ICustomizeDefineReader? customizeReader, Microsoft.Extensions.Logging.ILogger<Polhem.ObjectCaching.CacheDefineAccess!>? logger) -> void
+Polhem.ObjectCaching.CacheDefineAccess.CacheDefineAccess(Polhem.Definition.Storage.IDefineStorage! storage, Polhem.Definition.Storage.ISettingsStorage! settingsStorage, Polhem.ObjectCaching.ICacheContainer! cache, byte[]! configEncryptionKey, Polhem.Definition.Storage.ICustomizeDefineReader? customizeReader, Microsoft.Extensions.Logging.ILogger<Polhem.ObjectCaching.CacheDefineAccess!>? logger) -> void
 Polhem.ObjectCaching.CacheDefineAccess.FindFormLayout(string! customizeId, string! layoutId) -> Polhem.Definition.Layouts.FormLayout?
 Polhem.ObjectCaching.CacheDefineAccess.GetCurrencySettings() -> Polhem.Definition.Settings.CurrencySettings!
 Polhem.ObjectCaching.CacheDefineAccess.GetDatabaseSettings() -> Polhem.Definition.Settings.DatabaseSettings!
@@ -105,9 +108,14 @@ Polhem.ObjectCaching.Database.CompanyRolePermissionsCache
 Polhem.ObjectCaching.Database.CompanyRolePermissionsCache.CompanyRolePermissionsCache(string! cachePrefix = "") -> void
 Polhem.ObjectCaching.Database.DepartmentTreeCache
 Polhem.ObjectCaching.Database.DepartmentTreeCache.DepartmentTreeCache(string! cachePrefix = "") -> void
+Polhem.ObjectCaching.Database.OperatorInfoCache
+Polhem.ObjectCaching.Database.OperatorInfoCache.Get(System.Guid rowId) -> Polhem.Definition.Identity.OperatorInfo?
+Polhem.ObjectCaching.Database.OperatorInfoCache.OperatorInfoCache(string! cachePrefix = "") -> void
+Polhem.ObjectCaching.Database.OperatorInfoCache.Remove(System.Guid rowId) -> void
 Polhem.ObjectCaching.Database.SessionInfoCache
 Polhem.ObjectCaching.Database.SessionInfoCache.Get(System.Guid accessToken) -> Polhem.Definition.Identity.SessionInfo?
 Polhem.ObjectCaching.Database.SessionInfoCache.Remove(System.Guid accessToken) -> void
+Polhem.ObjectCaching.Database.SessionInfoCache.RemoveByStorageKey(System.Guid storageKey) -> void
 Polhem.ObjectCaching.Database.SessionInfoCache.SessionInfoCache(string! cachePrefix = "") -> void
 Polhem.ObjectCaching.Define.CurrencySettingsCache
 Polhem.ObjectCaching.Define.CurrencySettingsCache.CurrencySettingsCache(Polhem.Definition.Storage.IDefineStorage! storage, string! cachePrefix = "") -> void
@@ -126,7 +134,7 @@ Polhem.ObjectCaching.Define.LanguageResourceCache.Remove(string! lang, string! n
 Polhem.ObjectCaching.Define.MenuSettingsCache
 Polhem.ObjectCaching.Define.MenuSettingsCache.MenuSettingsCache(Polhem.Definition.Storage.IDefineStorage! storage, string! cachePrefix = "") -> void
 Polhem.ObjectCaching.Define.PermissionModelsCache
-Polhem.ObjectCaching.Define.PermissionModelsCache.PermissionModelsCache(Polhem.Definition.PathOptions! paths, string! cachePrefix = "") -> void
+Polhem.ObjectCaching.Define.PermissionModelsCache.PermissionModelsCache(Polhem.Definition.Storage.IDefineStorage! storage, string! cachePrefix = "") -> void
 Polhem.ObjectCaching.Define.PluginSettingsCache
 Polhem.ObjectCaching.Define.PluginSettingsCache.PluginSettingsCache(Polhem.Definition.Storage.IDefineStorage! storage, string! cachePrefix = "") -> void
 Polhem.ObjectCaching.Define.ProgramSettingsCache
@@ -153,6 +161,7 @@ Polhem.ObjectCaching.ICacheContainer.FormLayout.get -> Polhem.ObjectCaching.Defi
 Polhem.ObjectCaching.ICacheContainer.FormSchema.get -> Polhem.ObjectCaching.Define.FormSchemaCache!
 Polhem.ObjectCaching.ICacheContainer.LanguageResource.get -> Polhem.ObjectCaching.Define.LanguageResourceCache!
 Polhem.ObjectCaching.ICacheContainer.MenuSettings.get -> Polhem.ObjectCaching.Define.MenuSettingsCache!
+Polhem.ObjectCaching.ICacheContainer.OperatorInfo.get -> Polhem.ObjectCaching.Database.OperatorInfoCache!
 Polhem.ObjectCaching.ICacheContainer.PermissionModels.get -> Polhem.ObjectCaching.Define.PermissionModelsCache!
 Polhem.ObjectCaching.ICacheContainer.PluginSettings.get -> Polhem.ObjectCaching.Define.PluginSettingsCache!
 Polhem.ObjectCaching.ICacheContainer.ProgramSettings.get -> Polhem.ObjectCaching.Define.ProgramSettingsCache!
@@ -207,6 +216,13 @@ Polhem.ObjectCaching.Services.DepartmentTreeService
 Polhem.ObjectCaching.Services.DepartmentTreeService.DepartmentTreeService(Polhem.ObjectCaching.ICacheContainer! cache) -> void
 Polhem.ObjectCaching.Services.DepartmentTreeService.Get(string! companyId) -> Polhem.Definition.Organization.DepartmentTree?
 Polhem.ObjectCaching.Services.DepartmentTreeService.Remove(string! companyId) -> void
+Polhem.ObjectCaching.Services.OperatorInfoService
+Polhem.ObjectCaching.Services.OperatorInfoService.Get(System.Guid rowId) -> Polhem.Definition.Identity.OperatorInfo?
+Polhem.ObjectCaching.Services.OperatorInfoService.OperatorInfoService(Polhem.ObjectCaching.ICacheContainer! cache) -> void
+Polhem.ObjectCaching.Services.OperatorInfoService.Remove(System.Guid rowId) -> void
+Polhem.ObjectCaching.Services.PermissionModelService
+Polhem.ObjectCaching.Services.PermissionModelService.Get(string! companyId) -> Polhem.Definition.Settings.ComposedPermissionModels?
+Polhem.ObjectCaching.Services.PermissionModelService.PermissionModelService(Polhem.Definition.Storage.IDefineAccess! defineAccess, Polhem.Definition.Identity.IRolePermissionService! rolePermissions) -> void
 Polhem.ObjectCaching.Services.RolePermissionService
 Polhem.ObjectCaching.Services.RolePermissionService.Get(string! companyId) -> Polhem.Definition.Identity.CompanyRolePermissions?
 Polhem.ObjectCaching.Services.RolePermissionService.Remove(string! companyId) -> void
@@ -214,6 +230,7 @@ Polhem.ObjectCaching.Services.RolePermissionService.RolePermissionService(Polhem
 Polhem.ObjectCaching.Services.SessionInfoService
 Polhem.ObjectCaching.Services.SessionInfoService.Get(System.Guid accessToken) -> Polhem.Definition.Identity.SessionInfo!
 Polhem.ObjectCaching.Services.SessionInfoService.Remove(System.Guid accessToken) -> void
+Polhem.ObjectCaching.Services.SessionInfoService.RemoveByStorageKey(System.Guid storageKey) -> void
 Polhem.ObjectCaching.Services.SessionInfoService.SessionInfoService(Polhem.ObjectCaching.ICacheContainer! cache) -> void
 Polhem.ObjectCaching.Services.SessionInfoService.Set(Polhem.Definition.Identity.SessionInfo! sessionInfo) -> void
 override Polhem.ObjectCaching.Database.ApiKeyGateCache.CacheGroup.get -> string!
@@ -224,6 +241,7 @@ static Polhem.ObjectCaching.CacheInfo.Provider.set -> void
 static readonly Polhem.ObjectCaching.Database.ApiKeyCache.AbsoluteMinutes -> int
 static readonly Polhem.ObjectCaching.Database.ApiKeyCache.MaxNegativeIds -> int
 static readonly Polhem.ObjectCaching.Database.ApiKeyCache.NegativeMinutes -> int
+static readonly Polhem.ObjectCaching.Database.OperatorInfoCache.AbsoluteMinutes -> int
 static readonly Polhem.ObjectCaching.Database.SessionInfoCache.MaxNegativeTokens -> int
 static readonly Polhem.ObjectCaching.Database.SessionInfoCache.NegativeMinutes -> int
 virtual Polhem.ObjectCaching.KeyObjectCache<T>.CacheGroup.get -> string!

@@ -1,7 +1,1 @@
 #nullable enable
-Polhem.Db.Storage.DbDefineStorage.GetPermissionModels() -> Polhem.Definition.Settings.PermissionModels?
-Polhem.Db.Storage.DbDefineStorage.SavePermissionModels(Polhem.Definition.Settings.PermissionModels! models) -> void
-Polhem.Db.Storage.DbDefineStorage.GetDatabaseSettings() -> Polhem.Definition.Settings.DatabaseSettings!
-Polhem.Db.Storage.DbDefineStorage.GetSystemSettings() -> Polhem.Definition.Settings.SystemSettings!
-Polhem.Db.Storage.DbDefineStorage.SaveDatabaseSettings(Polhem.Definition.Settings.DatabaseSettings! settings) -> void
-Polhem.Db.Storage.DbDefineStorage.SaveSystemSettings(Polhem.Definition.Settings.SystemSettings! settings) -> void
