@@ -390,6 +390,14 @@ namespace Polhem.Business.System
         /// iterations verifies faster until its next sign-in rehashes it, and nothing measures the
         /// response time. An override that returns early for an unknown account widens the difference.
         /// </para>
+        /// <para>
+        /// WARNING: <see cref="Login"/> counts failures under the login id as the caller wrote it, and the framework's
+        /// <see cref="LoginAttemptTracker"/> tells ids apart by <see cref="StringComparison.OrdinalIgnoreCase"/>. The
+        /// default implementation therefore refuses an account whose stored id, read without spaces around it, differs from
+        /// the given one by more than letter case, even when the database matches the two (trailing spaces, width, accents). An override whose
+        /// directory accepts several spellings of one id has to refuse the others as well, or each spelling gets
+        /// failure attempts of its own.
+        /// </para>
         /// </remarks>
         protected virtual Guid AuthenticateUser(LoginArgs args, CompanyInfo company)
         {
@@ -400,6 +408,13 @@ namespace Polhem.Business.System
             var account = StringUtilities.IsEmpty(args.UserId)
                 ? null
                 : repo.FindAccount(company.CompanyDatabaseId, company.CompanyId, args.UserId);
+            // WARNING: as in `OperatorLogin`, the database may match an id the tracker counts as another one. Accepting
+            // such a match would give each spelling its own failure count and defeat the lockout. The decoy
+            // verification below then runs, as for an unknown account.
+            if (account is not null && !string.Equals(account.UserId, args.UserId, StringComparison.OrdinalIgnoreCase))
+            {
+                account = null;
+            }
             var rowId = account?.RowId ?? Guid.Empty;
             if (!repo.VerifyPassword(company.CompanyDatabaseId, rowId, args.Password ?? string.Empty, out string stamp)) { return Guid.Empty; }
             _verifiedAccount = (rowId, stamp);

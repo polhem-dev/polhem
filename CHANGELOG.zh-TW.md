@@ -21,6 +21,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 移除 `FormSchema.PermissionModelId`：表單改以 `PermissionModels.xml` 中模型的 `Members` 加入模型，仍帶有這個屬性的定義會落到表單的隱含模型。
 - **破壞性：** 前端改以 `ProgramCapabilities`（`Login` 新回傳的每個功能的動作）決定表單命令：`IElementCapabilityResolver.Can` 改為 `CanPerform`，`SessionCompanyBinder` 改接收 `IPermissionModelService`。
 - **破壞性：** `System.Login` 與 `System.CreateSession` 改為帶公司，並把工作階段在整個生命週期綁定於該公司；移除 `EnterCompany`、`LeaveCompany` 與 `ClientInfo.ApplyEnterCompanyResult`，登入鎖定改以公司加登入帳號為鍵。
+- **破壞性：** 登入帳號與儲存的內容除了大小寫以外還有其他差異（例如尾端空白）時，即使資料庫視為相同，`System.Login` 也會拒絕；登入鎖定先前把這些寫法分開計數。
 - **破壞性：** 帳號改存於各公司資料庫的 `st_user`，屬於一家公司，經 `st_user_access` 授權給其他公司；移除 common 的 `st_user` 與 `st_user_company`，既有資料庫要重建，不提供移轉。
 - **破壞性：** 移除部署管理員旗標：`SetDeploymentAdmin`、`db seed-admin --no-deployment-admin` 與 `IUserRepository` 一併移除，部署授權改屬於維運帳號。
 - **破壞性（wire）：** `LoginRequest` 與 `CreateSessionRequest` 帶 `companyId`，`LoginResponse` 帶公司與能力，並移除 `EnterCompany`、`LeaveCompany` 與 `SetDeploymentAdmin` 的訊息。

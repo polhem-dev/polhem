@@ -111,6 +111,20 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [DbFact(DatabaseType.SQLite)]
+        [DisplayName("SeedAdministrator stores the user id without the spaces around it, which sign-in would refuse")]
+        public void SeedAdministrator_SpacesAroundUserId_Trimmed()
+        {
+            SaveSqliteItems();
+            Assert.True(_initializer.UpgradeTables(new TableUpgradeRequest()).Succeeded);
+
+            var result = _initializer.SeedAdministrator(
+                new AdministratorSeed { UserId = " boss ", Password = "Long-Enough-1", CompanyId = "acme" });
+
+            Assert.True(result.AdministratorRoleAssigned);
+            Assert.Equal(1, CompanyCount("SELECT COUNT(*) FROM st_user WHERE sys_id = 'boss' AND sys_name = 'boss'"));
+        }
+
+        [DbFact(DatabaseType.SQLite)]
         [DisplayName("SeedAdministrator gives the user an Administrator role holding every action of every composed model with the All scope")]
         public void SeedAdministrator_AdministratorRole_GrantsEveryModelAction()
         {
