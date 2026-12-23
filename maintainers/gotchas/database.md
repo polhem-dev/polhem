@@ -229,6 +229,22 @@ upgrade (the comparer tells them apart by `sys.columns.scale`, 3 vs 7).
 in `NormalizeDbType`; do not touch the global `Infer`. Driver behavior for DateTime parameters differs enormously
 between providers.
 
+## Currency: `DbType.Currency` means `money`, not the `(19,4)` column (fixed)
+
+**Symptom**: saving a form with a `FieldDbType.Currency` field threw `ArgumentException` on Oracle. On PostgreSQL the
+save succeeded and stored `1234.5678` as `1234.5700`, with no error. On SQL Server a value over about 922 trillion
+overflowed although the column holds it.
+
+**Root cause**: `DbTypeConverter.ToDbType` maps the field to `DbType.Currency`, while every dialect declares the column
+as a `(19,4)` decimal. Oracle.ManagedDataAccess refuses that type, and Npgsql and SqlClient send their `money`: two
+decimals under the usual `lc_monetary` on PostgreSQL, a smaller range on SQL Server. Hand-written SQL was not affected,
+because `DbTypeMapper.Infer` gives a `decimal` value `DbType.Decimal`, so a test that inserts rows with SQL does not
+show it.
+
+**Fix**: `DbCommandSpec.NormalizeDbType` rewrites `Currency` to `Decimal` on every provider.
+`DataFormRepositoryCurrencyTests` saves and reads back values on each database. SQLite keeps about 15 significant digits
+of a decimal whatever the parameter type is, so the largest `(19,4)` values are not exact there.
+
 ## Oracle: parameters bind by position, so placeholders in the wrong order bind to other columns (fixed)
 
 **Symptom**: on Oracle, `ORA-00932: 表示式 (:1) 為 TIMESTAMP 資料類型, 與預期的資料類型 BINARY 不相容`.

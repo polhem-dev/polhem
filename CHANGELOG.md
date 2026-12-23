@@ -50,6 +50,7 @@ Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1
 - The Blazor packages require ASP.NET Core Components 10.0.16, which fixes CVE-2026-136568 in `Microsoft.Extensions.Validation`.
 - A form workbook import reports an invalid List items or Relation mappings cell and stops, instead of dropping part of the cell.
 - On SQLite, `DbAccess` reports 0 affected rows for a statement that changed none, such as DDL, instead of the count of an earlier statement on the same connection.
+- A form save stores a `Currency` value with all four decimals: it failed on Oracle, and PostgreSQL rounded the value to two decimals without an error.
 - Avalonia 12.2.2 and Semi.Avalonia 12.2.0.
 - The iOS head of the `polhem-avalonia` template declares the UIKit scene manifest that the iOS 27 SDK requires.
 
