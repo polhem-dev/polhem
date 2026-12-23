@@ -152,6 +152,42 @@ namespace Polhem.Definition.Spreadsheet.UnitTests
             Assert.Equal([":Default", "en-US:English"], items.Select(i => $"{i.Value}:{i.Text}"));
         }
 
+        [Theory]
+        [InlineData("ListItems", "Draft; Sent; Draft", "'Draft'")]
+        [InlineData("ListItems", "Draft; =", "'='")]
+        [InlineData("RelationFieldMappings", "sys_id=ref_customer_id; sys_name", "'sys_name'")]
+        [DisplayName("A list cell that cannot be parsed is reported at its cell")]
+        public void Read_InvalidListCell_ReportsCell(string key, string text, string quoted)
+        {
+            using var workbook = new FilledWorkbook().Form("ProgId", "Quote");
+            workbook.Row(FormWorkbookCatalog.FieldsSheet, [("FieldName", "customer_rowid"), (key, text)], out int row);
+
+            var result = workbook.Read();
+
+            var letter = XLHelper.GetColumnLetterFromNumber(
+                FilledWorkbook.ColumnOf(workbook.Workbook.Worksheet(FormWorkbookCatalog.FieldsSheet), key));
+            var issue = Assert.Single(result.Issues);
+            Assert.Equal(IssueSeverity.Error, issue.Severity);
+            Assert.Equal($"Fields!{letter}{row}", issue.Location);
+            Assert.Contains(quoted, issue.Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("Relation mappings are read from one cell")]
+        public void Read_RelationMappings_ParsesCell()
+        {
+            using var workbook = new FilledWorkbook().Form("ProgId", "Quote")
+                .Field(("FieldName", "customer_rowid"),
+                    ("RelationFieldMappings", "sys_id=ref_customer_id; sales_rowid=sales_rowid (lookup)"));
+
+            var result = workbook.Read();
+
+            Assert.Empty(result.Issues);
+            var mappings = result.Content!.Schema.Tables![0].Fields!["customer_rowid"].RelationFieldMappings!;
+            Assert.Equal(["sys_id:ref_customer_id:False", "sales_rowid:sales_rowid:True"],
+                mappings.Select(m => $"{m.SourceField}:{m.DestinationField}:{m.LookupOnly}"));
+        }
+
         [Fact]
         [DisplayName("A workbook without the Fields sheet is refused with no content")]
         public void Read_MissingSheet_Refused()
