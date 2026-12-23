@@ -80,7 +80,7 @@ internal static class SharedAccounts
     /// <summary>The refusal of a role payload no front end sends.</summary>
     public static UserMessageException RolePayloadRefused()
         => new("DemoSite.RolePayloadInvalid",
-            "A save must carry one role, and the action and the scope of each grant must be whole numbers.");
+            "A save must carry one role, and each value of its grants and users must have the type its field declares.");
 
     /// <summary>The refusal of a change to the permission models.</summary>
     public static UserMessageException PermissionModelRefused()

@@ -209,13 +209,46 @@ namespace Polhem.Northwind.Backend.UnitTests
             var role = Bo<RoleBusinessObject>(SignIn(), SysProgIds.Role);
             var dataSet = NewRole(role, TestId("r"));
             var rowId = (Guid)dataSet.Tables["Role"]!.Rows[0][SysFields.RowId];
-            RetypeAsText(dataSet, "action", "scope");
+            Retype(dataSet, "RoleGrant", typeof(string), "action", "scope");
             AddGrant(dataSet, rowId, action, scope);
 
             AssertRefused("DemoSite.RolePayloadInvalid", () => role.Save(new SaveArgs { DataSet = dataSet }));
 
             Assert.Equal(0, ValueUtilities.CInt(Scalar(
                 "SELECT COUNT(*) FROM st_role_grant WHERE sys_master_rowid = {0}", rowId) ?? 0));
+        }
+
+        [Theory]
+        [InlineData("RoleUser", "user_rowid")]
+        [InlineData("RoleUser", "role_id")]
+        [InlineData("RoleGrant", "role_id")]
+        [InlineData("RoleGrant", "model_id")]
+        [InlineData("RoleGrant", "scope")]
+        [DisplayName("A binary value in a column the permission load reads is refused, so sign-in goes on")]
+        public void SaveRole_BinaryPermissionValue_IsRefused(string table, string column)
+        {
+            var role = Bo<RoleBusinessObject>(SignIn(), SysProgIds.Role);
+            var dataSet = NewRole(role, TestId("r"));
+            Retype(dataSet, table, typeof(byte[]), column);
+            var row = dataSet.Tables[table]!.NewRow();
+            row[SysFields.RowId] = Guid.NewGuid();
+            row[SysFields.MasterRowId] = dataSet.Tables["Role"]!.Rows[0][SysFields.RowId];
+            row[column] = Guid.NewGuid().ToByteArray();
+            dataSet.Tables[table]!.Rows.Add(row);
+
+            AssertRefused("DemoSite.RolePayloadInvalid", () => role.Save(new SaveArgs { DataSet = dataSet }));
+        }
+
+        [Fact]
+        [DisplayName("A grant whose scope is a number past the integer range is refused")]
+        public void SaveRole_ScopePastIntegerRange_IsRefused()
+        {
+            var role = Bo<RoleBusinessObject>(SignIn(), SysProgIds.Role);
+            var dataSet = NewRole(role, TestId("r"));
+            Retype(dataSet, "RoleGrant", typeof(long), "scope");
+            AddGrant(dataSet, (Guid)dataSet.Tables["Role"]!.Rows[0][SysFields.RowId], "2", "1099511627776");
+
+            AssertRefused("DemoSite.RolePayloadInvalid", () => role.Save(new SaveArgs { DataSet = dataSet }));
         }
 
         [Fact]
@@ -375,13 +408,13 @@ namespace Polhem.Northwind.Backend.UnitTests
         }
 
         // A caller of the API chooses the column types of its payload.
-        private static void RetypeAsText(DataSet role, params string[] columns)
+        private static void Retype(DataSet role, string tableName, Type type, params string[] columns)
         {
-            var grants = role.Tables["RoleGrant"]!;
+            var table = role.Tables[tableName]!;
             foreach (string column in columns)
             {
-                grants.Columns.Remove(column);
-                grants.Columns.Add(column, typeof(string));
+                table.Columns.Remove(column);
+                table.Columns.Add(column, type);
             }
         }
 
