@@ -46,6 +46,7 @@ Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1
 - A backend host can read `SystemSettings` and `DatabaseSettings` from `st_define` in its common database, named in its `Polhem:CommonDatabase` configuration, so several hosts share one copy; `polhem-db import` puts a definition folder there, and the other `polhem-db` commands read it.
 - Business objects do not publish streaming methods: `PolhemMethodPolicy` admits only methods that take one parameter.
 - The Blazor packages require ASP.NET Core Components 10.0.16, which fixes CVE-2026-136568 in `Microsoft.Extensions.Validation`.
+- A form workbook import reports an invalid List items or Relation mappings cell and stops, instead of dropping part of the cell.
 - Avalonia 12.2.2 and Semi.Avalonia 12.2.0.
 - The iOS head of the `polhem-avalonia` template declares the UIKit scene manifest that the iOS 27 SDK requires.
 
