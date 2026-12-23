@@ -46,6 +46,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - business object 不公開串流方法：`PolhemMethodPolicy` 只放行一個參數的方法。
 - Blazor 套件改需 ASP.NET Core Components 10.0.16，修正 `Microsoft.Extensions.Validation` 的 CVE-2026-136568。
 - 匯入表單活頁簿時，「下拉選項」或「關聯帶回欄位」的儲存格內容無效會回報錯誤並停止匯入，不再略過部分內容。
+- 在 SQLite 上，沒有異動資料列的指令（例如 DDL），`DbAccess` 回報的影響列數改為 0，不再是同一條連線上先前指令的列數。
 - Avalonia 12.2.2 與 Semi.Avalonia 12.2.0。
 - `polhem-avalonia` 範本的 iOS 用戶端宣告 iOS 27 SDK 要求的 UIKit scene manifest。
 

@@ -1,6 +1,8 @@
 using System.Data;
 using System.Data.Common;
 using Polhem.Core.Data;
+using Polhem.Db.Providers.Sqlite;
+using Polhem.Definition.Database;
 
 namespace Polhem.Db
 {
@@ -73,7 +75,12 @@ namespace Polhem.Db
             {
                 cmd.CommandTimeout = ResolveTimeout(command.CommandTimeout);
                 if (transaction != null) cmd.Transaction = transaction;
+                if (DatabaseType != DatabaseType.SQLite)
+                    return DbCommandResult.ForRowsAffected(await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false));
+
+                var totalBefore = SqliteAffectedRows.ReadTotal(connection, transaction);
                 var rows = await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                rows = SqliteAffectedRows.Correct(rows, totalBefore, connection, transaction);
                 return DbCommandResult.ForRowsAffected(rows);
             }
         }
