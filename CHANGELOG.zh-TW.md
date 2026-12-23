@@ -44,6 +44,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - 新的分析器規則檢查權限定義：POLHEM1009 回報殘留的 `PermissionModelId`，POLHEM2009 至 POLHEM2011 回報未登記的模型成員、同時屬於兩個模型的 ProgId，以及所屬模型沒有涵蓋其 `Actions` 的功能。
 - 後端主機可改從 common 資料庫的 `st_define` 讀取 `SystemSettings` 與 `DatabaseSettings`（在 `Polhem:CommonDatabase` 設定中指定），讓多台主機共用同一份；`polhem-db import` 把定義資料夾寫入該處，其他 `polhem-db` 指令也改讀它。
 - business object 不公開串流方法：`PolhemMethodPolicy` 只放行一個參數的方法。
+- Fluent UI 套件在慢速連線下會保留正在輸入的日期，不再以較早的內容蓋掉。
 - Blazor 套件改需 ASP.NET Core Components 10.0.16，修正 `Microsoft.Extensions.Validation` 的 CVE-2026-136568。
 - 匯入表單活頁簿時，「下拉選項」或「關聯帶回欄位」的儲存格內容無效會回報錯誤並停止匯入，不再略過部分內容。
 - 在 SQLite 上，沒有異動資料列的指令（例如 DDL），`DbAccess` 回報的影響列數改為 0，不再是同一條連線上先前指令的列數。

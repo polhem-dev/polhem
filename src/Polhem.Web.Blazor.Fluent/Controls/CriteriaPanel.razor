@@ -103,6 +103,8 @@
         await SetPeriodAsync(row, period);
     }
 
+    // WARNING: keep `@bind` on the inputs of a row. With a `value` and an `@onchange` the server writes each value back, and
+    // over a slow link that overwrites what was typed since, such as the next part of a date (`QueryPaneTests.SlowLink_TypedDate_IsKept`).
     private RenderFragment ValueEditor(CriteriaRow row, int rowIndex) => row.Operator switch
     {
         CriteriaOperator.In when row.Field.Kind == CriteriaFieldKind.Relation => RelationEditor(row),
@@ -110,22 +112,22 @@
         CriteriaOperator.Range => RangeEditor(row, rowIndex),
         _ when row.Field.Kind == CriteriaFieldKind.Boolean => BooleanEditor(row),
         _ => @<label class="polhem-criteria-row__value">
-                <input class="polhem-native-input" type="@InputTypeOf(row)" value="@GetValueText(row)"
-                       @onchange="e => SetValueTextAsync(row, e.Value as string)" aria-label="@row.Field.Caption" />
+                <input class="polhem-native-input" type="@InputTypeOf(row)" @bind:get="GetValueText(row)"
+                       @bind:set="text => SetValueTextAsync(row, text)" aria-label="@row.Field.Caption" />
             </label>,
     };
 
     private RenderFragment RangeEditor(CriteriaRow row, int rowIndex) =>
         @<div class="polhem-criteria-row__range">
             <label class="polhem-criteria-row__from">
-                <input class="polhem-native-input" type="@InputTypeOf(row)" value="@GetFromText(row)"
-                       @onchange="e => SetFromTextAsync(row, e.Value as string)"
+                <input class="polhem-native-input" type="@InputTypeOf(row)" @bind:get="GetFromText(row)"
+                       @bind:set="text => SetFromTextAsync(row, text)"
                        aria-label="@Text(PolhemUIText.FilterFrom)" placeholder="@Text(PolhemUIText.FilterFrom)" />
             </label>
             <span class="polhem-criteria-row__to-separator">~</span>
             <label class="polhem-criteria-row__to">
-                <input class="polhem-native-input" type="@InputTypeOf(row)" value="@GetToText(row)"
-                       @onchange="e => SetToTextAsync(row, e.Value as string)"
+                <input class="polhem-native-input" type="@InputTypeOf(row)" @bind:get="GetToText(row)"
+                       @bind:set="text => SetToTextAsync(row, text)"
                        aria-label="@Text(PolhemUIText.FilterTo)" placeholder="@Text(PolhemUIText.FilterTo)" />
             </label>
             @if (IsDateRange(row))

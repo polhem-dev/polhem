@@ -7,7 +7,7 @@
         <form id="polhem-operator-expiry-form" class="polhem-operator-dialog" @onsubmit="() => SaveAsync()" @onsubmit:preventDefault>
             <label class="polhem-operator-dialog__expiry">
                 <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorKeyExpires)</span>
-                <input class="polhem-native-input" type="date" max="@OperatorConsoleRules.MaxDay" autofocus value="@Expiry" @onchange="e => Expiry = e.Value as string" disabled="@IsBusy" />
+                <input class="polhem-native-input" type="@NativeDateInput.Type" max="@OperatorConsoleRules.MaxDay" autofocus @bind="Expiry" disabled="@IsBusy" />
                 <span class="polhem-operator__hint">@PolhemShellText.Get(PolhemShellText.OperatorKeyExpiresHint)</span>
             </label>
             <button type="submit" hidden></button>

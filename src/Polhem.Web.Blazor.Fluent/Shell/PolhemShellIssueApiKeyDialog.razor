@@ -33,7 +33,7 @@
                 </label>
                 <label class="polhem-operator-dialog__expiry">
                     <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorKeyExpires)</span>
-                    <input class="polhem-native-input" type="date" max="@OperatorConsoleRules.MaxDay" value="@Expiry" @onchange="e => Expiry = e.Value as string" disabled="@IsBusy" />
+                    <input class="polhem-native-input" type="@NativeDateInput.Type" max="@OperatorConsoleRules.MaxDay" @bind="Expiry" disabled="@IsBusy" />
                     <span class="polhem-operator__hint">@PolhemShellText.Get(PolhemShellText.OperatorKeyExpiresHint)</span>
                 </label>
                 @* The accept button is outside the form and submits it, so the browser refuses an incomplete date. This one makes Enter submit it. *@

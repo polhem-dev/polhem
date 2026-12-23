@@ -157,6 +157,30 @@ namespace Polhem.Web.Blazor.BrowserTests
             Assert.Equal("Alice", FilterText());
         }
 
+        [BrowserTheory]
+        [InlineData("from")]
+        [InlineData("to")]
+        [DisplayName("Over a slow link, the answer to one part of a date does not overwrite the parts typed after it")]
+        public async Task SlowLink_TypedDate_IsKept(string side)
+        {
+            var page = await OpenPaneAsync(_fixture.SlowAddress);
+            await page.Locator(AddButton).ClickAsync();
+            await page.Locator(".polhem-criteria-panel__field", new PageLocatorOptions { HasText = "Hired" }).ClickAsync();
+            var input = page.Locator($".polhem-criteria-row__{side} input");
+            await input.FillAsync("2027-06-30");
+            // The answers to opening the row, a returned focus included, have arrived.
+            await page.WaitForTimeoutAsync(1000);
+
+            // The digits are all alike because the order of a date's parts follows the machine. Without a last day the year
+            // takes six digits, so the typed date would depend on that order.
+            await input.EvaluateAsync("e => e.max = '9999-12-31'");
+            await input.FocusAsync();
+            await page.Keyboard.TypeAsync("11111111", new KeyboardTypeOptions { Delay = 120 });
+            await page.WaitForTimeoutAsync(1000);
+
+            await Assertions.Expect(input).ToHaveValueAsync("1111-11-11");
+        }
+
         [BrowserFact]
         [DisplayName("Save as opens with the focus in the name box, and Enter saves the conditions under that name")]
         public async Task SaveAs_FocusesNameAndEnterSaves()
