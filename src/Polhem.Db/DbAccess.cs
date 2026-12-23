@@ -301,6 +301,7 @@ namespace Polhem.Db
                 adapter.SelectCommand = cmd;
                 adapter.Fill(table);
             }
+            ReplaceDateOnlyColumns(table);
             return table;
         }
 

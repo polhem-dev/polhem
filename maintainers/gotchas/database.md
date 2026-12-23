@@ -309,6 +309,25 @@ The inventory and the fix are in `ProviderScopedRouter` (`tests/Polhem.Tests.Sha
 **Remaining**: other places that build their own SQL to read date columns have not been checked one by one. When you
 see a bare `is DateTime`, ask: "what type is this value on SQLite?"
 
+## PostgreSQL: Npgsql 10 returns `date` as `DateOnly`, which a DataTable cannot carry (fixed)
+
+**Symptom**: on PostgreSQL only, reading a form with a `Date` field over MessagePack threw
+`InvalidCastException: DateOnly to DateTime`. The same read in process, or over JSON, looked fine.
+
+**Root cause**: Npgsql 10 changed the default CLR type of `date` from `DateTime` to `DateOnly`, and both
+`DbDataAdapter.Fill` and `DataTable.Load` build the column with whatever type the driver reports. ADR-031 rejects a
+`DateOnly` column for its own reasons (no conversion, no `RowFilter`, no `Compute`), so the whole framework assumes
+`DateTime` there.
+
+**Fix**: `DbAccess` (`DbAccess.DateOnly.cs`) turns such a column into a `DateTime` column on every path that returns a
+table. It is done there and not in `DataFormRepository.MarkFromSchema`, because a caller's own SQL never reaches the
+repository. `PostgreSqlDateColumnReadTests` covers the paths, and `DataFormRepositoryColumnTypeTests` checks a `Date`
+field on every database.
+
+**Remaining**: Npgsql 10 also returns `time` as `TimeOnly`. The framework creates no such column (a time of day is text,
+ADR-033), so only a caller's SQL over a foreign table meets it, and it is not converted. A `Scalar` returns the driver's
+`DateOnly`; read it with `ValueUtilities.CDateOnly` or `CDateTime`.
+
 ## SQLite: a result column is typed by its first row, so a decimal loses its fraction (fixed, with remaining caveats)
 
 **Symptom**: on SQLite, a form's `GetList` sent a Boolean column as `"type":"Boolean"` with the cells `"1"` / `"0"`,

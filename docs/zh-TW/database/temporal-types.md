@@ -1,4 +1,4 @@
-<!-- source: en/database/temporal-types.md blob: 82cc7c3ec17f34f427523d193c2f148e00cf632c -->
+<!-- source: en/database/temporal-types.md blob: 54630ab7577971298644452c7f46585bcb3c363d -->
 # 時間型別總覽：`Date`、`DateTime`、`Time`
 
 [English](../../en/database/temporal-types.md) · [← 文件索引](../README.md)
@@ -147,8 +147,8 @@ FieldDbType? marked  = column.GetDeclaredFieldDbType();  // 未標記時回傳 n
 
 ### 自寫 SQL：由你宣告
 
-ADO.NET 把 `date` 欄位一律回報為 `System.DateTime`，因此非框架產生的查詢沒有任何可據以還原
-語意的來源。規則是：
+不論驅動程式回報什麼型別，`DbAccess` 都把 `date` 欄位讀成 `System.DateTime`（SQLite 為文字），因此非框架
+產生的查詢沒有任何可據以還原語意的來源。規則是：
 
 > **schema 驅動的查詢由框架標記；你自己寫的 SQL 由你標記。**
 

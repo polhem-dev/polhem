@@ -18,7 +18,8 @@ namespace Polhem.Db
         /// <param name="command">The database command specification.</param>
         /// <remarks>
         /// The columns exist before any row arrives, so each value is converted into the declared type as
-        /// it is loaded. <c>DbDataAdapter.Fill</c> would type the columns itself, which is what loses the
+        /// it is loaded. A <see cref="DateOnly"/> column becomes a <see cref="DateTime"/> column.
+        /// <c>DbDataAdapter.Fill</c> would type the columns itself, which is what loses the
         /// fractional part of a SQLite decimal column; see <see cref="DbCommandSpec.ColumnTypes"/>.
         /// </remarks>
         private static DataTable CreateTypedTable(DbDataReader reader, DbCommandSpec command)
@@ -27,7 +28,9 @@ namespace Polhem.Db
             for (int i = 0; i < reader.FieldCount; i++)
             {
                 var name = reader.GetName(i);
-                var type = command.ColumnTypes.TryGetValue(name, out var declared) ? declared : reader.GetFieldType(i);
+                var type = command.ColumnTypes.TryGetValue(name, out var declared)
+                    ? declared
+                    : ToColumnType(reader.GetFieldType(i));
                 table.Columns.Add(name, type);
             }
             return table;
@@ -50,6 +53,7 @@ namespace Polhem.Db
             while (reader.Read())
             {
                 reader.GetValues(values);
+                ConvertDateOnlyValues(values);
                 table.LoadDataRow(values, true);
             }
             table.EndLoadData();
@@ -72,6 +76,7 @@ namespace Polhem.Db
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
                 reader.GetValues(values);
+                ConvertDateOnlyValues(values);
                 table.LoadDataRow(values, true);
             }
             table.EndLoadData();

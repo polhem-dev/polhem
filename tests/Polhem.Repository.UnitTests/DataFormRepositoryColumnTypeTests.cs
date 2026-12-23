@@ -10,14 +10,15 @@ using Polhem.Tests.Shared;
 namespace Polhem.Repository.UnitTests
 {
     /// <summary>
-    /// <c>DataFormRepository</c> reads numeric and boolean columns in the CLR type their FormSchema field declares,
-    /// whatever type the provider reports.
+    /// <c>DataFormRepository</c> reads numeric, boolean and date columns in the CLR type their FormSchema field
+    /// declares, whatever type the provider reports.
     /// </summary>
     /// <remarks>
     /// SQLite types each result column after its first row, so a decimal column whose first row is a whole number
     /// reads as <see cref="long"/> and drops the fractional part of every later row, and a boolean column reads as
-    /// <see cref="long"/>. The guard tests run the same check on every provider, so the next declared type a provider
-    /// reports differently is caught here rather than by a client decoding the wire.
+    /// <see cref="long"/>. Npgsql reports a date column as <see cref="DateOnly"/>. The guard
+    /// tests run the same check on every provider, so the next declared type a provider reports differently is caught
+    /// here rather than by a client decoding the wire.
     /// <para>
     /// One exception is deliberate: on SQLite a Guid column reads back as <see cref="string"/>. Converting it would
     /// round-trip the stored text through <see cref="Guid"/>, and a GUID that SQLite's column default stored without
@@ -32,6 +33,7 @@ namespace Polhem.Repository.UnitTests
         private const string IntegerColumn = "seq";
         private const string LongColumn = "total";
         private const string CurrencyColumn = "price";
+        private const string DateColumn = "order_date";
 
         private readonly SharedDbFixture _fx;
 
@@ -156,6 +158,7 @@ namespace Polhem.Repository.UnitTests
             table.Fields.Add(IntegerColumn, "Sequence", FieldDbType.Integer);
             table.Fields.Add(LongColumn, "Total", FieldDbType.Long);
             table.Fields.Add(CurrencyColumn, "Price", FieldDbType.Currency);
+            table.Fields.Add(DateColumn, "Order date", FieldDbType.Date);
 
             var form = new TransientForm(_fx, databaseType, schema);
             form.CreateTables();
@@ -176,9 +179,9 @@ namespace Polhem.Repository.UnitTests
             form.DbAccess.ExecuteNonQuery(
                 $"INSERT INTO {form.Quote(progId)} ({form.Quote(SysFields.RowId)}, {form.Quote(FlagColumn)}, " +
                 $"{form.Quote(ShortColumn)}, {form.Quote(IntegerColumn)}, {form.Quote(LongColumn)}, {form.Quote(CurrencyColumn)}, " +
-                $"{form.Quote(SysFields.CompanyId)}) " +
-                "VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6})",
-                rowId, flag, (short)2, 3, 4L, price, TransientForm.CompanyId);
+                $"{form.Quote(DateColumn)}, {form.Quote(SysFields.CompanyId)}) " +
+                "VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7})",
+                rowId, flag, (short)2, 3, 4L, price, new DateOnly(2026, 12, 23), TransientForm.CompanyId);
             return rowId;
         }
     }
