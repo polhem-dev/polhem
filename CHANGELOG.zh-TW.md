@@ -34,7 +34,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - DefineEditor 的草擬助理與規則助理會以 Markdown 串流顯示回覆，並顯示模型的推理、時間與 token 用量。
 - 分析器規則 POLHEM1009 與 POLHEM2009 至 POLHEM2011 在建置時檢查權限定義。
 - ASP.NET Core Components 10.0.16（修正 CVE-2026-136568）、Avalonia 12.2.2 與 Semi.Avalonia 12.2.0。
-- 八章的教學從第一張表單做到部署，文件也有了網站：<https://docs.polhem.dev>。
+- 八章的教學從第一張表單做到部署，文件也有了網站：<https://docs.polhem.dev/polhem/>。
 
 ## [1.16.0] - 2026-11-20
 

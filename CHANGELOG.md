@@ -35,7 +35,7 @@ Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1
 - DefineEditor streams the drafting and rule assistants' replies as Markdown, and shows the model's reasoning, time and tokens.
 - Analyzer rules POLHEM1009 and POLHEM2009 to POLHEM2011 check the permission definitions at build time.
 - ASP.NET Core Components 10.0.16, which fixes CVE-2026-136568, Avalonia 12.2.2 and Semi.Avalonia 12.2.0.
-- An eight-chapter tutorial builds an application from the first form to its deployment, and the documentation has a website, <https://docs.polhem.dev>.
+- An eight-chapter tutorial builds an application from the first form to its deployment, and the documentation has a website, <https://docs.polhem.dev/polhem/>.
 
 ## [1.16.0] - 2026-11-20
 
