@@ -113,3 +113,5 @@ Polhem.Repository.Abstractions.System.ISessionRepository.DeleteOutdatedUserSessi
 Polhem.Repository.Abstractions.System.CompanyUserRow.SessionStamp.init -> void
 Polhem.Repository.Abstractions.System.CompanyUserRow.IsProjection.init -> void
 Polhem.Repository.Abstractions.System.ISessionRepository.TryUpdateSession(Polhem.Definition.Identity.SessionUser! sessionUser, string! expectedStamp, string! expectedReplacedStamp) -> bool
+Polhem.Repository.Abstractions.Form.SaveValueNormalizer
+static Polhem.Repository.Abstractions.Form.SaveValueNormalizer.Normalize(Polhem.Definition.Forms.FormSchema! schema, System.Data.DataSet! dataSet, Polhem.Repository.Abstractions.Form.IDataFormRepository! repository, bool keepGuidText) -> void

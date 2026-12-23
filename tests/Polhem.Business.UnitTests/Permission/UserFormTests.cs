@@ -484,6 +484,8 @@ namespace Polhem.Business.UnitTests.Permission
         {
             public List<string> Resets { get; } = [];
             public bool IsLockedOut(string companyId, string userId) => false;
+            public bool TryBeginAttempt(string companyId, string userId) => !IsLockedOut(companyId, userId);
+            public void EndAttempt(string companyId, string userId) { }
             public void RecordFailure(string companyId, string userId) { }
             public void Reset(string companyId, string userId) => Resets.Add(userId);
         }

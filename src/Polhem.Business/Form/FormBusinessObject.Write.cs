@@ -8,6 +8,7 @@ using Polhem.Definition.Language;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Security;
 using Polhem.Definition.Settings;
+using Polhem.Repository.Abstractions.Form;
 
 namespace Polhem.Business.Form
 {
@@ -29,6 +30,7 @@ namespace Polhem.Business.Form
         /// The pipeline, and where the database transaction sits in it:
         /// </para>
         /// <code>
+        /// declared types      outside the transaction
         /// NormalizeDateTimes  outside the transaction
         /// times of day        outside the transaction
         /// DoBeforeSave        outside the transaction
@@ -40,6 +42,12 @@ namespace Polhem.Business.Form
         /// change audit        outside the transaction
         /// DoAfterSave         outside the transaction
         /// </code>
+        /// <para>
+        /// Every value of the added and modified rows is converted to the type its field declares, and one that cannot
+        /// be read as that type is refused with <see cref="Polhem.Core.Exceptions.InvalidRequestValueException"/> before
+        /// anything else runs; the repository checks again what server code wrote. The rules are on
+        /// <see cref="SaveValueNormalizer"/>, and <c>FormBusinessObjectSaveValueTests</c> covers them.
+        /// </para>
         /// <para>
         /// Every <see cref="Polhem.Core.Data.FieldDbType.Time"/> value of the added and modified rows is written in its
         /// fixed-width <c>HH:mm</c> form, once before <c>DoBeforeSave</c> and again after the <c>BeforeSave</c> plugins,
@@ -95,12 +103,15 @@ namespace Polhem.Business.Form
             AuthorizeSave(args.DataSet);
 
             var repository = CreateDataFormRepository(ProgId);
+            var schema = DefineAccess.GetFormSchema(ProgId);
+            // First, so the scope checks, the rules and the plugins all read the values the save will store.
+            SaveValueNormalizer.Normalize(schema, args.DataSet, repository, keepGuidText: true);
             // Layer-2 record scope. Called unconditionally: the payload shapes that need refusing are
             // exactly the ones that used to skip the call. An insert-only save still resolves no scope
             // filter (Added maps to no action), so this costs a pass over the rows and nothing more.
             EnforceWriteScope(args.DataSet, repository);
+            var unchangedDetails = UnchangedDetailRows(args.DataSet, schema);
 
-            var schema = DefineAccess.GetFormSchema(ProgId);
             AccountTableGuard.CheckSave(this, schema, args.DataSet);
             var context = new SaveContext(args, args.DataSet, repository, schema);
 
@@ -128,6 +139,8 @@ namespace Polhem.Business.Form
             // Layer-2 record scope on the values being stored. After BeforeSave, so the owner and
             // department values checked are the ones defaults and plugins leave behind.
             EnforceNewValueScope(args.DataSet);
+            // Likewise for a detail row the caller sent as unchanged and one of those steps changed.
+            EnforceChangedRowOwnership(args.DataSet, schema, unchangedDetails, repository);
 
             // After BeforeSave for the same reason, and here rather than in a business object, so a deployment's own
             // employee form is held to it too.

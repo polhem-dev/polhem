@@ -1,3 +1,4 @@
+using Polhem.Business.Security;
 using Polhem.JsonRpc.Payload;
 using Polhem.Api.Core.Transformers;
 using Polhem.Core;
@@ -172,6 +173,12 @@ namespace Polhem.LoadTests.Bootstrap
             // The same process also calls the API through clients, which must speak the same payload.
             var clientPayloadOptions = PolhemPayload.CreateOptions();
             PolhemPayload.Apply(clientPayloadOptions, settings.CommonConfiguration.ApiPayloadOptions, settings.CommonConfiguration.IsDebugMode);
+
+            // NOTE: a run may sign one account in from many virtual users at once, and the default tracker refuses more
+            // simultaneous sign-ins to an account than its failure limit. A refusal skips the password hash, so it would
+            // distort the measurement; the limit is out of reach here, while the tracker's own cost is still measured.
+            services.AddSingleton<ILoginAttemptTracker>(
+                new LoginAttemptTracker(int.MaxValue, TimeSpan.FromMinutes(LoginAttemptTracker.DefaultLockoutMinutes)));
 
             // The provider generates a key when POLHEM_MASTER_KEY is unset, so a run needs no
             // key material of its own and none is hard-coded here.
