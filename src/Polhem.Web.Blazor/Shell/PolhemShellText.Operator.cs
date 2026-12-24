@@ -31,6 +31,9 @@ namespace Polhem.Web.Blazor.Shell
         public const string OperatorKeyDisableTitle = nameof(OperatorKeyDisableTitle);
         public const string OperatorKeyDisableMessage = nameof(OperatorKeyDisableMessage);
         public const string OperatorKeyDisableLast = nameof(OperatorKeyDisableLast);
+        public const string OperatorKeyEnableTitle = nameof(OperatorKeyEnableTitle);
+        public const string OperatorKeyEnableFirst = nameof(OperatorKeyEnableFirst);
+        public const string OperatorKeyIssueFirst = nameof(OperatorKeyIssueFirst);
         public const string OperatorKeyExpiryTitle = nameof(OperatorKeyExpiryTitle);
         public const string OperatorKeySecret = nameof(OperatorKeySecret);
         public const string OperatorKeySecretHint = nameof(OperatorKeySecretHint);

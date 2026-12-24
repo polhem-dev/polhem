@@ -14,7 +14,9 @@ every remote call: `X-Api-Key` says *what* is calling, `Authorization: Bearer` s
 
 A deployment that has never issued a key keeps the pre-gate behaviour — any non-empty `X-Api-Key`
 passes — so upgrading the framework locks nobody out. **Issuing the first enabled key closes the
-gate**, after which only issued keys are accepted. There is no setting to flip.
+gate**, after which only issued keys are accepted. There is no setting to flip. The operator console warns
+before it issues or enables a key while none is enabled, because every application without a key is refused
+from then on.
 
 | State | Behaviour |
 |---|---|

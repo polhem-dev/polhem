@@ -6,7 +6,7 @@ namespace Polhem.UI.Core.Operators
 {
     /// <summary>
     /// The rules of the operator console that every shell shares: which days a filter covers, when a key expires, and
-    /// which disable takes the API key gate out of force.
+    /// which change of a key puts the API key gate in force or takes it out.
     /// </summary>
     /// <remarks>
     /// The console sends its dates in requests, which the connector does not convert, so the user's calendar days are
@@ -64,6 +64,14 @@ namespace Polhem.UI.Core.Operators
             var enabled = keys.Where(k => k.Enabled).ToList();
             return enabled.Count == 1 && string.Equals(enabled[0].SysId, sysId, StringComparison.Ordinal);
         }
+
+        /// <summary>
+        /// Returns whether no key is enabled, so that issuing or enabling one puts the server's API key gate in force.
+        /// </summary>
+        /// <param name="keys">Every issued key.</param>
+        /// <returns><see langword="true"/> when no key is enabled.</returns>
+        /// <remarks>An expired key counts as enabled, as it does on the server.</remarks>
+        public static bool HasNoneEnabled(IEnumerable<ApiKeySummary> keys) => !keys.Any(k => k.Enabled);
 
         /// <summary>The last day a date input accepts. Without a limit a browser takes a year of six digits.</summary>
         public const string MaxDay = "9999-12-31";

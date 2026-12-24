@@ -110,7 +110,7 @@ public class OperatorConsoleViewModelTests
 
         await vm.ToggleCommand.ExecuteAsync(vm.Rows[0]);
 
-        var dialog = Assert.IsType<DisableApiKeyViewModel>(vm.Dialog);
+        var dialog = Assert.IsType<ToggleApiKeyViewModel>(vm.Dialog);
         Assert.Equal(ShellLocalizer.Current["Operator_KeyDisableLast"], dialog.Message);
         Assert.True(_server.Keys[0].Enabled);
 
@@ -129,11 +129,46 @@ public class OperatorConsoleViewModelTests
         Assert.True(_server.Keys[1].Enabled);
 
         await vm.ToggleCommand.ExecuteAsync(vm.Rows[0]);
-        var dialog = Assert.IsType<DisableApiKeyViewModel>(vm.Dialog);
+        var dialog = Assert.IsType<ToggleApiKeyViewModel>(vm.Dialog);
         Assert.Equal(ShellLocalizer.Current["Operator_KeyDisableMessage"], dialog.Message);
         await dialog.CancelCommand.ExecuteAsync(null);
 
         Assert.True(_server.Keys[0].Enabled);
+    }
+
+    [Fact]
+    [DisplayName("Enabling a key while none is enabled warns about the API key gate and enables only after the answer")]
+    public async Task ApiKeys_EnableFirst_WarnsFirst()
+    {
+        var vm = await CreateApiKeysAsync();
+        _server.Keys[0].Enabled = false;
+
+        await vm.ToggleCommand.ExecuteAsync(vm.Rows[1]);
+
+        var dialog = Assert.IsType<ToggleApiKeyViewModel>(vm.Dialog);
+        Assert.Equal(ShellLocalizer.Current["Operator_KeyEnableFirst"], dialog.Message);
+        Assert.Equal(ShellLocalizer.Current["Operator_KeyEnable"], dialog.ConfirmText);
+        Assert.False(_server.Keys[1].Enabled);
+
+        await dialog.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.True(_server.Keys[1].Enabled);
+        Assert.False(vm.HasDialog);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [DisplayName("The issue dialog warns only while no key is enabled, counting a change made after the list was read")]
+    public async Task ApiKeys_Issue_WarnsForFirstKey(bool enabled, bool warns)
+    {
+        _server.Keys[0].Enabled = !enabled;
+        var vm = await CreateApiKeysAsync();
+        _server.Keys[0].Enabled = enabled;
+
+        await vm.IssueCommand.ExecuteAsync(null);
+
+        Assert.Equal(warns, Assert.IsType<IssueApiKeyViewModel>(vm.Dialog).IsFirstKey);
     }
 
     [Fact]

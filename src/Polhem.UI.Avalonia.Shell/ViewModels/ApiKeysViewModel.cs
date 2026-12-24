@@ -8,11 +8,12 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 {
     /// <summary>
     /// The operator console's API key page: the issued keys with a search box, and dialogs that issue a key, ask before
-    /// one is disabled, or set its expiry.
+    /// one is enabled or disabled, or set its expiry.
     /// </summary>
     /// <remarks>
-    /// Disabling warns when it is the last enabled key: without one the server's API key gate is no longer in force. The
-    /// question reads the keys again, so a key another operator just disabled counts.
+    /// Disabling warns when it is the last enabled key: without one the server's API key gate is no longer in force.
+    /// While no key is enabled, issuing or enabling one warns that it puts the gate in force. Each of them reads the
+    /// keys again, so a change another operator just made counts.
     /// </remarks>
     internal sealed partial class ApiKeysViewModel : OperatorPageViewModel
     {
@@ -48,7 +49,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 
         /// <summary>
         /// Gets the open dialog, or <c>null</c>: an <see cref="IssueApiKeyViewModel"/>, an
-        /// <see cref="ApiKeyExpiryViewModel"/> or a <see cref="DisableApiKeyViewModel"/>.
+        /// <see cref="ApiKeyExpiryViewModel"/> or a <see cref="ToggleApiKeyViewModel"/>.
         /// </summary>
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasDialog), nameof(HasNoDialog))]
@@ -66,29 +67,41 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         private async Task ToggleAsync(ApiKeyRow row)
         {
             var sysId = row.Key.SysId;
-            if (!row.Key.Enabled)
+            var enable = !row.Key.Enabled;
+            if (!await RunAsync(LoadAsync).ConfigureAwait(true)) { return; }
+            // Another operator may have made the change already; then the list shows it and there is nothing to do.
+            if (!_keys.Any(k => k.Key.Enabled != enable && string.Equals(k.Key.SysId, sysId, StringComparison.Ordinal))) { return; }
+
+            if (enable && !HasNoneEnabled())
             {
                 await SetEnabledAsync(sysId, enabled: true).ConfigureAwait(true);
                 return;
             }
 
-            if (!await RunAsync(LoadAsync).ConfigureAwait(true)) { return; }
-            if (_keys.Any(k => k.Key.Enabled && string.Equals(k.Key.SysId, sysId, StringComparison.Ordinal)))
-            {
-                Dialog = new DisableApiKeyViewModel(sysId,
-                    ShellLocalizer.Current[OperatorConsoleRules.IsLastEnabled(_keys.Select(k => k.Key), sysId)
-                        ? "Operator_KeyDisableLast"
-                        : "Operator_KeyDisableMessage"],
-                    async confirmed =>
-                    {
-                        Dialog = null;
-                        if (confirmed) { await SetEnabledAsync(sysId, enabled: false).ConfigureAwait(true); }
-                    });
-            }
+            Dialog = new ToggleApiKeyViewModel(sysId, enable, ShellLocalizer.Current[ToggleMessageKey(sysId, enable)],
+                async confirmed =>
+                {
+                    Dialog = null;
+                    if (confirmed) { await SetEnabledAsync(sysId, enable).ConfigureAwait(true); }
+                });
         }
 
+        private string ToggleMessageKey(string sysId, bool enable)
+        {
+            if (enable) { return "Operator_KeyEnableFirst"; }
+            return OperatorConsoleRules.IsLastEnabled(_keys.Select(k => k.Key), sysId)
+                ? "Operator_KeyDisableLast"
+                : "Operator_KeyDisableMessage";
+        }
+
+        private bool HasNoneEnabled() => OperatorConsoleRules.HasNoneEnabled(_keys.Select(k => k.Key));
+
         [RelayCommand]
-        private void Issue() => Dialog = new IssueApiKeyViewModel(_server, CloseDialogAsync);
+        private async Task IssueAsync()
+        {
+            if (!await RunAsync(LoadAsync).ConfigureAwait(true)) { return; }
+            Dialog = new IssueApiKeyViewModel(_server, HasNoneEnabled(), CloseDialogAsync);
+        }
 
         [RelayCommand]
         private void Expiry(ApiKeyRow row) => Dialog = new ApiKeyExpiryViewModel(_server, row, CloseDialogAsync);

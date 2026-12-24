@@ -10,6 +10,10 @@
         @if (Secret is null)
         {
             <form id="polhem-operator-issue-form" class="polhem-operator-dialog" @onsubmit="() => IssueAsync()" @onsubmit:preventDefault>
+                @if (IsFirstKey)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="polhem-operator-dialog__first">@PolhemShellText.Get(PolhemShellText.OperatorKeyIssueFirst)</MudAlert>
+                }
                 <MudTextField T="string" Class="polhem-operator-dialog__id" @bind-Value="KeyId" Label="@PolhemShellText.Get(PolhemShellText.OperatorKeyId)" Immediate="true" AutoFocus="true" HelperText="@PolhemShellText.Get(PolhemShellText.OperatorKeyIdHint)" Disabled="@IsBusy"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
                 <MudTextField T="string" Class="polhem-operator-dialog__name" @bind-Value="KeyName" Label="@PolhemShellText.Get(PolhemShellText.OperatorKeyName)" Immediate="true" MaxLength="100" Disabled="@IsBusy"
