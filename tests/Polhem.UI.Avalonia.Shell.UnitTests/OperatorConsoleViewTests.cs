@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Polhem.UI.Avalonia.Shell.Localization;
 using Polhem.UI.Avalonia.Shell.ViewModels;
 using Polhem.UI.Avalonia.Shell.Views;
 
@@ -21,8 +22,8 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
         return window;
     }
 
-    private static OperatorConsoleViewModel CreateConsole()
-        => new(new PolhemShellOptions { AppTitle = "Demo" }, "Ops", () => Task.CompletedTask, () => { }, new FakeOperatorConsoleServer());
+    private static OperatorConsoleViewModel CreateConsole(FakeOperatorConsoleServer? server = null)
+        => new(new PolhemShellOptions { AppTitle = "Demo" }, "Ops", () => Task.CompletedTask, () => { }, server ?? new FakeOperatorConsoleServer());
 
     private static List<string> VisibleTexts(Window window) =>
         [.. window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
@@ -59,6 +60,23 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
         Assert.False(view.SearchBox.IsEffectivelyEnabled);
         var focused = Assert.IsType<TextBox>(TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement());
         Assert.IsType<IssueApiKeyViewModel>(focused.DataContext);
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [DisplayName("The issue dialog shows the API key gate warning only while no key is enabled")]
+    public Task ApiKeys_Issue_ShowsWarningForFirstKey(bool enabled, bool warns) => session.RunAsync(() =>
+    {
+        var server = new FakeOperatorConsoleServer();
+        server.Keys[0].Enabled = enabled;
+        var window = Show(CreateConsole(server), 1000);
+
+        window.GetVisualDescendants().OfType<ApiKeysView>().Single().IssueButton.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(warns, VisibleTexts(window).Contains(ShellLocalizer.Current["Operator_KeyIssueFirst"]));
         window.Close();
     });
 

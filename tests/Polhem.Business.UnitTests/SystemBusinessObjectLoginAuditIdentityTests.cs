@@ -91,9 +91,11 @@ namespace Polhem.Business.UnitTests
         public void Logout_CompanySession_AuditsCompany()
         {
             var writer = new CapturingAuditLogWriter();
+            var companies = new StubCompanyInfoService(new CompanyInfo { CompanyId = "C001", CompanyName = "Company one" });
             var ctx = TestBusinessObjectContext.CreateWithOverrides(_fx,
                 (typeof(IAuditLogWriter), writer),
-                (typeof(AuditLogOptions), s_loginAuditEnabled));
+                (typeof(AuditLogOptions), s_loginAuditEnabled),
+                (typeof(ICompanyInfoService), companies));
             var sessions = _fx.GetRequiredService<ISessionInfoService>();
             var token = TestSessionFactory.CreateAccessToken(_fx);
             var session = sessions.Get(token)!;
@@ -103,7 +105,8 @@ namespace Polhem.Business.UnitTests
             new SystemBusinessObject(ctx, token, SysProgIds.System).Logout(new LogoutArgs());
 
             var entry = Assert.IsType<LoginAuditEntry>(Assert.Single(writer.Entries));
-            Assert.Equal((LoginEvent.Logout, "C001", session.UserId), (entry.Event, entry.CompanyId, entry.UserId));
+            Assert.Equal((LoginEvent.Logout, "C001", "Company one", session.UserId),
+                (entry.Event, entry.CompanyId, entry.CompanyName, entry.UserId));
         }
 
         /// <summary>Makes a refused <c>CreateSession</c> call and returns its audit entry.</summary>

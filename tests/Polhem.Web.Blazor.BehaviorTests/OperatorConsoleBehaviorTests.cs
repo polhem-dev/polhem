@@ -191,6 +191,39 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Fact]
+        [DisplayName("Enabling a key while none is enabled warns that the API key gate comes in force, and enables after the answer")]
+        public void ApiKeys_EnableFirst_WarnsAndEnables()
+        {
+            var cut = RenderConsole();
+            _backend.Keys[0].Enabled = false;
+
+            RowButton(cut, "partner-x", "polhem-operator__toggle").Click();
+
+            cut.WaitForAssertion(() => Assert.Contains("refuses every application", cut.Find(".polhem-confirm-dialog__message").TextContent, StringComparison.Ordinal));
+            Assert.Equal("Enable", cut.Find(".polhem-confirm-dialog__confirm").TextContent.Trim());
+            Assert.False(_backend.Keys[1].Enabled);
+
+            cut.Find(".polhem-confirm-dialog__confirm").Click();
+
+            cut.WaitForAssertion(() => Assert.True(_backend.Keys[1].Enabled));
+        }
+
+        [Theory]
+        [InlineData(true, 0)]
+        [InlineData(false, 1)]
+        [DisplayName("The issue dialog warns about the API key gate only while no key is enabled")]
+        public void ApiKeys_Issue_WarnsForFirstKey(bool enabled, int warnings)
+        {
+            var cut = RenderConsole();
+            _backend.Keys[0].Enabled = enabled;
+
+            cut.Find(".polhem-operator__issue").Click();
+
+            cut.WaitForAssertion(() => cut.Find(IssueDialog));
+            Assert.Equal(warnings, cut.FindAll(".polhem-operator-dialog__first").Count);
+        }
+
+        [Fact]
         [DisplayName("Issuing a key shows it once, and the dialog closes only after the key is confirmed as stored")]
         public void ApiKeys_Issue_ClosesOnlyAfterStored()
         {

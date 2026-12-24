@@ -97,6 +97,10 @@ namespace Polhem.UI.Avalonia.Views
         {
             if (_dataObject is null || _isBusy) return;
 
+            // The editors commit when they lose the focus. A button invoked through the accessibility API does not
+            // take the focus the way a click does, so it is moved here before the record is read.
+            _saveButton.Focus();
+
             // Required fields are checked before the save leaves the client, so the user sees every
             // empty one named at once instead of the server's rejection of the first.
             var missing = Schema is { } schema

@@ -21,14 +21,19 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 
         /// <summary>Initializes the dialog.</summary>
         /// <param name="server">The server.</param>
+        /// <param name="isFirstKey">Whether no key is enabled, so issuing one puts the API key gate in force.</param>
         /// <param name="closed">Invoked when the dialog closes, whether or not it issued a key.</param>
-        public IssueApiKeyViewModel(IOperatorConsoleServer server, Func<Task> closed)
+        public IssueApiKeyViewModel(IOperatorConsoleServer server, bool isFirstKey, Func<Task> closed)
         {
             _server = server;
             _closed = closed;
+            IsFirstKey = isFirstKey;
             KeyTypes = [.. new[] { ApiKeyType.Internal, ApiKeyType.ThirdParty }.Select(t => new OperatorChoice(t.ToString(), ApiKeyRow.TypeText(t)))];
             KeyType = KeyTypes[0];
         }
+
+        /// <summary>Gets whether the dialog warns that issuing the key puts the server's API key gate in force.</summary>
+        public bool IsFirstKey { get; }
 
         /// <summary>Gets the types a key can be issued with.</summary>
         public IReadOnlyList<OperatorChoice> KeyTypes { get; }

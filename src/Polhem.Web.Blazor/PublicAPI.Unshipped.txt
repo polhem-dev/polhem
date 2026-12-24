@@ -1,1 +1,3 @@
 #nullable enable
+Polhem.Web.Blazor.Shell.ShellIssueApiKeyDialogBase.IsFirstKey.get -> bool
+Polhem.Web.Blazor.Shell.ShellIssueApiKeyDialogBase.IsFirstKey.set -> void

@@ -177,6 +177,15 @@
   <data name="Operator_KeyDisableLast" xml:space="preserve">
     <value>This is the last enabled key. As soon as it is disabled the API key gate stops being in force: the server then accepts any non-empty X-Api-Key value until a key is enabled again.</value>
   </data>
+  <data name="Operator_KeyEnableTitle" xml:space="preserve">
+    <value>Enable "{0}"?</value>
+  </data>
+  <data name="Operator_KeyEnableFirst" xml:space="preserve">
+    <value>No API key is enabled, so the server accepts any non-empty X-Api-Key value. As soon as this key is enabled, the server refuses every application that does not send an enabled key. That can include this console. Have the key at hand before you continue.</value>
+  </data>
+  <data name="Operator_KeyIssueFirst" xml:space="preserve">
+    <value>No API key is enabled, so the server accepts any non-empty X-Api-Key value. As soon as this key is issued, the server refuses every application that does not send an enabled key. That can include this console. Be ready to configure the new key in each of them.</value>
+  </data>
   <data name="Operator_KeyExpiryTitle" xml:space="preserve">
     <value>Expiry of "{0}"</value>
   </data>

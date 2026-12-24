@@ -1,4 +1,4 @@
-<!-- source: en/security/api-key-management.md blob: be96a8283332a09c200f4e48e11c6607b36987c1 -->
+<!-- source: en/security/api-key-management.md blob: 4eeb5774db8b6d6d4d675c2c35f03de749457df0 -->
 # API 金鑰管理
 
 [English](../../en/security/api-key-management.md) · [← 文件索引](../README.md)
@@ -14,6 +14,8 @@ API 金鑰回答的是**哪個應用程式在呼叫**。它不是使用者鑑別
 
 從未發放過金鑰的部署維持啟用前的行為 —— 任何非空的 `X-Api-Key` 皆通過 —— 所以升級框架不會把
 任何人擋在外面。**發出第一把啟用中的金鑰就等於關上閘門**，此後只接受已發放的金鑰。沒有開關要切。
+沒有任何啟用中的金鑰時，維運主控台會在發行或啟用金鑰之前先提出警告，因為從那之後，沒有金鑰的應用程式
+都會被拒絕。
 
 | 狀態 | 行為 |
 |---|---|

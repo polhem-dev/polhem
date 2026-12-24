@@ -9,7 +9,8 @@ namespace Polhem.Web.Blazor.Shell
     /// </summary>
     /// <remarks>
     /// Disabling asks first, and warns when it is the last enabled key: without one the server's API key gate is no
-    /// longer in force. The question reads the keys again, so a key another operator just disabled counts.
+    /// longer in force. While no key is enabled, issuing or enabling one warns that it puts the gate in force. Each of
+    /// them reads the keys again, so a change another operator just made counts.
     /// </remarks>
     public abstract class ShellApiKeysBase : ShellOperatorPageBase
     {
@@ -28,52 +29,67 @@ namespace Polhem.Web.Blazor.Shell
         /// <summary>Gets whether the issue dialog is open.</summary>
         internal bool IsIssuing { get; private set; }
 
+        /// <summary>Gets whether no key was enabled when the issue dialog opened.</summary>
+        internal bool IsIssuingFirst { get; private set; }
+
         /// <summary>Gets the key whose expiry is being set.</summary>
         internal ShellApiKeyRow? ExpiryOf { get; private set; }
 
-        /// <summary>Gets the key the user is asked about before it is disabled.</summary>
-        internal ShellApiKeyRow? Disabling { get; private set; }
+        /// <summary>Gets the key the user is asked about before it is enabled or disabled.</summary>
+        internal ShellApiKeyRow? Toggling { get; private set; }
 
-        /// <summary>Gets the title of the question before a key is disabled.</summary>
-        internal string DisableTitle => PolhemShellText.Format(PolhemShellText.OperatorKeyDisableTitle, Disabling?.Key.SysId);
+        /// <summary>Gets the title of the question before a key is enabled or disabled.</summary>
+        internal string ToggleTitle => PolhemShellText.Format(
+            Toggling is { Key.Enabled: false } ? PolhemShellText.OperatorKeyEnableTitle : PolhemShellText.OperatorKeyDisableTitle,
+            Toggling?.Key.SysId);
 
-        /// <summary>Gets the question before a key is disabled.</summary>
-        internal string DisableMessage => PolhemShellText.Get(
-            Disabling is { } row && OperatorConsoleRules.IsLastEnabled(_keys.Select(k => k.Key), row.Key.SysId)
-                ? PolhemShellText.OperatorKeyDisableLast
-                : PolhemShellText.OperatorKeyDisableMessage);
+        /// <summary>Gets the question before a key is enabled or disabled.</summary>
+        internal string ToggleMessage => PolhemShellText.Get(Toggling switch
+        {
+            { Key.Enabled: false } => PolhemShellText.OperatorKeyEnableFirst,
+            { } row when OperatorConsoleRules.IsLastEnabled(_keys.Select(k => k.Key), row.Key.SysId) => PolhemShellText.OperatorKeyDisableLast,
+            _ => PolhemShellText.OperatorKeyDisableMessage,
+        });
 
         /// <inheritdoc/>
         protected override Task OnInitializedAsync() => RunAsync(LoadAsync);
 
-        /// <summary>Enables a disabled key, or asks before an enabled one is disabled.</summary>
+        /// <summary>
+        /// Enables a disabled key, or asks before an enabled one is disabled and before the first one is enabled.
+        /// </summary>
         /// <param name="row">The key.</param>
         internal async Task ToggleAsync(ShellApiKeyRow row)
         {
-            var sysId = row.Key.SysId;
-            if (!row.Key.Enabled)
-            {
-                await SetEnabledAsync(sysId, enabled: true).ConfigureAwait(true);
-                return;
-            }
+            if (!await RunAsync(LoadAsync).ConfigureAwait(true)) { return; }
+            // Another operator may have made the change already; then the list shows it and there is nothing to do.
+            var current = _keys.Find(k => string.Equals(k.Key.SysId, row.Key.SysId, StringComparison.Ordinal)
+                && k.Key.Enabled == row.Key.Enabled);
+            if (current is null) { return; }
 
-            if (await RunAsync(LoadAsync).ConfigureAwait(true))
-                Disabling = _keys.Find(k => string.Equals(k.Key.SysId, sysId, StringComparison.Ordinal) && k.Key.Enabled);
+            if (current.Key.Enabled || OperatorConsoleRules.HasNoneEnabled(_keys.Select(k => k.Key)))
+                Toggling = current;
+            else
+                await SetEnabledAsync(current.Key.SysId, enabled: true).ConfigureAwait(true);
         }
 
-        /// <summary>Disables the key the user was asked about.</summary>
-        internal async Task ConfirmDisableAsync()
+        /// <summary>Enables or disables the key the user was asked about.</summary>
+        internal async Task ConfirmToggleAsync()
         {
-            if (Disabling is not { } row) { return; }
-            Disabling = null;
-            await SetEnabledAsync(row.Key.SysId, enabled: false).ConfigureAwait(true);
+            if (Toggling is not { } row) { return; }
+            Toggling = null;
+            await SetEnabledAsync(row.Key.SysId, enabled: !row.Key.Enabled).ConfigureAwait(true);
         }
 
-        /// <summary>Leaves the key enabled.</summary>
-        internal void CancelDisable() => Disabling = null;
+        /// <summary>Leaves the key as it is.</summary>
+        internal void CancelToggle() => Toggling = null;
 
         /// <summary>Opens the issue dialog.</summary>
-        internal void OpenIssue() => IsIssuing = true;
+        internal async Task OpenIssueAsync()
+        {
+            if (!await RunAsync(LoadAsync).ConfigureAwait(true)) { return; }
+            IsIssuingFirst = OperatorConsoleRules.HasNoneEnabled(_keys.Select(k => k.Key));
+            IsIssuing = true;
+        }
 
         /// <summary>Opens the expiry dialog.</summary>
         /// <param name="row">The key.</param>

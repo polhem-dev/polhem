@@ -6,7 +6,7 @@
     <MudTextField T="string" Class="polhem-operator__filter polhem-operator__search" @bind-Value="Search" Immediate="true" Label="@PolhemShellText.Get(PolhemShellText.OperatorKeySearch)"
                   Variant="Variant.Outlined" Margin="Margin.Dense" />
     <span class="polhem-operator__spacer"></span>
-    <MudButton Class="polhem-operator__issue" Variant="Variant.Filled" Color="Color.Primary" Disabled="@IsBusy" OnClick="OpenIssue">@PolhemShellText.Get(PolhemShellText.OperatorKeyIssue)</MudButton>
+    <MudButton Class="polhem-operator__issue" Variant="Variant.Filled" Color="Color.Primary" Disabled="@IsBusy" OnClick="() => OpenIssueAsync()">@PolhemShellText.Get(PolhemShellText.OperatorKeyIssue)</MudButton>
 </div>
 @if (Error is not null)
 {
@@ -18,15 +18,15 @@
         <MudButton Class="polhem-operator__expiry" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => OpenExpiry(row)">@PolhemShellText.Get(PolhemShellText.OperatorKeyExpiry)</MudButton>
     </Actions>
 </ShellApiKeyList>
-@if (Disabling is not null)
+@if (Toggling is { } toggling)
 {
-    <ConfirmDialog Title="@DisableTitle" Message="@DisableMessage"
-                   CancelText="@PolhemShellText.Get(PolhemShellText.OperatorCancel)" ConfirmText="@PolhemShellText.Get(PolhemShellText.OperatorKeyDisable)"
-                   OnCancelled="CancelDisable" OnConfirmed="() => ConfirmDisableAsync()" />
+    <ConfirmDialog Title="@ToggleTitle" Message="@ToggleMessage"
+                   CancelText="@PolhemShellText.Get(PolhemShellText.OperatorCancel)" ConfirmText="@toggling.ToggleText"
+                   OnCancelled="CancelToggle" OnConfirmed="() => ConfirmToggleAsync()" />
 }
 @if (IsIssuing)
 {
-    <PolhemShellIssueApiKeyDialog OnClosed="() => CloseDialogAsync()" />
+    <PolhemShellIssueApiKeyDialog IsFirstKey="IsIssuingFirst" OnClosed="() => CloseDialogAsync()" />
 }
 @if (ExpiryOf is { } expiryOf)
 {

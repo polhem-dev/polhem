@@ -21,6 +21,10 @@
   <Style Selector="TextBlock.status.error">
     <Setter Property="Foreground" Value="{DynamicResource SemiColorDanger}" />
   </Style>
+  <Style Selector="TextBlock.warning">
+    <Setter Property="Foreground" Value="{DynamicResource SemiColorWarning}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
   <Style Selector="Border.listrow">
     <Setter Property="BorderBrush" Value="{DynamicResource SemiColorBorder}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />

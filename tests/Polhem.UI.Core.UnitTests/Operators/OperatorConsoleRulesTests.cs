@@ -52,6 +52,15 @@ namespace Polhem.UI.Core.UnitTests.Operators
             Assert.False(OperatorConsoleRules.IsLastEnabled([Key("a", true), Key("b", false)], "b"));
         }
 
+        [Fact]
+        [DisplayName("No key is enabled when there is none or every one is disabled")]
+        public void HasNoneEnabled_CountsEnabledKeys()
+        {
+            Assert.True(OperatorConsoleRules.HasNoneEnabled([]));
+            Assert.True(OperatorConsoleRules.HasNoneEnabled([Key("a", false)]));
+            Assert.False(OperatorConsoleRules.HasNoneEnabled([Key("a", false), Key("b", true)]));
+        }
+
         [Theory]
         [InlineData(null, true)]
         [InlineData("  ", true)]

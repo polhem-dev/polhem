@@ -9,6 +9,10 @@
         @if (Secret is null)
         {
             <form id="polhem-operator-issue-form" class="polhem-operator-dialog" @onsubmit="() => IssueAsync()" @onsubmit:preventDefault>
+                @if (IsFirstKey)
+                {
+                    <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Warning" Class="polhem-operator-dialog__first">@PolhemShellText.Get(PolhemShellText.OperatorKeyIssueFirst)</FluentMessageBar>
+                }
                 <label class="polhem-operator-dialog__id">
                     <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorKeyId)</span>
                     <input class="polhem-native-input" autofocus @bind="KeyId" @bind:event="oninput" disabled="@IsBusy" />

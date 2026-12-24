@@ -186,7 +186,13 @@ namespace Polhem.UI.Avalonia.Controls.Editors
             }
 
             var okButton = new Button { Content = UIText.Get(PolhemUIText.Ok), MinWidth = 80 };
-            okButton.Click += (_, _) => Commit();
+            okButton.Click += (_, _) =>
+            {
+                // Same as the Save button of `FormView`: an accessibility invoke leaves the focus in the editor,
+                // which commits only when it loses it.
+                okButton.Focus();
+                Commit();
+            };
             var cancelButton = new Button { Content = UIText.Get(PolhemUIText.Cancel), MinWidth = 80 };
             cancelButton.Click += (_, _) => Cancel();
 

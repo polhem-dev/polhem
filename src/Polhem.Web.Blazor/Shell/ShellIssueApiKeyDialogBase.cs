@@ -24,6 +24,13 @@ namespace Polhem.Web.Blazor.Shell
         [Parameter]
         public EventCallback OnClosed { get; set; }
 
+        /// <summary>
+        /// Gets or sets whether no key is enabled, so the dialog warns that issuing one puts the server's API key gate in
+        /// force.
+        /// </summary>
+        [Parameter]
+        public bool IsFirstKey { get; set; }
+
         [Inject]
         private IJSRuntime JS { get; set; } = default!;
 

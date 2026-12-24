@@ -13,14 +13,14 @@
   </UserControl.Styles>
 
   <UserControl.DataTemplates>
-    <DataTemplate x:DataType="vm:DisableApiKeyViewModel">
+    <DataTemplate x:DataType="vm:ToggleApiKeyViewModel">
       <Border Classes="dialog">
         <StackPanel Spacing="12">
           <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock x:Name="DisableMessage" Text="{Binding Message}" TextWrapping="Wrap" />
+          <TextBlock x:Name="ToggleMessage" Text="{Binding Message}" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
             <Button Content="{l:ShellText Operator_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
-            <Button Content="{l:ShellText Operator_KeyDisable}" Command="{Binding ConfirmCommand}" Classes="Danger" Theme="{DynamicResource SolidButton}" />
+            <Button Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" Classes="Danger" Theme="{DynamicResource SolidButton}" />
           </StackPanel>
         </StackPanel>
       </Border>
@@ -49,6 +49,7 @@
           <StackPanel Spacing="12">
             <TextBlock Text="{l:ShellText Operator_KeyIssue}" FontSize="16" FontWeight="SemiBold" />
             <StackPanel Spacing="10" IsVisible="{Binding IsNotIssued}" IsEnabled="{Binding IsNotBusy}">
+              <TextBlock Classes="warning" Text="{l:ShellText Operator_KeyIssueFirst}" IsVisible="{Binding IsFirstKey}" />
               <StackPanel Spacing="4">
                 <TextBlock Classes="caption" Text="{l:ShellText Operator_KeyId}" />
                 <TextBox Text="{Binding KeyId, Mode=TwoWay}" MaxLength="50" />

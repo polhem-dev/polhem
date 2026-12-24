@@ -129,6 +129,15 @@
   <data name="OperatorKeyDisableLast" xml:space="preserve">
     <value>這是最後一把啟用中的金鑰。停用後 API key 閘門會立即失效：在再次啟用任何一把金鑰之前，伺服器會接受任何非空白的 X-Api-Key。</value>
   </data>
+  <data name="OperatorKeyEnableTitle" xml:space="preserve">
+    <value>要啟用「{0}」嗎？</value>
+  </data>
+  <data name="OperatorKeyEnableFirst" xml:space="preserve">
+    <value>目前沒有啟用中的 API key，伺服器會接受任何非空白的 X-Api-Key。啟用這把金鑰後，伺服器會立即拒絕所有未使用有效金鑰的應用程式，也可能包括這個主控台。請先確認手邊有這把金鑰再繼續。</value>
+  </data>
+  <data name="OperatorKeyIssueFirst" xml:space="preserve">
+    <value>目前沒有啟用中的 API key，伺服器會接受任何非空白的 X-Api-Key。發行這把金鑰後，伺服器會立即拒絕所有未使用有效金鑰的應用程式，也可能包括這個主控台。請準備好在每個應用程式設定新金鑰。</value>
+  </data>
   <data name="OperatorKeyExpiryTitle" xml:space="preserve">
     <value>「{0}」的到期日</value>
   </data>
