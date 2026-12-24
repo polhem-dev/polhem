@@ -148,6 +148,9 @@ namespace Polhem.Business.System
             var sessionInfo = SessionInfoService.Get(AccessToken);
             // Read before the scope is cleared, so the audit entry names the company the user signs out of.
             string? companyId = sessionInfo?.CompanyId;
+            string? companyName = string.IsNullOrEmpty(companyId)
+                ? null
+                : Services.GetService<ICompanyInfoService>()?.Get(companyId)?.CompanyName;
             if (sessionInfo != null && companyId != null)
             {
                 sessionInfo.CompanyScope = SessionCompanyScope.None;
@@ -158,7 +161,7 @@ namespace Polhem.Business.System
             bool isOperator = sessionInfo is { IsOperator: true };
             WriteLoginAudit(LoginEvent.Logout, sessionInfo?.UserId,
                 isOperator ? OperatorInfo.CompanyPlaceholder : companyId,
-                isOperator ? OperatorInfo.CompanyPlaceholder : null, sessionInfo?.UserName,
+                isOperator ? OperatorInfo.CompanyPlaceholder : companyName, sessionInfo?.UserName,
                 AccessToken, null, LogoutSource);
             // WARNING: the seed must go before the cache entry, and it must go at all. Sessions are
             // rebuilt from `st_session`, so clearing only the cache would let the very next request
