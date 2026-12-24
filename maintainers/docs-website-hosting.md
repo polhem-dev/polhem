@@ -69,6 +69,19 @@ DOCS_VERSIONS=true npm run build   # with them, as CI builds the site; needs the
 `npm start` serves one locale at a time, so the language menu only works on a built site (`npm run serve`, or the
 `docs-website` entry of `.claude/launch.json`).
 
+## Overridden dependencies
+
+`overrides` in `website/package.json` replaces versions that have known vulnerabilities and that Docusaurus or a plugin
+still asks for. All of them run only while the site is built or previewed, except `katex`, which `mermaid` loads in the
+reader's browser when a diagram contains a formula. Most of the overrides cross a version that the dependent package does
+not declare support for, so after changing one, build the site, compare it with a build of the old versions, look at a
+page with a diagram and at the search, and check that `npm start` still reloads after an edit.
+
+- Remove an override when `npm ls <package>` shows a patched version without it.
+- `uuid` is overridden only below `sockjs`, because `mermaid` uses a newer major version.
+- `domutils` is not overridden, so its alerts stay open. Its patched version, 4.1, no longer exports `isTag`, which
+  `cheerio-select` 2.1.0 calls, and the build fails. It parses only the pages this repository generates.
+
 ## Workflows
 
 | Workflow | When | What |
