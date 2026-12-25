@@ -56,10 +56,13 @@ namespace Polhem.Repository.Abstractions.System
         /// account and the role follow in one transaction of the company database, and then the company is enabled, so
         /// nobody can sign in to a half-built one.
         /// <para>
-        /// When a step fails, the disabled company is removed, and adding it again with the same login id completes it with
-        /// the password of the later call. When the process ends in between, or the common database cannot be reached,
-        /// the company stays disabled: <see cref="SeedAdministrator"/> and <see cref="SeedAdministratorRole"/> complete its
+        /// When the account or the role cannot be written, the disabled company is removed, and adding it again with the same
+        /// login id completes it with the password of the later call. When the process ends in between, or the common database
+        /// cannot be reached, the company stays disabled: <see cref="SeedAdministrator"/> and <see cref="SeedAdministratorRole"/> complete its
         /// administrator, and it can then be enabled.
+        /// </para>
+        /// <para>
+        /// Seeding the same company at the same time with <see cref="SeedAdministrator"/> is not coordinated with this call.
         /// </para>
         /// <para>
         /// The company is announced on the cache-notify channel, so a server that has looked the id up and found nothing

@@ -25,6 +25,9 @@ namespace Polhem.Repository.System
         // The cache group and key of a company's role permissions, which every process serving the company polls for.
         private const string RolePermissionsNotifyGroup = nameof(CompanyRolePermissions);
 
+        // A row of the cache-notify table that no cache entry uses; it is only locked.
+        private const string DatabaseChoiceLockKey = "AddCompany:DatabaseChoice";
+
         public AdministratorSeedRepository(IRepositoryContext ctx, Guid accessToken, string progId)
             : base(ctx, accessToken, progId, DbScope.Common)
         {
@@ -91,55 +94,101 @@ namespace Polhem.Repository.System
             ArgumentException.ThrowIfNullOrWhiteSpace(record.CompanyDatabaseId);
 
             var commonType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
+            if (FindRowId(CreateDbAccess(), commonType, CompanyTable, record.CompanyId) != Guid.Empty) { return CompanyAddOutcome.AlreadyExists; }
+            // Asked before the company row exists as well, so that this refusal normally writes nothing at all.
+            if (HoldsOtherAccounts(record)) { return CompanyAddOutcome.DatabaseHoldsAccounts; }
+
             var companyRowId = Guid.NewGuid();
-            if (!ReserveCompany(commonType, companyRowId, record)) { return CompanyAddOutcome.AlreadyExists; }
+            var reserved = ReserveCompany(commonType, companyRowId, record, requiresOwnDatabase);
+            if (reserved != CompanyAddOutcome.Added) { return reserved; }
+
+            CompanyAddOutcome written;
             try
             {
-                var outcome = requiresOwnDatabase && SharesDatabase(commonType, record)
-                    ? CompanyAddOutcome.DatabaseInUse
-                    : WriteAdministrator(record, role);
-                if (outcome == CompanyAddOutcome.Added)
-                    EnableCompany(commonType, companyRowId, record.CompanyId);
-                else
-                    WithdrawCompany(commonType, companyRowId);
-                return outcome;
+                written = WriteAdministrator(record, role);
             }
             catch
             {
                 TryWithdrawCompany(commonType, companyRowId);
                 throw;
             }
-        }
+            if (written != CompanyAddOutcome.Added)
+            {
+                WithdrawCompany(commonType, companyRowId);
+                return written;
+            }
 
-        // IMPORTANT: the disabled company row is written before anything else, because the unique index on its id is what
-        // lets only one of several concurrent calls go on. A call that wrote the account first could replace the password
-        // of the administrator another call has just been told it created.
-        private bool ReserveCompany(DatabaseType commonType, Guid companyRowId, AdministratorSeedRecord record)
-        {
-            if (FindRowId(CreateDbAccess(), commonType, CompanyTable, record.CompanyId) != Guid.Empty) { return false; }
             try
             {
-                CreateDbAccess().Execute(BuildInsertCompany(commonType, companyRowId, record, enabled: false));
-                return true;
+                EnableCompany(commonType, companyRowId, record.CompanyId);
+            }
+            catch (DbException) when (IsEnabled(commonType, companyRowId))
+            {
+                // The change was committed and only the answer was lost.
+            }
+            return CompanyAddOutcome.Added;
+        }
+
+        // IMPORTANT: the disabled company row is written before the account, because the unique index on its id is what
+        // lets only one of several concurrent calls go on. A call that wrote the account first could replace the password
+        // of the administrator another call has just been told it created.
+        internal CompanyAddOutcome ReserveCompany(DatabaseType commonType, Guid companyRowId, AdministratorSeedRecord record, bool requiresOwnDatabase)
+            => TryReserveCompany(commonType, companyRowId, record, requiresOwnDatabase, canRetry: requiresOwnDatabase);
+
+        private CompanyAddOutcome TryReserveCompany(DatabaseType commonType, Guid companyRowId, AdministratorSeedRecord record,
+            bool requiresOwnDatabase, bool canRetry)
+        {
+            try
+            {
+                using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
+                connection.Open();
+                using var transaction = connection.BeginTransaction();
+                var dbAccess = new DbAccess(connection, commonType);
+                if (requiresOwnDatabase)
+                {
+                    // The touched row stays locked until the commit, so concurrent calls check and insert one after the
+                    // other. Two rows on one database would keep the host of a group from starting.
+                    Context.CacheNotify?.Touch(DatabaseChoiceLockKey, transaction, commonType);
+                    if (SharesDatabase(dbAccess, transaction, commonType, record)) { return CompanyAddOutcome.DatabaseInUse; }
+                }
+                dbAccess.Execute(BuildInsertCompany(commonType, companyRowId, record, enabled: false), transaction);
+                transaction.Commit();
+                return CompanyAddOutcome.Added;
             }
             catch (DbException)
             {
                 // Either another call took the id, or the row was written and only the answer was lost.
                 var stored = FindRowId(CreateDbAccess(), commonType, CompanyTable, record.CompanyId);
-                if (stored == Guid.Empty) { throw; }
-                return stored == companyRowId;
+                if (stored == Guid.Empty)
+                {
+                    // On Oracle, concurrent calls that create the lock row fail on its key instead of waiting. The row
+                    // exists from then on, so a second try waits for it.
+                    if (!canRetry) { throw; }
+                    return TryReserveCompany(commonType, companyRowId, record, requiresOwnDatabase, canRetry: false);
+                }
+                return stored == companyRowId ? CompanyAddOutcome.Added : CompanyAddOutcome.AlreadyExists;
             }
         }
 
-        // Read after the reservation is committed, so of two calls that chose the same database at least one sees the other.
-        private bool SharesDatabase(DatabaseType commonType, AdministratorSeedRecord record)
+        private static bool SharesDatabase(DbAccess dbAccess, DbTransaction transaction, DatabaseType commonType, AdministratorSeedRecord record)
         {
             string Q(string identifier) => commonType.QuoteIdentifier(identifier);
-            var rows = CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.DataTable,
-                $"SELECT {Q("company_database_id")} FROM {Q(CompanyTable)} WHERE {Q(SysFields.Id)} <> {{0}}", record.CompanyId)).Table!.Rows;
+            var rows = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable,
+                $"SELECT {Q("company_database_id")} FROM {Q(CompanyTable)} WHERE {Q(SysFields.Id)} <> {{0}}", record.CompanyId), transaction).Table!.Rows;
             return rows.Cast<global::System.Data.DataRow>().Any(row => string.Equals(
                 ValueUtilities.CStr(row["company_database_id"]), record.CompanyDatabaseId, StringComparison.OrdinalIgnoreCase));
         }
+
+        private bool IsEnabled(DatabaseType commonType, Guid companyRowId)
+        {
+            string Q(string identifier) => commonType.QuoteIdentifier(identifier);
+            return Count(CreateDbAccess(),
+                $"SELECT COUNT(*) FROM {Q(CompanyTable)} WHERE {Q(SysFields.RowId)} = {{0}} AND {Q("enabled")} = {{1}}", companyRowId, true) > 0;
+        }
+
+        private bool HoldsOtherAccounts(AdministratorSeedRecord record)
+            => HoldsOtherAccounts(CreateDbAccess(record.CompanyDatabaseId, record.CompanyId),
+                Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType, record.UserId);
 
         private CompanyAddOutcome WriteAdministrator(AdministratorSeedRecord record, AdministratorRoleRecord role)
         {
@@ -166,12 +215,12 @@ namespace Polhem.Repository.System
                 CompanyRepository.NotifyKey(companyId), $"{RolePermissionsNotifyGroup}:{companyId}");
         }
 
-        // Only while it is disabled: when enabling it failed after the commit, the company is complete and stays.
+        // By row id alone: the row has no administrator, so it goes even when another operator enabled it meanwhile.
         private void WithdrawCompany(DatabaseType commonType, Guid companyRowId)
         {
             string Q(string identifier) => commonType.QuoteIdentifier(identifier);
             CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.NonQuery,
-                $"DELETE FROM {Q(CompanyTable)} WHERE {Q(SysFields.RowId)} = {{0}} AND {Q("enabled")} = {{1}}", companyRowId, false));
+                $"DELETE FROM {Q(CompanyTable)} WHERE {Q(SysFields.RowId)} = {{0}}", companyRowId));
         }
 
         private void TryWithdrawCompany(DatabaseType commonType, Guid companyRowId)
@@ -191,9 +240,10 @@ namespace Polhem.Repository.System
         private static bool HoldsOtherAccounts(DbAccess dbAccess, DatabaseType databaseType, string userId)
         {
             string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
-            string all = $"SELECT COUNT(*) FROM {Q(UserTable)} WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}";
-            int own = Count(dbAccess, all + $" AND {Q(SysFields.Id)} = {{0}} AND {Q("is_projection")} = {{1}}", userId, false);
-            return Count(dbAccess, all) > own;
+            // One statement: with two counts, an account another call writes in between would look like a foreign one.
+            return Count(dbAccess,
+                $"SELECT COUNT(*) FROM {Q(UserTable)} WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} " +
+                $"AND ({Q(SysFields.Id)} <> {{0}} OR {Q("is_projection")} = {{1}})", userId, true) > 0;
         }
 
         private static DbCommandSpec RestoreUser(DatabaseType databaseType, Guid rowId, AdministratorSeedRecord record)

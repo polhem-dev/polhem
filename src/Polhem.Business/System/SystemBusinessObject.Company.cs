@@ -54,8 +54,9 @@ namespace Polhem.Business.System
         /// <param name="args">The input arguments.</param>
         /// <remarks>
         /// Without an administrator nobody could assign a role in the new company, so the two are created together. The
-        /// company becomes visible last: when a step fails there is no company, and adding it again with the same login id
-        /// completes it. The database and its tables have to exist; the host's <c>db</c> commands create them.
+        /// company is listed as disabled until its administrator is written, and is removed again when that fails, so adding
+        /// it again with the same login id completes it. When the server stops in between, the company stays disabled:
+        /// <c>db seed-admin</c> completes its administrator, and it can then be enabled. The database and its tables have to exist; the host's <c>db</c> commands create them.
         /// <para>
         /// The password is stored hashed, and appears in no message, log or audit entry.
         /// </para>

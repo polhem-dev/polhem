@@ -53,7 +53,7 @@ namespace Polhem.Hosting.Database
             var head = companies.FirstOrDefault(company => _group.IsHeadCompany(company.CompanyId))
                 ?? throw Refuse($"the head company '{_group.HeadCompanyId}' does not exist. Create it with 'db seed-admin'.");
             if (!head.Enabled)
-                {
+            {
                 throw Refuse($"the head company '{head.CompanyId}' is disabled. Set IsGroupDeployment to false, start the host, " +
                     "enable the company in the operator console, and set it back to true.");
             }

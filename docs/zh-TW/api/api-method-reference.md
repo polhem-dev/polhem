@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: a4ed8651b34dcc9bcc2d6de443ff6324136ca16f -->
+<!-- source: en/api/api-method-reference.md blob: 7a2a79ef8726626a343b71edeb56191f0bf52c04 -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -107,7 +107,7 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 | `SetApiKeyEnabled` | Encrypted | Authenticated | 啟用或停用金鑰。停用即撤銷路徑，**立即**在所有伺服器行程生效，不等快取過期。把關同 `CreateApiKey`。 |
 | `SetApiKeyExpiry` | Encrypted | Authenticated | 設定或清除金鑰的到期時間。與 `CreateApiKey` 不同，此處接受已過去的時間（退役既有金鑰的正當手段）。把關同 `CreateApiKey`。 |
 | `ListCompanies` | Encrypted | Authenticated | 列出所有公司（含停用的），以及集團設定（`IsGroupDeployment`、`HeadCompanyId`、`GroupDatabaseMode`）與新公司可用的資料庫。只有維運帳號的 session 可以呼叫，公司的帳號一律不行。 |
-| `AddCompany` | Encrypted | Authenticated | 新增公司與它的第一位管理員，並給予 `Administrator` 角色。公司最後才寫入，所以中途失敗不會留下公司，重做一次即可補完。密碼以雜湊儲存，不會出現在日誌或稽核紀錄。公司的幣別為 `USD`；要用其他幣別時，在主機上以 `db seed-admin --currency` 建立。把關同 `ListCompanies`。 |
+| `AddCompany` | Encrypted | Authenticated | 新增公司與它的第一位管理員，並給予 `Administrator` 角色。管理員寫入之前，公司會以停用狀態列出；寫入失敗時會移除公司，重做一次即可補完。伺服器在過程中停止時，公司會維持停用：請對它執行 `db seed-admin`，再啟用公司。密碼以雜湊儲存，不會出現在日誌或稽核紀錄。公司的幣別為 `USD`；要用其他幣別時，在主機上以 `db seed-admin --currency` 建立。把關同 `ListCompanies`。 |
 | `RenameCompany` | Encrypted | Authenticated | 變更公司名稱。代碼與資料庫不能變更。把關同 `ListCompanies`。 |
 | `SetCompanyEnabled` | Encrypted | Authenticated | 啟用或停用公司。停用後拒絕登入，並結束該公司的所有 session：本伺服器立即生效，其他伺服器在輪詢後生效。集團的總公司不能停用。把關同 `ListCompanies`。 |
 | `GetFormSchema` | Public | Authenticated | 以 XML 原樣回傳單一 `FormSchema` —— 不做在地化，也不套客製覆寫。 |

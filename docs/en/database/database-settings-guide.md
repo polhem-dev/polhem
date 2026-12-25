@@ -695,6 +695,8 @@ models, stored in its database, are not read. `--no-admin-role` leaves roles alo
 
 Once an operator can sign in, further companies can also be added in the operator console, which creates the same
 administrator and role. The console gives a new company the currency `USD`; use `db seed-admin --currency` for another.
+Do not run `db seed-admin` for a company while the console is adding it. When the server stopped during an add, the company
+stays disabled: run `db seed-admin` for it, then enable it in the console.
 
 The exit code is `0` on success, `1` when an item failed and `2` when the command line could not be understood.
 `db create` and `db upgrade` never wait for input, and `db upgrade` writes each table's line as soon as the table is

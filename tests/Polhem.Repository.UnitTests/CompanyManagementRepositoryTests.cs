@@ -69,6 +69,16 @@ namespace Polhem.Repository.UnitTests
             Grants = [new RoleGrantRow("Administrator", "Role", PermissionActions.Read, ScopeStrategy.All)],
         };
 
+        private static AdministratorRoleRecord RoleWithoutGrants(DatabaseType databaseType, string companyId) => new()
+        {
+            CompanyDatabaseId = CompanyDatabase(databaseType),
+            CompanyId = companyId,
+            UserId = "admin",
+            RoleId = "Administrator",
+            RoleName = "Administrator",
+            Grants = null!,
+        };
+
         private object? Scalar(string databaseId, string sql, params object[] values)
             => new DbAccess(databaseId, _fx.GetRequiredService<IDbConnectionManager>())
                 .Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, values)).Scalar;
@@ -155,9 +165,8 @@ namespace Polhem.Repository.UnitTests
                 Assert.Equal(1, CompanyRows(databaseType, "st_user", id));
                 Assert.DoesNotContain(Companies(databaseType).GetCompanySummaries(), company => company.CompanyId == id);
 
-                // A failure after the company row takes the row away again.
-                Assert.ThrowsAny<Exception>(() => seeds.AddCompany(
-                    Record(databaseType, id, databaseId: "no_such_database"), Role(databaseType, id), false));
+                // A failure after the company row takes the row away again: the grants cannot be read.
+                Assert.ThrowsAny<Exception>(() => seeds.AddCompany(Record(databaseType, id), RoleWithoutGrants(databaseType, id), false));
                 Assert.DoesNotContain(Companies(databaseType).GetCompanySummaries(), company => company.CompanyId == id);
 
                 Assert.Equal(CompanyAddOutcome.Added, seeds.AddCompany(Record(databaseType, id, hash: "third"), Role(databaseType, id), false));
@@ -201,6 +210,51 @@ namespace Polhem.Repository.UnitTests
         [DbFact(DatabaseType.PostgreSQL)]
         [DisplayName("Of concurrent AddCompany calls for one id one succeeds, and the account keeps that call's password on PostgreSQL")]
         public void AddCompany_Concurrent_PostgreSQL() => RunConcurrentAdds(DatabaseType.PostgreSQL);
+
+        // Each call names a company of its own, so only the check of the database can stop the others. The
+        // database id only has to be one that no company uses, since reserving does not open it.
+        private void RunConcurrentDatabaseChoice(DatabaseType databaseType)
+        {
+            string database = "unused_" + NewCompanyId();
+            string[] ids = [NewCompanyId(), NewCompanyId(), NewCompanyId(), NewCompanyId()];
+            try
+            {
+                // Without the lock row, as on the first call of a deployment.
+                NonQuery(TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Common),
+                    "DELETE FROM st_cache_notify WHERE cache_key = {0}", "AddCompany:DatabaseChoice");
+                var reserved = new CompanyAddOutcome[ids.Length];
+                Parallel.For(0, ids.Length, index => reserved[index] = Seeds(databaseType)
+                    .ReserveCompany(databaseType, Guid.NewGuid(), Record(databaseType, ids[index], databaseId: database), requiresOwnDatabase: true));
+
+                Assert.Single(reserved, CompanyAddOutcome.Added);
+                Assert.Equal(ids.Length - 1, reserved.Count(outcome => outcome == CompanyAddOutcome.DatabaseInUse));
+                Assert.Single(Companies(databaseType).GetCompanySummaries(), company => company.CompanyDatabaseId == database);
+            }
+            finally
+            {
+                foreach (var id in ids) { Delete(databaseType, id); }
+            }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Of concurrent calls that choose one database for companies of their own one gets it on SQLServer")]
+        public void ReserveCompany_ConcurrentDatabaseChoice_SQLServer() => RunConcurrentDatabaseChoice(DatabaseType.SQLServer);
+
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("Of concurrent calls that choose one database for companies of their own one gets it on PostgreSQL")]
+        public void ReserveCompany_ConcurrentDatabaseChoice_PostgreSQL() => RunConcurrentDatabaseChoice(DatabaseType.PostgreSQL);
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Of concurrent calls that choose one database for companies of their own one gets it on SQLite")]
+        public void ReserveCompany_ConcurrentDatabaseChoice_SQLite() => RunConcurrentDatabaseChoice(DatabaseType.SQLite);
+
+        [DbFact(DatabaseType.MySQL)]
+        [DisplayName("Of concurrent calls that choose one database for companies of their own one gets it on MySQL")]
+        public void ReserveCompany_ConcurrentDatabaseChoice_MySQL() => RunConcurrentDatabaseChoice(DatabaseType.MySQL);
+
+        [DbFact(DatabaseType.Oracle)]
+        [DisplayName("Of concurrent calls that choose one database for companies of their own one gets it on Oracle")]
+        public void ReserveCompany_ConcurrentDatabaseChoice_Oracle() => RunConcurrentDatabaseChoice(DatabaseType.Oracle);
 
         [DbFact(DatabaseType.SQLServer)]
         [DisplayName("AddCompany that requires a database of its own refuses one another company uses and keeps nothing")]
