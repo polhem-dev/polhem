@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Polhem.Core;
 using Polhem.Db;
 using Polhem.Definition;
@@ -40,7 +41,7 @@ namespace Polhem.Repository.System
             var companyRowId = FindRowId(commonAccess, commonType, CompanyTable, record.CompanyId);
             bool companyCreated = companyRowId == Guid.Empty;
             if (companyCreated)
-                commonAccess.Execute(InsertCompany(commonType, Guid.NewGuid(), record));
+                InsertCompany(commonType, record);
 
             // The account belongs to the company it is seeded for and lives in that company's database, where the
             // owner company signs in without a grant (ADR-071).
@@ -72,6 +73,91 @@ namespace Polhem.Repository.System
                 throw new InvalidOperationException(
                     $"The administrator account '{record.UserId}' does not exist; seed it before its role.");
 
+            var batch = new DbBatchSpec { UseTransaction = true };
+            var outcome = AddRoleCommands(batch, dbAccess, databaseType, record, userRowId);
+            if (batch.Commands.Count > 0)
+            {
+                dbAccess.ExecuteBatch(batch);
+                NotifyRolePermissionsChanged(record.CompanyId);
+            }
+            return outcome;
+        }
+
+        /// <inheritdoc/>
+        public CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role)
+        {
+            ArgumentNullException.ThrowIfNull(record);
+            ArgumentNullException.ThrowIfNull(role);
+            ArgumentException.ThrowIfNullOrWhiteSpace(record.CompanyDatabaseId);
+
+            var commonType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
+            if (CompanyExists(commonType, record.CompanyId)) { return CompanyAddOutcome.AlreadyExists; }
+
+            // IMPORTANT: the two databases may be one SQLite file, so the transaction of the first commits before the
+            // second begins; holding both would block on the file's write lock.
+            var companyType = Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType;
+            var companyAccess = CreateDbAccess(record.CompanyDatabaseId, record.CompanyId);
+            if (HoldsOtherAccounts(companyAccess, companyType, record.UserId)) { return CompanyAddOutcome.DatabaseHoldsAccounts; }
+
+            var storedRowId = FindUserRowId(companyAccess, companyType, record.UserId);
+            var userRowId = storedRowId == Guid.Empty ? Guid.NewGuid() : storedRowId;
+            var batch = new DbBatchSpec { UseTransaction = true };
+            batch.Commands.Add(storedRowId == Guid.Empty
+                ? InsertUser(companyType, userRowId, record)
+                : RestoreUser(companyType, userRowId, record));
+            AddRoleCommands(batch, companyAccess, companyType, role, userRowId);
+            companyAccess.ExecuteBatch(batch);
+
+            try
+            {
+                InsertCompany(commonType, record, $"{RolePermissionsNotifyGroup}:{record.CompanyId}");
+            }
+            catch (DbException)
+            {
+                if (!CompanyExists(commonType, record.CompanyId)) { throw; }
+                // Another call added the company in between. The account written here is not one its caller asked for.
+                if (storedRowId == Guid.Empty) { companyAccess.Execute(DisableUser(companyType, userRowId)); }
+                return CompanyAddOutcome.AlreadyExists;
+            }
+            return CompanyAddOutcome.Added;
+        }
+
+        private bool CompanyExists(DatabaseType commonType, string companyId)
+            => FindRowId(CreateDbAccess(), commonType, CompanyTable, companyId) != Guid.Empty;
+
+        // Whatever is stored under the id of a company that does not exist would belong to the new one. Only the account a
+        // call that stopped half way left behind is expected there.
+        private static bool HoldsOtherAccounts(DbAccess dbAccess, DatabaseType databaseType, string userId)
+        {
+            string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
+            string all = $"SELECT COUNT(*) FROM {Q(UserTable)} WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}";
+            int own = Count(dbAccess, all + $" AND {Q(SysFields.Id)} = {{0}} AND {Q("is_projection")} = {{1}}", userId, false);
+            return Count(dbAccess, all) > own;
+        }
+
+        private static DbCommandSpec RestoreUser(DatabaseType databaseType, Guid rowId, AdministratorSeedRecord record)
+        {
+            string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
+            return new DbCommandSpec(DbCommandKind.NonQuery,
+                $"UPDATE {Q(UserTable)} SET {Q(SysFields.Name)} = {{0}}, {Q("password")} = {{1}}, {Q("enabled")} = {{2}} " +
+                $"WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND {Q(SysFields.RowId)} = {{3}}",
+                record.UserName, record.PasswordHash, true, rowId);
+        }
+
+        private static DbCommandSpec DisableUser(DatabaseType databaseType, Guid rowId)
+        {
+            string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
+            return new DbCommandSpec(DbCommandKind.NonQuery,
+                $"UPDATE {Q(UserTable)} SET {Q("enabled")} = {{0}} " +
+                $"WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND {Q(SysFields.RowId)} = {{1}}", false, rowId);
+        }
+
+        /// <summary>
+        /// Adds the statements that write the role, its assignment to the account and the grants it does not hold yet.
+        /// </summary>
+        private static AdministratorRoleOutcome AddRoleCommands(DbBatchSpec batch, DbAccess dbAccess, DatabaseType databaseType,
+            AdministratorRoleRecord record, Guid userRowId)
+        {
             string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
             string company = $"{Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}";
 
@@ -85,7 +171,6 @@ namespace Polhem.Repository.System
                 userRowId, record.RoleId) == 0;
             var held = ReadHeldGrants(dbAccess, databaseType, record.RoleId);
 
-            var batch = new DbBatchSpec { UseTransaction = true };
             if (roleCreated)
             {
                 batch.Commands.Add(new DbCommandSpec(DbCommandKind.NonQuery,
@@ -110,12 +195,6 @@ namespace Polhem.Repository.System
                     $"VALUES ({{0}}, {{1}}, {CommandTextVariable.CompanyId}, {{2}}, {{3}}, {{4}}, {{5}})",
                     Guid.NewGuid(), roleRowId, record.RoleId, grant.ModelId, (int)grant.Action, (int)grant.Scope));
                 grantsAdded++;
-            }
-
-            if (batch.Commands.Count > 0)
-            {
-                dbAccess.ExecuteBatch(batch);
-                NotifyRolePermissionsChanged(record.CompanyId);
             }
             return new AdministratorRoleOutcome(roleCreated, roleAssigned, grantsAdded);
         }
@@ -180,7 +259,20 @@ namespace Polhem.Repository.System
                 string.Empty, string.Empty, string.Empty, string.Empty, true, false);
         }
 
-        private static DbCommandSpec InsertCompany(DatabaseType databaseType, Guid rowId, AdministratorSeedRecord record)
+        // The insert and its announcement commit together: a server that has looked the id up holds "no such company" in
+        // its cache, and drops it only when told.
+        private void InsertCompany(DatabaseType databaseType, AdministratorSeedRecord record, params string[] touchedKeys)
+        {
+            using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            new DbAccess(connection, databaseType).Execute(BuildInsertCompany(databaseType, Guid.NewGuid(), record), transaction);
+            foreach (var key in touchedKeys.Prepend(CompanyRepository.NotifyKey(record.CompanyId)))
+                Context.CacheNotify?.Touch(key, transaction, databaseType);
+            transaction.Commit();
+        }
+
+        private static DbCommandSpec BuildInsertCompany(DatabaseType databaseType, Guid rowId, AdministratorSeedRecord record)
         {
             // The three XML columns are Text, which MySQL gives no default, so they are written
             // explicitly as empty strings.

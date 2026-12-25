@@ -1,1 +1,47 @@
 #nullable enable
+Polhem.Definition.Identity.CompanyInfo.IsHeadCompany.get -> bool
+Polhem.Definition.Identity.CompanyInfo.IsHeadCompany.init -> void
+Polhem.Definition.Identity.CompanySummary
+Polhem.Definition.Identity.CompanySummary.CompanyDatabaseId.get -> string!
+Polhem.Definition.Identity.CompanySummary.CompanyDatabaseId.set -> void
+Polhem.Definition.Identity.CompanySummary.CompanyId.get -> string!
+Polhem.Definition.Identity.CompanySummary.CompanyId.set -> void
+Polhem.Definition.Identity.CompanySummary.CompanyName.get -> string!
+Polhem.Definition.Identity.CompanySummary.CompanyName.set -> void
+Polhem.Definition.Identity.CompanySummary.CompanySummary() -> void
+Polhem.Definition.Identity.CompanySummary.Enabled.get -> bool
+Polhem.Definition.Identity.CompanySummary.Enabled.set -> void
+Polhem.Definition.Identity.CompanySummary.IsHeadCompany.get -> bool
+Polhem.Definition.Identity.CompanySummary.IsHeadCompany.set -> void
+Polhem.Definition.Identity.DeploymentAction.ManageCompany = 7 -> Polhem.Definition.Identity.DeploymentAction
+Polhem.Definition.Identity.GroupDeployment
+Polhem.Definition.Identity.GroupDeployment.DatabaseMode.get -> Polhem.Definition.Settings.GroupDatabaseMode
+Polhem.Definition.Identity.GroupDeployment.GroupDeployment(Polhem.Definition.Settings.SystemSettings! settings) -> void
+Polhem.Definition.Identity.GroupDeployment.HeadCompanyId.get -> string!
+Polhem.Definition.Identity.GroupDeployment.IsGroup.get -> bool
+Polhem.Definition.Identity.GroupDeployment.IsHeadCompany(string? companyId) -> bool
+Polhem.Definition.Settings.BackendConfiguration.GroupDatabaseMode.get -> Polhem.Definition.Settings.GroupDatabaseMode
+Polhem.Definition.Settings.BackendConfiguration.GroupDatabaseMode.set -> void
+Polhem.Definition.Settings.BackendConfiguration.HeadCompanyId.get -> string!
+Polhem.Definition.Settings.BackendConfiguration.HeadCompanyId.set -> void
+Polhem.Definition.Settings.CommonConfiguration.IsGroupDeployment.get -> bool
+Polhem.Definition.Settings.CommonConfiguration.IsGroupDeployment.set -> void
+Polhem.Definition.Settings.DatabaseSettings.GetDatabaseIds(string! categoryId) -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Definition.Settings.GroupDatabaseMode
+Polhem.Definition.Settings.GroupDatabaseMode.Multiple = 2 -> Polhem.Definition.Settings.GroupDatabaseMode
+Polhem.Definition.Settings.GroupDatabaseMode.None = 0 -> Polhem.Definition.Settings.GroupDatabaseMode
+Polhem.Definition.Settings.GroupDatabaseMode.Single = 1 -> Polhem.Definition.Settings.GroupDatabaseMode
+const Polhem.Definition.Language.PolhemMessages.CompanyAdministratorIdInvalid = "PolhemMessages.Company.AdministratorIdInvalid" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyAdministratorNameTooLong = "PolhemMessages.Company.AdministratorNameTooLong" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyAlreadyExists = "PolhemMessages.Company.AlreadyExists" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyCurrencyNotListed = "PolhemMessages.Company.CurrencyNotListed" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyDatabaseHoldsAccounts = "PolhemMessages.Company.DatabaseHoldsAccounts" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyDatabaseNotAvailable = "PolhemMessages.Company.DatabaseNotAvailable" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyHeadNotDisabled = "PolhemMessages.Company.HeadNotDisabled" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyInvalidId = "PolhemMessages.Company.InvalidId" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyNameInvalid = "PolhemMessages.Company.NameInvalid" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyNotFound = "PolhemMessages.Company.NotFound" -> string!
+const Polhem.Definition.SystemActions.AddCompany = "AddCompany" -> string!
+const Polhem.Definition.SystemActions.ListCompanies = "ListCompanies" -> string!
+const Polhem.Definition.SystemActions.RenameCompany = "RenameCompany" -> string!
+const Polhem.Definition.SystemActions.SetCompanyEnabled = "SetCompanyEnabled" -> string!

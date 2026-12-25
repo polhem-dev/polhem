@@ -39,7 +39,7 @@ namespace Polhem.Hosting.Database
                 .ToList();
             if (links.Count == 0) return;
 
-            foreach (var databaseId in GetCategoryDatabases(settings, DbCategoryIds.Company))
+            foreach (var databaseId in settings.GetDatabaseIds(DbCategoryIds.Company))
             {
                 try
                 {

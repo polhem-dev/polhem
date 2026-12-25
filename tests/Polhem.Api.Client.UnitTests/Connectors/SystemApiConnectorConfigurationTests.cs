@@ -70,5 +70,19 @@ namespace Polhem.Api.Client.UnitTests.Connectors
             Assert.Equal("Polhem.Core|Polhem.Definition", adopted.AllowedTypeNamespaces);
             Assert.DoesNotContain("Evil", adopted.AllowedTypeNamespaces, StringComparison.Ordinal);
         }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("The client takes over from the server whether the deployment is a company group")]
+        public void AdoptServerConfiguration_GroupDeployment_IsAdopted(bool isGroup)
+        {
+            var configuration = ServerConfiguration("aes-cbc-hmac");
+            configuration.IsGroupDeployment = isGroup;
+
+            var adopted = SystemApiConnector.AdoptServerConfiguration(configuration, clientIsDebugMode: false, s_clientNamespaces);
+
+            Assert.Equal(isGroup, adopted.IsGroupDeployment);
+        }
     }
 }

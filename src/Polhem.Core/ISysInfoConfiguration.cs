@@ -20,5 +20,11 @@ namespace Polhem.Core
         /// Only types in these namespaces are allowed for deserialization to ensure security.
         /// </summary>
         string AllowedTypeNamespaces { get; set; }
+
+        /// <summary>
+        /// Indicates whether the deployment is a company group: all of its companies belong to one group, led by a head
+        /// company.
+        /// </summary>
+        bool IsGroupDeployment { get; set; }
     }
 }

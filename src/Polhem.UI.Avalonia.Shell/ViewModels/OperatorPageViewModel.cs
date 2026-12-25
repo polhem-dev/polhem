@@ -29,6 +29,17 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         /// <summary>Gets whether the lists are drawn as tables.</summary>
         public bool IsWide => !IsNarrow;
 
+        /// <summary>Gets the dialog open over the page, or <c>null</c>.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasDialog), nameof(HasNoDialog))]
+        public partial OperatorPageViewModel? Dialog { get; protected set; }
+
+        /// <summary>Gets whether a dialog is open.</summary>
+        public bool HasDialog => Dialog is not null;
+
+        /// <summary>Gets whether the page behind the dialogs can be used.</summary>
+        public bool HasNoDialog => Dialog is null;
+
         /// <summary>
         /// Runs a call to the server and shows its failure. A call while another runs does nothing.
         /// </summary>

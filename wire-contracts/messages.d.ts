@@ -81,6 +81,8 @@ export type ComparisonOperator = 'Equal' | 'NotEqual' | 'GreaterThan' | 'Greater
 
 export type DefineType = 'SystemSettings' | 'DatabaseSettings' | 'DbCategorySettings' | 'ProgramSettings' | 'TableSchema' | 'FormSchema' | 'FormLayout' | 'Language' | 'PermissionModels' | 'CurrencySettings' | 'UnitSettings' | 'MenuSettings' | 'PluginSettings';
 
+export type GroupDatabaseMode = 'None' | 'Single' | 'Multiple';
+
 export type LogicalOperator = 'And' | 'Or';
 
 export type LoginEvent = 'LoginSucceeded' | 'LoginFailed' | 'LockedOut' | 'Logout' | 'ServiceSessionCreated';
@@ -90,6 +92,21 @@ export type NumberKind = 'None' | 'Quantity' | 'Weight' | 'Amount' | 'Percent' |
 export type PermissionActions = 'None' | 'Create' | 'Read' | 'Update' | 'Delete' | 'Print' | 'Export';
 
 export type SortDirection = 'Asc' | 'Desc';
+
+export interface AddCompanyRequest {
+  administratorId?: string;
+  administratorName?: string;
+  administratorPassword?: string;
+  companyDatabaseId?: string;
+  companyId?: string;
+  companyName?: string;
+  parameters?: Parameter[];
+}
+
+export interface AddCompanyResponse {
+  companyId?: string;
+  parameters?: Parameter[];
+}
 
 export interface AddOperatorRequest {
   operatorId?: string;
@@ -160,12 +177,21 @@ export interface CompanyInfo {
   companyName?: string;
   customizeId?: string;
   defaultCurrency?: string;
+  isHeadCompany?: boolean;
   numberFormats?: NumberFormatItem[];
 }
 
 export interface CompanyListItem {
   companyId?: string;
   companyName?: string;
+}
+
+export interface CompanySummary {
+  companyDatabaseId?: string;
+  companyId?: string;
+  companyName?: string;
+  enabled?: boolean;
+  isHeadCompany?: boolean;
 }
 
 export interface CreateApiKeyRequest {
@@ -531,6 +557,19 @@ export interface ListApiKeysResponse {
   parameters?: Parameter[];
 }
 
+export interface ListCompaniesRequest {
+  parameters?: Parameter[];
+}
+
+export interface ListCompaniesResponse {
+  availableDatabaseIds?: string[];
+  companies?: CompanySummary[];
+  groupDatabaseMode?: GroupDatabaseMode;
+  headCompanyId?: string;
+  isGroupDeployment?: boolean;
+  parameters?: Parameter[];
+}
+
 export interface LoginRequest {
   clientPublicKey?: string;
   companyId?: string;
@@ -628,6 +667,16 @@ export interface RecordFieldChange {
   tableName?: string;
 }
 
+export interface RenameCompanyRequest {
+  companyId?: string;
+  companyName?: string;
+  parameters?: Parameter[];
+}
+
+export interface RenameCompanyResponse {
+  parameters?: Parameter[];
+}
+
 export interface ResetOperatorPasswordRequest {
   operatorId?: string;
   parameters?: Parameter[];
@@ -716,6 +765,16 @@ export interface SetApiKeyExpiryResponse {
   expiredAt?: string;
   parameters?: Parameter[];
   sysId?: string;
+}
+
+export interface SetCompanyEnabledRequest {
+  companyId?: string;
+  enabled?: boolean;
+  parameters?: Parameter[];
+}
+
+export interface SetCompanyEnabledResponse {
+  parameters?: Parameter[];
 }
 
 export interface SetDefaultUserQueryRequest {

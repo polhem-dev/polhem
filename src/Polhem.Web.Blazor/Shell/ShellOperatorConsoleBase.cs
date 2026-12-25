@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Components;
 namespace Polhem.Web.Blazor.Shell
 {
     /// <summary>
-    /// The state of the shell's deployment operator console, which a UI package draws: tabs for the API keys, the audit
-    /// log of every company and the operator's password.
+    /// The state of the shell's deployment operator console, which a UI package draws: tabs for the companies, the API
+    /// keys, the audit log of every company and the operator's password.
     /// </summary>
     /// <remarks>
     /// It opens no form and has no company choice: an operator session belongs to no company, and the server refuses it
@@ -15,6 +15,7 @@ namespace Polhem.Web.Blazor.Shell
         /// <summary>Gets the pages and their captions, in the order of the tabs.</summary>
         internal static IEnumerable<(ShellOperatorPage Page, string Caption)> Pages =>
         [
+            (ShellOperatorPage.Companies, PolhemShellText.Get(PolhemShellText.OperatorCompanies)),
             (ShellOperatorPage.ApiKeys, PolhemShellText.Get(PolhemShellText.OperatorApiKeys)),
             (ShellOperatorPage.AuditLog, PolhemShellText.Get(PolhemShellText.OperatorAuditLog)),
             (ShellOperatorPage.ChangePassword, PolhemShellText.Get(PolhemShellText.OperatorChangePassword)),

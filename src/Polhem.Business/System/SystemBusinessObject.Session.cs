@@ -235,7 +235,7 @@ namespace Polhem.Business.System
         /// <returns>
         /// The session, already persisted and cached, with its binding; <c>null</c> when the account may not work in
         /// the company (<see cref="SessionCompanyBinder.Bind"/>) or is not listed, or was disabled or given another
-        /// password meanwhile, in which case no session is left behind.
+        /// password meanwhile, or the company was disabled, in which case no session is left behind.
         /// </returns>
         /// <remarks>
         /// WARNING: the seed is written before the cache entry, and that order is not incidental.
@@ -278,7 +278,7 @@ namespace Polhem.Business.System
 
             SessionRepository.InsertSession(CreateSeed(sessionInfo));
             SessionInfoService.Set(sessionInfo);
-            if (!IsAccountUnchanged(binding, sessionInfo.AccountStamp))
+            if (!IsAccountUnchanged(binding, sessionInfo.AccountStamp) || !IsCompanyEnabled(binding.Company.CompanyId))
             {
                 SessionRepository.DeleteSession(accessToken);
                 SessionInfoService.Remove(accessToken);
@@ -301,6 +301,17 @@ namespace Polhem.Business.System
                 .FindAccount(binding.Company.CompanyDatabaseId, binding.Company.CompanyId, binding.Account!.RowId);
             return account is { Enabled: true } && string.Equals(account.SessionStamp, stamp, StringComparison.Ordinal);
         }
+
+        /// <summary>
+        /// Reads the company again once the session is stored.
+        /// </summary>
+        /// <remarks>
+        /// IMPORTANT: read from the database and after the insert of the seed, for the reason
+        /// <see cref="IsAccountUnchanged"/> gives. The binding's company comes from a cache, which on another server than
+        /// the one that disabled the company is out of date until that server polls.
+        /// </remarks>
+        private bool IsCompanyEnabled(string companyId)
+            => Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyRepository>().GetById(companyId) is not null;
 
         /// <summary>
         /// Gets the session seed repository.
@@ -335,7 +346,8 @@ namespace Polhem.Business.System
         /// </summary>
         /// <remarks>
         /// The company is the one the sign-in named. With the login id it names the account: ADR-071 makes login ids
-        /// unique within a group, a check that belongs to the write paths that create an account and add a grant.
+        /// unique among the accounts that can enter one company, a check that belongs to the write paths that create an
+        /// account and add a grant.
         /// </remarks>
         private void WriteLoginAudit(LoginEvent loginEvent, string? userId, string? companyId, string? companyName,
             string? userName, Guid? accessToken, string? failReason, string source)

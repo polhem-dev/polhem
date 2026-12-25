@@ -24,10 +24,13 @@ public class OperatorConsoleViewModelTests
     }
 
     [Fact]
-    [DisplayName("The console starts with the API keys and shows the other pages on request")]
+    [DisplayName("The console starts with the companies and shows the other pages on request")]
     public void Console_Tabs_SwitchPages()
     {
         var vm = CreateConsole();
+        Assert.True(vm.IsCompanies);
+
+        vm.ShowApiKeysCommand.Execute(null);
         Assert.True(vm.IsApiKeys);
 
         vm.ShowAuditLogCommand.Execute(null);
@@ -44,6 +47,7 @@ public class OperatorConsoleViewModelTests
     public async Task Console_DialogOpen_BlocksLeavingThePage()
     {
         var vm = CreateConsole();
+        vm.ShowApiKeysCommand.Execute(null);
         var keys = Assert.IsType<ApiKeysViewModel>(vm.Page);
         await keys.Loaded;
 
@@ -59,6 +63,7 @@ public class OperatorConsoleViewModelTests
     public async Task Console_ChangeRunning_BlocksLeavingThePage()
     {
         var vm = CreateConsole();
+        vm.ShowApiKeysCommand.Execute(null);
         var keys = Assert.IsType<ApiKeysViewModel>(vm.Page);
         await keys.Loaded;
         _server.Gate = new TaskCompletionSource();
@@ -110,7 +115,7 @@ public class OperatorConsoleViewModelTests
 
         await vm.ToggleCommand.ExecuteAsync(vm.Rows[0]);
 
-        var dialog = Assert.IsType<ToggleApiKeyViewModel>(vm.Dialog);
+        var dialog = Assert.IsType<ConfirmToggleViewModel>(vm.Dialog);
         Assert.Equal(ShellLocalizer.Current["Operator_KeyDisableLast"], dialog.Message);
         Assert.True(_server.Keys[0].Enabled);
 
@@ -129,7 +134,7 @@ public class OperatorConsoleViewModelTests
         Assert.True(_server.Keys[1].Enabled);
 
         await vm.ToggleCommand.ExecuteAsync(vm.Rows[0]);
-        var dialog = Assert.IsType<ToggleApiKeyViewModel>(vm.Dialog);
+        var dialog = Assert.IsType<ConfirmToggleViewModel>(vm.Dialog);
         Assert.Equal(ShellLocalizer.Current["Operator_KeyDisableMessage"], dialog.Message);
         await dialog.CancelCommand.ExecuteAsync(null);
 
@@ -145,7 +150,7 @@ public class OperatorConsoleViewModelTests
 
         await vm.ToggleCommand.ExecuteAsync(vm.Rows[1]);
 
-        var dialog = Assert.IsType<ToggleApiKeyViewModel>(vm.Dialog);
+        var dialog = Assert.IsType<ConfirmToggleViewModel>(vm.Dialog);
         Assert.Equal(ShellLocalizer.Current["Operator_KeyEnableFirst"], dialog.Message);
         Assert.Equal(ShellLocalizer.Current["Operator_KeyEnable"], dialog.ConfirmText);
         Assert.False(_server.Keys[1].Enabled);

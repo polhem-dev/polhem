@@ -96,6 +96,10 @@ namespace Polhem.Api.Server.UnitTests
             { "SystemBusinessObject.SaveDefine", ("LocalOnly", "Authenticated") },
             { "SystemBusinessObject.SetApiKeyEnabled", ("Encrypted", "Authenticated") },
             { "SystemBusinessObject.SetApiKeyExpiry", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.ListCompanies", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.AddCompany", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.RenameCompany", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.SetCompanyEnabled", ("Encrypted", "Authenticated") },
         };
 
         /// <summary>

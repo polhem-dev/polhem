@@ -287,6 +287,7 @@ namespace Polhem.Business.UnitTests
             public bool TryUpdateSession(SessionUser sessionUser, string expectedStamp, string expectedReplacedStamp) => throw new NotSupportedException();
             public void UpdateSession(SessionUser sessionUser) => throw new NotSupportedException();
             public void DeleteSession(Guid accessToken) => throw new NotSupportedException();
+            public int DeleteCompanySessions(string companyId, Action<Guid> ended) => throw new NotSupportedException();
             public int DeleteOperatorSessions(Guid operatorRowId, string endedStamp, Action<Guid> ended) => throw new NotSupportedException();
             public int DeleteUserSessions(Guid userRowId, Action<Guid> ended) => throw new NotSupportedException();
             public int DeleteUserSessions(Guid userRowId, string companyId, Action<Guid> ended) => throw new NotSupportedException();
@@ -312,6 +313,9 @@ namespace Polhem.Business.UnitTests
             public CompanyInfo? GetById(string companyId) => companyId == CompanyId ? Company : null;
             public IReadOnlyList<CompanyDatabase> GetCompanyDatabases(string databaseId) => throw new NotSupportedException();
             public IReadOnlyList<CompanyListItem> GetCompanies() => throw new NotSupportedException();
+            public IReadOnlyList<CompanySummary> GetCompanySummaries() => throw new NotSupportedException();
+            public bool SetName(string companyId, string companyName) => throw new NotSupportedException();
+            public bool SetEnabled(string companyId, bool enabled) => throw new NotSupportedException();
         }
 
         private sealed class StubRoles : IRolePermissionRepository

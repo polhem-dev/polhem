@@ -10,6 +10,7 @@ namespace Polhem.Core.UnitTests
     {
         private readonly string _originalVersion;
         private readonly bool _originalDebug;
+        private readonly bool _originalGroup;
         private readonly List<string> _originalNamespaces;
 
         private sealed class FakeConfig : ISysInfoConfiguration
@@ -17,12 +18,14 @@ namespace Polhem.Core.UnitTests
             public string Version { get; set; } = string.Empty;
             public bool IsDebugMode { get; set; }
             public string AllowedTypeNamespaces { get; set; } = string.Empty;
+            public bool IsGroupDeployment { get; set; }
         }
 
         public SysInfoTests()
         {
             _originalVersion = SysInfo.Version;
             _originalDebug = SysInfo.IsDebugMode;
+            _originalGroup = SysInfo.IsGroupDeployment;
             _originalNamespaces = SysInfo.AllowedTypeNamespaces.ToList();
         }
 
@@ -35,7 +38,8 @@ namespace Polhem.Core.UnitTests
             {
                 Version = _originalVersion,
                 IsDebugMode = _originalDebug,
-                AllowedTypeNamespaces = string.Join('|', _originalNamespaces)
+                AllowedTypeNamespaces = string.Join('|', _originalNamespaces),
+                IsGroupDeployment = _originalGroup
             });
             GC.SuppressFinalize(this);
         }
@@ -114,6 +118,17 @@ namespace Polhem.Core.UnitTests
             var list = SysInfo.AllowedTypeNamespaces;
             Assert.Equal(list.Count, list.Distinct().Count());
             Assert.Contains("MyApp.Dto", list);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("Initialize takes over whether the deployment is a company group")]
+        public void Initialize_GroupDeployment_IsApplied(bool isGroup)
+        {
+            SysInfo.Initialize(new FakeConfig { IsGroupDeployment = isGroup });
+
+            Assert.Equal(isGroup, SysInfo.IsGroupDeployment);
         }
     }
 }

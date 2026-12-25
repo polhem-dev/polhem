@@ -13,12 +13,17 @@ namespace Polhem.Repository.System
     /// Data access object for company master records on the <c>st_company</c> table.
     /// </summary>
     /// <remarks>
-    /// Disabled companies (<c>enabled = false</c>) are excluded at the query layer — to
+    /// <see cref="GetById"/> leaves out disabled companies (<c>enabled = false</c>) at the query layer — to
     /// callers they look exactly like nonexistent companies, which matches sign-in,
-    /// where an unknown or disabled company gets the same error as wrong credentials.
+    /// where an unknown or disabled company gets the same error as wrong credentials. The lists an operator reads
+    /// (<see cref="GetCompanies"/> and <see cref="GetCompanySummaries"/>) include them.
     /// </remarks>
     internal sealed class CompanyRepository : RepositoryBase, ICompanyRepository
     {
+        private const string TableName = "st_company";
+        private const string DatabaseIdColumn = "company_database_id";
+        private const string EnabledColumn = "enabled";
+
         /// <summary>
         /// Initializes a new <see cref="CompanyRepository"/>.
         /// </summary>
@@ -38,16 +43,16 @@ namespace Polhem.Repository.System
         public CompanyInfo? GetById(string companyId)
         {
             var dbType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
-            string tbl = dbType.QuoteIdentifier("st_company");
+            string tbl = dbType.QuoteIdentifier(TableName);
             string colId = dbType.QuoteIdentifier("sys_id");
             string colName = dbType.QuoteIdentifier("sys_name");
-            string colDbId = dbType.QuoteIdentifier("company_database_id");
+            string colDbId = dbType.QuoteIdentifier(DatabaseIdColumn);
             string colCustId = dbType.QuoteIdentifier("customize_id");
             string colNumFmt = dbType.QuoteIdentifier("number_formats_xml");
             string colDefCur = dbType.QuoteIdentifier("default_currency");
             string colCashRnd = dbType.QuoteIdentifier("cash_rounding_xml");
             string colAllowCur = dbType.QuoteIdentifier("allowed_currencies_xml");
-            string colEnabled = dbType.QuoteIdentifier("enabled");
+            string colEnabled = dbType.QuoteIdentifier(EnabledColumn);
 
             string sql = $"SELECT {colId}, {colName}, {colDbId}, {colCustId}, {colNumFmt}, {colDefCur}, {colCashRnd}, {colAllowCur} \n" +
                          $"FROM {tbl} \n" +
@@ -71,11 +76,13 @@ namespace Polhem.Repository.System
             var allowedCurrencies = StringUtilities.IsEmpty(allowedCurrenciesXml)
                 ? []
                 : XmlCodec.Deserialize<CompanyAllowedCurrencies>(allowedCurrenciesXml) ?? [];
+            string storedId = ValueUtilities.CStr(row["sys_id"]);
             return new CompanyInfo
             {
-                CompanyId = ValueUtilities.CStr(row["sys_id"]),
+                CompanyId = storedId,
                 CompanyName = ValueUtilities.CStr(row["sys_name"]),
                 CompanyDatabaseId = ValueUtilities.CStr(row["company_database_id"]),
+                IsHeadCompany = IsHeadCompany(storedId),
                 CustomizeId = ValueUtilities.CStr(row["customize_id"]),
                 NumberFormats = numberFormats,
                 DefaultCurrency = ValueUtilities.CStr(row["default_currency"]),
@@ -90,8 +97,8 @@ namespace Polhem.Repository.System
             ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
 
             var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
-            string sql = $"SELECT {dbType.QuoteIdentifier(SysFields.Id)}, {dbType.QuoteIdentifier("company_database_id")} " +
-                         $"FROM {dbType.QuoteIdentifier("st_company")}";
+            string sql = $"SELECT {dbType.QuoteIdentifier(SysFields.Id)}, {dbType.QuoteIdentifier(DatabaseIdColumn)} " +
+                         $"FROM {dbType.QuoteIdentifier(TableName)}";
             var table = CreateDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!;
             return [.. table.Rows.Cast<global::System.Data.DataRow>()
                 .Select(row => new CompanyDatabase(ValueUtilities.CStr(row[0]), ValueUtilities.CStr(row[1])))];
@@ -102,7 +109,7 @@ namespace Polhem.Repository.System
         {
             var dbType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
             string sql = $"SELECT {dbType.QuoteIdentifier(SysFields.Id)}, {dbType.QuoteIdentifier(SysFields.Name)} " +
-                         $"FROM {dbType.QuoteIdentifier("st_company")} ORDER BY {dbType.QuoteIdentifier(SysFields.Id)}";
+                         $"FROM {dbType.QuoteIdentifier(TableName)} ORDER BY {dbType.QuoteIdentifier(SysFields.Id)}";
             var table = CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!;
             return [.. table.Rows.Cast<global::System.Data.DataRow>()
                 .Select(row => new CompanyListItem
@@ -111,5 +118,71 @@ namespace Polhem.Repository.System
                     CompanyName = ValueUtilities.CStr(row[1]),
                 })];
         }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<CompanySummary> GetCompanySummaries()
+        {
+            var dbType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
+            string sql = $"SELECT {dbType.QuoteIdentifier(SysFields.Id)}, {dbType.QuoteIdentifier(SysFields.Name)}, " +
+                         $"{dbType.QuoteIdentifier(DatabaseIdColumn)}, {dbType.QuoteIdentifier(EnabledColumn)} " +
+                         $"FROM {dbType.QuoteIdentifier(TableName)} ORDER BY {dbType.QuoteIdentifier(SysFields.Id)}";
+            var table = CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!;
+            return [.. table.Rows.Cast<global::System.Data.DataRow>()
+                .Select(row => new CompanySummary
+                {
+                    CompanyId = ValueUtilities.CStr(row[0]),
+                    CompanyName = ValueUtilities.CStr(row[1]),
+                    CompanyDatabaseId = ValueUtilities.CStr(row[2]),
+                    Enabled = ValueUtilities.CBool(row[3]),
+                    IsHeadCompany = IsHeadCompany(ValueUtilities.CStr(row[0])),
+                })];
+        }
+
+        /// <inheritdoc/>
+        public bool SetName(string companyId, string companyName)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(companyName);
+            return UpdateColumn(companyId, SysFields.Name, companyName);
+        }
+
+        /// <inheritdoc/>
+        public bool SetEnabled(string companyId, bool enabled) => UpdateColumn(companyId, EnabledColumn, enabled);
+
+        /// <summary>
+        /// Updates one column of one company and announces the change, in one transaction, so another server either sees
+        /// both or neither.
+        /// </summary>
+        private bool UpdateColumn(string companyId, string columnName, object value)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
+            string id = CompanyInfo.NormalizeId(companyId);
+            var dbType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
+            string sql = $"UPDATE {dbType.QuoteIdentifier(TableName)} SET {dbType.QuoteIdentifier(columnName)} = {{0}} " +
+                         $"WHERE {dbType.QuoteIdentifier(SysFields.Id)} = {{1}}";
+
+            using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            var result = new DbAccess(connection, dbType).Execute(
+                new DbCommandSpec(DbCommandKind.NonQuery, sql, value, id), transaction);
+            if (result.RowsAffected == 0) { return false; }
+
+            Context.CacheNotify?.Touch(NotifyKey(id), transaction, dbType);
+            transaction.Commit();
+            return true;
+        }
+
+        /// <summary>
+        /// Builds the cache-notify key that announces a change to a company, the ones that appear included.
+        /// </summary>
+        /// <param name="companyId">The company id in its stored form.</param>
+        /// <remarks>
+        /// WARNING: it must match the key the company cache gives its entries, or a disabled company stays open on the
+        /// other servers; <c>CompanyChangePropagationTests</c> covers the pair.
+        /// </remarks>
+        internal static string NotifyKey(string companyId) => $"{nameof(CompanyInfo)}:{companyId}";
+
+        private bool IsHeadCompany(string companyId)
+            => Context.Services.GetService(typeof(GroupDeployment)) is GroupDeployment group && group.IsHeadCompany(companyId);
     }
 }

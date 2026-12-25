@@ -21,6 +21,16 @@
     <LanguageItem Key="Company.AccessDenied" Value="無權進入此公司。" />
     <LanguageItem Key="Company.NotEntered" Value="此工作階段沒有公司。" />
     <LanguageItem Key="Company.InfoUnavailable" Value="無法取得公司資訊，請重新登入。" />
+    <LanguageItem Key="Company.InvalidId" Value="公司代碼格式錯誤：請使用 1 到 {0} 個英文字母或數字。" />
+    <LanguageItem Key="Company.NameInvalid" Value="公司名稱須為 1 到 {0} 個字元。" />
+    <LanguageItem Key="Company.AlreadyExists" Value="代碼為「{0}」的公司已存在。" />
+    <LanguageItem Key="Company.NotFound" Value="找不到代碼為「{0}」的公司。" />
+    <LanguageItem Key="Company.DatabaseNotAvailable" Value="新公司不能使用資料庫「{0}」。" />
+    <LanguageItem Key="Company.DatabaseHoldsAccounts" Value="資料庫「{0}」已有公司「{1}」的帳號，請改用其他公司代碼。" />
+    <LanguageItem Key="Company.CurrencyNotListed" Value="新公司使用的幣別「{0}」不在幣別設定中，請在伺服器上以「db seed-admin --currency」建立公司。" />
+    <LanguageItem Key="Company.AdministratorIdInvalid" Value="管理員的登入代號須為 1 到 {0} 個字元。" />
+    <LanguageItem Key="Company.AdministratorNameTooLong" Value="管理員的名稱最多 {0} 個字元。" />
+    <LanguageItem Key="Company.HeadNotDisabled" Value="集團的總公司不能停用。" />
     <LanguageItem Key="FieldValueChange.RelationNotFound" Value="找不到可選取的「{0}」資料。" />
     <LanguageItem Key="UserQuery.NameRequired" Value="查詢名稱必須填寫。" />
     <LanguageItem Key="UserQuery.NameTooLong" Value="查詢名稱最多 {0} 個字。" />

@@ -181,6 +181,44 @@ namespace Polhem.Business.UnitTests
             Assert.All(calls, call => Assert.Throws<AuthenticationRequiredException>(call));
         }
 
+        private static Action[] CompanyCalls(SystemBusinessObject bo) =>
+        [
+            () => bo.ListCompanies(new ListCompaniesArgs()),
+            () => bo.AddCompany(new AddCompanyArgs { CompanyId = "never", AdministratorPassword = "a long password" }),
+            () => bo.RenameCompany(new RenameCompanyArgs { CompanyId = "never", CompanyName = "x" }),
+            () => bo.SetCompanyEnabled(new SetCompanyEnabledArgs { CompanyId = "never" }),
+        ];
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("The company methods refuse a company session and a disabled operator even when a replaced authorization grants it")]
+        public void CompanyMethods_NotOperatorGrantedByCustomAuthorization_Refused(bool isLocalCall)
+        {
+            var caller = new Caller(_fx, allowed: true);
+
+            Assert.All(CompanyCalls(caller.Bo(caller.SignInCompanyUser(), isLocalCall)), call =>
+                Assert.Equal(PolhemMessages.OperatorSessionRequired, Assert.Throws<UserMessageException>(call).MessageKey));
+            Assert.All(CompanyCalls(caller.Bo(caller.SignInOperator(disabled: true), isLocalCall)), call =>
+                Assert.Throws<AuthenticationRequiredException>(call));
+
+            Assert.DoesNotContain(DeploymentAction.ManageCompany, caller.Authorization.Asked);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("The company methods ask the deployment authorization about an operator and refuse the one it denies")]
+        public void CompanyMethods_DeniedOperator_Refused(bool isLocalCall)
+        {
+            var caller = new Caller(_fx, allowed: false);
+
+            var calls = CompanyCalls(caller.Bo(caller.SignInOperator(), isLocalCall));
+            Assert.All(calls, call => Assert.Throws<UserMessageException>(call));
+
+            Assert.Equal(calls.Length, caller.Authorization.Asked.Count(action => action == DeploymentAction.ManageCompany));
+        }
+
         /// <summary>Stands in for the storage and the database behind the methods, and records which one was reached.</summary>
         private sealed class RecordingBackend : ICustomizeDefineReader, ICustomizeDefineWriter, IRepositoryFactory, IDatabaseRepository
         {

@@ -170,7 +170,7 @@ namespace Polhem.Hosting.Database
                 if (categoryTables.Count == 0) continue;
                 found.UnionWith(categoryTables.Select(t => t.TableName));
 
-                var databases = GetCategoryDatabases(databaseSettings, category.Id);
+                var databases = databaseSettings.GetDatabaseIds(category.Id);
                 if (databases.Count == 0)
                 {
                     problems.Add(
@@ -362,27 +362,6 @@ namespace Polhem.Hosting.Database
                 Error = error,
                 PreviousStatus = entry.PreviousStatus,
             };
-
-        /// <summary>
-        /// Returns the ids of the database items that belong to a category.
-        /// </summary>
-        /// <remarks>
-        /// An item with no <see cref="DatabaseItem.CategoryId"/> counts as belonging to the category
-        /// its id names, so settings written before the field existed (an item <c>common</c> with no
-        /// category) keep working.
-        /// </remarks>
-        private static List<string> GetCategoryDatabases(DatabaseSettings settings, string categoryId)
-        {
-            if (settings.Items is null) return [];
-            // A database id is a key of the settings, which match it without regard to case; a category id is one of
-            // the fixed lowercase values the repository factory parses.
-            return settings.Items
-                .Where(item => string.IsNullOrEmpty(item.CategoryId)
-                    ? string.Equals(item.Id, categoryId, StringComparison.OrdinalIgnoreCase)
-                    : string.Equals(item.CategoryId, categoryId, StringComparison.Ordinal))
-                .Select(item => item.Id)
-                .ToList();
-        }
 
         private static DatabaseItem? FindItem(DatabaseSettings settings, string databaseId)
             => settings.Items?.FirstOrDefault(i => string.Equals(i.Id, databaseId, StringComparison.OrdinalIgnoreCase));

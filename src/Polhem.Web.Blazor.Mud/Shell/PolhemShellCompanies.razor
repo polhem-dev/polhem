@@ -1,0 +1,41 @@
+@namespace Polhem.Web.Blazor.Mud.Shell
+@inherits ShellCompaniesBase
+@using Polhem.Web.Blazor.Mud.Components
+
+@if (GroupText is not null)
+{
+    <div class="polhem-operator__group">@GroupText</div>
+}
+<div class="polhem-operator__toolbar">
+    <MudTextField T="string" Class="polhem-operator__filter polhem-operator__search" @bind-Value="Search" Immediate="true" Label="@PolhemShellText.Get(PolhemShellText.OperatorKeySearch)"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+    <span class="polhem-operator__spacer"></span>
+    <MudButton Class="polhem-operator__add" Variant="Variant.Filled" Color="Color.Primary" Disabled="@IsBusy" OnClick="() => OpenAddAsync()">@PolhemShellText.Get(PolhemShellText.OperatorCompanyAdd)</MudButton>
+</div>
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-operator__error">@Error</MudAlert>
+}
+<ShellCompanyList Page="this">
+    <Actions Context="row">
+        <MudButton Class="polhem-operator__rename" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => OpenRename(row)">@PolhemShellText.Get(PolhemShellText.OperatorCompanyRename)</MudButton>
+        @if (row.CanToggle)
+        {
+            <MudButton Class="polhem-operator__toggle" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => ToggleAsync(row)">@row.ToggleText</MudButton>
+        }
+    </Actions>
+</ShellCompanyList>
+@if (Disabling is { } disabling)
+{
+    <ConfirmDialog Title="@DisableTitle" Message="@PolhemShellText.Get(PolhemShellText.OperatorCompanyDisableMessage)"
+                   CancelText="@PolhemShellText.Get(PolhemShellText.OperatorCancel)" ConfirmText="@disabling.ToggleText"
+                   OnCancelled="CancelDisable" OnConfirmed="() => ConfirmDisableAsync()" />
+}
+@if (IsAdding)
+{
+    <PolhemShellAddCompanyDialog DatabaseIds="AvailableDatabaseIds" OnClosed="() => CloseDialogAsync()" />
+}
+@if (Renaming is { } renaming)
+{
+    <PolhemShellRenameCompanyDialog Row="renaming" OnClosed="() => CloseDialogAsync()" />
+}

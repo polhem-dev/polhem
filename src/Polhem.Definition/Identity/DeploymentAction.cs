@@ -58,6 +58,12 @@ namespace Polhem.Definition.Identity
         /// <c>TestConnection</c>. Only an in-process call can hold it; a remote call is refused
         /// whatever it carries.
         /// </summary>
-        ManageDatabase = 6
+        ManageDatabase = 6,
+
+        /// <summary>
+        /// List, add, rename, disable or enable companies (<c>st_company</c>) and set up a new company's first
+        /// administrator.
+        /// </summary>
+        ManageCompany = 7
     }
 }

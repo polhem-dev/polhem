@@ -109,6 +109,22 @@ namespace Polhem.Definition
         /// Sets or clears an issued API key's expiry.
         /// </summary>
         public const string SetApiKeyExpiry = "SetApiKeyExpiry";
+        /// <summary>
+        /// Lists the companies, enabled and disabled alike, with the group settings.
+        /// </summary>
+        public const string ListCompanies = "ListCompanies";
+        /// <summary>
+        /// Adds a company with its first administrator.
+        /// </summary>
+        public const string AddCompany = "AddCompany";
+        /// <summary>
+        /// Changes a company's name.
+        /// </summary>
+        public const string RenameCompany = "RenameCompany";
+        /// <summary>
+        /// Enables or disables a company; disabling ends its sessions.
+        /// </summary>
+        public const string SetCompanyEnabled = "SetCompanyEnabled";
 
         /// <summary>Reads one tenant's business plugin bindings.</summary>
         public const string GetCustomizePluginSettings = "GetCustomizePluginSettings";

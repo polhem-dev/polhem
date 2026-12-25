@@ -18,7 +18,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
     /// What every UI package's operator console must do. A UI package derives from this class and supplies what its
     /// controls render differently; the console's own class names are common to all of them.
     /// </summary>
-    public abstract class OperatorConsoleBehaviorTests : BunitContext, IAsyncLifetime
+    public abstract partial class OperatorConsoleBehaviorTests : BunitContext, IAsyncLifetime
     {
         private const string TabSelector = ".polhem-operator__tab";
         private const string ViewSelector = ".polhem-operator__view";
@@ -76,13 +76,22 @@ namespace Polhem.Web.Blazor.BehaviorTests
             });
         }
 
+        // The console opens on the companies; most tests start from the API keys.
         private IRenderedComponent<ContainerFragment> RenderConsole()
+        {
+            var cut = RenderCompanies();
+            ShowTab(cut, 1);
+            cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(RowSelector).Count));
+            return cut;
+        }
+
+        private IRenderedComponent<ContainerFragment> RenderCompanies()
         {
             var cut = RenderSignIn();
             cut.Find(".polhem-shell-signin--operator input:not([type=password])").Change(ShellTestBackend.OperatorId);
             cut.Find("input[type=password]").Change("secret");
             cut.Find("form.polhem-login-panel").Submit();
-            cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(RowSelector).Count));
+            cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(RowSelector).Count));
             return cut;
         }
 
@@ -98,7 +107,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         private IRenderedComponent<ContainerFragment> RenderAuditLog()
         {
             var cut = RenderConsole();
-            ShowTab(cut, 1);
+            ShowTab(cut, 2);
             cut.WaitForAssertion(() => Assert.Contains("alice", cut.Find(".polhem-operator-table").TextContent, StringComparison.Ordinal));
             return cut;
         }
@@ -110,12 +119,12 @@ namespace Polhem.Web.Blazor.BehaviorTests
             => cut.FindAll(RowSelector).Single(r => r.TextContent.Contains(sysId, StringComparison.Ordinal)).QuerySelector($".{cssClass}")!;
 
         [Fact]
-        [DisplayName("The console has the three pages and no company, no menu and no form")]
-        public void Console_ShowsThreePages()
+        [DisplayName("The console has its pages, starting with the companies, and no company choice, no menu and no form")]
+        public void Console_ShowsPages()
         {
-            var cut = RenderConsole();
+            var cut = RenderCompanies();
 
-            Assert.Equal(["API keys", "Audit log", "Change password"], cut.FindAll(TabSelector).Select(t => t.TextContent.Trim()));
+            Assert.Equal(["Companies", "API keys", "Audit log", "Change password"], cut.FindAll(TabSelector).Select(t => t.TextContent.Trim()));
             Assert.Empty(cut.FindAll(".polhem-shell__nav"));
         }
 
@@ -476,7 +485,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public void Password_Mismatch_IsNotSent()
         {
             var cut = RenderConsole();
-            ShowTab(cut, 2);
+            ShowTab(cut, 3);
 
             ChangePassword(cut, OperatorConsoleTestBackend.CurrentPassword, "new-secret", "other-secret");
 
@@ -489,7 +498,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public void Password_Changed_StaysSignedIn()
         {
             var cut = RenderConsole();
-            ShowTab(cut, 2);
+            ShowTab(cut, 3);
 
             ChangePassword(cut, OperatorConsoleTestBackend.CurrentPassword, "new-secret", "new-secret");
 
@@ -504,7 +513,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public void Password_ChangeRunning_HoldsSignOut()
         {
             var cut = RenderConsole();
-            ShowTab(cut, 2);
+            ShowTab(cut, 3);
             var answer = new TaskCompletionSource();
             _shell.Server.Hold($"{SysProgIds.System}.{SystemActions.ChangeOperatorPassword}", answer.Task);
 
@@ -523,7 +532,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public void Password_WrongCurrent_ShowsMessage()
         {
             var cut = RenderConsole();
-            ShowTab(cut, 2);
+            ShowTab(cut, 3);
 
             ChangePassword(cut, "guess", "new-secret", "new-secret");
 

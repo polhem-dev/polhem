@@ -58,9 +58,17 @@ in `st_user_access`, whose `sys_company_id` is the granted company; the granted 
 enter and manages the person's roles and employee data there. For the two single-company scenarios the grant table is
 empty.
 
-A grant is allowed only when the owner company and the granted company belong to the same group (`group_id` on
-`st_company`; a company without a group is its own group). This keeps a customer in a shared database from granting
-itself another customer's users.
+Only the **head company** of the group grants, and only the accounts it owns. A deployment holds at most one group: all
+of its companies are members, and the host's settings name the head company (decision 5). Without a group there are no
+grants, which keeps a customer in a shared database from granting itself another customer's users.
+
+Whoever owns an account can set its password. If a subsidiary's account could be granted to the head company, the
+subsidiary's administrator could reset that password and enter the head company as that person. So accounts that work in
+several companies belong to the head company, which decides where they may enter. The granted company can disable a grant
+and enable it again, and assigns the person's roles, but cannot add a grant or change the account.
+
+*(Revised 2026-12-25: any two companies with the same `group_id` on `st_company` were to be able to grant accounts to
+each other. The column is dropped; it never existed in a release.)*
 
 Both the account and the grant carry `enabled`. A disabled account enters no company; a disabled grant stops only that
 company and keeps the grant's roles.
@@ -83,8 +91,10 @@ switching companies means signing in again, and a person working in two companie
 serves only the accounts the host lists; external authentication overrides `AuthenticateUser` and signs in with `Login`.
 
 A group account signs in with the company it enters, not with its owner company, so the sign-in screen is the same for
-everyone. That requires **login ids unique within a group**, which no index can enforce: the write paths that create
-an account and add a grant check it.
+everyone. That requires **login ids unique within one company**, among the accounts it owns and the accounts granted to
+it. No index can enforce that: the write paths that create an account and add a grant check it. Two companies of a group
+may each have an `admin` as long as neither account is granted to the other. *(Revised 2026-12-25: login ids were to be
+unique within the whole group, which would have refused the `admin` every new company starts with.)*
 
 An unknown company and wrong credentials return the same error, and no list of companies is offered before sign-in:
 on a shared deployment such a list would tell every customer who the others are. The sign-in screens keep a text box
@@ -99,9 +109,31 @@ self-hosted deployments and for a cloud environment dedicated to one customer. C
 unrelated and never share accounts, and the group across databases would put one customer's accounts and password
 hashes in the common database every customer shares.
 
-A deployment setting, off by default, turns groups on. While it is off, grants cannot be written, every account enters
-only its owner company, and any group configuration fails startup, so none of the group code runs on a shared
-deployment.
+Three settings in the host's `SystemSettings.xml` describe the group:
+
+| Setting | Meaning |
+|---------|---------|
+| `CommonConfiguration.IsGroupDeployment` | Whether the deployment is a group; off by default |
+| `BackendConfiguration.HeadCompanyId` | The head company |
+| `BackendConfiguration.GroupDatabaseMode` | `single` when the companies share one company database, `multiple` when each has its own |
+
+While the first is off the other two are not used, grants cannot be written, and every account enters only its owner
+company, so none of the group code runs on a shared deployment.
+
+A group's host checks the settings against the companies at startup and does not start, naming the reason, when the head
+company does not exist or is disabled, or when a company's database does not fit the mode. `GroupDeploymentValidationService`
+does this, and `GroupDeploymentValidationServiceTests` pins it. Running on would treat the wrong company as the head company or look
+for accounts in the wrong database.
+
+The settings are changed in the configuration file only. The operator console shows them and cannot change them, since a
+change needs the companies and their databases to fit and takes effect with a restart. The head company cannot be disabled
+in the console, because the host would then not start again.
+
+Whether the deployment is a group, and whether a company is its head company (`CompanyInfo.IsHeadCompany`), reach the front
+end for display only. The server decides from its own settings.
+
+*(Revised 2026-12-25: the settings are named, and group settings on a deployment that is no group are ignored rather than
+refused.)*
 
 ### 6. A group across databases keeps its accounts in common and projects them
 
@@ -115,8 +147,8 @@ what a report displays and never who may enter. The projection is written by ups
 and on each successful sign-in, and can be rebuilt from common. There is no transaction across databases: a failed
 projection is reported, and common is not rolled back.
 
-A group names its mode, one database or across databases, explicitly. Startup fails when the mode does not match where
-the group's companies are, so moving a company to another database cannot silently move its accounts. Converting a
+A group names its mode, one database or across databases, explicitly in `GroupDatabaseMode` (decision 5). Startup fails
+when the mode does not match where the group's companies are, so moving a company to another database cannot silently move its accounts. Converting a
 group from one mode to the other is not supported.
 
 ### 7. Table names do not repeat across database scopes
@@ -132,8 +164,9 @@ A login id is unique only within its owner company, so company tables refer to a
 `st_user_query` and `st_user_query_default` change `user_id` to `user_rowid`.
 
 The log tables are not related to any other table: they keep snapshots only, so that one row is enough to investigate
-a problem, and their structure does not change. A group account signs in only to a company it is granted, and login
-ids do not repeat within a group (decision 4), so the row's `company_id` and `user_id` identify the account. An
+a problem, and their structure does not change. A group account signs in only to its owner company and to
+companies it is granted, and login ids do not repeat among the accounts that can enter one company (decision 4), so the
+row's `company_id` and `user_id` identify the account. An
 operator's entries record `*` as `company_id` and `company_name`. It is written on purpose, so it cannot be mistaken
 for the empty default of a missed value or of an anonymous call, and a company's audit query, which filters on its own
 `company_id`, does not return it. *(Revised 2026-12-21: the log tables first were to add the user's row id and owner
@@ -305,7 +338,8 @@ cross into other customers of a shared database, need a special case in every fi
 
 ### A tenant level above the company
 
-It adds a level to the whole architecture, while the owner company and `group_id` already express the group boundary.
+It adds a level to the whole architecture, while a deployment that holds at most one group (decision 2) already is that
+boundary.
 
 ### Move every user out of common and keep no identity there
 

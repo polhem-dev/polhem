@@ -42,5 +42,22 @@ namespace Polhem.Repository.Abstractions.System
         /// </para>
         /// </remarks>
         AdministratorRoleOutcome SeedAdministratorRole(AdministratorRoleRecord record);
+
+        /// <summary>
+        /// Adds a company that does not exist yet, with its administrator account and the administrator role.
+        /// </summary>
+        /// <param name="record">The administrator and the company to write.</param>
+        /// <param name="role">The role to give the administrator; it names the same company and account.</param>
+        /// <returns>What was done.</returns>
+        /// <remarks>
+        /// The account and the role are written first, in one transaction of the company database, and the company last.
+        /// A failure in between leaves no company, so nobody can sign in to a half-built one, and adding it again
+        /// with the same login id completes it with the password of the later call.
+        /// <para>
+        /// The company is announced on the cache-notify channel, so a server that has looked the id up and found nothing
+        /// sees it once it polls.
+        /// </para>
+        /// </remarks>
+        CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role);
     }
 }

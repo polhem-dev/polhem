@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: 4e0bcc3bb842d309f32756a4c321f6d7b88bda01 -->
+<!-- source: en/database/database-settings-guide.md blob: cc6ccb345387e2ea15a0b88e065fe935570ed16e -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -480,6 +480,39 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 
 設計理由見 [ADR-062](../../../maintainers/adr/adr-062-row-level-tenancy.md)。
 
+### 5.6 公司集團
+
+部署中的公司屬於同一個集團時，在 `SystemSettings.xml` 註明。這時部署中的每家公司都是集團成員，其中一家是總公司：
+
+```xml
+<SystemSettings>
+  <CommonConfiguration>
+    <IsGroupDeployment>true</IsGroupDeployment>
+  </CommonConfiguration>
+  <BackendConfiguration>
+    <HeadCompanyId>hq</HeadCompanyId>
+    <GroupDatabaseMode>Single</GroupDatabaseMode>
+  </BackendConfiguration>
+</SystemSettings>
+```
+
+| 設定 | 意義 |
+|------|------|
+| `IsGroupDeployment` | 部署是否為集團。預設 `false`，這時不使用另外兩個設定。 |
+| `HeadCompanyId` | 總公司的代號。 |
+| `GroupDatabaseMode` | `Single`：所有公司共用一個公司資料庫。`Multiple`：每家公司各有自己的公司資料庫。 |
+
+集團的主機啟動時，會拿這些設定與 `st_company` 核對。總公司不存在或已停用，或有公司的 `company_database_id` 不符合模式時，
+主機會說明原因並停止啟動；已停用的公司也計入核對。建立新集團時，請在主機第一次啟動之前，先以 `db seed-admin` 建立總公司；
+`db` 指令本身不受這項檢查限制。
+
+設定在主機重新啟動後生效。維運主控台會顯示這些設定但不能修改，新增公司時只提供符合模式的資料庫，也不能停用總公司。
+
+伺服端程式從注入的 `GroupDeployment` 讀取集團資訊。前端讀取 `SysInfo.IsGroupDeployment` 與 `CompanyInfo.IsHeadCompany`，
+它們只決定畫面顯示什麼；伺服端不會採信這兩個值。
+
+設計理由見 [ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 2、5、6。
+
 ---
 
 ## 6. 檔案位置與範例
@@ -599,7 +632,7 @@ dotnet run -- db seed-admin --company ACME
 | `db check` | 逐一連線每個 `DatabaseItem`，回報 `ok` 或資料庫引擎的錯誤。不會建立任何東西；只有 SQLite 在連線字串允許時會建立空白檔案。 |
 | `db upgrade [--dry-run] [--allow-narrowing] [--full-compare] [--table <名稱>]...` | 對 `DbCategorySettings` 的每個分類，在每個 `CategoryId` 為該分類的 `DatabaseItem` 中建立或升級每張表。`--table` 只處理指定的資料表，可重複；沒有任何分類登記的名稱會被列出，指令以失敗結束。`--dry-run` 只列出陳述式、不執行；`--allow-narrowing` 允許縮短欄位的變更。`st_table_upgrade` 的升級紀錄顯示已是目前定義的資料表，不再和資料庫比對；`--full-compare` 會比對每一張表，找得出手動對資料表做的變更。依紀錄判定沒有變更的表，該行顯示 `unchanged (upgrade record)`；上一次升級失敗或沒有完成時，該行也會註明。 |
 | `db add-company-column [--dry-run]` | 對登記在 `company` 分類下、缺少 `sys_company_id` 的每個 table schema，加上這一欄與以它為首欄的唯一索引，並存回定義。`--dry-run` 只列出、不存檔。之後執行 `db upgrade` 套用到資料庫。 |
-| `db seed-admin --company <id> [選項]` | 在 common 資料庫建立一家公司，在該公司的資料庫建立它的第一位使用者，並在該公司給這位使用者 `Administrator` 角色。公司代號最多 10 個 ASCII 英文字母或數字，一律以小寫儲存（`ACME` 會存成 `acme`）；登入該公司時大小寫皆可。選項：`--user`（預設 `admin`）、`--name`、`--company-name`、`--company-database`、`--currency`（預設 `USD`）、`--no-admin-role`。 |
+| `db seed-admin --company <id> [選項]` | 在 common 資料庫建立一家公司，在該公司的資料庫建立它的第一位使用者，並在該公司給這位使用者 `Administrator` 角色。公司代號最多 10 個 ASCII 英文字母或數字，一律以小寫儲存（`ACME` 會存成 `acme`）；登入該公司時大小寫皆可。公司集團中，資料庫必須符合集團的模式（§5.6）。選項：`--user`（預設 `admin`）、`--name`、`--company-name`、`--company-database`、`--currency`（預設 `USD`）、`--no-admin-role`。 |
 | `db operator add --id <id> [--name <name>]`、`db operator disable --id <id>`、`db operator reset --id <id>` | 管理 common 資料表 `st_operator` 中的部署維運帳號；這類帳號在維運登入頁登入，不屬於任何公司（[權限與授權指南第三部分](../security/permission-authorization.md)）。`add` 建立帳號，`disable` 停用帳號並結束它的 session，`reset` 設定新密碼、結束它的 session 並重新啟用帳號。帳號最多 20 個字元。 |
 
 **各引擎的 `db create`。** 連線字串中的登入帳號需要建立資料庫的權限；沒有的話，請 DBA 建好資料庫後直接執行
@@ -637,6 +670,9 @@ dotnet run -- db seed-admin --company ACME
 `ProgramSettings.xml` 與 `PermissionModels.xml` 組合出來的模型，也包含沒有任何模型認領的表單。登記更多表單之後再執行
 一次這個指令：它只補上新表單需要的授權，其餘都不變，因此你縮小過範圍的授權會維持原狀。公司自己存在資料庫裡的模型不會讀取。
 `--no-admin-role` 則完全不處理角色。
+
+有維運帳號可以登入之後，也可以在維運主控台新增其他公司，它會建立相同的管理員與角色。主控台新增的公司幣別為 `USD`；
+要用其他幣別請執行 `db seed-admin --currency`。
 
 結束碼：成功為 `0`，有項目失敗為 `1`，無法解讀命令列為 `2`。
 `db create` 與 `db upgrade` 不會等待輸入；`db upgrade` 每處理完一張表就輸出一行，最後一行是摘要，因此其他程式可以

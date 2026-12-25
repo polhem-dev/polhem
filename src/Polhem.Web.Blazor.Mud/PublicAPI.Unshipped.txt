@@ -1,1 +1,12 @@
 #nullable enable
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddCompanyDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddCompanyDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddCompanyDialog.PolhemShellAddCompanyDialog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellCompanies
+Polhem.Web.Blazor.Mud.Shell.PolhemShellCompanies.PolhemShellCompanies() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellRenameCompanyDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellRenameCompanyDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellRenameCompanyDialog.PolhemShellRenameCompanyDialog() -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellAddCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellCompanies.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellRenameCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

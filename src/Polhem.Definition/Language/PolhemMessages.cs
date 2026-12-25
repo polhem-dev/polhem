@@ -56,6 +56,30 @@ namespace Polhem.Definition.Language
         /// <summary>The session's company information cannot be read.</summary>
         public const string CompanyInfoUnavailable = Namespace + ".Company.InfoUnavailable";
 
+        /// <summary>A new company's id is not acceptable; argument 0 is the maximum length.</summary>
+        public const string CompanyInvalidId = Namespace + ".Company.InvalidId";
+        /// <summary>A company name is blank or too long; argument 0 is the maximum length.</summary>
+        public const string CompanyNameInvalid = Namespace + ".Company.NameInvalid";
+        /// <summary>A company with the id already exists; argument 0 is the company id.</summary>
+        public const string CompanyAlreadyExists = Namespace + ".Company.AlreadyExists";
+        /// <summary>No company has the id; argument 0 is the company id.</summary>
+        public const string CompanyNotFound = Namespace + ".Company.NotFound";
+        /// <summary>A new company cannot use the database; argument 0 is the database id.</summary>
+        public const string CompanyDatabaseNotAvailable = Namespace + ".Company.DatabaseNotAvailable";
+        /// <summary>
+        /// The database holds accounts under the id of a company that does not exist; arguments are the database id and the
+        /// company id.
+        /// </summary>
+        public const string CompanyDatabaseHoldsAccounts = Namespace + ".Company.DatabaseHoldsAccounts";
+        /// <summary>The currency a new company uses is not in the currency settings; argument 0 is its code.</summary>
+        public const string CompanyCurrencyNotListed = Namespace + ".Company.CurrencyNotListed";
+        /// <summary>The first administrator's login id is blank or too long; argument 0 is the maximum length.</summary>
+        public const string CompanyAdministratorIdInvalid = Namespace + ".Company.AdministratorIdInvalid";
+        /// <summary>The first administrator's name is too long; argument 0 is the maximum length.</summary>
+        public const string CompanyAdministratorNameTooLong = Namespace + ".Company.AdministratorNameTooLong";
+        /// <summary>The head company of a group cannot be disabled.</summary>
+        public const string CompanyHeadNotDisabled = Namespace + ".Company.HeadNotDisabled";
+
         /// <summary>The action is not granted; arguments are the action and the permission model.</summary>
         public const string PermissionDenied = Namespace + ".Permission.Denied";
         /// <summary>A detail save lacks its master row; arguments are the master table and the model.</summary>

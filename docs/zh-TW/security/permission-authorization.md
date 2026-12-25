@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 664d8a1764d73ca3696b88fa765b9cd024e986ce -->
+<!-- source: en/security/permission-authorization.md blob: d5cd93b0f64934dbceb71029149b3cf0582ae5b7 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -389,6 +389,7 @@ UserContext.SignOut();                                // 讓 circuit 的 client 
 | `ReadDbAnomalyLog` | `AuditLogBusinessObject.GetDbAnomalyLog` —— 資料庫異常日誌（`st_log_anomaly_db`），不帶公司、記錄所有租戶的資料庫 id 與 SQL 命令樣板 |
 | `ReadCrossCompanyLog` | `AuditLogBusinessObject.GetCrossCompanyLoginLog`、`GetCrossCompanyApiAnomalyLog`、`GetAuditCompanies` —— 所有公司的登入日誌與 API 異常日誌，以及供篩選用的公司清單。資料異動與資料檢視日誌含有公司自己的業務資料，沒有對應的跨公司查詢，所以維運人員無法讀取。API 異常含例外的訊息，可能引用失敗的那次呼叫裡的值 |
 | `ManageOperator` | `SystemBusinessObject.AddOperator`、`DisableOperator`、`ResetOperatorPassword` —— 建立、停用與重設維運帳號，只能在行程內呼叫 |
+| `ManageCompany` | `SystemBusinessObject.ListCompanies`、`AddCompany`、`RenameCompany`、`SetCompanyEnabled` —— 列出公司、新增公司及其第一位管理員、改名，以及啟用／停用。停用公司會拒絕它的登入，並結束它的所有 session。即使 host 換掉 `IDeploymentAuthorizationService`，這些方法仍只接受維運人員的 session |
 | `ManageDefinition` | `SystemBusinessObject.SaveDefine`、`GetCustomizePluginSettings`、`SaveCustomizePluginSettings`，以及用 `GetDefine` 讀取不提供給 client 的型別（例如伺服器設定與權限模型） —— 只能在行程內呼叫；`GetDefine` 例外，client 繪製畫面所需的型別提供給所有已登入的呼叫者 |
 | `ManageDatabase` | `SystemBusinessObject.ExecFunc` 的系統函式 `UpgradeTableSchema` 與 `TestConnection` —— 只能在行程內呼叫 |
 

@@ -25,8 +25,55 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
     private static OperatorConsoleViewModel CreateConsole(FakeOperatorConsoleServer? server = null)
         => new(new PolhemShellOptions { AppTitle = "Demo" }, "Ops", () => Task.CompletedTask, () => { }, server ?? new FakeOperatorConsoleServer());
 
+    private static OperatorConsoleViewModel CreateApiKeysConsole(FakeOperatorConsoleServer? server = null)
+    {
+        var vm = CreateConsole(server);
+        vm.ShowApiKeysCommand.Execute(null);
+        return vm;
+    }
+
     private static List<string> VisibleTexts(Window window) =>
         [.. window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
+
+    [Theory]
+    [InlineData(1000, true)]
+    [InlineData(400, false)]
+    [DisplayName("The companies are a table in a wide window and cards in a narrow one, and the head company has no disable button")]
+    public Task Companies_Width_ChoosesTableOrCards(double width, bool table) => session.RunAsync(() =>
+    {
+        var window = Show(CreateConsole(), width);
+        var view = window.GetVisualDescendants().OfType<CompaniesView>().Single();
+
+        var shown = window.GetVisualDescendants().OfType<ItemsControl>().Where(c => c.IsEffectivelyVisible).ToList();
+        Assert.Equal(table, shown.Contains(view.CompanyTable));
+        Assert.Equal(!table, shown.Contains(view.CompanyCards));
+        var texts = VisibleTexts(window);
+        Assert.Contains("Subsidiary A", texts);
+        Assert.Single(texts, ShellLocalizer.Current["Operator_CompanyHead"]);
+        Assert.Equal(ShellLocalizer.Current.Format("Operator_CompanyGroupSingle", "hq"), view.GroupLine.Text);
+        var buttons = window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+        Assert.Equal(3, buttons.Count(b => b.Classes.Contains("rename")));
+        Assert.Equal(2, buttons.Count(b => b.Classes.Contains("toggle")));
+        window.Close();
+    });
+
+    [Fact]
+    [DisplayName("The add dialog opens over a disabled page with the focus in the company id and masks both passwords")]
+    public Task Companies_Add_OpensDialogWithFocus() => session.RunAsync(() =>
+    {
+        var window = Show(CreateConsole(), 1000);
+        var view = window.GetVisualDescendants().OfType<CompaniesView>().Single();
+
+        view.AddButton.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(view.SearchBox.IsEffectivelyEnabled);
+        var focused = Assert.IsType<TextBox>(TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement());
+        focused.Text = "c";
+        Assert.Equal("c", Assert.IsType<AddCompanyViewModel>(focused.DataContext).CompanyId);
+        Assert.Equal(2, view.DialogHost.GetVisualDescendants().OfType<TextBox>().Count(t => t.PasswordChar != '\0'));
+        window.Close();
+    });
 
     [Theory]
     [InlineData(1000, true)]
@@ -34,7 +81,7 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
     [DisplayName("The keys are a table in a wide window and cards in a narrow one, with their buttons")]
     public Task ApiKeys_Width_ChoosesTableOrCards(double width, bool table) => session.RunAsync(() =>
     {
-        var window = Show(CreateConsole(), width);
+        var window = Show(CreateApiKeysConsole(), width);
         var view = window.GetVisualDescendants().OfType<ApiKeysView>().Single();
 
         // A list under a hidden parent is never laid out, so it does not reach the visual tree.
@@ -50,7 +97,7 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
     [DisplayName("The issue dialog opens over a disabled page with the focus in its first input")]
     public Task ApiKeys_Issue_OpensDialogWithFocus() => session.RunAsync(() =>
     {
-        var vm = CreateConsole();
+        var vm = CreateApiKeysConsole();
         var window = Show(vm, 1000);
         var view = window.GetVisualDescendants().OfType<ApiKeysView>().Single();
 
@@ -71,7 +118,7 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
     {
         var server = new FakeOperatorConsoleServer();
         server.Keys[0].Enabled = enabled;
-        var window = Show(CreateConsole(server), 1000);
+        var window = Show(CreateApiKeysConsole(server), 1000);
 
         window.GetVisualDescendants().OfType<ApiKeysView>().Single().IssueButton.Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();

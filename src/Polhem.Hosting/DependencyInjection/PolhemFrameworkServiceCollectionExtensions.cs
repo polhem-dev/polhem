@@ -207,6 +207,11 @@ namespace Polhem.Hosting.DependencyInjection
             //       failing on the first request that reaches a framework table.
             services.AddHostedService<Database.DatabaseSettingsValidationService>();
 
+            //       The group settings against the companies in the common database, which that item names. The
+            //       settings are read when something first asks for the group, not while services are registered.
+            services.AddSingleton(sp => Database.GroupDeploymentReader.Read(sp.GetRequiredService<IDefineAccess>()));
+            services.AddHostedService<Database.GroupDeploymentValidationService>();
+
             // 6b-2. Reserved progId self-registration. Registered ahead of every other hosted
             //       service that uses the registry, on purpose: hosted services start in registration
             //       order (the default, HostOptions.ServicesStartConcurrently being false), and this one both writes the

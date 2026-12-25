@@ -111,6 +111,60 @@
   <data name="Operator_Pages" xml:space="preserve">
     <value>Console pages</value>
   </data>
+  <data name="Operator_Companies" xml:space="preserve">
+    <value>Companies</value>
+  </data>
+  <data name="Operator_CompanyGroupSingle" xml:space="preserve">
+    <value>Company group: head company {0}, one database</value>
+  </data>
+  <data name="Operator_CompanyGroupMultiple" xml:space="preserve">
+    <value>Company group: head company {0}, one database per company</value>
+  </data>
+  <data name="Operator_CompanyHead" xml:space="preserve">
+    <value>Head company</value>
+  </data>
+  <data name="Operator_CompanyEmpty" xml:space="preserve">
+    <value>No companies.</value>
+  </data>
+  <data name="Operator_CompanyAdd" xml:space="preserve">
+    <value>Add company</value>
+  </data>
+  <data name="Operator_CompanyAddAccept" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Operator_CompanyId" xml:space="preserve">
+    <value>Company id</value>
+  </data>
+  <data name="Operator_CompanyName" xml:space="preserve">
+    <value>Company name</value>
+  </data>
+  <data name="Operator_CompanyNoDatabase" xml:space="preserve">
+    <value>No company database is available for a new company. Add one to the database settings of the server first.</value>
+  </data>
+  <data name="Operator_CompanyAdministrator" xml:space="preserve">
+    <value>First administrator</value>
+  </data>
+  <data name="Operator_CompanyAdministratorId" xml:space="preserve">
+    <value>Login id</value>
+  </data>
+  <data name="Operator_CompanyPassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Operator_CompanyPasswordConfirm" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="Operator_CompanyPasswordMismatch" xml:space="preserve">
+    <value>The passwords do not match.</value>
+  </data>
+  <data name="Operator_CompanyRename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Operator_CompanyRenameTitle" xml:space="preserve">
+    <value>Rename "{0}"</value>
+  </data>
+  <data name="Operator_CompanyDisableMessage" xml:space="preserve">
+    <value>Nobody can sign in to this company until it is enabled again, and everyone signed in to it is signed out.</value>
+  </data>
   <data name="Operator_KeySearch" xml:space="preserve">
     <value>Search id or name</value>
   </data>

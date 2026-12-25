@@ -32,6 +32,14 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Definition.Identity.CompanyListItem.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
                 .Member(nameof(Polhem.Definition.Identity.CompanyListItem.CompanyName), static x => x.CompanyName, static (x, v) => x.CompanyName = v)
                 .Build());
+            list.Add(WireContract.For<Polhem.Definition.Identity.CompanySummary>()
+                .Member(nameof(Polhem.Definition.Identity.CompanySummary.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
+                .Member(nameof(Polhem.Definition.Identity.CompanySummary.CompanyName), static x => x.CompanyName, static (x, v) => x.CompanyName = v)
+                .Member(nameof(Polhem.Definition.Identity.CompanySummary.CompanyDatabaseId), static x => x.CompanyDatabaseId, static (x, v) => x.CompanyDatabaseId = v)
+                .Member(nameof(Polhem.Definition.Identity.CompanySummary.Enabled), static x => x.Enabled, static (x, v) => x.Enabled = v)
+                .Member(nameof(Polhem.Definition.Identity.CompanySummary.IsHeadCompany), static x => x.IsHeadCompany, static (x, v) => x.IsHeadCompany = v)
+                .Build());
+
             list.Add(WireContract.For<Polhem.Definition.Security.ApiKeySummary>()
                 .Member(nameof(Polhem.Definition.Security.ApiKeySummary.SysId), static x => x.SysId, static (x, v) => x.SysId = v)
                 .Member(nameof(Polhem.Definition.Security.ApiKeySummary.SysName), static x => x.SysName, static (x, v) => x.SysName = v)

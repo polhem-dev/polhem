@@ -11,6 +11,15 @@ it affects and how to migrate. The format follows [Keep a Changelog](https://kee
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.6,1.7)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-052](maintainers/adr/adr-052-breaking-changes-in-1-x-minors.md).
 
+## [Unreleased]
+
+Details and migration steps: [docs/en/changelogs/1.18.0.md](docs/en/changelogs/1.18.0.md)
+
+- **Breaking:** The interfaces `ISysInfoConfiguration`, `ICompanyRepository`, `ISessionRepository` and `IAdministratorSeedRepository` gain members.
+- **Breaking (wire):** `CompanyInfo` carries `IsHeadCompany`, and the wire gains the messages of the company page.
+- The operator console of the Avalonia and Blazor shells opens on a company page that lists, adds, renames, disables and enables companies.
+- A deployment can be set up as a company group with a head company, and its host checks the group settings against the companies at startup.
+
 ## [1.17.0] - 2026-12-24
 
 Details and migration steps: [docs/en/changelogs/1.17.0.md](docs/en/changelogs/1.17.0.md)

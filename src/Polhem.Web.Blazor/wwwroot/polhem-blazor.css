@@ -101,5 +101,9 @@ body:has(.polhem-shell) { overflow: auto; }
 .polhem-operator-details dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .polhem-operator-password, .polhem-operator-dialog { display: flex; flex-direction: column; gap: 12px; }
 .polhem-operator-password { max-width: 380px; align-items: stretch; }
+.polhem-operator__group { font-size: 13px; }
+.polhem-operator__head { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+.polhem-operator-dialog__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.polhem-operator-dialog__section { padding-top: 12px; border-top: 1px solid; font-size: 13px; }
 .polhem-operator-dialog__secret { display: flex; gap: 8px; align-items: center; }
 .polhem-operator-dialog__secret input { flex: 1; min-width: 0; box-sizing: border-box; padding: 6px 8px; font-family: monospace; font-size: 13px; }

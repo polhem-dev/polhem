@@ -1,3 +1,5 @@
+using Polhem.Business.System;
+
 namespace Polhem.Hosting.Database
 {
     /// <summary>
@@ -42,12 +44,12 @@ namespace Polhem.Hosting.Database
         /// <summary>
         /// Gets or sets the company's default currency code.
         /// </summary>
-        public string DefaultCurrency { get; set; } = "USD";
+        public string DefaultCurrency { get; set; } = CompanySetup.DefaultCurrency;
 
         /// <summary>
         /// The id of the role <see cref="AdministratorRole"/> creates.
         /// </summary>
-        public const string AdministratorRoleId = "Administrator";
+        public const string AdministratorRoleId = CompanySetup.AdministratorRoleId;
 
         /// <summary>
         /// Gets or sets whether the seed gives the user the <see cref="AdministratorRoleId"/> role in the company, holding

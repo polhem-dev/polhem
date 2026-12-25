@@ -13,7 +13,7 @@
   </UserControl.Styles>
 
   <UserControl.DataTemplates>
-    <DataTemplate x:DataType="vm:ToggleApiKeyViewModel">
+    <DataTemplate x:DataType="vm:ConfirmToggleViewModel">
       <Border Classes="dialog">
         <StackPanel Spacing="12">
           <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />

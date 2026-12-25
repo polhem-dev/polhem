@@ -1,0 +1,71 @@
+@namespace Polhem.Web.Blazor.Fluent.Shell
+@inherits ShellAddCompanyDialogBase
+@using Polhem.Web.Blazor.Fluent.Components
+
+@* Not dismissable: a stray click or Escape would lose what the operator typed. *@
+<PolhemDialog Class="polhem-operator-add-company-dialog" Title="@PolhemShellText.Get(PolhemShellText.OperatorCompanyAdd)" Dismissable="false">
+    <ChildContent>
+        @if (DatabaseIds.Count == 0)
+        {
+            <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Warning" Class="polhem-operator-dialog__no-database">@PolhemShellText.Get(PolhemShellText.OperatorCompanyNoDatabase)</FluentMessageBar>
+        }
+        else
+        {
+            <form id="polhem-operator-add-company-form" class="polhem-operator-dialog" autocomplete="off" @onsubmit="() => AddAsync()" @onsubmit:preventDefault>
+                <div class="polhem-operator-dialog__pair">
+                    <label class="polhem-operator-dialog__id">
+                        <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorCompanyId)</span>
+                        <input class="polhem-native-input" autofocus @bind="CompanyId" @bind:event="oninput" disabled="@IsBusy" />
+                    </label>
+                    <label class="polhem-operator-dialog__name">
+                        <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorCompanyName)</span>
+                        <input class="polhem-native-input" maxlength="50" @bind="CompanyName" @bind:event="oninput" disabled="@IsBusy" />
+                    </label>
+                </div>
+                <label class="polhem-operator-dialog__database">
+                    <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorDatabase)</span>
+                    <select class="polhem-native-input" @bind="DatabaseId" disabled="@IsBusy">
+                        @if (DatabaseIds.Count > 1)
+                        {
+                            <option value=""></option>
+                        }
+                        @foreach (var id in DatabaseIds)
+                        {
+                            <option value="@id">@id</option>
+                        }
+                    </select>
+                </label>
+                <div class="polhem-operator-dialog__section">@PolhemShellText.Get(PolhemShellText.OperatorCompanyAdministrator)</div>
+                <div class="polhem-operator-dialog__pair">
+                    <label class="polhem-operator-dialog__administrator">
+                        <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorCompanyAdministratorId)</span>
+                        <input class="polhem-native-input" @bind="AdministratorId" @bind:event="oninput" disabled="@IsBusy" />
+                    </label>
+                    <label class="polhem-operator-dialog__administrator-name">
+                        <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorKeyName)</span>
+                        <input class="polhem-native-input" @bind="AdministratorName" @bind:event="oninput" disabled="@IsBusy" />
+                    </label>
+                </div>
+                <div class="polhem-operator-dialog__pair">
+                    <label class="polhem-operator-dialog__password">
+                        <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorCompanyPassword)</span>
+                        <input class="polhem-native-input" type="password" autocomplete="new-password" @bind="Password" @bind:event="oninput" disabled="@IsBusy" />
+                    </label>
+                    <label class="polhem-operator-dialog__confirm">
+                        <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorCompanyPasswordConfirm)</span>
+                        <input class="polhem-native-input" type="password" autocomplete="new-password" @bind="ConfirmPassword" @bind:event="oninput" disabled="@IsBusy" />
+                    </label>
+                </div>
+                <button type="submit" hidden></button>
+            </form>
+        }
+        @if (Error is not null)
+        {
+            <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Error" Class="polhem-operator__error">@Error</FluentMessageBar>
+        }
+    </ChildContent>
+    <Actions>
+        <FluentButton Class="polhem-operator-dialog__cancel" Disabled="@IsBusy" OnClick="() => CloseAsync()">@PolhemShellText.Get(PolhemShellText.OperatorCancel)</FluentButton>
+        <FluentButton Class="polhem-operator-dialog__accept" Appearance="ButtonAppearance.Primary" Disabled="@(!CanAdd)" Type="ButtonType.Submit" FormId="polhem-operator-add-company-form">@PolhemShellText.Get(PolhemShellText.OperatorCompanyAddAccept)</FluentButton>
+    </Actions>
+</PolhemDialog>

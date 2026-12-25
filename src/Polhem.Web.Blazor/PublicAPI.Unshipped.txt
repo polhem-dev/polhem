@@ -1,3 +1,29 @@
 #nullable enable
+Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase
+Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase.DatabaseIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase.DatabaseIds.set -> void
+Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase.OnClosed.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase.OnClosed.set -> void
+Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase.ShellAddCompanyDialogBase() -> void
+Polhem.Web.Blazor.Shell.ShellCompaniesBase
+Polhem.Web.Blazor.Shell.ShellCompaniesBase.IsNarrow.get -> bool
+Polhem.Web.Blazor.Shell.ShellCompaniesBase.IsNarrow.set -> void
+Polhem.Web.Blazor.Shell.ShellCompaniesBase.ShellCompaniesBase() -> void
+Polhem.Web.Blazor.Shell.ShellCompanyList
+Polhem.Web.Blazor.Shell.ShellCompanyList.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment<Polhem.Web.Blazor.Shell.ShellCompanyRow!>!
+Polhem.Web.Blazor.Shell.ShellCompanyList.Actions.set -> void
+Polhem.Web.Blazor.Shell.ShellCompanyList.Page.get -> Polhem.Web.Blazor.Shell.ShellCompaniesBase!
+Polhem.Web.Blazor.Shell.ShellCompanyList.Page.set -> void
+Polhem.Web.Blazor.Shell.ShellCompanyList.ShellCompanyList() -> void
+Polhem.Web.Blazor.Shell.ShellCompanyRow
 Polhem.Web.Blazor.Shell.ShellIssueApiKeyDialogBase.IsFirstKey.get -> bool
 Polhem.Web.Blazor.Shell.ShellIssueApiKeyDialogBase.IsFirstKey.set -> void
+Polhem.Web.Blazor.Shell.ShellRenameCompanyDialogBase
+Polhem.Web.Blazor.Shell.ShellRenameCompanyDialogBase.OnClosed.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Shell.ShellRenameCompanyDialogBase.OnClosed.set -> void
+Polhem.Web.Blazor.Shell.ShellRenameCompanyDialogBase.Row.get -> Polhem.Web.Blazor.Shell.ShellCompanyRow!
+Polhem.Web.Blazor.Shell.ShellRenameCompanyDialogBase.Row.set -> void
+Polhem.Web.Blazor.Shell.ShellRenameCompanyDialogBase.ShellRenameCompanyDialogBase() -> void
+override Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase.OnInitialized() -> void
+override Polhem.Web.Blazor.Shell.ShellCompaniesBase.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Polhem.Web.Blazor.Shell.ShellRenameCompanyDialogBase.OnInitialized() -> void

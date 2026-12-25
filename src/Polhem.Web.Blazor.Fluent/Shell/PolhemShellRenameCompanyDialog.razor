@@ -1,0 +1,23 @@
+@namespace Polhem.Web.Blazor.Fluent.Shell
+@inherits ShellRenameCompanyDialogBase
+@using Polhem.Web.Blazor.Fluent.Components
+
+<PolhemDialog Class="polhem-operator-rename-company-dialog" Title="@Title" Dismissable="false">
+    <ChildContent>
+        <form id="polhem-operator-rename-company-form" class="polhem-operator-dialog" @onsubmit="() => SaveAsync()" @onsubmit:preventDefault>
+            <label class="polhem-operator-dialog__name">
+                <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorCompanyName)</span>
+                <input class="polhem-native-input" autofocus maxlength="50" @bind="CompanyName" @bind:event="oninput" disabled="@IsBusy" />
+            </label>
+            <button type="submit" hidden></button>
+        </form>
+        @if (Error is not null)
+        {
+            <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Error" Class="polhem-operator__error">@Error</FluentMessageBar>
+        }
+    </ChildContent>
+    <Actions>
+        <FluentButton Class="polhem-operator-dialog__cancel" Disabled="@IsBusy" OnClick="() => CancelAsync()">@PolhemShellText.Get(PolhemShellText.OperatorCancel)</FluentButton>
+        <FluentButton Class="polhem-operator-dialog__accept" Appearance="ButtonAppearance.Primary" Disabled="@(!CanSave)" Type="ButtonType.Submit" FormId="polhem-operator-rename-company-form">@PolhemShellText.Get(PolhemShellText.OperatorSave)</FluentButton>
+    </Actions>
+</PolhemDialog>

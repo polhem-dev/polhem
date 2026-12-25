@@ -7,6 +7,7 @@ using Polhem.Definition.Identity;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Paging;
 using Polhem.Definition.Security;
+using Polhem.Definition.Settings;
 
 namespace Polhem.Web.Blazor.BehaviorTests
 {
@@ -27,6 +28,31 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public OperatorConsoleTestBackend(ShellTestBackend shell)
         {
             shell.Server
+                .On<ListCompaniesRequest>($"{SysProgIds.System}.{SystemActions.ListCompanies}", _ => new ListCompaniesResponse
+                {
+                    Companies = [.. Companies],
+                    IsGroupDeployment = IsGroupDeployment,
+                    HeadCompanyId = IsGroupDeployment ? "hq" : string.Empty,
+                    GroupDatabaseMode = GroupDatabaseMode,
+                    AvailableDatabaseIds = [.. AvailableDatabaseIds],
+                })
+                .On<AddCompanyRequest>($"{SysProgIds.System}.{SystemActions.AddCompany}", request =>
+                {
+                    LastAdded = request;
+                    if (request.CompanyId == "taken") { throw new UserMessageException("The company exists."); }
+                    Companies.Add(new CompanySummary { CompanyId = request.CompanyId, CompanyName = request.CompanyName, CompanyDatabaseId = request.CompanyDatabaseId, Enabled = true });
+                    return new AddCompanyResponse { CompanyId = request.CompanyId };
+                })
+                .On<RenameCompanyRequest>($"{SysProgIds.System}.{SystemActions.RenameCompany}", request =>
+                {
+                    Change(request.CompanyId, company => new CompanySummary { CompanyName = request.CompanyName, Enabled = company.Enabled });
+                    return new RenameCompanyResponse();
+                })
+                .On<SetCompanyEnabledRequest>($"{SysProgIds.System}.{SystemActions.SetCompanyEnabled}", request =>
+                {
+                    Change(request.CompanyId, company => new CompanySummary { CompanyName = company.CompanyName, Enabled = request.Enabled });
+                    return new SetCompanyEnabledResponse();
+                })
                 .On<ListApiKeysRequest>($"{SysProgIds.System}.{SystemActions.ListApiKeys}", _ => new ListApiKeysResponse { ApiKeys = [.. Keys] })
                 .On<SetApiKeyEnabledRequest>($"{SysProgIds.System}.{SystemActions.SetApiKeyEnabled}", request =>
                 {
@@ -71,6 +97,41 @@ namespace Polhem.Web.Blazor.BehaviorTests
                     DatabaseQueries.Add(request);
                     return Page(BuildDatabaseAnomalies(), request.Paging, hasMore: false);
                 });
+        }
+
+        /// <summary>Gets the companies.</summary>
+        public List<CompanySummary> Companies { get; } =
+        [
+            new() { CompanyId = "hq", CompanyName = "Sample Group", CompanyDatabaseId = "company01", Enabled = true, IsHeadCompany = true },
+            new() { CompanyId = "a", CompanyName = "Subsidiary A", CompanyDatabaseId = "company01", Enabled = true },
+            new() { CompanyId = "b", CompanyName = "Subsidiary B", CompanyDatabaseId = "company01" },
+        ];
+
+        /// <summary>Gets or sets whether the deployment is a company group.</summary>
+        public bool IsGroupDeployment { get; set; } = true;
+
+        /// <summary>Gets or sets how the group's companies share databases.</summary>
+        public GroupDatabaseMode GroupDatabaseMode { get; set; } = GroupDatabaseMode.Single;
+
+        /// <summary>Gets the databases a new company can use.</summary>
+        public List<string> AvailableDatabaseIds { get; } = ["company01"];
+
+        /// <summary>Gets the last request that added a company.</summary>
+        public AddCompanyRequest? LastAdded { get; private set; }
+
+        private void Change(string companyId, Func<CompanySummary, CompanySummary> change)
+        {
+            var index = Companies.FindIndex(company => company.CompanyId == companyId);
+            var old = Companies[index];
+            var changed = change(old);
+            Companies[index] = new CompanySummary
+            {
+                CompanyId = old.CompanyId,
+                CompanyName = changed.CompanyName,
+                CompanyDatabaseId = old.CompanyDatabaseId,
+                Enabled = changed.Enabled,
+                IsHeadCompany = old.IsHeadCompany,
+            };
         }
 
         /// <summary>Gets the issued keys.</summary>

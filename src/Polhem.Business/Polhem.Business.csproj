@@ -9,6 +9,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Polhem.Business.UnitTests" />
+    <!-- `db seed-admin` sets up a company by the same rules as the operator console (CompanySetup). -->
+    <InternalsVisibleTo Include="Polhem.Hosting" />
+    <InternalsVisibleTo Include="Polhem.Hosting.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -63,6 +63,60 @@
   <data name="OperatorPages" xml:space="preserve">
     <value>主控台頁面</value>
   </data>
+  <data name="OperatorCompanies" xml:space="preserve">
+    <value>公司</value>
+  </data>
+  <data name="OperatorCompanyGroupSingle" xml:space="preserve">
+    <value>公司集團：總公司 {0}，共用一個資料庫</value>
+  </data>
+  <data name="OperatorCompanyGroupMultiple" xml:space="preserve">
+    <value>公司集團：總公司 {0}，每間公司各自一個資料庫</value>
+  </data>
+  <data name="OperatorCompanyHead" xml:space="preserve">
+    <value>總公司</value>
+  </data>
+  <data name="OperatorCompanyEmpty" xml:space="preserve">
+    <value>沒有公司。</value>
+  </data>
+  <data name="OperatorCompanyAdd" xml:space="preserve">
+    <value>新增公司</value>
+  </data>
+  <data name="OperatorCompanyAddAccept" xml:space="preserve">
+    <value>新增</value>
+  </data>
+  <data name="OperatorCompanyId" xml:space="preserve">
+    <value>公司代號</value>
+  </data>
+  <data name="OperatorCompanyName" xml:space="preserve">
+    <value>公司名稱</value>
+  </data>
+  <data name="OperatorCompanyNoDatabase" xml:space="preserve">
+    <value>沒有可供新公司使用的公司資料庫。請先在伺服器的資料庫設定中加入一個。</value>
+  </data>
+  <data name="OperatorCompanyAdministrator" xml:space="preserve">
+    <value>第一位管理員</value>
+  </data>
+  <data name="OperatorCompanyAdministratorId" xml:space="preserve">
+    <value>登入帳號</value>
+  </data>
+  <data name="OperatorCompanyPassword" xml:space="preserve">
+    <value>密碼</value>
+  </data>
+  <data name="OperatorCompanyPasswordConfirm" xml:space="preserve">
+    <value>確認密碼</value>
+  </data>
+  <data name="OperatorCompanyPasswordMismatch" xml:space="preserve">
+    <value>兩次輸入的密碼不一致。</value>
+  </data>
+  <data name="OperatorCompanyRename" xml:space="preserve">
+    <value>更名</value>
+  </data>
+  <data name="OperatorCompanyRenameTitle" xml:space="preserve">
+    <value>變更「{0}」的名稱</value>
+  </data>
+  <data name="OperatorCompanyDisableMessage" xml:space="preserve">
+    <value>再次啟用之前，沒有人可以登入這間公司，已登入的人也會被登出。</value>
+  </data>
   <data name="OperatorKeySearch" xml:space="preserve">
     <value>搜尋代號或名稱</value>
   </data>

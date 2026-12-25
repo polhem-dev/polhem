@@ -1,1 +1,49 @@
 #nullable enable
+Polhem.Api.Core.Messages.System.AddCompanyRequest
+Polhem.Api.Core.Messages.System.AddCompanyRequest.AddCompanyRequest() -> void
+Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorId.get -> string!
+Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorId.set -> void
+Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorName.get -> string!
+Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorName.set -> void
+Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorPassword.get -> string!
+Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorPassword.set -> void
+Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyDatabaseId.get -> string!
+Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyDatabaseId.set -> void
+Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyId.get -> string!
+Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyId.set -> void
+Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyName.get -> string!
+Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyName.set -> void
+Polhem.Api.Core.Messages.System.AddCompanyResponse
+Polhem.Api.Core.Messages.System.AddCompanyResponse.AddCompanyResponse() -> void
+Polhem.Api.Core.Messages.System.AddCompanyResponse.CompanyId.get -> string!
+Polhem.Api.Core.Messages.System.AddCompanyResponse.CompanyId.set -> void
+Polhem.Api.Core.Messages.System.ListCompaniesRequest
+Polhem.Api.Core.Messages.System.ListCompaniesRequest.ListCompaniesRequest() -> void
+Polhem.Api.Core.Messages.System.ListCompaniesResponse
+Polhem.Api.Core.Messages.System.ListCompaniesResponse.AvailableDatabaseIds.get -> string![]!
+Polhem.Api.Core.Messages.System.ListCompaniesResponse.AvailableDatabaseIds.set -> void
+Polhem.Api.Core.Messages.System.ListCompaniesResponse.Companies.get -> System.Collections.Generic.List<Polhem.Definition.Identity.CompanySummary!>!
+Polhem.Api.Core.Messages.System.ListCompaniesResponse.Companies.set -> void
+Polhem.Api.Core.Messages.System.ListCompaniesResponse.GroupDatabaseMode.get -> Polhem.Definition.Settings.GroupDatabaseMode
+Polhem.Api.Core.Messages.System.ListCompaniesResponse.GroupDatabaseMode.set -> void
+Polhem.Api.Core.Messages.System.ListCompaniesResponse.HeadCompanyId.get -> string!
+Polhem.Api.Core.Messages.System.ListCompaniesResponse.HeadCompanyId.set -> void
+Polhem.Api.Core.Messages.System.ListCompaniesResponse.IsGroupDeployment.get -> bool
+Polhem.Api.Core.Messages.System.ListCompaniesResponse.IsGroupDeployment.set -> void
+Polhem.Api.Core.Messages.System.ListCompaniesResponse.ListCompaniesResponse() -> void
+Polhem.Api.Core.Messages.System.RenameCompanyRequest
+Polhem.Api.Core.Messages.System.RenameCompanyRequest.CompanyId.get -> string!
+Polhem.Api.Core.Messages.System.RenameCompanyRequest.CompanyId.set -> void
+Polhem.Api.Core.Messages.System.RenameCompanyRequest.CompanyName.get -> string!
+Polhem.Api.Core.Messages.System.RenameCompanyRequest.CompanyName.set -> void
+Polhem.Api.Core.Messages.System.RenameCompanyRequest.RenameCompanyRequest() -> void
+Polhem.Api.Core.Messages.System.RenameCompanyResponse
+Polhem.Api.Core.Messages.System.RenameCompanyResponse.RenameCompanyResponse() -> void
+Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest
+Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest.CompanyId.get -> string!
+Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest.CompanyId.set -> void
+Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest.Enabled.get -> bool
+Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest.Enabled.set -> void
+Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest.SetCompanyEnabledRequest() -> void
+Polhem.Api.Core.Messages.System.SetCompanyEnabledResponse
+Polhem.Api.Core.Messages.System.SetCompanyEnabledResponse.SetCompanyEnabledResponse() -> void

@@ -95,5 +95,18 @@ namespace Polhem.Api.Core.UnitTests
             Assert.Empty(restored.CashRounding);
             Assert.Empty(restored.AllowedCurrencies);
         }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("CompanyInfo carries whether it is the head company through a MessagePack round-trip")]
+        public void CompanyInfo_IsHeadCompany_RoundTrips(bool isHeadCompany)
+        {
+            var original = new CompanyInfo { CompanyId = "hq", IsHeadCompany = isHeadCompany };
+
+            var restored = MessagePackCodec.Deserialize<CompanyInfo>(MessagePackCodec.Serialize(original));
+
+            Assert.Equal(isHeadCompany, restored!.IsHeadCompany);
+        }
     }
 }

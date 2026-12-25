@@ -126,6 +126,15 @@ namespace Polhem.Repository.Abstractions.System
         int DeleteOutdatedUserSessions(Guid userRowId, string companyId, Func<string> currentStamp, Action<Guid> ended);
 
         /// <summary>
+        /// Deletes the seeds of every session signed in to a company and announces them to the other servers.
+        /// </summary>
+        /// <param name="companyId">The company the sessions are signed in to. An operator's session belongs to none.</param>
+        /// <param name="ended">Called with the storage key of each session right after it ended.</param>
+        /// <returns>The number of sessions ended.</returns>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="companyId"/> is not a company id.</exception>
+        int DeleteCompanySessions(string companyId, Action<Guid> ended);
+
+        /// <summary>
         /// Deletes the seeds of the sessions a deployment operator holds and announces them to the other servers.
         /// </summary>
         /// <param name="operatorRowId">The operator account's row id (<c>st_operator.sys_rowid</c>).</param>
