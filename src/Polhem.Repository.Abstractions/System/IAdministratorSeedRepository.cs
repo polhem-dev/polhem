@@ -48,16 +48,24 @@ namespace Polhem.Repository.Abstractions.System
         /// </summary>
         /// <param name="record">The administrator and the company to write.</param>
         /// <param name="role">The role to give the administrator; it names the same company and account.</param>
+        /// <param name="requiresOwnDatabase">Whether to refuse a company database that another company uses, as a group in
+        /// <see cref="Polhem.Definition.Settings.GroupDatabaseMode.Multiple"/> mode requires.</param>
         /// <returns>What was done.</returns>
         /// <remarks>
-        /// The account and the role are written first, in one transaction of the company database, and the company last.
-        /// A failure in between leaves no company, so nobody can sign in to a half-built one, and adding it again
-        /// with the same login id completes it with the password of the later call.
+        /// The company is written first, disabled, so that of several concurrent calls for one id only one goes on. The
+        /// account and the role follow in one transaction of the company database, and then the company is enabled, so
+        /// nobody can sign in to a half-built one.
+        /// <para>
+        /// When a step fails, the disabled company is removed, and adding it again with the same login id completes it with
+        /// the password of the later call. When the process ends in between, or the common database cannot be reached,
+        /// the company stays disabled: <see cref="SeedAdministrator"/> and <see cref="SeedAdministratorRole"/> complete its
+        /// administrator, and it can then be enabled.
+        /// </para>
         /// <para>
         /// The company is announced on the cache-notify channel, so a server that has looked the id up and found nothing
         /// sees it once it polls.
         /// </para>
         /// </remarks>
-        CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role);
+        CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role, bool requiresOwnDatabase);
     }
 }

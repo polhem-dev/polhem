@@ -9,6 +9,7 @@ using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Security;
+using Polhem.Definition.Settings;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Repository.Abstractions.System;
 
@@ -104,8 +105,7 @@ namespace Polhem.Business.System
             // The settings' own spelling, which the company row then stores.
             string databaseId = GetAvailableDatabases(companies)
                 .FirstOrDefault(id => string.Equals(id, requested, StringComparison.OrdinalIgnoreCase))
-                ?? throw new UserMessageException(PolhemMessages.CompanyDatabaseNotAvailable,
-                    "The database '{0}' cannot be used for a new company.", requested);
+                ?? throw CompanyDatabaseNotAvailable(requested);
 
             var outcome = Services.GetRequiredService<IRepositoryFactory>().Create<IAdministratorSeedRepository>().AddCompany(
                 new AdministratorSeedRecord
@@ -126,8 +126,10 @@ namespace Polhem.Business.System
                     RoleId = CompanySetup.AdministratorRoleId,
                     RoleName = CompanySetup.AdministratorRoleId,
                     Grants = CompanySetup.ComposeAdministratorGrants(DefineAccess),
-                });
+                },
+                requiresOwnDatabase: Group.DatabaseMode == GroupDatabaseMode.Multiple);
             if (outcome == CompanyAddOutcome.AlreadyExists) { throw CompanyAlreadyExists(companyId); }
+            if (outcome == CompanyAddOutcome.DatabaseInUse) { throw CompanyDatabaseNotAvailable(databaseId); }
             if (outcome == CompanyAddOutcome.DatabaseHoldsAccounts)
             {
                 throw new UserMessageException(PolhemMessages.CompanyDatabaseHoldsAccounts,
@@ -253,6 +255,9 @@ namespace Polhem.Business.System
 
         private static UserMessageException CompanyNotFound(string companyId)
             => new(PolhemMessages.CompanyNotFound, "No company with id '{0}' exists.", companyId);
+
+        private static UserMessageException CompanyDatabaseNotAvailable(string databaseId)
+            => new(PolhemMessages.CompanyDatabaseNotAvailable, "The database '{0}' cannot be used for a new company.", databaseId);
 
         private static UserMessageException CompanyAlreadyExists(string companyId)
             => new(PolhemMessages.CompanyAlreadyExists, "A company with id '{0}' already exists.", companyId);

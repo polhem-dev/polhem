@@ -500,7 +500,7 @@ a member of the group, and one of them is its head company:
   </CommonConfiguration>
   <BackendConfiguration>
     <HeadCompanyId>hq</HeadCompanyId>
-    <GroupDatabaseMode>Single</GroupDatabaseMode>
+    <GroupDatabaseMode>single</GroupDatabaseMode>
   </BackendConfiguration>
 </SystemSettings>
 ```
@@ -509,12 +509,13 @@ a member of the group, and one of them is its head company:
 |---------|---------|
 | `IsGroupDeployment` | Whether the deployment is a group. `false` by default; the other two settings are then not used. |
 | `HeadCompanyId` | The id of the head company. |
-| `GroupDatabaseMode` | `Single`: all companies share one company database. `Multiple`: each company has a company database of its own. |
+| `GroupDatabaseMode` | `single`: all companies share one company database. `multiple`: each company has a company database of its own. |
 
 The host of a group checks these settings against `st_company` when it starts. It stops, naming the reason, when the head
 company does not exist or is disabled, or when a company's `company_database_id` does not fit the mode. Disabled companies
 count as well. To set up a new group, create the head company with `db seed-admin` before the host starts for the first
-time; the `db` commands themselves run without this check.
+time; the `db` commands themselves run without this check. When the head company itself is disabled, set `IsGroupDeployment` to
+`false`, start the host, enable the company in the operator console, and set it back to `true`.
 
 The settings take effect when the host restarts. The operator console shows them and cannot change them, offers a new
 company only the databases that fit the mode, and does not disable the head company.

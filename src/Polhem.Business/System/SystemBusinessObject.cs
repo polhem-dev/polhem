@@ -5,6 +5,7 @@ using Polhem.Definition.Attributes;
 using Polhem.Definition.Identity;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Definition.Security;
+using Polhem.Definition.Settings;
 
 namespace Polhem.Business.System
 {
@@ -59,10 +60,16 @@ namespace Polhem.Business.System
         {
             var settings = DefineAccess.GetSystemSettings();
             var commonConfiguration = settings.CommonConfiguration;
-            return new GetCommonConfigurationResult()
+            string xml = commonConfiguration.ToXml();
+            // The settings file may have been edited since the host started. The client is told what the server runs with.
+            // The cached settings are shared, so the correction goes on a copy.
+            if (Services.GetService<GroupDeployment>() is { } group && group.IsGroup != commonConfiguration.IsGroupDeployment)
             {
-                CommonConfiguration = commonConfiguration.ToXml()
-            };
+                var running = XmlCodec.Deserialize<CommonConfiguration>(xml)!;
+                running.IsGroupDeployment = group.IsGroup;
+                xml = running.ToXml();
+            }
+            return new GetCommonConfigurationResult() { CommonConfiguration = xml };
         }
 
         /// <summary>

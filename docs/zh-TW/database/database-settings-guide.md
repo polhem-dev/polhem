@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: cc6ccb345387e2ea15a0b88e065fe935570ed16e -->
+<!-- source: en/database/database-settings-guide.md blob: 5e416d760af9a60aae3e44b783c8ceb668908f9a -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -491,7 +491,7 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
   </CommonConfiguration>
   <BackendConfiguration>
     <HeadCompanyId>hq</HeadCompanyId>
-    <GroupDatabaseMode>Single</GroupDatabaseMode>
+    <GroupDatabaseMode>single</GroupDatabaseMode>
   </BackendConfiguration>
 </SystemSettings>
 ```
@@ -500,11 +500,11 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 |------|------|
 | `IsGroupDeployment` | 部署是否為集團。預設 `false`，這時不使用另外兩個設定。 |
 | `HeadCompanyId` | 總公司的代號。 |
-| `GroupDatabaseMode` | `Single`：所有公司共用一個公司資料庫。`Multiple`：每家公司各有自己的公司資料庫。 |
+| `GroupDatabaseMode` | `single`：所有公司共用一個公司資料庫。`multiple`：每家公司各有自己的公司資料庫。 |
 
 集團的主機啟動時，會拿這些設定與 `st_company` 核對。總公司不存在或已停用，或有公司的 `company_database_id` 不符合模式時，
 主機會說明原因並停止啟動；已停用的公司也計入核對。建立新集團時，請在主機第一次啟動之前，先以 `db seed-admin` 建立總公司；
-`db` 指令本身不受這項檢查限制。
+`db` 指令本身不受這項檢查限制。總公司本身被停用時，先把 `IsGroupDeployment` 改為 `false` 啟動主機，在維運主控台啟用該公司，再改回 `true`。
 
 設定在主機重新啟動後生效。維運主控台會顯示這些設定但不能修改，新增公司時只提供符合模式的資料庫，也不能停用總公司。
 

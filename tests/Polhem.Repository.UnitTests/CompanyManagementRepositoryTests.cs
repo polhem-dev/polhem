@@ -48,11 +48,11 @@ namespace Polhem.Repository.UnitTests
         private static string CompanyDatabase(DatabaseType databaseType)
             => TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Company);
 
-        private static AdministratorSeedRecord Record(DatabaseType databaseType, string companyId, string userId = "admin", string hash = "hash") => new()
+        private static AdministratorSeedRecord Record(DatabaseType databaseType, string companyId, string userId = "admin", string hash = "hash", string? databaseId = null) => new()
         {
             CompanyId = companyId,
             CompanyName = "Test company",
-            CompanyDatabaseId = CompanyDatabase(databaseType),
+            CompanyDatabaseId = databaseId ?? CompanyDatabase(databaseType),
             DefaultCurrency = "USD",
             UserId = userId,
             UserName = "Administrator",
@@ -101,7 +101,7 @@ namespace Polhem.Repository.UnitTests
             var companies = Companies(databaseType, headCompanyId: id);
             try
             {
-                Assert.Equal(CompanyAddOutcome.Added, Seeds(databaseType).AddCompany(Record(databaseType, id), Role(databaseType, id)));
+                Assert.Equal(CompanyAddOutcome.Added, Seeds(databaseType).AddCompany(Record(databaseType, id), Role(databaseType, id), false));
 
                 Assert.Equal(1, Version(databaseType, key));
                 Assert.Equal(1, CompanyRows(databaseType, "st_user", id));
@@ -144,17 +144,23 @@ namespace Polhem.Repository.UnitTests
             var seeds = Seeds(databaseType);
             try
             {
-                Assert.Equal(CompanyAddOutcome.Added, seeds.AddCompany(Record(databaseType, id, hash: "first"), Role(databaseType, id)));
-                Assert.Equal(CompanyAddOutcome.AlreadyExists, seeds.AddCompany(Record(databaseType, id, hash: "second"), Role(databaseType, id)));
+                Assert.Equal(CompanyAddOutcome.Added, seeds.AddCompany(Record(databaseType, id, hash: "first"), Role(databaseType, id), false));
+                Assert.Equal(CompanyAddOutcome.AlreadyExists, seeds.AddCompany(Record(databaseType, id, hash: "second"), Role(databaseType, id), false));
                 Assert.Equal("first", PasswordHash(databaseType, id));
 
                 // What a call that stopped before the company was written leaves behind.
                 NonQuery(TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Common), "DELETE FROM st_company WHERE sys_id = {0}", id);
                 Assert.Equal(CompanyAddOutcome.DatabaseHoldsAccounts,
-                    seeds.AddCompany(Record(databaseType, id, userId: "other"), Role(databaseType, id, userId: "other")));
+                    seeds.AddCompany(Record(databaseType, id, userId: "other"), Role(databaseType, id, userId: "other"), false));
                 Assert.Equal(1, CompanyRows(databaseType, "st_user", id));
+                Assert.DoesNotContain(Companies(databaseType).GetCompanySummaries(), company => company.CompanyId == id);
 
-                Assert.Equal(CompanyAddOutcome.Added, seeds.AddCompany(Record(databaseType, id, hash: "third"), Role(databaseType, id)));
+                // A failure after the company row takes the row away again.
+                Assert.ThrowsAny<Exception>(() => seeds.AddCompany(
+                    Record(databaseType, id, databaseId: "no_such_database"), Role(databaseType, id), false));
+                Assert.DoesNotContain(Companies(databaseType).GetCompanySummaries(), company => company.CompanyId == id);
+
+                Assert.Equal(CompanyAddOutcome.Added, seeds.AddCompany(Record(databaseType, id, hash: "third"), Role(databaseType, id), false));
                 Assert.Equal("third", PasswordHash(databaseType, id));
                 Assert.Equal(1, CompanyRows(databaseType, "st_user", id));
                 Assert.Equal(1, CompanyRows(databaseType, "st_role", id));
@@ -163,6 +169,56 @@ namespace Polhem.Repository.UnitTests
             finally
             {
                 Delete(databaseType, id);
+            }
+        }
+
+        private void RunConcurrentAdds(DatabaseType databaseType)
+        {
+            string id = NewCompanyId();
+            try
+            {
+                string[] hashes = ["a", "b", "c", "d"];
+                var outcomes = new CompanyAddOutcome[hashes.Length];
+                Parallel.For(0, hashes.Length, index => outcomes[index] = Seeds(databaseType)
+                    .AddCompany(Record(databaseType, id, hash: hashes[index]), Role(databaseType, id), false));
+
+                int winner = Array.IndexOf(outcomes, CompanyAddOutcome.Added);
+                Assert.Single(outcomes, CompanyAddOutcome.Added);
+                Assert.Equal(hashes.Length - 1, outcomes.Count(outcome => outcome == CompanyAddOutcome.AlreadyExists));
+                Assert.Equal(hashes[winner], PasswordHash(databaseType, id));
+                Assert.True(Assert.Single(Companies(databaseType).GetCompanySummaries(), company => company.CompanyId == id).Enabled);
+            }
+            finally
+            {
+                Delete(databaseType, id);
+            }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Of concurrent AddCompany calls for one id one succeeds, and the account keeps that call's password on SQLServer")]
+        public void AddCompany_Concurrent_SQLServer() => RunConcurrentAdds(DatabaseType.SQLServer);
+
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("Of concurrent AddCompany calls for one id one succeeds, and the account keeps that call's password on PostgreSQL")]
+        public void AddCompany_Concurrent_PostgreSQL() => RunConcurrentAdds(DatabaseType.PostgreSQL);
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("AddCompany that requires a database of its own refuses one another company uses and keeps nothing")]
+        public void AddCompany_DatabaseInUse_KeepsNothing()
+        {
+            const DatabaseType databaseType = DatabaseType.SQLServer;
+            string first = NewCompanyId(), second = NewCompanyId();
+            try
+            {
+                Assert.Equal(CompanyAddOutcome.Added, Seeds(databaseType).AddCompany(Record(databaseType, first), Role(databaseType, first), false));
+                Assert.Equal(CompanyAddOutcome.DatabaseInUse, Seeds(databaseType).AddCompany(Record(databaseType, second), Role(databaseType, second), true));
+                Assert.DoesNotContain(Companies(databaseType).GetCompanySummaries(), company => company.CompanyId == second);
+                Assert.Equal(0, CompanyRows(databaseType, "st_user", second));
+            }
+            finally
+            {
+                Delete(databaseType, first);
+                Delete(databaseType, second);
             }
         }
 

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Polhem.Core.Serialization;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Settings;
+using Polhem.Tests.Shared;
 
 namespace Polhem.Definition.UnitTests.Identity
 {
@@ -67,6 +68,22 @@ namespace Polhem.Definition.UnitTests.Identity
             var restored = new GroupDeployment(XmlCodec.Deserialize<SystemSettings>(xml)!);
             Assert.True(restored.IsHeadCompany("hq"));
             Assert.Equal(mode, restored.DatabaseMode);
+        }
+
+        [Theory]
+        [InlineData("en")]
+        [InlineData("zh-TW")]
+        [DisplayName("The group settings example of the database settings guide describes a group")]
+        public void GuideExample_Deserializes(string language)
+        {
+            string guide = File.ReadAllText(Path.Combine(RepoRoot.Find(), "docs", language, "database", "database-settings-guide.md"));
+            int start = guide.IndexOf("<SystemSettings>", StringComparison.Ordinal);
+            int end = guide.IndexOf("</SystemSettings>", start, StringComparison.Ordinal) + "</SystemSettings>".Length;
+
+            var group = new GroupDeployment(XmlCodec.Deserialize<SystemSettings>(guide[start..end])!);
+
+            Assert.True(group.IsHeadCompany("hq"));
+            Assert.Equal(GroupDatabaseMode.Single, group.DatabaseMode);
         }
 
         [Fact]

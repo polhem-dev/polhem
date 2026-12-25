@@ -78,7 +78,11 @@ namespace Polhem.Web.Blazor.Shell
 
         /// <summary>Opens the rename dialog.</summary>
         /// <param name="row">The company.</param>
-        internal void OpenRename(ShellCompanyRow row) => Renaming = row;
+        internal void OpenRename(ShellCompanyRow row)
+        {
+            // Over a slow link the click can arrive while the add dialog is being opened.
+            if (!IsBusy && !IsAdding) { Renaming = row; }
+        }
 
         /// <summary>Closes the add or rename dialog and reads the companies again.</summary>
         internal async Task CloseDialogAsync()

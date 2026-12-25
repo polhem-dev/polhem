@@ -84,17 +84,65 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
-        public CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role)
+        public CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role, bool requiresOwnDatabase)
         {
             ArgumentNullException.ThrowIfNull(record);
             ArgumentNullException.ThrowIfNull(role);
             ArgumentException.ThrowIfNullOrWhiteSpace(record.CompanyDatabaseId);
 
             var commonType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
-            if (CompanyExists(commonType, record.CompanyId)) { return CompanyAddOutcome.AlreadyExists; }
+            var companyRowId = Guid.NewGuid();
+            if (!ReserveCompany(commonType, companyRowId, record)) { return CompanyAddOutcome.AlreadyExists; }
+            try
+            {
+                var outcome = requiresOwnDatabase && SharesDatabase(commonType, record)
+                    ? CompanyAddOutcome.DatabaseInUse
+                    : WriteAdministrator(record, role);
+                if (outcome == CompanyAddOutcome.Added)
+                    EnableCompany(commonType, companyRowId, record.CompanyId);
+                else
+                    WithdrawCompany(commonType, companyRowId);
+                return outcome;
+            }
+            catch
+            {
+                TryWithdrawCompany(commonType, companyRowId);
+                throw;
+            }
+        }
 
-            // IMPORTANT: the two databases may be one SQLite file, so the transaction of the first commits before the
-            // second begins; holding both would block on the file's write lock.
+        // IMPORTANT: the disabled company row is written before anything else, because the unique index on its id is what
+        // lets only one of several concurrent calls go on. A call that wrote the account first could replace the password
+        // of the administrator another call has just been told it created.
+        private bool ReserveCompany(DatabaseType commonType, Guid companyRowId, AdministratorSeedRecord record)
+        {
+            if (FindRowId(CreateDbAccess(), commonType, CompanyTable, record.CompanyId) != Guid.Empty) { return false; }
+            try
+            {
+                CreateDbAccess().Execute(BuildInsertCompany(commonType, companyRowId, record, enabled: false));
+                return true;
+            }
+            catch (DbException)
+            {
+                // Either another call took the id, or the row was written and only the answer was lost.
+                var stored = FindRowId(CreateDbAccess(), commonType, CompanyTable, record.CompanyId);
+                if (stored == Guid.Empty) { throw; }
+                return stored == companyRowId;
+            }
+        }
+
+        // Read after the reservation is committed, so of two calls that chose the same database at least one sees the other.
+        private bool SharesDatabase(DatabaseType commonType, AdministratorSeedRecord record)
+        {
+            string Q(string identifier) => commonType.QuoteIdentifier(identifier);
+            var rows = CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.DataTable,
+                $"SELECT {Q("company_database_id")} FROM {Q(CompanyTable)} WHERE {Q(SysFields.Id)} <> {{0}}", record.CompanyId)).Table!.Rows;
+            return rows.Cast<global::System.Data.DataRow>().Any(row => string.Equals(
+                ValueUtilities.CStr(row["company_database_id"]), record.CompanyDatabaseId, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private CompanyAddOutcome WriteAdministrator(AdministratorSeedRecord record, AdministratorRoleRecord role)
+        {
             var companyType = Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType;
             var companyAccess = CreateDbAccess(record.CompanyDatabaseId, record.CompanyId);
             if (HoldsOtherAccounts(companyAccess, companyType, record.UserId)) { return CompanyAddOutcome.DatabaseHoldsAccounts; }
@@ -107,23 +155,36 @@ namespace Polhem.Repository.System
                 : RestoreUser(companyType, userRowId, record));
             AddRoleCommands(batch, companyAccess, companyType, role, userRowId);
             companyAccess.ExecuteBatch(batch);
-
-            try
-            {
-                InsertCompany(commonType, record, $"{RolePermissionsNotifyGroup}:{record.CompanyId}");
-            }
-            catch (DbException)
-            {
-                if (!CompanyExists(commonType, record.CompanyId)) { throw; }
-                // Another call added the company in between. The account written here is not one its caller asked for.
-                if (storedRowId == Guid.Empty) { companyAccess.Execute(DisableUser(companyType, userRowId)); }
-                return CompanyAddOutcome.AlreadyExists;
-            }
             return CompanyAddOutcome.Added;
         }
 
-        private bool CompanyExists(DatabaseType commonType, string companyId)
-            => FindRowId(CreateDbAccess(), commonType, CompanyTable, companyId) != Guid.Empty;
+        private void EnableCompany(DatabaseType commonType, Guid companyRowId, string companyId)
+        {
+            string Q(string identifier) => commonType.QuoteIdentifier(identifier);
+            WriteCompany(commonType, new DbCommandSpec(DbCommandKind.NonQuery,
+                $"UPDATE {Q(CompanyTable)} SET {Q("enabled")} = {{0}} WHERE {Q(SysFields.RowId)} = {{1}}", true, companyRowId),
+                CompanyRepository.NotifyKey(companyId), $"{RolePermissionsNotifyGroup}:{companyId}");
+        }
+
+        // Only while it is disabled: when enabling it failed after the commit, the company is complete and stays.
+        private void WithdrawCompany(DatabaseType commonType, Guid companyRowId)
+        {
+            string Q(string identifier) => commonType.QuoteIdentifier(identifier);
+            CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                $"DELETE FROM {Q(CompanyTable)} WHERE {Q(SysFields.RowId)} = {{0}} AND {Q("enabled")} = {{1}}", companyRowId, false));
+        }
+
+        private void TryWithdrawCompany(DatabaseType commonType, Guid companyRowId)
+        {
+            try
+            {
+                WithdrawCompany(commonType, companyRowId);
+            }
+            catch (Exception ex) when (ex is DbException or InvalidOperationException)
+            {
+                // The caller rethrows the failure that led here, which says more. The company stays listed as disabled.
+            }
+        }
 
         // Whatever is stored under the id of a company that does not exist would belong to the new one. Only the account a
         // call that stopped half way left behind is expected there.
@@ -142,14 +203,6 @@ namespace Polhem.Repository.System
                 $"UPDATE {Q(UserTable)} SET {Q(SysFields.Name)} = {{0}}, {Q("password")} = {{1}}, {Q("enabled")} = {{2}} " +
                 $"WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND {Q(SysFields.RowId)} = {{3}}",
                 record.UserName, record.PasswordHash, true, rowId);
-        }
-
-        private static DbCommandSpec DisableUser(DatabaseType databaseType, Guid rowId)
-        {
-            string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
-            return new DbCommandSpec(DbCommandKind.NonQuery,
-                $"UPDATE {Q(UserTable)} SET {Q("enabled")} = {{0}} " +
-                $"WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND {Q(SysFields.RowId)} = {{1}}", false, rowId);
         }
 
         /// <summary>
@@ -259,20 +312,24 @@ namespace Polhem.Repository.System
                 string.Empty, string.Empty, string.Empty, string.Empty, true, false);
         }
 
-        // The insert and its announcement commit together: a server that has looked the id up holds "no such company" in
+        // The write and its announcement commit together: a server that has looked the id up holds "no such company" in
         // its cache, and drops it only when told.
-        private void InsertCompany(DatabaseType databaseType, AdministratorSeedRecord record, params string[] touchedKeys)
+        private void InsertCompany(DatabaseType databaseType, AdministratorSeedRecord record)
+            => WriteCompany(databaseType, BuildInsertCompany(databaseType, Guid.NewGuid(), record, enabled: true),
+                CompanyRepository.NotifyKey(record.CompanyId));
+
+        private void WriteCompany(DatabaseType databaseType, DbCommandSpec command, params string[] touchedKeys)
         {
             using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
             connection.Open();
             using var transaction = connection.BeginTransaction();
-            new DbAccess(connection, databaseType).Execute(BuildInsertCompany(databaseType, Guid.NewGuid(), record), transaction);
-            foreach (var key in touchedKeys.Prepend(CompanyRepository.NotifyKey(record.CompanyId)))
+            new DbAccess(connection, databaseType).Execute(command, transaction);
+            foreach (var key in touchedKeys)
                 Context.CacheNotify?.Touch(key, transaction, databaseType);
             transaction.Commit();
         }
 
-        private static DbCommandSpec BuildInsertCompany(DatabaseType databaseType, Guid rowId, AdministratorSeedRecord record)
+        private static DbCommandSpec BuildInsertCompany(DatabaseType databaseType, Guid rowId, AdministratorSeedRecord record, bool enabled)
         {
             // The three XML columns are Text, which MySQL gives no default, so they are written
             // explicitly as empty strings.
@@ -281,7 +338,7 @@ namespace Polhem.Repository.System
                 "number_formats_xml", "default_currency", "cash_rounding_xml", "allowed_currencies_xml", "enabled");
             return new DbCommandSpec(DbCommandKind.NonQuery, sql,
                 rowId, record.CompanyId, record.CompanyName, record.CompanyDatabaseId, string.Empty,
-                string.Empty, record.DefaultCurrency, string.Empty, string.Empty, true);
+                string.Empty, record.DefaultCurrency, string.Empty, string.Empty, enabled);
         }
 
         private static string BuildInsert(DatabaseType databaseType, string table, params string[] columns)

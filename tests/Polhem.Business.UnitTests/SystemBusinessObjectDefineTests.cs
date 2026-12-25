@@ -33,6 +33,20 @@ namespace Polhem.Business.UnitTests
         }
 
         [Fact]
+        [DisplayName("GetCommonConfiguration reports the group the server runs, not an edit made since, and leaves the cached settings alone")]
+        public void GetCommonConfiguration_SettingsEditedSinceStart_ReportsRunningGroup()
+        {
+            var running = new SystemSettings();
+            running.CommonConfiguration.IsGroupDeployment = true;
+            var context = TestBusinessObjectContext.CreateWithOverrides(_fx, (typeof(GroupDeployment), new GroupDeployment(running)));
+
+            var result = new SystemBusinessObject(context, Guid.Empty, SysProgIds.System).GetCommonConfiguration(new GetCommonConfigurationArgs());
+
+            Assert.True(XmlCodec.Deserialize<CommonConfiguration>(result.CommonConfiguration)!.IsGroupDeployment);
+            Assert.False(_fx.GetRequiredService<IDefineAccess>().GetSystemSettings().CommonConfiguration.IsGroupDeployment);
+        }
+
+        [Fact]
         [DisplayName("GetDefine for DatabaseSettings returns XML for a local call")]
         public void GetDefine_LocalCallDatabaseSettings_ReturnsXml()
         {
