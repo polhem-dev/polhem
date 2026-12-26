@@ -1,6 +1,7 @@
 using System.Data;
 using Polhem.Api.Contracts.Form;
 using Polhem.Definition;
+using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
 using Polhem.Definition.Layouts;
 using Polhem.Definition.Settings;
@@ -32,6 +33,20 @@ namespace Polhem.UI.Core.Accounts
         /// <param name="connector">The form's connector.</param>
         public static IUserPasswordConnector? PasswordConnector(string? progId, IFormApiConnector? connector)
             => IsAccountForm(progId) ? connector as IUserPasswordConnector : null;
+
+        /// <summary>
+        /// Returns whether a form sets which companies an account may enter: only the head company of a group decides that,
+        /// on the form of the login accounts.
+        /// </summary>
+        /// <param name="progId">The form's program id.</param>
+        /// <param name="company">The company the user signed in to, or <c>null</c>.</param>
+        public static bool SetsCompanyAccess(string? progId, CompanyInfo? company)
+            => IsAccountForm(progId) && company is { IsHeadCompany: true };
+
+        /// <summary>Returns the login id of an account, or an empty string.</summary>
+        /// <param name="row">The account's row, or <c>null</c>.</param>
+        public static string LoginId(DataRow? row)
+            => row is not null && row.Table.Columns.Contains(SysFields.Id) ? row[SysFields.Id] as string ?? string.Empty : string.Empty;
 
         /// <summary>Returns the login id and the name of an account, to show whose password is set.</summary>
         /// <param name="row">The account's row, of the list or of the record.</param>

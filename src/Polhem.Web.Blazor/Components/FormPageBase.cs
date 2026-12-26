@@ -54,7 +54,8 @@ namespace Polhem.Web.Blazor.Components
     /// <para>
     /// The form of the login accounts (<see cref="Polhem.Definition.SysProgIds.User"/>) also has Reset password, for a
     /// user who may update accounts. It opens by itself after a new account is saved. That form has no Delete, and the
-    /// user's own account cannot be disabled.
+    /// user's own account cannot be disabled. In the head company of a group it also has Company access, which sets the
+    /// companies an account may enter.
     /// </para>
     /// <para>
     /// Save checks the fields marked <see cref="FormField.Required"/> first, through
@@ -309,11 +310,17 @@ namespace Polhem.Web.Blazor.Components
             // An open question belongs to the previous program; answering it must not delete from the new one.
             _pendingDeleteRowId = null;
             _passwordRowId = null;
+            CompanyAccessRowId = null;
             _isInitializing = true;
 
             if (string.IsNullOrWhiteSpace(ProgId))
             {
                 _error = "FormPage.ProgId must be set.";
+                _isInitializing = false;
+                return;
+            }
+            if (IsGroupAccountsPage)
+            {
                 _isInitializing = false;
                 return;
             }

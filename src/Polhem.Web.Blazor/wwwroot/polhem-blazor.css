@@ -77,6 +77,16 @@ body:has(.polhem-shell) { overflow: auto; }
 .polhem-user-query-bar__picker { flex: 1 1 auto; min-width: 0; }
 .polhem-password-dialog__form { display: flex; flex-direction: column; gap: 12px; }
 .polhem-password-dialog__account, .polhem-password-dialog__hint { font-size: 13px; opacity: 0.8; }
+.polhem-company-access { display: flex; flex-direction: column; gap: 4px; }
+.polhem-company-access__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 36px; }
+.polhem-company-access__company { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.polhem-company-access__name { margin-left: 8px; }
+.polhem-company-access__status { font-size: 13px; }
+.polhem-company-access__hint { margin-top: 8px; font-size: 13px; opacity: 0.8; }
+.polhem-group-accounts { display: flex; flex-direction: column; gap: 12px; }
+.polhem-group-accounts__header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.polhem-group-accounts__title { margin: 0; font-size: 16px; font-weight: 600; }
+.polhem-group-accounts__company { font-size: 13px; }
 .polhem-name-prompt-dialog__form { display: flex; flex-direction: column; gap: 8px; }
 /* The operator console. The lists are plain tables and cards; a UI package adds its colors. */
 .polhem-operator { display: flex; flex-direction: column; gap: 12px; }

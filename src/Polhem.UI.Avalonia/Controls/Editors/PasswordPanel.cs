@@ -10,14 +10,11 @@ using Polhem.UI.Core.Accounts;
 namespace Polhem.UI.Avalonia.Controls.Editors
 {
     /// <summary>
-    /// The content of <see cref="PasswordDialog"/>: the new password twice, the current one when it is asked for, and the
+    /// Sets a password, an administrator an account's or a user their own: the new password twice, the current one when it is asked for, and the
     /// buttons. A refused password keeps the dialog open with the server's message.
     /// </summary>
-    internal sealed class PasswordPanel : UserControl
+    internal sealed class PasswordPanel : DialogPanel
     {
-        /// <summary>The width the dialog keeps on a screen wide enough for it.</summary>
-        internal const double PreferredMinWidth = 360;
-
         private readonly TextBox? _current;
         private readonly TextBox _new;
         private readonly TextBox _confirm;
@@ -25,7 +22,6 @@ namespace Polhem.UI.Avalonia.Controls.Editors
         private readonly Button _acceptButton;
         private readonly Button _cancelButton;
         private readonly Func<string, string, Task> _submit;
-        private bool _isBusy;
 
         /// <summary>Initializes a new instance of <see cref="PasswordPanel"/>.</summary>
         /// <param name="acceptText">The caption of the button that sets the password.</param>
@@ -71,17 +67,11 @@ namespace Polhem.UI.Avalonia.Controls.Editors
             KeyDown += OnKeyDown;
         }
 
-        /// <summary>Raised after the password is set.</summary>
-        public event EventHandler? Completed;
-
-        /// <summary>Raised when the user backs out.</summary>
-        public event EventHandler? Cancelled;
+        /// <inheritdoc/>
+        internal override double PreferredWidth => 360;
 
         /// <summary>Gets why the password was not set, or an empty string.</summary>
         internal string ErrorText => _error.Text;
-
-        /// <summary>Gets whether the call that sets the password is running.</summary>
-        internal bool IsBusy => _isBusy;
 
         /// <summary>Types the passwords, as the user does.</summary>
         /// <param name="current">The current password.</param>
@@ -97,7 +87,7 @@ namespace Polhem.UI.Avalonia.Controls.Editors
         /// <summary>Checks what the user typed and sets the password.</summary>
         internal async Task AcceptAsync()
         {
-            if (_isBusy) { return; }
+            if (IsBusy) { return; }
             var newPassword = _new.Text ?? string.Empty;
             var current = _current is null ? null : _current.Text ?? string.Empty;
             if (AccountFormRules.CheckPasswords(current, newPassword, _confirm.Text ?? string.Empty) is { } problem)
@@ -106,7 +96,7 @@ namespace Polhem.UI.Avalonia.Controls.Editors
                 return;
             }
 
-            SetBusy(true);
+            IsBusy = true;
             _error.Clear();
             try
             {
@@ -120,20 +110,14 @@ namespace Polhem.UI.Avalonia.Controls.Editors
             }
             finally
             {
-                SetBusy(false);
+                IsBusy = false;
             }
-            Completed?.Invoke(this, EventArgs.Empty);
+            Complete();
         }
 
-        /// <summary>Backs out, as Cancel does, unless the call is running.</summary>
-        internal void Cancel()
+        /// <inheritdoc/>
+        protected override void OnBusyChanged(bool busy)
         {
-            if (!_isBusy) { Cancelled?.Invoke(this, EventArgs.Empty); }
-        }
-
-        private void SetBusy(bool busy)
-        {
-            _isBusy = busy;
             _acceptButton.IsEnabled = !busy;
             _cancelButton.IsEnabled = !busy;
         }

@@ -53,6 +53,22 @@ namespace Polhem.Web.Blazor.BehaviorTests
                     Resets.Add((request.RowId, request.NewPassword));
                     return new ResetUserPasswordResponse();
                 })
+                .On<GetCompanyAccessRequest>($"{SysProgIds.User}.{UserActions.GetCompanyAccess}",
+                    _ => new GetCompanyAccessResponse { Companies = Companies })
+                .On<SetCompanyAccessRequest>($"{SysProgIds.User}.{UserActions.SetCompanyAccess}", request =>
+                {
+                    if (AccessFailure is not null) throw new UserMessageException(AccessFailure);
+                    AccessChanges.Add((request.RowId, request.AddedCompanyIds, request.RemovedCompanyIds));
+                    return new SetCompanyAccessResponse();
+                })
+                .On<GetGroupAccountsRequest>($"{SysProgIds.User}.{UserActions.GetGroupAccounts}",
+                    _ => new GetGroupAccountsResponse { Accounts = GroupAccounts })
+                .On<SetGroupAccountEnabledRequest>($"{SysProgIds.User}.{UserActions.SetGroupAccountEnabled}", request =>
+                {
+                    if (AccessFailure is not null) throw new UserMessageException(AccessFailure);
+                    GroupAccounts.Single(account => account.RowId == request.RowId).Enabled = request.Enabled;
+                    return new SetGroupAccountEnabledResponse();
+                })
                 .On<GetUserQueriesRequest>($"{SysProgIds.User}.{FormActions.GetUserQueries}", _ => new GetUserQueriesResponse())
                 .On<GetDefineRequest>($"{SysProgIds.System}.{SystemActions.GetDefine}", request => new GetDefineResponse
                 {
@@ -68,7 +84,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
                     AccessToken = Guid.NewGuid(),
                     UserId = request.UserId,
                     UserName = request.UserId,
-                    Company = new CompanyInfo { CompanyId = request.CompanyId },
+                    Company = new CompanyInfo { CompanyId = request.CompanyId, CompanyName = "Acme", IsHeadCompany = IsHeadCompany },
                     Capabilities = new() { [SysProgIds.User] = Granted },
                     ProgramCapabilities = new() { [SysProgIds.User] = Granted },
                     UserRowId = AdminId,
@@ -87,6 +103,31 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
         /// <summary>Gets the passwords that were set, in order.</summary>
         public List<(Guid RowId, string Password)> Resets { get; } = [];
+
+        /// <summary>Gets or sets whether the user signs in to the head company of a group.</summary>
+        public bool IsHeadCompany { get; set; }
+
+        /// <summary>Gets the companies of the group: the head company, one the account may enter, one that shut it out, and one without a grant.</summary>
+        public List<AccountCompanyAccess> Companies { get; } =
+        [
+            new() { CompanyId = "hq", CompanyName = "Head Office", IsHeadCompany = true },
+            new() { CompanyId = "a", CompanyName = "Subsidiary A", Granted = true, Enabled = true },
+            new() { CompanyId = "b", CompanyName = "Subsidiary B", Granted = true },
+            new() { CompanyId = "c", CompanyName = "Subsidiary C" },
+        ];
+
+        /// <summary>Gets the head company's accounts that were let in: one with roles, and one without a role that was shut out.</summary>
+        public List<GroupAccountSummary> GroupAccounts { get; } =
+        [
+            new() { RowId = AmyId, UserId = "amy", UserName = "Amy Chen", RoleNames = ["Sales", "Buyer"], AccountEnabled = true, Enabled = true },
+            new() { RowId = NewId, UserId = "bob", UserName = "Bob Lin", AccountEnabled = true },
+        ];
+
+        /// <summary>Gets or sets why the server refuses a change of a grant.</summary>
+        public string? AccessFailure { get; set; }
+
+        /// <summary>Gets the changes of an account's companies, in order.</summary>
+        public List<(Guid RowId, string[] Added, string[] Removed)> AccessChanges { get; } = [];
 
         /// <summary>Gets how many records were saved.</summary>
         public int SaveCount { get; private set; }

@@ -8,3 +8,9 @@ Polhem.Web.Blazor.Fluent.Shell.PolhemShellRenameCompanyDialog.PolhemShellRenameC
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellCompanies.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellRenameCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+Polhem.Web.Blazor.Fluent.Components.CompanyAccessDialog
+Polhem.Web.Blazor.Fluent.Components.CompanyAccessDialog.CompanyAccessDialog() -> void
+Polhem.Web.Blazor.Fluent.Components.GroupAccountsPage
+Polhem.Web.Blazor.Fluent.Components.GroupAccountsPage.GroupAccountsPage() -> void
+~override Polhem.Web.Blazor.Fluent.Components.CompanyAccessDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Components.GroupAccountsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

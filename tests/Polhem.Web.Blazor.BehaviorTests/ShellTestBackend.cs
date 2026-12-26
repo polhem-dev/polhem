@@ -40,10 +40,12 @@ namespace Polhem.Web.Blazor.BehaviorTests
                             AccessToken = Guid.NewGuid(),
                             UserId = request.UserId,
                             UserName = "Demo User",
+                            ProgramCapabilities = new Dictionary<string, PermissionActions> { [SysProgIds.User] = PermissionActions.Read },
                             Company = new CompanyInfo
                             {
                                 CompanyId = request.CompanyId,
                                 CompanyName = request.CompanyId == OtherCompany ? "Globex" : "Acme Corp",
+                                IsHeadCompany = IsHeadCompany,
                             },
                         }
                         : throw new UserMessageException("Invalid username or password.");
@@ -66,6 +68,14 @@ namespace Polhem.Web.Blazor.BehaviorTests
                     PasswordChanges.Add(request.NewPassword);
                     return new ChangePasswordResponse();
                 })
+                .On<GetCommonConfigurationRequest>($"{SysProgIds.System}.{SystemActions.GetCommonConfiguration}", _ =>
+                {
+                    ConfigurationReads++;
+                    return new GetCommonConfigurationResponse
+                    {
+                        CommonConfiguration = XmlCodec.Serialize(new CommonConfiguration { IsGroupDeployment = IsGroupDeployment }),
+                    };
+                })
                 .On<GetDefineRequest>($"{SysProgIds.System}.{SystemActions.GetDefine}",
                     _ => MenuFailure is not null
                         ? throw new UserMessageException(MenuFailure)
@@ -77,6 +87,15 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
         /// <summary>The password the backend accepts as the current one when a user changes it.</summary>
         public const string CurrentPassword = "secret";
+
+        /// <summary>Gets or sets whether the server's companies form a group.</summary>
+        public bool IsGroupDeployment { get; set; }
+
+        /// <summary>Gets or sets whether the company signed in to is the head company.</summary>
+        public bool IsHeadCompany { get; set; }
+
+        /// <summary>Gets how often the server was asked for its configuration.</summary>
+        public int ConfigurationReads { get; private set; }
 
         /// <summary>Gets the passwords users changed theirs to, in order.</summary>
         public List<string> PasswordChanges { get; } = [];

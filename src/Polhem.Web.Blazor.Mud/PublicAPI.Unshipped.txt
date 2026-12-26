@@ -10,3 +10,10 @@ Polhem.Web.Blazor.Mud.Shell.PolhemShellRenameCompanyDialog.PolhemShellRenameComp
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellAddCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellCompanies.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellRenameCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+Polhem.Web.Blazor.Mud.Components.CompanyAccessDialog
+Polhem.Web.Blazor.Mud.Components.CompanyAccessDialog.CompanyAccessDialog() -> void
+Polhem.Web.Blazor.Mud.Components.CompanyAccessDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Components.GroupAccountsPage
+Polhem.Web.Blazor.Mud.Components.GroupAccountsPage.GroupAccountsPage() -> void
+~override Polhem.Web.Blazor.Mud.Components.CompanyAccessDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Components.GroupAccountsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

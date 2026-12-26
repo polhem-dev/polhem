@@ -45,8 +45,7 @@ namespace Polhem.Web.Blazor.Shell
         /// <inheritdoc/>
         protected override async Task OnInitializedAsync()
         {
-            var (rows, error) = await ShellMenuRows.TryLoadAsync(Client, BlazorOptions).ConfigureAwait(true);
-            Rows = rows;
+            (Rows, var error) = await ShellMenuRows.TryLoadMenuAsync(Client, BlazorOptions, Services).ConfigureAwait(true);
             Error = error is null ? null : PolhemShellText.Format(PolhemShellText.MenuLoadFailed, error);
         }
     }

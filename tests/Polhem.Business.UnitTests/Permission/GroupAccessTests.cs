@@ -31,7 +31,7 @@ namespace Polhem.Business.UnitTests.Permission
     /// <c>alice</c> of the head company and <c>bob</c> of the first other one. The gate is <c>SQLServer</c>, which the
     /// fixture's common database is on.
     /// </remarks>
-    public sealed class GroupAccessTests : IClassFixture<PermittedSharedDbFixture>, IDisposable
+    public sealed partial class GroupAccessTests : IClassFixture<PermittedSharedDbFixture>, IDisposable
     {
         private const string Password = "a new pass phrase";
         private static readonly string[] s_tables = ["st_user_access", "st_user_role", "st_role", "st_role_grant", "st_employee", "st_user"];
@@ -379,81 +379,6 @@ namespace Polhem.Business.UnitTests.Permission
         {
             var result = bo.GetLookup(new GetLookupArgs { SearchText = text, Paging = new PagingOptions { Page = page, PageSize = size, IncludeTotalCount = count } });
             return ([.. result.Table!.Rows.Cast<DataRow>().Select(row => ValueUtilities.CStr(row[SysFields.Id]))], result.Paging!);
-        }
-
-        [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("The account lookup offers the granted accounts after the owned ones, page by page, without the ones the company turned off")]
-        public void GetLookup_IncludesGrantedAccounts()
-        {
-            Arrange();
-            Guid carol = Guid.NewGuid();
-            InsertUser(carol, Head, "carol");
-            Grant(A);
-            Set(Head, carol, [A], []);
-
-            Assert.Equal(["bob", "alice", "carol"], Lookup(Bo(A), string.Empty, 1, 10).Ids);
-            var first = Lookup(Bo(A), string.Empty, 1, 2);
-            Assert.Equal(["bob", "alice"], first.Ids);
-            Assert.Equal((3, true), (first.Paging.TotalCount, first.Paging.HasMore));
-            var second = Lookup(Bo(A), string.Empty, 2, 2, count: false);
-            Assert.Equal(["carol"], second.Ids);
-            Assert.Equal((null, false), (second.Paging.TotalCount, second.Paging.HasMore));
-            Assert.Equal(["alice"], Lookup(Bo(A), "ALI", 1, 10).Ids);
-            Assert.Equal(["alice", "carol"], Lookup(Bo(Head), string.Empty, 1, 10).Ids);
-
-            Enable(A, _alice, false);
-            Assert.Equal(["bob", "carol"], Lookup(Bo(A), string.Empty, 1, 10).Ids);
-            // The form itself still lists the owned accounts only.
-            Assert.Equal(["bob"], Bo(A).GetList(new GetListArgs()).Table!.Rows.Cast<DataRow>().Select(row => ValueUtilities.CStr(row[SysFields.Id])));
-        }
-
-        [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("An employee can be linked to an account granted to the company, and to none that was not or that the company turned off")]
-        public void EmployeeLink_GrantedAccount_IsAccepted()
-        {
-            Arrange();
-            Grant(A);
-            var names = new[] { SysFields.Id, SysFields.Name, "enabled" };
-            string? Link(string companyId)
-            {
-                var schema = new FormSchema { ProgId = "Staff" };
-                schema.Tables!.Add(new FormTable { TableName = "Staff", DbTableName = "st_employee" });
-                var dataSet = new DataSet();
-                var table = dataSet.Tables.Add("Staff");
-                table.Columns.Add(SysFields.RowId, typeof(Guid));
-                table.Columns.Add("user_rowid", typeof(Guid));
-                table.Rows.Add(Guid.NewGuid(), _alice);
-                return (Record.Exception(() => EmployeeAccountLink.Check(Context(GroupDatabaseMode.Single).Services, companyId, schema, dataSet)) as UserMessageException)?.MessageKey;
-            }
-
-            Assert.Null(Link(A));
-            Assert.Equal(PolhemMessages.EmployeeUserUnknown, Link(B));
-            var row = Bo(A).ResolveRelationRow(_alice, names)!;
-            Assert.Equal(("alice", "Name of alice", true), (row[SysFields.Id], row[SysFields.Name], row["enabled"]));
-            Assert.Null(Bo(B).ResolveRelationRow(_alice, names));
-
-            Enable(A, _alice, false);
-            Assert.Equal(PolhemMessages.EmployeeUserUnknown, Link(A));
-            Assert.Null(Bo(A).ResolveRelationRow(_alice, names));
-        }
-
-        [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("A role that lists a granted account can be saved while the company keeps the account out")]
-        public void RoleForm_DisabledGrant_StaysSavable()
-        {
-            Arrange();
-            Grant(A);
-            InsertRole(A, "acct", _alice);
-            Enable(A, _alice, false);
-            var role = new RoleBusinessObject(Context(GroupDatabaseMode.Single), SignIn(A, Guid.NewGuid()), SysProgIds.Role);
-            var rowId = ValueUtilities.CGuid(role.GetList(new GetListArgs { SelectFields = SysFields.RowId }).Table!.Rows[0][SysFields.RowId]);
-            var dataSet = role.GetData(new GetDataArgs { RowId = rowId }).DataSet!;
-            dataSet.AcceptChanges();
-            dataSet.Tables["Role"]!.Rows[0][SysFields.Name] = "Renamed";
-
-            role.Save(new SaveArgs { DataSet = dataSet });
-
-            Assert.Equal(["Renamed"], Assert.Single(Bo(A).GetGroupAccounts(new GetGroupAccountsArgs()).Accounts).RoleNames);
         }
 
         private sealed class RecordingAuditWriter : IAuditLogWriter

@@ -32,7 +32,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Dialogs
             using var scope = new InlineContinuationScope();
             var host = new OverlayTestHost();
             (string, string)? sent = null;
-            var task = PasswordDialog.ShowAsync(host.Host, "Change password", CreatePanel(asksCurrent: true, (current, password) =>
+            var task = PanelDialog.ShowAsync(host.Host, "Change password", CreatePanel(asksCurrent: true, (current, password) =>
             {
                 sent = (current, password);
                 return Task.CompletedTask;
@@ -70,7 +70,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Dialogs
         {
             using var scope = new InlineContinuationScope();
             var host = new OverlayTestHost();
-            var task = PasswordDialog.ShowAsync(host.Host, "T", CreatePanel(asksCurrent: false,
+            var task = PanelDialog.ShowAsync(host.Host, "T", CreatePanel(asksCurrent: false,
                 (_, _) => throw new InvalidOperationException("Too short.")));
             var panel = host.Panel<PasswordPanel>();
             panel.Enter(string.Empty, "x", "x");

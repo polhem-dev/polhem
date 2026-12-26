@@ -113,6 +113,25 @@
     <LanguageItem Key="CurrentPasswordRequired" Value="請輸入目前的密碼。" />
     <LanguageItem Key="NewPasswordRequired" Value="請輸入新密碼。" />
     <LanguageItem Key="NewPasswordMismatch" Value="兩次輸入的新密碼不一致。" />
+    <LanguageItem Key="CompanyAccess" Value="可進入的公司" />
+    <LanguageItem Key="CompanyAccessTitle" Value="「{0}」可進入的公司" />
+    <LanguageItem Key="CompanyAccessHint" Value="取消勾選會刪除授權、移除帳號在該公司的角色，並立即登出。" />
+    <LanguageItem Key="CompanyAccessRemovePrompt" Value="要刪除進入 {0} 的授權嗎？帳號在該公司的角色會移除，並立即登出。" />
+    <LanguageItem Key="CompanyAccessHead" Value="總公司，一律可進入" />
+    <LanguageItem Key="CompanyAccessGranted" Value="可進入" />
+    <LanguageItem Key="CompanyAccessDisabled" Value="已由該公司停用" />
+    <LanguageItem Key="GroupAccounts" Value="集團帳號" />
+    <LanguageItem Key="GroupAccountsHint" Value="總公司授權進入這家公司的帳號。請在角色表單指派角色。" />
+    <LanguageItem Key="GroupAccountsEmpty" Value="總公司沒有授權任何帳號進入這家公司。" />
+    <LanguageItem Key="GroupAccountId" Value="登入代號" />
+    <LanguageItem Key="GroupAccountName" Value="姓名" />
+    <LanguageItem Key="GroupAccountRoles" Value="在這家公司的角色" />
+    <LanguageItem Key="GroupAccountNoRoles" Value="無" />
+    <LanguageItem Key="GroupAccountStatus" Value="狀態" />
+    <LanguageItem Key="GroupAccountDisabled" Value="已停用" />
+    <LanguageItem Key="GroupAccountDisabledByHead" Value="已由總公司停用" />
+    <LanguageItem Key="GroupAccountDisable" Value="停用" />
+    <LanguageItem Key="GroupAccountEnable" Value="啟用" />
   </Items>
   <Enums />
 </LanguageResource>

@@ -13,6 +13,10 @@
     {
         <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-form-page__error">@Error</MudAlert>
     }
+    else if (IsGroupAccountsPage)
+    {
+        <GroupAccountsPage IsNarrow="EffectiveIsCompact" />
+    }
     else if (IsInitializing || DataObject is null)
     {
         <div class="polhem-form-page__loading">@Text(PolhemUIText.Loading)</div>
@@ -42,6 +46,10 @@
                 @if (ShowsResetPassword)
                 {
                     <MudButton Class="polhem-form-page__reset-password" Size="Size.Small" Variant="Variant.Outlined" Disabled="@(IsListLocked || SelectedRowId is null)" OnClick="OnResetPassword">@Text(PolhemUIText.ResetPassword)</MudButton>
+                }
+                @if (ShowsCompanyAccess)
+                {
+                    <MudButton Class="polhem-form-page__company-access" Size="Size.Small" Variant="Variant.Outlined" Disabled="@(IsListLocked || SelectedRowId is null)" OnClick="OnCompanyAccess">@Text(PolhemUIText.CompanyAccess)</MudButton>
                 }
                 @if (ShowsQueryButton)
                 {
@@ -225,6 +233,10 @@
                         Submit="ResetPasswordAsync"
                         OnCompleted="CloseResetPassword"
                         OnCancelled="CloseResetPassword" />
+    }
+    @if (CompanyAccessRowId is { } companyAccessRowId)
+    {
+        <CompanyAccessDialog RowId="companyAccessRowId" LoginId="@CompanyAccessLoginId" OnClosed="CloseCompanyAccess" />
     }
     @if (IsNamePromptOpen)
     {

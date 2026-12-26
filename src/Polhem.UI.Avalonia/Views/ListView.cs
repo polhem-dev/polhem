@@ -57,6 +57,7 @@ namespace Polhem.UI.Avalonia.Views
         private readonly Button _newButton;
         private readonly Button _editButton;
         private readonly Button _resetPasswordButton;
+        private readonly Button _companyAccessButton;
         private readonly Button _deleteButton;
         private readonly MessageBar _errorLabel;
         private readonly TextBlock _loadingLabel;
@@ -112,6 +113,11 @@ namespace Polhem.UI.Avalonia.Views
             PermissionScope.SetAction(_resetPasswordButton, PermissionActions.Update);
             _resetPasswordButton.Click += async (_, _) => await OnResetPasswordClickedAsync().ConfigureAwait(true);
 
+            // Shown on that form in the head company of a group only.
+            _companyAccessButton = new Button { Content = UIText.Get(PolhemUIText.CompanyAccess), IsEnabled = false, IsVisible = false };
+            PermissionScope.SetAction(_companyAccessButton, PermissionActions.Update);
+            _companyAccessButton.Click += async (_, _) => await OnCompanyAccessClickedAsync().ConfigureAwait(true);
+
             _deleteButton = new Button { Content = UIText.Get(PolhemUIText.Delete), IsEnabled = false };
             PermissionScope.SetAction(_deleteButton, PermissionActions.Delete);
             _deleteButton.Click += async (_, _) => await OnDeleteClickedAsync().ConfigureAwait(true);
@@ -125,6 +131,7 @@ namespace Polhem.UI.Avalonia.Views
             toolbar.Children.Add(_newButton);
             toolbar.Children.Add(_editButton);
             toolbar.Children.Add(_resetPasswordButton);
+            toolbar.Children.Add(_companyAccessButton);
             toolbar.Children.Add(_deleteButton);
             CreateCriteriaChrome();
             toolbar.Children.Add(_queryButton);

@@ -118,10 +118,23 @@ namespace Polhem.UI.Avalonia.Views
 
         private IUserPasswordConnector? PasswordConnector => AccountFormRules.PasswordConnector(FormProgId, FormConnector);
 
-        private async Task OnResetPasswordClickedAsync()
+        private IGroupAccessConnector? CompanyAccessConnector
+            => AccountFormRules.SetsCompanyAccess(FormProgId, ResolveUserContext()?.Company) ? FormConnector as IGroupAccessConnector : null;
+
+        private Task OnResetPasswordClickedAsync()
+            => PasswordConnector is { } connector
+                ? ShowDialogAsync(rowId => ResetPasswordPrompt.ShowAsync(this, connector, rowId, FindRow(rowId)))
+                : Task.CompletedTask;
+
+        private Task OnCompanyAccessClickedAsync()
+            => CompanyAccessConnector is { } connector
+                ? ShowDialogAsync(rowId => CompanyAccessPrompt.ShowAsync(this, connector, rowId, FindRow(rowId)))
+                : Task.CompletedTask;
+
+        private async Task ShowDialogAsync(Func<Guid, Task> show)
         {
             var rowId = _selectedRowId;
-            if (PasswordConnector is not { } connector || rowId == Guid.Empty || _isBusy) return;
+            if (rowId == Guid.Empty || _isBusy) return;
 
             // Busy while the dialog is open, so the toolbar cannot start something else behind an overlay.
             _isBusy = true;
@@ -129,7 +142,7 @@ namespace Polhem.UI.Avalonia.Views
             ClearError();
             try
             {
-                await ResetPasswordPrompt.ShowAsync(this, connector, rowId, FindRow(rowId)).ConfigureAwait(true);
+                await show(rowId).ConfigureAwait(true);
             }
             finally
             {
@@ -170,6 +183,7 @@ namespace Polhem.UI.Avalonia.Views
             _editButton.IsEnabled = _initialized && !_isBusy && hasSelection;
             _deleteButton.IsEnabled = _initialized && !_isBusy && hasSelection;
             _resetPasswordButton.IsEnabled = _initialized && !_isBusy && hasSelection;
+            _companyAccessButton.IsEnabled = _initialized && !_isBusy && hasSelection;
 
             // Capability gate (independent of selection/busy): hide a command the user cannot perform.
             _viewButton.IsVisible = CanCommand(_viewButton);
@@ -177,6 +191,7 @@ namespace Polhem.UI.Avalonia.Views
             _editButton.IsVisible = CanCommand(_editButton);
             _deleteButton.IsVisible = CanCommand(_deleteButton) && AccountFormRules.Offers(FormProgId, PermissionActions.Delete);
             _resetPasswordButton.IsVisible = PasswordConnector is not null && CanCommand(_resetPasswordButton);
+            _companyAccessButton.IsVisible = CompanyAccessConnector is not null && CanCommand(_companyAccessButton);
         }
 
         // Resolves whether the button's tagged PermissionActions is permitted for the current schema

@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Polhem.UI.Avalonia.Shell.ViewModels"
+             xmlns:nav="clr-namespace:Polhem.UI.Avalonia.Shell.Navigation"
+             x:Class="Polhem.UI.Avalonia.Shell.Views.GroupAccountsView"
+             x:ClassModifier="internal"
+             x:DataType="vm:GroupAccountsViewModel">
+
+  <UserControl.Styles>
+    <StyleInclude Source="avares://Polhem.UI.Avalonia.Shell/Views/OperatorStyles.axaml" />
+    <Style Selector=":is(TextBlock).norole">
+      <Setter Property="Foreground" Value="{DynamicResource SemiColorWarning}" />
+    </Style>
+    <Style Selector=":is(TextBlock).canenter">
+      <Setter Property="Foreground" Value="{DynamicResource SemiColorSuccess}" />
+    </Style>
+    <Style Selector=":is(TextBlock).shut">
+      <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
+      <WrapPanel>
+        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Margin="0,0,16,0" />
+        <TextBlock Classes="caption" Text="{Binding CompanyText}" VerticalAlignment="Center" />
+      </WrapPanel>
+      <TextBlock Classes="caption" Text="{Binding Hint}" />
+      <TextBlock Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Classes="caption" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}" />
+    </StackPanel>
+    <Panel IsVisible="{Binding HasRows}">
+      <DockPanel IsVisible="{Binding IsWide}" Grid.IsSharedSizeScope="True">
+        <Border DockPanel.Dock="Top" Classes="listrow">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="1.2*" />
+              <ColumnDefinition Width="1.4*" />
+              <ColumnDefinition Width="1.8*" />
+              <ColumnDefinition Width="1.4*" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Toggle" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Classes="header" Text="{Binding IdCaption}" />
+            <TextBlock Grid.Column="1" Classes="header" Text="{Binding NameCaption}" />
+            <TextBlock Grid.Column="2" Classes="header" Text="{Binding RolesCaption}" />
+            <TextBlock Grid.Column="3" Classes="header" Text="{Binding StatusCaption}" />
+          </Grid>
+        </Border>
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="nav:GroupAccountRow">
+                <Border Classes="listrow">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.2*" />
+                      <ColumnDefinition Width="1.4*" />
+                      <ColumnDefinition Width="1.8*" />
+                      <ColumnDefinition Width="1.4*" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Toggle" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Classes="cell" Text="{Binding Account.UserId}" />
+                    <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Account.UserName}" />
+                    <TextBlock Grid.Column="2" Classes="cell" Classes.norole="{Binding HasNoRoles}" Text="{Binding RolesText}" />
+                    <TextBlock Grid.Column="3" Classes="cell" Classes.canenter="{Binding CanEnter}" Classes.shut="{Binding !CanEnter}" Text="{Binding StatusText}" />
+                    <Button Grid.Column="4" Classes="toggle" Content="{Binding ToggleText}" IsVisible="{Binding CanToggle}" IsEnabled="{Binding $parent[UserControl].((vm:GroupAccountsViewModel)DataContext).IsNotBusy}" Command="{Binding $parent[UserControl].((vm:GroupAccountsViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+      <ScrollViewer IsVisible="{Binding IsNarrow}">
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="nav:GroupAccountRow">
+              <Border Classes="card">
+                <StackPanel Spacing="6">
+                  <Grid ColumnDefinitions="120,*">
+                    <TextBlock Classes="caption" Text="{Binding $parent[UserControl].((vm:GroupAccountsViewModel)DataContext).IdCaption}" />
+                    <SelectableTextBlock Grid.Column="1" Text="{Binding Account.UserId}" TextWrapping="Wrap" />
+                  </Grid>
+                  <Grid ColumnDefinitions="120,*">
+                    <TextBlock Classes="caption" Text="{Binding $parent[UserControl].((vm:GroupAccountsViewModel)DataContext).NameCaption}" />
+                    <SelectableTextBlock Grid.Column="1" Text="{Binding Account.UserName}" TextWrapping="Wrap" />
+                  </Grid>
+                  <Grid ColumnDefinitions="120,*">
+                    <TextBlock Classes="caption" Text="{Binding $parent[UserControl].((vm:GroupAccountsViewModel)DataContext).RolesCaption}" />
+                    <SelectableTextBlock Grid.Column="1" Classes.norole="{Binding HasNoRoles}" Text="{Binding RolesText}" TextWrapping="Wrap" />
+                  </Grid>
+                  <Grid ColumnDefinitions="120,*">
+                    <TextBlock Classes="caption" Text="{Binding $parent[UserControl].((vm:GroupAccountsViewModel)DataContext).StatusCaption}" />
+                    <SelectableTextBlock Grid.Column="1" Classes.canenter="{Binding CanEnter}" Classes.shut="{Binding !CanEnter}" Text="{Binding StatusText}" TextWrapping="Wrap" />
+                  </Grid>
+                  <Button Classes="toggle" Content="{Binding ToggleText}" IsVisible="{Binding CanToggle}" IsEnabled="{Binding $parent[UserControl].((vm:GroupAccountsViewModel)DataContext).IsNotBusy}" Command="{Binding $parent[UserControl].((vm:GroupAccountsViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Panel>
+  </DockPanel>
+
+</UserControl>

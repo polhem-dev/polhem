@@ -273,6 +273,44 @@ namespace Polhem.Definition.Language
         public const string NewPasswordRequired = "NewPasswordRequired";
         /// <summary>Key of the message for new passwords that differ.</summary>
         public const string NewPasswordMismatch = "NewPasswordMismatch";
+        /// <summary>Key of the command that sets which companies of the group an account may enter.</summary>
+        public const string CompanyAccess = "CompanyAccess";
+        /// <summary>Key of that dialog's title; <c>{0}</c> is the login id.</summary>
+        public const string CompanyAccessTitle = "CompanyAccessTitle";
+        /// <summary>Key of the note on what clearing a company does.</summary>
+        public const string CompanyAccessHint = "CompanyAccessHint";
+        /// <summary>Key of the question before grants are deleted; <c>{0}</c> is the companies.</summary>
+        public const string CompanyAccessRemovePrompt = "CompanyAccessRemovePrompt";
+        /// <summary>Key of the state of the head company, which its accounts always enter.</summary>
+        public const string CompanyAccessHead = "CompanyAccessHead";
+        /// <summary>Key of the state of a company the account may enter.</summary>
+        public const string CompanyAccessGranted = "CompanyAccessGranted";
+        /// <summary>Key of the state of a grant the company turned off.</summary>
+        public const string CompanyAccessDisabled = "CompanyAccessDisabled";
+        /// <summary>Key of the page of the accounts the head company lets in.</summary>
+        public const string GroupAccounts = "GroupAccounts";
+        /// <summary>Key of the note under that page's title.</summary>
+        public const string GroupAccountsHint = "GroupAccountsHint";
+        /// <summary>Key of the text shown when no account is let in.</summary>
+        public const string GroupAccountsEmpty = "GroupAccountsEmpty";
+        /// <summary>Key of the login id column.</summary>
+        public const string GroupAccountId = "GroupAccountId";
+        /// <summary>Key of the account name column.</summary>
+        public const string GroupAccountName = "GroupAccountName";
+        /// <summary>Key of the column of the account's roles in the company.</summary>
+        public const string GroupAccountRoles = "GroupAccountRoles";
+        /// <summary>Key of the text for an account without a role in the company.</summary>
+        public const string GroupAccountNoRoles = "GroupAccountNoRoles";
+        /// <summary>Key of the status column.</summary>
+        public const string GroupAccountStatus = "GroupAccountStatus";
+        /// <summary>Key of the status of an account the company turned off.</summary>
+        public const string GroupAccountDisabled = "GroupAccountDisabled";
+        /// <summary>Key of the status of an account the head company disabled everywhere.</summary>
+        public const string GroupAccountDisabledByHead = "GroupAccountDisabledByHead";
+        /// <summary>Key of the command that shuts the account out of the company.</summary>
+        public const string GroupAccountDisable = "GroupAccountDisable";
+        /// <summary>Key of the command that lets the account in again.</summary>
+        public const string GroupAccountEnable = "GroupAccountEnable";
 
         private PolhemUIText()
         {
@@ -389,6 +427,25 @@ namespace Polhem.Definition.Language
             [CurrentPasswordRequired] = "Enter the current password.",
             [NewPasswordRequired] = "Enter the new password.",
             [NewPasswordMismatch] = "The new passwords do not match.",
+            [CompanyAccess] = "Company access",
+            [CompanyAccessTitle] = "Companies \"{0}\" may enter",
+            [CompanyAccessHint] = "Clearing a company deletes the grant, removes the account's roles there and signs it out at once.",
+            [CompanyAccessRemovePrompt] = "Delete the grant to {0}? The account loses its roles there and is signed out at once.",
+            [CompanyAccessHead] = "Head company, always",
+            [CompanyAccessGranted] = "Can enter",
+            [CompanyAccessDisabled] = "Disabled by the company",
+            [GroupAccounts] = "Group accounts",
+            [GroupAccountsHint] = "Accounts the head company lets into this company. Assign their roles on the Role form.",
+            [GroupAccountsEmpty] = "The head company has let no account into this company.",
+            [GroupAccountId] = "Login id",
+            [GroupAccountName] = "Name",
+            [GroupAccountRoles] = "Roles here",
+            [GroupAccountNoRoles] = "None",
+            [GroupAccountStatus] = "Status",
+            [GroupAccountDisabled] = "Disabled",
+            [GroupAccountDisabledByHead] = "Disabled by the head company",
+            [GroupAccountDisable] = "Disable",
+            [GroupAccountEnable] = "Enable",
         };
 
         /// <summary>
