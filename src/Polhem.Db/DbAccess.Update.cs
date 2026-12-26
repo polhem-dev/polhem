@@ -109,7 +109,8 @@ namespace Polhem.Db
         /// </summary>
         /// <remarks>
         /// Bounded rather than <c>0</c> ("as many as the provider will take"). The win is almost all
-        /// in getting off one-round-trip-per-row. Measured through <see cref="UpdateDataTables"/>
+        /// in getting off one-round-trip-per-row. Measured through
+        /// <see cref="UpdateDataTables(IReadOnlyList{DataTableUpdateSpec})"/>
         /// itself against a local SQL Server container (median of three): 100 rows 32 ms → 3 ms,
         /// 500 rows 145 ms → 9 ms. The cost was the trips, not the SQL — and a remote database only
         /// widens that gap. A bound keeps a pathologically large save from assembling one enormous
@@ -184,6 +185,21 @@ namespace Polhem.Db
         /// <returns>Rows affected per spec, aligned with the input order.</returns>
         public IReadOnlyList<int> UpdateDataTables(IReadOnlyList<DataTableUpdateSpec> specs)
         {
+            return UpdateDataTables(specs, beforeWrite: null);
+        }
+
+        /// <summary>
+        /// Writes changes from several DataTables as <see cref="UpdateDataTables(IReadOnlyList{DataTableUpdateSpec})"/>
+        /// does, after running a check inside the same transaction.
+        /// </summary>
+        /// <param name="specs">The per-table update specifications, in execution order.</param>
+        /// <param name="beforeWrite">
+        /// Runs first in the transaction, with statements of its own. An exception it throws rolls the transaction back and
+        /// reaches the caller, and nothing is written.
+        /// </param>
+        /// <returns>Rows affected per spec, aligned with the input order.</returns>
+        internal IReadOnlyList<int> UpdateDataTables(IReadOnlyList<DataTableUpdateSpec> specs, Action<DbTransaction>? beforeWrite)
+        {
             ArgumentNullException.ThrowIfNull(specs);
             if (specs.Count == 0) return Array.Empty<int>();
             foreach (var spec in specs) ValidateUpdateSpec(spec);
@@ -194,6 +210,7 @@ namespace Polhem.Db
                 try
                 {
                     tran = RunWithAnomalyDetection(s_beginSubject, () => scope.Connection!.BeginTransaction(), NoCounts);
+                    beforeWrite?.Invoke(tran);
                     var affected = new int[specs.Count];
                     for (int i = 0; i < specs.Count; i++)
                         affected[i] = ApplySpecWithAnomalyDetection(specs[i], scope.Connection!, tran);

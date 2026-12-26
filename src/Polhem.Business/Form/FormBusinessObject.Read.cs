@@ -96,7 +96,18 @@ namespace Polhem.Business.Form
         public virtual GetLookupResult GetLookup(GetLookupArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
+            return ReadLookup(args);
+        }
 
+        /// <summary>
+        /// Reads the candidates of <see cref="GetLookup"/>.
+        /// </summary>
+        /// <param name="args">The input arguments.</param>
+        /// <remarks>
+        /// Separate from the action, so that a framework form that adds candidates does not declare the action a second time.
+        /// </remarks>
+        private protected virtual GetLookupResult ReadLookup(GetLookupArgs args)
+        {
             var schema = DefineAccess.GetFormSchema(ProgId);
             var lookupFields = schema.GetLookupFields();
             var selectFields = string.Join(",",
@@ -177,7 +188,7 @@ namespace Polhem.Business.Form
         /// Default page size applied to lookup queries when the caller omits paging,
         /// so an unbounded lookup never loads a large table into memory.
         /// </summary>
-        private const int DefaultLookupPageSize = 100;
+        private protected const int DefaultLookupPageSize = 100;
 
         /// <summary>
         /// Returns a blank <c>DataSet</c> skeleton seeded with FormSchema

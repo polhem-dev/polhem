@@ -4,6 +4,7 @@ using Polhem.Db.Manager;
 using Polhem.Db.Schema;
 using Polhem.Definition;
 using Polhem.Definition.Database;
+using Polhem.Definition.Identity;
 using Polhem.Definition.Settings;
 using Polhem.Definition.Storage;
 using Polhem.ObjectCaching;
@@ -56,8 +57,12 @@ namespace Polhem.Repository.UnitTests
             builder.Execute(DbCategoryIds.Company, "st_user");
             builder.Execute(DbCategoryIds.Company, "st_user_access");
 
-            _repository = new CompanyUserRepository(TestRepositoryContext.Create(_connectionManager), Guid.Empty, string.Empty);
+            _repository = NewRepository(GroupDatabaseMode.Single);
         }
+
+        private CompanyUserRepository NewRepository(GroupDatabaseMode mode)
+            => new(TestRepositoryContext.Create(_connectionManager, services: new TestOverrideServiceProvider(
+                TestRepositoryContext.CreateServices(), (typeof(GroupDeployment), TestGroup.Deployment(Hq, mode)))), Guid.Empty, string.Empty);
 
         public void Dispose()
         {
@@ -106,6 +111,33 @@ namespace Polhem.Repository.UnitTests
             Assert.Equal(Hq, accounts[0].OwnerCompanyId);
             Assert.Equal(shared, accounts[0].RowId);
             Assert.Equal(["Alice"], Names(_repository.ListAccessible(DatabaseId, Hq)));
+        }
+
+        [DbTheory(DatabaseType.SQLite)]
+        [InlineData(GroupDatabaseMode.None)]
+        [InlineData(GroupDatabaseMode.Multiple)]
+        [DisplayName("A stored grant admits nobody in a deployment that is not a group, or whose companies have databases of their own")]
+        public void Grant_OutsideSingleDatabaseGroup_IsIgnored(GroupDatabaseMode mode)
+        {
+            var shared = InsertUser(Hq, "alice", "Alice");
+            InsertAccess(BranchA, shared, enabled: true);
+            var repository = NewRepository(mode);
+
+            Assert.Empty(repository.ListAccessible(DatabaseId, BranchA));
+            Assert.Null(repository.FindAccount(DatabaseId, BranchA, "alice"));
+            Assert.Null(repository.FindAccount(DatabaseId, BranchA, shared));
+            Assert.Equal(shared, repository.FindAccount(DatabaseId, Hq, "alice")?.RowId);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("A grant admits only an account the head company owns")]
+        public void Grant_OfAnotherCompanysAccount_IsIgnored()
+        {
+            var foreign = InsertUser(CustomerX, "mallory", "Mallory");
+            InsertAccess(BranchA, foreign, enabled: true);
+
+            Assert.Empty(_repository.ListAccessible(DatabaseId, BranchA));
+            Assert.Null(_repository.FindAccount(DatabaseId, BranchA, foreign));
         }
 
         [DbFact(DatabaseType.SQLite)]

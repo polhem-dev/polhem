@@ -14,8 +14,8 @@ namespace Polhem.Business.Form
     /// Checks the account an employee is linked to (<c>st_employee.user_rowid</c>) when a save sets it.
     /// </summary>
     /// <remarks>
-    /// The link decides the account's own and department record scope, so it may name only an account the company owns, and
-    /// an account is linked to at most one employee of the company. A link that is stored already is not checked again:
+    /// The link decides the account's own and department record scope, so it may name only an account that can enter
+    /// the company: one the company owns, or one the group's head company granted to it. An account is linked to at most one employee of the company. A link that is stored already is not checked again:
     /// an employee linked before this check existed can still be edited.
     /// <para>
     /// The table has no unique index on the column, so two saves at the same moment can still link one account twice.
@@ -31,7 +31,7 @@ namespace Polhem.Business.Form
         /// <param name="companyId">The company the save runs in.</param>
         /// <param name="schema">The form being saved. A form without the employee table is not checked.</param>
         /// <param name="dataSet">The data set about to be persisted.</param>
-        /// <exception cref="UserMessageException">An account is not the company's, or is linked to another employee.</exception>
+        /// <exception cref="UserMessageException">An account cannot enter the company, or is linked to another employee.</exception>
         internal static void Check(IServiceProvider services, string? companyId, FormSchema schema, DataSet dataSet)
         {
             var links = (schema.Tables ?? Enumerable.Empty<FormTable>())
@@ -58,7 +58,7 @@ namespace Polhem.Business.Form
                 if (stored.Contains(employeeRowId)) { continue; }
 
                 var account = users.FindAccount(company.CompanyDatabaseId, company.CompanyId, userRowId);
-                if (account is null || !StringUtilities.IsEquals(account.OwnerCompanyId, company.CompanyId)) { throw UnknownAccount(); }
+                if (account is null) { throw UnknownAccount(); }
                 if (stored.Count > 0 || !linked.Add(userRowId))
                 {
                     throw new UserMessageException(PolhemMessages.EmployeeUserLinked,
@@ -68,6 +68,6 @@ namespace Polhem.Business.Form
         }
 
         private static UserMessageException UnknownAccount()
-            => new(PolhemMessages.EmployeeUserUnknown, "The selected login account does not belong to this company.");
+            => new(PolhemMessages.EmployeeUserUnknown, "The selected login account cannot enter this company.");
     }
 }

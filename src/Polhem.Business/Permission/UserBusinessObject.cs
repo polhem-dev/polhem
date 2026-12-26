@@ -36,11 +36,17 @@ namespace Polhem.Business.Permission
     /// password cannot sign in.
     /// </para>
     /// <para>
+    /// In a company group whose companies share one database, the head company also decides here which other companies its
+    /// accounts may enter (<see cref="SetCompanyAccess"/>), and each of those companies sees the accounts let into it and can
+    /// turn them away (<see cref="GetGroupAccounts"/>, <see cref="SetGroupAccountEnabled"/>). The form itself still lists the
+    /// owned accounts only.
+    /// </para>
+    /// <para>
     /// WARNING: whoever may update accounts can set the password of an administrator and sign in as one, so the
     /// <see cref="SysProgIds.User"/> permission model is for administrators only, like <see cref="SysProgIds.Role"/>.
     /// </para>
     /// </remarks>
-    public class UserBusinessObject : FormBusinessObject
+    public partial class UserBusinessObject : FormBusinessObject
     {
         private const string UserTable = AccountTableGuard.TableName;
         private const string EnabledField = "enabled";
@@ -63,7 +69,8 @@ namespace Polhem.Business.Permission
         }
 
         /// <summary>
-        /// Sets a new password on an account the caller's company owns, and ends the account's sessions in the company.
+        /// Sets a new password on an account the caller's company owns, and ends the account's sessions in it and in the companies it
+        /// was granted to.
         /// </summary>
         /// <param name="args">The input arguments.</param>
         /// <remarks>
@@ -93,11 +100,8 @@ namespace Polhem.Business.Permission
             PasswordPolicy.Require(args.NewPassword);
 
             var company = RequireCompany();
-            var account = CreateDataFormRepository(ProgId).ExistsInScope(args.RowId, ResolveScopeFilter(PermissionActions.Update))
-                ? FindMaintained(company, args.RowId)
-                : null;
-            if (account is null
-                || !Users.ResetPassword(company.CompanyDatabaseId, company.CompanyId, account.RowId, PasswordHasher.HashPassword(args.NewPassword)))
+            var account = RequireMaintainedInScope(company, args.RowId);
+            if (!Users.ResetPassword(company.CompanyDatabaseId, company.CompanyId, account.RowId, PasswordHasher.HashPassword(args.NewPassword)))
             {
                 throw NotMaintained();
             }
@@ -204,7 +208,10 @@ namespace Polhem.Business.Permission
         {
             string userId = TrimmedUserId(row);
             // Accounts of the company's group count as well: a login id must name one account wherever it can sign in.
-            if (userId.Length > 0 && Users.FindAccount(company.CompanyDatabaseId, company.CompanyId, userId) is not null)
+            // The save checks a granted one again under a lock (`DataFormRepository`), since the head company may be granting
+            // it at this moment.
+            if (userId.Length > 0 && (Users.FindAccount(company.CompanyDatabaseId, company.CompanyId, userId) is not null
+                || GroupAccounts.Find(Services, company.CompanyDatabaseId, company.CompanyId, userId) is not null))
             {
                 throw new UserMessageException(PolhemMessages.UserIdDuplicated, "The login id '{0}' is already taken.", userId);
             }
@@ -281,9 +288,16 @@ namespace Polhem.Business.Permission
                 : null;
         }
 
+        // Ends the account's sessions in the company that owns it and in every company it was granted to.
         private void EndSessions(CompanyInfo company, Guid userRowId)
+        {
+            foreach (string companyId in GroupAccounts.CompaniesOf(Services, company.CompanyDatabaseId, userRowId, company.CompanyId))
+                EndSessionsIn(companyId, userRowId);
+        }
+
+        private void EndSessionsIn(string companyId, Guid userRowId)
             => Services.GetRequiredService<IRepositoryFactory>().Create<ISessionRepository>()
-                .DeleteUserSessions(userRowId, company.CompanyId, SessionInfoService.RemoveByStorageKey);
+                .DeleteUserSessions(userRowId, companyId, SessionInfoService.RemoveByStorageKey);
 
         private CompanyInfo RequireCompany()
         {

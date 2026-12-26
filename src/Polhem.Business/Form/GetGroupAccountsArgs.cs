@@ -1,0 +1,11 @@
+using Polhem.Api.Contracts.Form;
+
+namespace Polhem.Business.Form
+{
+    /// <summary>
+    /// Input arguments for listing the head company's accounts granted to the caller's company. Carries no fields.
+    /// </summary>
+    public sealed class GetGroupAccountsArgs : BusinessArgs, IGetGroupAccountsRequest
+    {
+    }
+}

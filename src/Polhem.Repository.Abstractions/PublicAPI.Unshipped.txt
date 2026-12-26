@@ -4,8 +4,32 @@ Polhem.Repository.Abstractions.System.CompanyAddOutcome.Added = 0 -> Polhem.Repo
 Polhem.Repository.Abstractions.System.CompanyAddOutcome.AlreadyExists = 1 -> Polhem.Repository.Abstractions.System.CompanyAddOutcome
 Polhem.Repository.Abstractions.System.CompanyAddOutcome.DatabaseHoldsAccounts = 2 -> Polhem.Repository.Abstractions.System.CompanyAddOutcome
 Polhem.Repository.Abstractions.System.CompanyAddOutcome.DatabaseInUse = 3 -> Polhem.Repository.Abstractions.System.CompanyAddOutcome
+Polhem.Repository.Abstractions.System.CompanyGrantChange
+Polhem.Repository.Abstractions.System.CompanyGrantChange.AccountFound.get -> bool
+Polhem.Repository.Abstractions.System.CompanyGrantChange.AccountFound.init -> void
+Polhem.Repository.Abstractions.System.CompanyGrantChange.Added.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Repository.Abstractions.System.CompanyGrantChange.Added.init -> void
+Polhem.Repository.Abstractions.System.CompanyGrantChange.CompanyGrantChange() -> void
+Polhem.Repository.Abstractions.System.CompanyGrantChange.ConflictingCompanies.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Repository.Abstractions.System.CompanyGrantChange.ConflictingCompanies.init -> void
+Polhem.Repository.Abstractions.System.CompanyGrantChange.Removed.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Repository.Abstractions.System.CompanyGrantChange.Removed.init -> void
+Polhem.Repository.Abstractions.System.CompanyGrantRow
+Polhem.Repository.Abstractions.System.CompanyGrantRow.CompanyGrantRow(string! companyId, bool enabled) -> void
+Polhem.Repository.Abstractions.System.CompanyGrantRow.CompanyId.get -> string!
+Polhem.Repository.Abstractions.System.CompanyGrantRow.Enabled.get -> bool
+Polhem.Repository.Abstractions.System.GroupAccountRow
+Polhem.Repository.Abstractions.System.GroupAccountRow.Account.get -> Polhem.Repository.Abstractions.System.CompanyUserRow!
+Polhem.Repository.Abstractions.System.GroupAccountRow.GrantEnabled.get -> bool
+Polhem.Repository.Abstractions.System.GroupAccountRow.GroupAccountRow(Polhem.Repository.Abstractions.System.CompanyUserRow! account, bool grantEnabled, System.Collections.Generic.IReadOnlyList<string!>! roleNames) -> void
+Polhem.Repository.Abstractions.System.GroupAccountRow.RoleNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Polhem.Repository.Abstractions.System.IAdministratorSeedRepository.AddCompany(Polhem.Repository.Abstractions.System.AdministratorSeedRecord! record, Polhem.Repository.Abstractions.System.AdministratorRoleRecord! role, bool requiresOwnDatabase) -> Polhem.Repository.Abstractions.System.CompanyAddOutcome
 Polhem.Repository.Abstractions.System.ICompanyRepository.GetCompanySummaries() -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanySummary!>!
 Polhem.Repository.Abstractions.System.ICompanyRepository.SetEnabled(string! companyId, bool enabled) -> bool
 Polhem.Repository.Abstractions.System.ICompanyRepository.SetName(string! companyId, string! companyName) -> bool
+Polhem.Repository.Abstractions.System.ICompanyUserAccessRepository
+Polhem.Repository.Abstractions.System.ICompanyUserAccessRepository.ChangeGrants(string! databaseId, System.Guid userRowId, System.Collections.Generic.IReadOnlyCollection<string!>! addedCompanyIds, System.Collections.Generic.IReadOnlyCollection<string!>! removedCompanyIds) -> Polhem.Repository.Abstractions.System.CompanyGrantChange!
+Polhem.Repository.Abstractions.System.ICompanyUserAccessRepository.ListGrants(string! databaseId, System.Guid userRowId) -> System.Collections.Generic.IReadOnlyList<Polhem.Repository.Abstractions.System.CompanyGrantRow!>!
+Polhem.Repository.Abstractions.System.ICompanyUserAccessRepository.ListGroupAccounts(string! databaseId, string! companyId) -> System.Collections.Generic.IReadOnlyList<Polhem.Repository.Abstractions.System.GroupAccountRow!>!
+Polhem.Repository.Abstractions.System.ICompanyUserAccessRepository.SetGrantEnabled(string! databaseId, string! companyId, System.Guid userRowId, bool enabled) -> bool
 Polhem.Repository.Abstractions.System.ISessionRepository.DeleteCompanySessions(string! companyId, System.Action<System.Guid>! ended) -> int

@@ -38,6 +38,8 @@ export const WireTypeNames = {
   GetChangeLogRequest: 'Polhem.Api.Core.Messages.AuditLog.GetChangeLogRequest, Polhem.Api.Core',
   GetCommonConfigurationRequest: 'Polhem.Api.Core.Messages.System.GetCommonConfigurationRequest, Polhem.Api.Core',
   GetCommonConfigurationResponse: 'Polhem.Api.Core.Messages.System.GetCommonConfigurationResponse, Polhem.Api.Core',
+  GetCompanyAccessRequest: 'Polhem.Api.Core.Messages.Form.GetCompanyAccessRequest, Polhem.Api.Core',
+  GetCompanyAccessResponse: 'Polhem.Api.Core.Messages.Form.GetCompanyAccessResponse, Polhem.Api.Core',
   GetCrossCompanyApiAnomalyLogRequest: 'Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyApiAnomalyLogRequest, Polhem.Api.Core',
   GetCrossCompanyLoginLogRequest: 'Polhem.Api.Core.Messages.AuditLog.GetCrossCompanyLoginLogRequest, Polhem.Api.Core',
   GetCustomizePluginSettingsRequest: 'Polhem.Api.Core.Messages.System.GetCustomizePluginSettingsRequest, Polhem.Api.Core',
@@ -54,6 +56,8 @@ export const WireTypeNames = {
   GetFormLayoutResponse: 'Polhem.Api.Core.Messages.System.GetFormLayoutResponse, Polhem.Api.Core',
   GetFormSchemaRequest: 'Polhem.Api.Core.Messages.System.GetFormSchemaRequest, Polhem.Api.Core',
   GetFormSchemaResponse: 'Polhem.Api.Core.Messages.System.GetFormSchemaResponse, Polhem.Api.Core',
+  GetGroupAccountsRequest: 'Polhem.Api.Core.Messages.Form.GetGroupAccountsRequest, Polhem.Api.Core',
+  GetGroupAccountsResponse: 'Polhem.Api.Core.Messages.Form.GetGroupAccountsResponse, Polhem.Api.Core',
   GetLanguageRequest: 'Polhem.Api.Core.Messages.System.GetLanguageRequest, Polhem.Api.Core',
   GetLanguageResponse: 'Polhem.Api.Core.Messages.System.GetLanguageResponse, Polhem.Api.Core',
   GetListRequest: 'Polhem.Api.Core.Messages.Form.GetListRequest, Polhem.Api.Core',
@@ -96,10 +100,14 @@ export const WireTypeNames = {
   SetApiKeyEnabledResponse: 'Polhem.Api.Core.Messages.System.SetApiKeyEnabledResponse, Polhem.Api.Core',
   SetApiKeyExpiryRequest: 'Polhem.Api.Core.Messages.System.SetApiKeyExpiryRequest, Polhem.Api.Core',
   SetApiKeyExpiryResponse: 'Polhem.Api.Core.Messages.System.SetApiKeyExpiryResponse, Polhem.Api.Core',
+  SetCompanyAccessRequest: 'Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest, Polhem.Api.Core',
+  SetCompanyAccessResponse: 'Polhem.Api.Core.Messages.Form.SetCompanyAccessResponse, Polhem.Api.Core',
   SetCompanyEnabledRequest: 'Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest, Polhem.Api.Core',
   SetCompanyEnabledResponse: 'Polhem.Api.Core.Messages.System.SetCompanyEnabledResponse, Polhem.Api.Core',
   SetDefaultUserQueryRequest: 'Polhem.Api.Core.Messages.Form.SetDefaultUserQueryRequest, Polhem.Api.Core',
   SetDefaultUserQueryResponse: 'Polhem.Api.Core.Messages.Form.SetDefaultUserQueryResponse, Polhem.Api.Core',
+  SetGroupAccountEnabledRequest: 'Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledRequest, Polhem.Api.Core',
+  SetGroupAccountEnabledResponse: 'Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledResponse, Polhem.Api.Core',
 } as const;
 
 export type WireTypeName = keyof typeof WireTypeNames;

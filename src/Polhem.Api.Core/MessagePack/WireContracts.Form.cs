@@ -17,6 +17,38 @@ namespace Polhem.Api.Core.MessagePack
             list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.ResetUserPasswordResponse>()
                 .Member(nameof(Polhem.Api.Core.Messages.Form.ResetUserPasswordResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.GetCompanyAccessRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.Form.GetCompanyAccessRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.Form.GetCompanyAccessRequest.RowId), static x => x.RowId, static (x, v) => x.RowId = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.GetCompanyAccessResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.Form.GetCompanyAccessResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.Form.GetCompanyAccessResponse.Companies), static x => x.Companies, static (x, v) => x.Companies = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest.RowId), static x => x.RowId, static (x, v) => x.RowId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest.AddedCompanyIds), static x => x.AddedCompanyIds, static (x, v) => x.AddedCompanyIds = v)
+                .Member(nameof(Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest.RemovedCompanyIds), static x => x.RemovedCompanyIds, static (x, v) => x.RemovedCompanyIds = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.SetCompanyAccessResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.Form.SetCompanyAccessResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.GetGroupAccountsRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.Form.GetGroupAccountsRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.GetGroupAccountsResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.Form.GetGroupAccountsResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.Form.GetGroupAccountsResponse.Accounts), static x => x.Accounts, static (x, v) => x.Accounts = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledRequest.RowId), static x => x.RowId, static (x, v) => x.RowId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledRequest.Enabled), static x => x.Enabled, static (x, v) => x.Enabled = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
             list.Add(WireContract.For<Polhem.Api.Core.Messages.Form.DeleteRequest>()
                 .Member(nameof(Polhem.Api.Core.Messages.Form.DeleteRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Member(nameof(Polhem.Api.Core.Messages.Form.DeleteRequest.RowId), static x => x.RowId, static (x, v) => x.RowId = v)

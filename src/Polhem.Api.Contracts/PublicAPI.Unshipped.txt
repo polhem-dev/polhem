@@ -1,4 +1,25 @@
 #nullable enable
+Polhem.Api.Contracts.Form.IGetCompanyAccessRequest
+Polhem.Api.Contracts.Form.IGetCompanyAccessRequest.RowId.get -> System.Guid
+Polhem.Api.Contracts.Form.IGetCompanyAccessResponse
+Polhem.Api.Contracts.Form.IGetCompanyAccessResponse.Companies.get -> System.Collections.Generic.List<Polhem.Definition.Identity.AccountCompanyAccess!>!
+Polhem.Api.Contracts.Form.IGetGroupAccountsRequest
+Polhem.Api.Contracts.Form.IGetGroupAccountsResponse
+Polhem.Api.Contracts.Form.IGetGroupAccountsResponse.Accounts.get -> System.Collections.Generic.List<Polhem.Definition.Identity.GroupAccountSummary!>!
+Polhem.Api.Contracts.Form.IGroupAccessConnector
+Polhem.Api.Contracts.Form.IGroupAccessConnector.GetCompanyAccessAsync(System.Guid rowId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.IGetCompanyAccessResponse!>!
+Polhem.Api.Contracts.Form.IGroupAccessConnector.GetGroupAccountsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.IGetGroupAccountsResponse!>!
+Polhem.Api.Contracts.Form.IGroupAccessConnector.SetCompanyAccessAsync(System.Guid rowId, System.Collections.Generic.IEnumerable<string!>! addedCompanyIds, System.Collections.Generic.IEnumerable<string!>! removedCompanyIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.ISetCompanyAccessResponse!>!
+Polhem.Api.Contracts.Form.IGroupAccessConnector.SetGroupAccountEnabledAsync(System.Guid rowId, bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.ISetGroupAccountEnabledResponse!>!
+Polhem.Api.Contracts.Form.ISetCompanyAccessRequest
+Polhem.Api.Contracts.Form.ISetCompanyAccessRequest.AddedCompanyIds.get -> string![]!
+Polhem.Api.Contracts.Form.ISetCompanyAccessRequest.RemovedCompanyIds.get -> string![]!
+Polhem.Api.Contracts.Form.ISetCompanyAccessRequest.RowId.get -> System.Guid
+Polhem.Api.Contracts.Form.ISetCompanyAccessResponse
+Polhem.Api.Contracts.Form.ISetGroupAccountEnabledRequest
+Polhem.Api.Contracts.Form.ISetGroupAccountEnabledRequest.Enabled.get -> bool
+Polhem.Api.Contracts.Form.ISetGroupAccountEnabledRequest.RowId.get -> System.Guid
+Polhem.Api.Contracts.Form.ISetGroupAccountEnabledResponse
 Polhem.Api.Contracts.System.IAddCompanyRequest
 Polhem.Api.Contracts.System.IAddCompanyRequest.AdministratorId.get -> string!
 Polhem.Api.Contracts.System.IAddCompanyRequest.AdministratorName.get -> string!

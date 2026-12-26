@@ -10,7 +10,7 @@ using Polhem.Tests.Shared;
 namespace Polhem.Db.UnitTests
 {
     /// <summary>
-    /// Verifies <see cref="DbAccess.UpdateDataTables"/> on SQLite, which gains a
+    /// Verifies <see cref="DbAccess.UpdateDataTables(IReadOnlyList{DataTableUpdateSpec})"/> on SQLite, which gains a
     /// <see cref="System.Data.Common.DbDataAdapter"/> through the framework's
     /// <see cref="Polhem.Db.Providers.Sqlite.SqliteProviderFactory"/> wrapper (Microsoft.Data.Sqlite
     /// ships none of its own): INSERT/UPDATE/DELETE dispatch by <see cref="DataRowState"/> inside one

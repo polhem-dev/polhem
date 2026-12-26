@@ -16,9 +16,7 @@ namespace Polhem.Repository.System
     internal sealed class CompanyUserRepository : RepositoryBase, ICompanyUserRepository
     {
         private const string UserTable = "st_user";
-        private const string AccessTable = "st_user_access";
         private const string EnabledColumn = "enabled";
-        private const string UserRowIdColumn = "user_rowid";
 
         /// <summary>
         /// Initializes a new <see cref="CompanyUserRepository"/>.
@@ -47,14 +45,13 @@ namespace Polhem.Repository.System
 
             // WARNING: both branches name the current company. The grant branch must never match a grant to
             // another company, or one customer of a shared database would list another's accounts.
+            // Without a group that honours grants only the owned accounts are read, whatever the table holds.
+            if (GroupAccountGrants.HeadCompanyOf(Context) is not { } headCompanyId) { return ListOwned(databaseId, companyId); }
             string sql =
                 $"SELECT {Columns(Q, "u")} FROM {Q(UserTable)} u " +
-                $"WHERE u.{Q(SysFields.CompanyId)} = {company} " +
-                $"OR EXISTS (SELECT 1 FROM {Q(AccessTable)} a " +
-                $"WHERE a.{Q(UserRowIdColumn)} = u.{Q(SysFields.RowId)} " +
-                $"AND a.{Q(SysFields.CompanyId)} = {company} AND a.{Q(EnabledColumn)} = {{0}}) " +
+                $"WHERE u.{Q(SysFields.CompanyId)} = {company} OR {GrantedAccount(Q, 0)} " +
                 $"ORDER BY u.{Q(SysFields.Id)}, u.{Q(SysFields.CompanyId)}";
-            return Read(databaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable, sql, true));
+            return Read(databaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable, sql, true, headCompanyId));
         }
 
         /// <inheritdoc/>
@@ -239,17 +236,25 @@ namespace Polhem.Repository.System
 
             // WARNING: the same confinement as ListAccessible. Without the company condition on both branches, a
             // customer of a shared database could sign in to another customer's company.
+            string? headCompanyId = GroupAccountGrants.HeadCompanyOf(Context);
+            string owned = $"u.{Q(SysFields.CompanyId)} = {company}";
             string sql =
                 $"SELECT {Columns(Q, "u")}, u.{Q(ProtectedFields.Password)} FROM {Q(UserTable)} u " +
-                $"WHERE u.{Q(keyColumn)} = {{0}} AND (u.{Q(SysFields.CompanyId)} = {company} " +
-                $"OR EXISTS (SELECT 1 FROM {Q(AccessTable)} a " +
-                $"WHERE a.{Q(UserRowIdColumn)} = u.{Q(SysFields.RowId)} " +
-                $"AND a.{Q(SysFields.CompanyId)} = {company} AND a.{Q(EnabledColumn)} = {{1}}))";
-            var rows = Read(databaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable, sql, key, true));
-            // NOTE: the unique index covers only the owner company, so an owned account and a granted one can share a
-            // login id until the grant write path checks it (ADR-071). Such an id matches no account rather than either.
+                $"WHERE u.{Q(keyColumn)} = {{0}} AND ({(headCompanyId == null ? owned : $"{owned} OR {GrantedAccount(Q, 1)}")})";
+            object[] values = headCompanyId == null ? [key] : [key, true, headCompanyId];
+            var rows = Read(databaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable, sql, values));
+            // NOTE: the unique index covers only the owner company, so nothing in the database keeps an owned account and a
+            // granted one from sharing a login id; the writers check it (ADR-071). Two such rows written by other means
+            // match no account rather than either.
             return rows.Count == 1 ? rows[0] : null;
         }
+
+        // Matches an account of the head company with an enabled grant to the current company. Expects `true` and the head
+        // company as the parameters `firstParameter` and the one after it.
+        private static string GrantedAccount(Func<string, string> quote, int firstParameter)
+            => $"(u.{quote(SysFields.CompanyId)} = {{{firstParameter + 1}}} AND EXISTS (SELECT 1 FROM {quote(GroupAccountGrants.AccessTable)} a " +
+               $"WHERE a.{quote(GroupAccountGrants.UserRowIdColumn)} = u.{quote(SysFields.RowId)} " +
+               $"AND a.{quote(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND a.{quote(EnabledColumn)} = {{{firstParameter}}}))";
 
         private static string Columns(Func<string, string> quote, string alias)
             => string.Join(", ",

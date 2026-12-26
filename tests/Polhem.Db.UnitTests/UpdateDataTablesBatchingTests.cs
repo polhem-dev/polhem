@@ -10,7 +10,7 @@ using Polhem.Tests.Shared;
 namespace Polhem.Db.UnitTests
 {
     /// <summary>
-    /// Multi-row writes through <see cref="DbAccess.UpdateDataTables"/> on each provider.
+    /// Multi-row writes through <see cref="DbAccess.UpdateDataTables(IReadOnlyList{DataTableUpdateSpec})"/> on each provider.
     /// </summary>
     /// <remarks>
     /// <para>

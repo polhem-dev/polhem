@@ -80,6 +80,18 @@ namespace Polhem.Northwind.Backend.UnitTests
         }
 
         [Theory]
+        [MemberData(nameof(SeededAccounts))]
+        [DisplayName("Nobody changes which companies a seeded account may enter on the demo site")]
+        public void CompanyAccess_SeededAccount_IsRefused(string userId)
+        {
+            var user = Bo<UserBusinessObject>(SignIn(), SysProgIds.User);
+            Guid rowId = RowId("st_user", userId);
+
+            AssertRefused("DemoSite.AccountFixed", () => user.SetCompanyAccess(new SetCompanyAccessArgs { RowId = rowId, AddedCompanyIds = ["other"] }));
+            AssertRefused("DemoSite.AccountFixed", () => user.SetGroupAccountEnabled(new SetGroupAccountEnabledArgs { RowId = rowId }));
+        }
+
+        [Theory]
         [InlineData("enabled", false)]
         [InlineData("culture", "zh-TW")]
         [DisplayName("A seeded account cannot be disabled or edited in the User form of the demo site")]
