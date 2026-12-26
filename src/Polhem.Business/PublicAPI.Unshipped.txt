@@ -1,4 +1,36 @@
 #nullable enable
+Polhem.Business.Form.GetCompanyAccessArgs
+Polhem.Business.Form.GetCompanyAccessArgs.GetCompanyAccessArgs() -> void
+Polhem.Business.Form.GetCompanyAccessArgs.RowId.get -> System.Guid
+Polhem.Business.Form.GetCompanyAccessArgs.RowId.set -> void
+Polhem.Business.Form.GetCompanyAccessResult
+Polhem.Business.Form.GetCompanyAccessResult.Companies.get -> System.Collections.Generic.List<Polhem.Definition.Identity.AccountCompanyAccess!>!
+Polhem.Business.Form.GetCompanyAccessResult.Companies.set -> void
+Polhem.Business.Form.GetCompanyAccessResult.GetCompanyAccessResult() -> void
+Polhem.Business.Form.GetGroupAccountsArgs
+Polhem.Business.Form.GetGroupAccountsArgs.GetGroupAccountsArgs() -> void
+Polhem.Business.Form.GetGroupAccountsResult
+Polhem.Business.Form.GetGroupAccountsResult.Accounts.get -> System.Collections.Generic.List<Polhem.Definition.Identity.GroupAccountSummary!>!
+Polhem.Business.Form.GetGroupAccountsResult.Accounts.set -> void
+Polhem.Business.Form.GetGroupAccountsResult.GetGroupAccountsResult() -> void
+Polhem.Business.Form.SetCompanyAccessArgs
+Polhem.Business.Form.SetCompanyAccessArgs.AddedCompanyIds.get -> string![]!
+Polhem.Business.Form.SetCompanyAccessArgs.AddedCompanyIds.set -> void
+Polhem.Business.Form.SetCompanyAccessArgs.RemovedCompanyIds.get -> string![]!
+Polhem.Business.Form.SetCompanyAccessArgs.RemovedCompanyIds.set -> void
+Polhem.Business.Form.SetCompanyAccessArgs.RowId.get -> System.Guid
+Polhem.Business.Form.SetCompanyAccessArgs.RowId.set -> void
+Polhem.Business.Form.SetCompanyAccessArgs.SetCompanyAccessArgs() -> void
+Polhem.Business.Form.SetCompanyAccessResult
+Polhem.Business.Form.SetCompanyAccessResult.SetCompanyAccessResult() -> void
+Polhem.Business.Form.SetGroupAccountEnabledArgs
+Polhem.Business.Form.SetGroupAccountEnabledArgs.Enabled.get -> bool
+Polhem.Business.Form.SetGroupAccountEnabledArgs.Enabled.set -> void
+Polhem.Business.Form.SetGroupAccountEnabledArgs.RowId.get -> System.Guid
+Polhem.Business.Form.SetGroupAccountEnabledArgs.RowId.set -> void
+Polhem.Business.Form.SetGroupAccountEnabledArgs.SetGroupAccountEnabledArgs() -> void
+Polhem.Business.Form.SetGroupAccountEnabledResult
+Polhem.Business.Form.SetGroupAccountEnabledResult.SetGroupAccountEnabledResult() -> void
 Polhem.Business.System.AddCompanyArgs
 Polhem.Business.System.AddCompanyArgs.AddCompanyArgs() -> void
 Polhem.Business.System.AddCompanyArgs.AdministratorId.get -> string!
@@ -47,6 +79,11 @@ Polhem.Business.System.SetCompanyEnabledArgs.Enabled.set -> void
 Polhem.Business.System.SetCompanyEnabledArgs.SetCompanyEnabledArgs() -> void
 Polhem.Business.System.SetCompanyEnabledResult
 Polhem.Business.System.SetCompanyEnabledResult.SetCompanyEnabledResult() -> void
+override Polhem.Business.Permission.UserBusinessObject.ResolveRelationRow(System.Guid rowId, System.Collections.Generic.IEnumerable<string!>! fieldNames) -> System.Data.DataRow?
+virtual Polhem.Business.Permission.UserBusinessObject.GetCompanyAccess(Polhem.Business.Form.GetCompanyAccessArgs! args) -> Polhem.Business.Form.GetCompanyAccessResult!
+virtual Polhem.Business.Permission.UserBusinessObject.GetGroupAccounts(Polhem.Business.Form.GetGroupAccountsArgs! args) -> Polhem.Business.Form.GetGroupAccountsResult!
+virtual Polhem.Business.Permission.UserBusinessObject.SetCompanyAccess(Polhem.Business.Form.SetCompanyAccessArgs! args) -> Polhem.Business.Form.SetCompanyAccessResult!
+virtual Polhem.Business.Permission.UserBusinessObject.SetGroupAccountEnabled(Polhem.Business.Form.SetGroupAccountEnabledArgs! args) -> Polhem.Business.Form.SetGroupAccountEnabledResult!
 virtual Polhem.Business.System.SystemBusinessObject.AddCompany(Polhem.Business.System.AddCompanyArgs! args) -> Polhem.Business.System.AddCompanyResult!
 virtual Polhem.Business.System.SystemBusinessObject.ListCompanies(Polhem.Business.System.ListCompaniesArgs! args) -> Polhem.Business.System.ListCompaniesResult!
 virtual Polhem.Business.System.SystemBusinessObject.RenameCompany(Polhem.Business.System.RenameCompanyArgs! args) -> Polhem.Business.System.RenameCompanyResult!

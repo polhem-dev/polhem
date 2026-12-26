@@ -117,6 +117,7 @@ See [Tenant Customization](../definitions/customization.md).
 | Mechanism | What it provides |
 |-----------|------------------|
 | **Company scope** | Each company has its own settings, and a database of its own or one shared with other companies, whose rows are separated by `sys_company_id` ([Database Settings §5.5](../database/database-settings-guide.md#55-companies-sharing-a-company-database)); a session belongs to the company it signed in to |
+| **Company group** | A deployment can name a head company, which lets its accounts into the other companies; each of them can disable the access and assigns the roles ([Database Settings §5.6](../database/database-settings-guide.md#56-a-company-group)) |
 | **Customize overlay** | Per-tenant overrides for FormLayout, LanguageResource, ProgramSettings, MenuSettings and PluginSettings, without forking the base definitions |
 | **Department tree** | Per-company organisational hierarchy exposed as a typed tree |
 | **Employee context** | The employee record and department behind the current user, resolved at sign-in and kept on the session for record-scope filtering |

@@ -121,7 +121,11 @@ namespace Polhem.Business.UnitTests
 
             // Account maintenance: UserBusinessObject, the reserved `User` form.
             // Encoded for the reason `ChangePassword` gives. It needs the form's `Update` permission and an account the caller's company owns.
+            new ApiSurfaceEntry("UserBusinessObject", "GetCompanyAccess",        ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated),
+            new ApiSurfaceEntry("UserBusinessObject", "GetGroupAccounts",        ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated),
             new ApiSurfaceEntry("UserBusinessObject", "ResetUserPassword",       ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
+            new ApiSurfaceEntry("UserBusinessObject", "SetCompanyAccess",        ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
+            new ApiSurfaceEntry("UserBusinessObject", "SetGroupAccountEnabled",  ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
         };
 
         [Fact]

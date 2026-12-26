@@ -17,8 +17,10 @@ Details and migration steps: [docs/en/changelogs/1.18.0.md](docs/en/changelogs/1
 
 - **Breaking:** The interfaces `ISysInfoConfiguration`, `ICompanyRepository`, `ISessionRepository` and `IAdministratorSeedRepository` gain members.
 - **Breaking (wire):** `CompanyInfo` carries `IsHeadCompany`, and the wire gains the messages of the company page.
+- **Breaking:** Grants in `st_user_access` count only in a company group whose companies share one database, and no form may write them.
 - The operator console of the Avalonia and Blazor shells opens on a company page that lists, adds, renames, disables and enables companies.
 - A deployment can be set up as a company group with a head company, and its host checks the group settings against the companies at startup.
+- The head company of a group lets its accounts into the other companies, which list them on a page of their own and can disable them.
 
 ## [1.17.0] - 2026-12-24
 

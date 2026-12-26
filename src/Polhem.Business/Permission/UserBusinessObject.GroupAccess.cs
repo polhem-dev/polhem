@@ -1,0 +1,384 @@
+using System.Data;
+using Polhem.Business.AuditLog;
+using Polhem.Business.Form;
+using Polhem.Core;
+using Polhem.Core.Exceptions;
+using Polhem.Definition;
+using Polhem.Definition.Attributes;
+using Polhem.Definition.Identity;
+using Polhem.Definition.Language;
+using Polhem.Definition.Logging;
+using Polhem.Definition.Paging;
+using Polhem.Definition.Security;
+using Polhem.Definition.Settings;
+using Polhem.Repository.Abstractions.Factories;
+using Polhem.Repository.Abstractions.System;
+using Microsoft.Extensions.Logging;
+
+namespace Polhem.Business.Permission
+{
+    /// <summary>
+    /// The part of <see cref="UserBusinessObject"/> that lets accounts of a group's head company into its other companies.
+    /// </summary>
+    /// <remarks>
+    /// IMPORTANT: who may do what follows from the company of the session and never from an argument. The head company adds
+    /// and deletes grants of the accounts it owns; any other company turns the grants to itself on and off. Whether a
+    /// company is the head company comes from the injected <see cref="GroupDeployment"/>.
+    /// </remarks>
+    public partial class UserBusinessObject
+    {
+        private const string AccessTable = "st_user_access";
+
+        /// <summary>
+        /// Lists the companies of the group and whether an account of the head company may enter them.
+        /// </summary>
+        /// <param name="args">The input arguments.</param>
+        /// <remarks>
+        /// For a session in the head company only. Needs the <c>Update</c> permission on the form, and the account must be in
+        /// the caller's record scope for it. It returns the enabled companies, and a disabled one while the account still has
+        /// a grant to it, so that the grant can be deleted. Nothing else about a company is returned, not even the roles the
+        /// account holds there.
+        /// </remarks>
+        /// <exception cref="ForbiddenException">Thrown when the caller may not update accounts.</exception>
+        /// <exception cref="UserMessageException">
+        /// Thrown when the deployment supports no grants, the caller is not in the head company, or the head company does not
+        /// maintain the account.
+        /// </exception>
+        [ApiAccessControl(ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated)]
+        public virtual GetCompanyAccessResult GetCompanyAccess(GetCompanyAccessArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+            RequireLiveSession();
+            Authorize(PermissionActions.Update);
+            var company = RequireHeadCompany();
+            var account = RequireMaintainedInScope(company, args.RowId);
+
+            var grants = Grants.ListGrants(company.CompanyDatabaseId, account.RowId)
+                .ToDictionary(grant => grant.CompanyId, StringComparer.OrdinalIgnoreCase);
+            var companies = CompaniesSharing(company)
+                .Where(item => item.Enabled || grants.ContainsKey(item.CompanyId))
+                .Select(item =>
+                {
+                    bool isHead = Group.IsHeadCompany(item.CompanyId);
+                    var grant = grants.GetValueOrDefault(item.CompanyId);
+                    return new AccountCompanyAccess
+                    {
+                        CompanyId = item.CompanyId,
+                        CompanyName = item.CompanyName,
+                        IsHeadCompany = isHead,
+                        Granted = isHead || grant is not null,
+                        Enabled = isHead || grant is { Enabled: true },
+                    };
+                })
+                .OrderByDescending(item => item.IsHeadCompany);
+            return new GetCompanyAccessResult { Companies = [.. companies] };
+        }
+
+        /// <summary>
+        /// Lets an account of the head company into other companies of the group and shuts it out of others.
+        /// </summary>
+        /// <param name="args">The input arguments.</param>
+        /// <remarks>
+        /// For a session in the head company only, and only for an account the head company owns. Needs the <c>Update</c>
+        /// permission on the form, and the account must be in the caller's record scope for it.
+        /// <para>
+        /// A company that already has a grant is left as it is: one the company turned off stays off. Shutting the account out
+        /// deletes the grant and the account's roles in that company and ends its sessions there, on every server; the
+        /// company's other data about the person stays. All changes are stored together or not at all.
+        /// </para>
+        /// <para>
+        /// The change is stored before the sessions end. When ending them fails, the call reports the error although the
+        /// change already holds; calling it again ends them.
+        /// </para>
+        /// </remarks>
+        /// <exception cref="ForbiddenException">Thrown when the caller may not update accounts.</exception>
+        /// <exception cref="UserMessageException">
+        /// Thrown when the deployment supports no grants, the caller is not in the head company, the head company does not
+        /// maintain the account, a company to add does not exist or is disabled, or a company to add already has an account with
+        /// the same login id.
+        /// </exception>
+        [ApiAccessControl(ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated,
+            ReplayProtection = ApiReplayProtection.UniqueSequence)]
+        public virtual SetCompanyAccessResult SetCompanyAccess(SetCompanyAccessArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+            RequireLiveSession();
+            Authorize(PermissionActions.Update);
+            var company = RequireHeadCompany();
+            var account = RequireMaintainedInScope(company, args.RowId);
+
+            string[] added = NormalizeIds(args.AddedCompanyIds);
+            string[] removed = NormalizeIds(args.RemovedCompanyIds);
+            // A disabled company takes no new grant and can still lose one.
+            var others = CompaniesSharing(company).Where(item => !Group.IsHeadCompany(item.CompanyId))
+                .ToDictionary(item => item.CompanyId, item => item.Enabled, StringComparer.OrdinalIgnoreCase);
+            string? refused = added.FirstOrDefault(id => !others.GetValueOrDefault(id) || removed.Contains(id, StringComparer.OrdinalIgnoreCase))
+                ?? removed.FirstOrDefault(id => !others.ContainsKey(id));
+            if (refused is not null)
+            {
+                throw new UserMessageException(PolhemMessages.UserGrantCompanyUnknown,
+                    "The company '{0}' does not exist or is disabled.", refused);
+            }
+
+            var change = Grants.ChangeGrants(company.CompanyDatabaseId, account.RowId, added, removed);
+            if (!change.AccountFound) { throw NotMaintained(); }
+            if (change.ConflictingCompanies.Count > 0)
+            {
+                throw new UserMessageException(PolhemMessages.UserGrantIdTaken,
+                    "The company '{0}' already has an account with the login id '{1}', so this one cannot be let into it.",
+                    string.Join(", ", change.ConflictingCompanies), account.UserId);
+            }
+
+            foreach (string companyId in change.Added) { AuditAccess(UserActions.SetCompanyAccess, account, SysFields.CompanyId, string.Empty, companyId); }
+            foreach (string companyId in change.Removed) { AuditAccess(UserActions.SetCompanyAccess, account, SysFields.CompanyId, companyId, string.Empty); }
+            var logger = Services.GetService<ILogger<UserBusinessObject>>();
+            foreach (string companyId in change.Added.Concat(removed))
+                PermissionFormSupport.InvalidatePermissions(Services, AccessToken, companyId, logger);
+            foreach (string companyId in removed)
+                EndSessionsIn(companyId, account.RowId);
+            return new SetCompanyAccessResult();
+        }
+
+        /// <summary>
+        /// Lists the head company's accounts that were granted access to the caller's company, with their roles there.
+        /// </summary>
+        /// <param name="args">The input arguments.</param>
+        /// <remarks>
+        /// For a session in a company of the group other than the head company. Needs the <c>Read</c> permission on the form.
+        /// The accounts are outside every record scope but the unrestricted one, so a caller with a narrower scope gets none.
+        /// </remarks>
+        /// <exception cref="ForbiddenException">Thrown when the caller may not read accounts.</exception>
+        /// <exception cref="UserMessageException">
+        /// Thrown when the deployment supports no grants, or the caller is in the head company.
+        /// </exception>
+        [ApiAccessControl(ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated)]
+        public virtual GetGroupAccountsResult GetGroupAccounts(GetGroupAccountsArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+            RequireLiveSession();
+            Authorize(PermissionActions.Read);
+            var company = RequireOtherCompany();
+            if (ResolveScopeFilter(PermissionActions.Read) is not null) { return new GetGroupAccountsResult(); }
+
+            return new GetGroupAccountsResult
+            {
+                Accounts = [.. Grants.ListGroupAccounts(company.CompanyDatabaseId, company.CompanyId).Select(row => new GroupAccountSummary
+                {
+                    RowId = row.Account.RowId,
+                    UserId = row.Account.UserId,
+                    UserName = row.Account.UserName,
+                    RoleNames = [.. row.RoleNames],
+                    AccountEnabled = row.Account.Enabled,
+                    Enabled = row.GrantEnabled,
+                })],
+            };
+        }
+
+        /// <summary>
+        /// Turns the access of a head-company account to the caller's company on or off.
+        /// </summary>
+        /// <param name="args">The input arguments.</param>
+        /// <remarks>
+        /// For a session in a company of the group other than the head company, and only for that company. Needs the
+        /// <c>Update</c> permission on the form with an unrestricted record scope. It neither adds nor deletes a grant.
+        /// Turning the access off ends the account's sessions in the company, on every server, and leaves its roles for when
+        /// it is turned on again. When ending the sessions fails, calling it again ends them.
+        /// </remarks>
+        /// <exception cref="ForbiddenException">Thrown when the caller may not update accounts.</exception>
+        /// <exception cref="UserMessageException">
+        /// Thrown when the deployment supports no grants, the caller is in the head company or names their own account, or the
+        /// account was not granted to the company.
+        /// </exception>
+        [ApiAccessControl(ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated,
+            ReplayProtection = ApiReplayProtection.UniqueSequence)]
+        public virtual SetGroupAccountEnabledResult SetGroupAccountEnabled(SetGroupAccountEnabledArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+            RequireLiveSession();
+            Authorize(PermissionActions.Update);
+            var company = RequireOtherCompany();
+            var row = ResolveScopeFilter(PermissionActions.Update) is null
+                ? Grants.ListGroupAccounts(company.CompanyDatabaseId, company.CompanyId).FirstOrDefault(item => item.Account.RowId == args.RowId)
+                : null;
+            if (row is null) { throw GrantNotFound(); }
+            if (row.Account.RowId == CompanyScope.UserRowId)
+            {
+                // IMPORTANT: refused in both directions. A server keeps accepting an ended session until it reads the
+                // notification, and in that time the account could undo the change that ended it. The caller's own access is
+                // on in every other case, so there is nothing to turn on.
+                throw args.Enabled ? GrantNotFound()
+                    : new UserMessageException(PolhemMessages.UserDisablesSelf, "You cannot disable your own account.");
+            }
+
+            if (!Grants.SetGrantEnabled(company.CompanyDatabaseId, company.CompanyId, row.Account.RowId, args.Enabled)) { throw GrantNotFound(); }
+            if (row.GrantEnabled != args.Enabled)
+                AuditAccess(UserActions.SetGroupAccountEnabled, row.Account, EnabledField, row.GrantEnabled, args.Enabled);
+            // Also when the grant was off already, so that a call whose sessions did not end can be repeated.
+            if (!args.Enabled) { EndSessionsIn(company.CompanyId, row.Account.RowId); }
+            return new SetGroupAccountEnabledResult();
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>
+        /// In a company the group's head company let accounts into, those accounts follow the ones the company owns, so that
+        /// an employee can be linked to one. An account whose access the company turned off is not offered. Of the lookup
+        /// fields they fill the login id, the name and the enabled state; the rest stays empty.
+        /// <para>
+        /// They are left out for a caller whose record scope is restricted, and when <see cref="FormBusinessObject.GetLookupFilter"/>
+        /// returns a filter, which is written for the form's own rows. A subclass that wants both overrides
+        /// <see cref="FormBusinessObject.GetLookup"/> and <see cref="ResolveRelationRow"/>.
+        /// </para>
+        /// </remarks>
+        private protected override GetLookupResult ReadLookup(GetLookupArgs args)
+        {
+            var granted = PickableGroupAccounts()
+                .Where(account => StringUtilities.IsEmpty(args.SearchText)
+                    || account.UserId.Contains(args.SearchText, StringComparison.OrdinalIgnoreCase)
+                    || account.UserName.Contains(args.SearchText, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (granted.Count == 0) { return base.ReadLookup(args); }
+
+            // The owned rows are counted to know on which page the granted ones start.
+            bool countAsked = args.Paging?.IncludeTotalCount == true;
+            var result = base.ReadLookup(new GetLookupArgs
+            {
+                SearchText = args.SearchText,
+                Paging = new PagingOptions
+                {
+                    Page = args.Paging?.Page ?? 1,
+                    PageSize = args.Paging?.PageSize ?? DefaultLookupPageSize,
+                    IncludeTotalCount = true,
+                },
+            });
+            if (result is not { Table: { } table, Paging: { TotalCount: { } owned } paging }) { return result; }
+
+            long pageStart = (long)(paging.Page - 1) * paging.PageSize;
+            long skip = Math.Max(0, pageStart - owned);
+            foreach (var account in granted.Skip((int)Math.Min(skip, int.MaxValue)).Take(paging.PageSize - table.Rows.Count))
+                AddAccountRow(table, account);
+            table.AcceptChanges();
+            result.Paging = new PagingInfo
+            {
+                Page = paging.Page,
+                PageSize = paging.PageSize,
+                TotalCount = countAsked ? owned + granted.Count : null,
+                HasMore = pageStart + paging.PageSize < (long)owned + granted.Count,
+            };
+            return result;
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>Finds the accounts <see cref="FormBusinessObject.GetLookup"/> offers, the granted ones included.</remarks>
+        protected internal override DataRow? ResolveRelationRow(Guid rowId, IEnumerable<string> fieldNames)
+        {
+            ArgumentNullException.ThrowIfNull(fieldNames);
+            var names = fieldNames.ToList();
+            if (base.ResolveRelationRow(rowId, names) is { } owned) { return owned; }
+            if (PickableGroupAccounts().FirstOrDefault(account => account.RowId == rowId) is not { } granted) { return null; }
+
+            var table = new DataTable(ProgId) { Locale = global::System.Globalization.CultureInfo.InvariantCulture };
+            table.Columns.Add(SysFields.RowId, typeof(Guid));
+            var fields = DefineAccess.GetFormSchema(ProgId).MasterTable?.Fields;
+            foreach (string name in names.Where(name => fields?.Contains(name) == true && !table.Columns.Contains(name)))
+                table.Columns.Add(name, StringUtilities.IsEquals(name, EnabledField) ? typeof(bool) : typeof(string));
+            AddAccountRow(table, granted);
+            return table.Rows[0];
+        }
+
+        // The accounts granted to the caller's company that a lookup may offer.
+        private IReadOnlyList<CompanyUserRow> PickableGroupAccounts()
+        {
+            if (Group is not { IsGroup: true, DatabaseMode: GroupDatabaseMode.Single } || GetLookupFilter() is not null) { return []; }
+            if (LookupAppliesRecordScope && ResolveScopeFilter(PermissionActions.Read) is not null) { return []; }
+            var company = RequireCompany();
+            return [.. Grants.ListGroupAccounts(company.CompanyDatabaseId, company.CompanyId).Where(row => row.GrantEnabled).Select(row => row.Account)];
+        }
+
+        private static void AddAccountRow(DataTable table, CompanyUserRow account)
+        {
+            var row = table.NewRow();
+            foreach (DataColumn column in table.Columns)
+            {
+                object? value = column.ColumnName.ToLowerInvariant() switch
+                {
+                    SysFields.RowId => account.RowId,
+                    SysFields.Id => account.UserId,
+                    SysFields.Name => account.UserName,
+                    EnabledField => account.Enabled,
+                    _ => null,
+                };
+                row[column] = value switch
+                {
+                    null => column.DataType == typeof(string) ? string.Empty : DBNull.Value,
+                    Guid rowId when column.DataType == typeof(string) => rowId.ToString(),
+                    _ => value,
+                };
+            }
+            table.Rows.Add(row);
+        }
+
+        // An empty id stays in the list, where the caller refuses it.
+        private static string[] NormalizeIds(string[]? companyIds)
+            => [.. (companyIds ?? []).Select(id => CompanyInfo.NormalizeId((id ?? string.Empty).Trim())).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+        private CompanyUserRow RequireMaintainedInScope(CompanyInfo company, Guid rowId)
+            => (CreateDataFormRepository(ProgId).ExistsInScope(rowId, ResolveScopeFilter(PermissionActions.Update))
+                ? FindMaintained(company, rowId)
+                : null) ?? throw NotMaintained();
+
+        private CompanyInfo RequireHeadCompany()
+        {
+            RequireGrants();
+            var company = RequireCompany();
+            return Group.IsHeadCompany(company.CompanyId)
+                ? company
+                : throw new UserMessageException(PolhemMessages.UserGrantsHeadOnly,
+                    "Only the head company decides which companies an account may enter.");
+        }
+
+        private CompanyInfo RequireOtherCompany()
+        {
+            RequireGrants();
+            var company = RequireCompany();
+            return Group.IsHeadCompany(company.CompanyId)
+                ? throw new UserMessageException(PolhemMessages.UserGrantsNotForHead,
+                    "The head company uses its own accounts; none are granted to it.")
+                : company;
+        }
+
+        private void RequireGrants()
+        {
+            if (!Group.IsGroup)
+            {
+                throw new UserMessageException(PolhemMessages.UserGrantsUnavailable,
+                    "Accounts can be let into other companies only in a company group.");
+            }
+            if (Group.DatabaseMode != GroupDatabaseMode.Single)
+            {
+                throw new UserMessageException(PolhemMessages.UserGrantsMultipleDatabases,
+                    "The companies of this group use separate databases, where letting accounts into other companies is not supported yet.");
+            }
+        }
+
+        private IEnumerable<CompanySummary> CompaniesSharing(CompanyInfo company)
+            => Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyRepository>().GetCompanySummaries()
+                .Where(item => StringUtilities.IsEquals(item.CompanyDatabaseId, company.CompanyDatabaseId));
+
+        private void AuditAccess(string action, CompanyUserRow account, string fieldName, object before, object after)
+        {
+            if (!ChangeAuditEnabled()) { return; }
+            string rowKey = account.RowId.ToString();
+            WriteAuditBestEffort(action, rowKey, () => WriteChangeAudit(ChangeKind.Update, rowKey,
+                AuditDiffGram.ForFieldUpdate(AccessTable, rowKey, fieldName, before, after, [(SysFields.Id, account.UserId)]),
+                MasterTableNameOf(DefineAccess.GetFormSchema(ProgId)), ProgId + "." + action));
+        }
+
+        private GroupDeployment Group => Services.GetRequiredService<GroupDeployment>();
+
+        private ICompanyUserAccessRepository Grants
+            => Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserAccessRepository>();
+
+        private static UserMessageException GrantNotFound()
+            => new(PolhemMessages.UserGrantNotFound, "The account was not granted access to this company.");
+    }
+}

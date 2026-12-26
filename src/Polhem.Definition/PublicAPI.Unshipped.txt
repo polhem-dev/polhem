@@ -1,4 +1,16 @@
 #nullable enable
+Polhem.Definition.Identity.AccountCompanyAccess
+Polhem.Definition.Identity.AccountCompanyAccess.AccountCompanyAccess() -> void
+Polhem.Definition.Identity.AccountCompanyAccess.CompanyId.get -> string!
+Polhem.Definition.Identity.AccountCompanyAccess.CompanyId.set -> void
+Polhem.Definition.Identity.AccountCompanyAccess.CompanyName.get -> string!
+Polhem.Definition.Identity.AccountCompanyAccess.CompanyName.set -> void
+Polhem.Definition.Identity.AccountCompanyAccess.Enabled.get -> bool
+Polhem.Definition.Identity.AccountCompanyAccess.Enabled.set -> void
+Polhem.Definition.Identity.AccountCompanyAccess.Granted.get -> bool
+Polhem.Definition.Identity.AccountCompanyAccess.Granted.set -> void
+Polhem.Definition.Identity.AccountCompanyAccess.IsHeadCompany.get -> bool
+Polhem.Definition.Identity.AccountCompanyAccess.IsHeadCompany.set -> void
 Polhem.Definition.Identity.CompanyInfo.IsHeadCompany.get -> bool
 Polhem.Definition.Identity.CompanyInfo.IsHeadCompany.init -> void
 Polhem.Definition.Identity.CompanySummary
@@ -14,6 +26,20 @@ Polhem.Definition.Identity.CompanySummary.Enabled.set -> void
 Polhem.Definition.Identity.CompanySummary.IsHeadCompany.get -> bool
 Polhem.Definition.Identity.CompanySummary.IsHeadCompany.set -> void
 Polhem.Definition.Identity.DeploymentAction.ManageCompany = 7 -> Polhem.Definition.Identity.DeploymentAction
+Polhem.Definition.Identity.GroupAccountSummary
+Polhem.Definition.Identity.GroupAccountSummary.AccountEnabled.get -> bool
+Polhem.Definition.Identity.GroupAccountSummary.AccountEnabled.set -> void
+Polhem.Definition.Identity.GroupAccountSummary.Enabled.get -> bool
+Polhem.Definition.Identity.GroupAccountSummary.Enabled.set -> void
+Polhem.Definition.Identity.GroupAccountSummary.GroupAccountSummary() -> void
+Polhem.Definition.Identity.GroupAccountSummary.RoleNames.get -> string![]!
+Polhem.Definition.Identity.GroupAccountSummary.RoleNames.set -> void
+Polhem.Definition.Identity.GroupAccountSummary.RowId.get -> System.Guid
+Polhem.Definition.Identity.GroupAccountSummary.RowId.set -> void
+Polhem.Definition.Identity.GroupAccountSummary.UserId.get -> string!
+Polhem.Definition.Identity.GroupAccountSummary.UserId.set -> void
+Polhem.Definition.Identity.GroupAccountSummary.UserName.get -> string!
+Polhem.Definition.Identity.GroupAccountSummary.UserName.set -> void
 Polhem.Definition.Identity.GroupDeployment
 Polhem.Definition.Identity.GroupDeployment.DatabaseMode.get -> Polhem.Definition.Settings.GroupDatabaseMode
 Polhem.Definition.Identity.GroupDeployment.GroupDeployment(Polhem.Definition.Settings.SystemSettings! settings) -> void
@@ -41,7 +67,37 @@ const Polhem.Definition.Language.PolhemMessages.CompanyHeadNotDisabled = "Polhem
 const Polhem.Definition.Language.PolhemMessages.CompanyInvalidId = "PolhemMessages.Company.InvalidId" -> string!
 const Polhem.Definition.Language.PolhemMessages.CompanyNameInvalid = "PolhemMessages.Company.NameInvalid" -> string!
 const Polhem.Definition.Language.PolhemMessages.CompanyNotFound = "PolhemMessages.Company.NotFound" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantCompanyUnknown = "PolhemMessages.User.GrantCompanyUnknown" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantIdTaken = "PolhemMessages.User.GrantIdTaken" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantNotFound = "PolhemMessages.User.GrantNotFound" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantsHeadOnly = "PolhemMessages.User.GrantsHeadOnly" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantsMultipleDatabases = "PolhemMessages.User.GrantsMultipleDatabases" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantsNotForHead = "PolhemMessages.User.GrantsNotForHead" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantsUnavailable = "PolhemMessages.User.GrantsUnavailable" -> string!
 const Polhem.Definition.SystemActions.AddCompany = "AddCompany" -> string!
 const Polhem.Definition.SystemActions.ListCompanies = "ListCompanies" -> string!
 const Polhem.Definition.SystemActions.RenameCompany = "RenameCompany" -> string!
 const Polhem.Definition.SystemActions.SetCompanyEnabled = "SetCompanyEnabled" -> string!
+const Polhem.Definition.UserActions.GetCompanyAccess = "GetCompanyAccess" -> string!
+const Polhem.Definition.UserActions.GetGroupAccounts = "GetGroupAccounts" -> string!
+const Polhem.Definition.UserActions.SetCompanyAccess = "SetCompanyAccess" -> string!
+const Polhem.Definition.UserActions.SetGroupAccountEnabled = "SetGroupAccountEnabled" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccess = "CompanyAccess" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessTitle = "CompanyAccessTitle" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessHint = "CompanyAccessHint" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessRemovePrompt = "CompanyAccessRemovePrompt" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessHead = "CompanyAccessHead" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessGranted = "CompanyAccessGranted" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessDisabled = "CompanyAccessDisabled" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccounts = "GroupAccounts" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountsHint = "GroupAccountsHint" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountsEmpty = "GroupAccountsEmpty" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountId = "GroupAccountId" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountName = "GroupAccountName" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountRoles = "GroupAccountRoles" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountNoRoles = "GroupAccountNoRoles" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountStatus = "GroupAccountStatus" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountDisabled = "GroupAccountDisabled" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountDisabledByHead = "GroupAccountDisabledByHead" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountDisable = "GroupAccountDisable" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountEnable = "GroupAccountEnable" -> string!

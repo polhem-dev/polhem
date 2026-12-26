@@ -32,6 +32,21 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Definition.Identity.CompanyListItem.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
                 .Member(nameof(Polhem.Definition.Identity.CompanyListItem.CompanyName), static x => x.CompanyName, static (x, v) => x.CompanyName = v)
                 .Build());
+            list.Add(WireContract.For<Polhem.Definition.Identity.AccountCompanyAccess>()
+                .Member(nameof(Polhem.Definition.Identity.AccountCompanyAccess.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
+                .Member(nameof(Polhem.Definition.Identity.AccountCompanyAccess.CompanyName), static x => x.CompanyName, static (x, v) => x.CompanyName = v)
+                .Member(nameof(Polhem.Definition.Identity.AccountCompanyAccess.IsHeadCompany), static x => x.IsHeadCompany, static (x, v) => x.IsHeadCompany = v)
+                .Member(nameof(Polhem.Definition.Identity.AccountCompanyAccess.Granted), static x => x.Granted, static (x, v) => x.Granted = v)
+                .Member(nameof(Polhem.Definition.Identity.AccountCompanyAccess.Enabled), static x => x.Enabled, static (x, v) => x.Enabled = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Definition.Identity.GroupAccountSummary>()
+                .Member(nameof(Polhem.Definition.Identity.GroupAccountSummary.RowId), static x => x.RowId, static (x, v) => x.RowId = v)
+                .Member(nameof(Polhem.Definition.Identity.GroupAccountSummary.UserId), static x => x.UserId, static (x, v) => x.UserId = v)
+                .Member(nameof(Polhem.Definition.Identity.GroupAccountSummary.UserName), static x => x.UserName, static (x, v) => x.UserName = v)
+                .Member(nameof(Polhem.Definition.Identity.GroupAccountSummary.RoleNames), static x => x.RoleNames, static (x, v) => x.RoleNames = v)
+                .Member(nameof(Polhem.Definition.Identity.GroupAccountSummary.AccountEnabled), static x => x.AccountEnabled, static (x, v) => x.AccountEnabled = v)
+                .Member(nameof(Polhem.Definition.Identity.GroupAccountSummary.Enabled), static x => x.Enabled, static (x, v) => x.Enabled = v)
+                .Build());
             list.Add(WireContract.For<Polhem.Definition.Identity.CompanySummary>()
                 .Member(nameof(Polhem.Definition.Identity.CompanySummary.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
                 .Member(nameof(Polhem.Definition.Identity.CompanySummary.CompanyName), static x => x.CompanyName, static (x, v) => x.CompanyName = v)

@@ -287,20 +287,23 @@ namespace Polhem.Business.Permission
 
         /// <summary>
         /// Gets the row id of the account with the login id, or <see cref="Guid.Empty"/> when the session's company
-        /// neither owns such an account nor has an enabled grant for one.
+        /// neither owns such an account nor was granted one.
         /// </summary>
         /// <remarks>
         /// One lookup by login id and company (<see cref="ICompanyUserRepository.FindAccount(string, string, string)"/>):
         /// a login id is unique only within its owner company, so looking it up without the company could name another
-        /// customer's account. A disabled account is accepted: it keeps its roles for when it is enabled again.
+        /// customer's account. A disabled account is accepted: it keeps its roles for when it is enabled again. So is a
+        /// group account whose grant the company turned off, or a role that lists one could no longer be saved.
         /// </remarks>
         private Guid ResolveUserRowId(string userId)
         {
             string? companyId = CompanyScope.CompanyId;
             string? databaseId = CompanyDatabaseId();
             if (string.IsNullOrEmpty(companyId) || databaseId is null || StringUtilities.IsEmpty(userId)) { return Guid.Empty; }
-            var users = Services.GetService<IRepositoryFactory>()?.Create<ICompanyUserRepository>(AccessToken);
-            return users?.FindAccount(databaseId, companyId, userId)?.RowId ?? Guid.Empty;
+            if (Services.GetService<IRepositoryFactory>() is not { } factory) { return Guid.Empty; }
+            return factory.Create<ICompanyUserRepository>(AccessToken).FindAccount(databaseId, companyId, userId)?.RowId
+                ?? GroupAccounts.Find(Services, databaseId, companyId, userId)?.Account.RowId
+                ?? Guid.Empty;
         }
 
         private string GetUserId(Guid userRowId)

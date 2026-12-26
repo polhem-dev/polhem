@@ -1,0 +1,67 @@
+@namespace Polhem.Web.Blazor.Mud.Components
+@inherits CompanyAccessDialogBase
+@implements IAsyncDisposable
+@using Polhem.Definition.Language
+@using Polhem.UI.Core.Accounts
+
+@* The host renders this while it is open and removes it when the callback runs. *@
+<MudDialog @ref="_dialog" Visible="true" Options="s_options" Class="polhem-company-access-dialog">
+    <TitleContent>@Title</TitleContent>
+    <DialogContent>
+        <div class="polhem-company-access">
+            @if (!IsLoaded && Error is null)
+            {
+                <div class="polhem-operator__empty">@Text(PolhemUIText.Loading)</div>
+            }
+            @foreach (var row in Rows)
+            {
+                <div class="polhem-company-access__row" @key="row.Access.CompanyId">
+                    <MudCheckBox T="bool" Class="polhem-company-access__company" @bind-Value="row.IsChecked" Disabled="@(!row.CanChange || IsBusy)" Dense="true">
+                        <span>@row.Access.CompanyId</span><span class="polhem-company-access__name">@row.Access.CompanyName</span>
+                    </MudCheckBox>
+                    <span class="polhem-company-access__status @StatusClass(row)">@(row.StatusKey is { } key ? Text(key) : null)</span>
+                </div>
+            }
+            <div class="polhem-company-access__hint">@Text(PolhemUIText.CompanyAccessHint)</div>
+            @if (Error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-company-access__error">@Error</MudAlert>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Class="polhem-company-access__cancel" Size="Size.Small" Disabled="@IsBusy" OnClick="() => CancelAsync()">@Text(PolhemUIText.Cancel)</MudButton>
+        <MudButton Class="polhem-company-access__save" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(IsBusy || !IsLoaded)" OnClick="() => SaveAsync()">@Text(PolhemUIText.Save)</MudButton>
+    </DialogActions>
+</MudDialog>
+@if (IsConfirming)
+{
+    <ConfirmDialog Title="@Text(PolhemUIText.CompanyAccess)"
+                   Message="@RemovePrompt"
+                   CancelText="@Text(PolhemUIText.Cancel)"
+                   ConfirmText="@Text(PolhemUIText.Delete)"
+                   OnCancelled="CancelConfirm"
+                   OnConfirmed="() => ConfirmAsync()" />
+}
+
+@code {
+    private static readonly DialogOptions s_options = new()
+    {
+        BackdropClick = false,
+        CloseOnEscapeKey = false,
+        MaxWidth = MaxWidth.Small,
+        FullWidth = true,
+    };
+
+    private MudDialog? _dialog;
+
+    // WARNING: an inline MudDialog renders in the dialog provider and stays there when this component is removed.
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        if (_dialog is not null) await _dialog.CloseAsync().ConfigureAwait(true);
+    }
+
+    private static string? StatusClass(CompanyAccessRow row)
+        => row.IsDisabledByCompany ? "polhem-account__warning" : row.Access.IsHeadCompany ? "polhem-operator__disabled" : "polhem-operator__enabled";
+}

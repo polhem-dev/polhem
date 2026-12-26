@@ -4,8 +4,8 @@ using Polhem.UI.Avalonia.Shell.Localization;
 namespace Polhem.UI.Avalonia.Shell.ViewModels
 {
     /// <summary>
-    /// What the pages and dialogs of the operator console share: one call at a time, whose failure becomes the status
-    /// line.
+    /// What the pages and dialogs of the operator console share, and <see cref="GroupAccountsViewModel"/> with them: one
+    /// call at a time, whose failure becomes the status line.
     /// </summary>
     internal abstract partial class OperatorPageViewModel : ViewModelBase
     {

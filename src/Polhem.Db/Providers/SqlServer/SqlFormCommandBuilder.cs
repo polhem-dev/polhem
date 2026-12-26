@@ -9,9 +9,10 @@ namespace Polhem.Db.Providers.SqlServer
     /// <summary>
     /// SQL Server form-related SQL command builder, generating Select, Count, and Delete statements.
     /// </summary>
-    public sealed class SqlFormCommandBuilder : IFormCommandBuilder
+    public sealed class SqlFormCommandBuilder : IFormCommandBuilder, IGrantedAccountJoins
     {
         private readonly IDefineAccess _defineAccess;
+        private bool _joinGrantedAccounts;
 
         /// <summary>
         /// Initializes a new instance of <see cref="SqlFormCommandBuilder"/> using the specified form schema.
@@ -29,6 +30,13 @@ namespace Polhem.Db.Providers.SqlServer
         /// </summary>
         private FormSchema FormSchema { get; }
 
+        /// <inheritdoc/>
+        bool IGrantedAccountJoins.JoinGrantedAccounts
+        {
+            get => _joinGrantedAccounts;
+            set => _joinGrantedAccounts = value;
+        }
+
         /// <summary>
         /// Builds the SELECT command specification.
         /// </summary>
@@ -37,7 +45,7 @@ namespace Polhem.Db.Providers.SqlServer
         public DbCommandSpec BuildSelect(string tableName, FormSelectQuery query)
         {
             ArgumentNullException.ThrowIfNull(query);
-            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLServer, _defineAccess);
+            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLServer, _defineAccess) { JoinGrantedAccounts = _joinGrantedAccounts };
             return builder.Build(tableName, query.SelectFields, query.Filter, query.SortFields, query.Skip, query.Take);
         }
 
@@ -48,7 +56,7 @@ namespace Polhem.Db.Providers.SqlServer
         /// <param name="filter">The filter condition.</param>
         public DbCommandSpec BuildCount(string tableName, FilterNode? filter)
         {
-            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLServer, _defineAccess);
+            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLServer, _defineAccess) { JoinGrantedAccounts = _joinGrantedAccounts };
             return builder.BuildCount(tableName, filter);
         }
 

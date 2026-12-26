@@ -17,7 +17,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
     /// What every UI package's form page must do on the form of the login accounts. A UI package derives from this class
     /// and supplies where its dialogs render.
     /// </summary>
-    public abstract class AccountFormBehaviorTests : BunitContext, IAsyncLifetime
+    public abstract partial class AccountFormBehaviorTests : BunitContext, IAsyncLifetime
     {
         private const string Reset = ".polhem-form-page__reset-password";
         private const string Dialog = ".polhem-password-dialog__form";

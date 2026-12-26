@@ -1,4 +1,4 @@
-<!-- source: en/reference/framework-reserved-names.md blob: c82c0806366261be019544dba45d09e3d47ad020 -->
+<!-- source: en/reference/framework-reserved-names.md blob: 2685e6ee15b76a39d6e675dc6b7c237e7a690b28 -->
 # 框架保留命名
 
 [English](../../en/reference/framework-reserved-names.md) · [← 文件索引](../README.md)
@@ -49,7 +49,7 @@
 | `st_audit_rule` | per-form 稽核規則（哪些表單要記異動／檢視，見 [ADR-027](../../../maintainers/adr/adr-027-audit-trail.md)）。 |
 | `st_user_query` | 使用者查詢：使用者為某張表單以名稱儲存的查詢條件，個人或與公司共用。 |
 | `st_user_query_default` | 每位使用者在每張表單的預設使用者查詢，開啟清單時套用。 |
-| `st_user_access` | 讓某公司擁有的集團帳號進入集團內其他公司的授權（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)）。 |
+| `st_user_access` | 讓集團總公司的帳號進入集團內其他公司的授權，不是集團時無效。只由 `UserBusinessObject` 寫入，表單一律不能寫入（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)）。 |
 
 > `st_department` / `st_employee` 雖位於公司資料庫，但仍是 **框架所有**（record-scope 與組織樹功能所需），不是業務資料。Per-company 業務表請使用 `ft_` 前綴。
 

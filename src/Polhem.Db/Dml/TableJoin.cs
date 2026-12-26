@@ -63,6 +63,16 @@ namespace Polhem.Db.Dml
         public bool MatchCompany { get; set; }
 
         /// <summary>
+        /// Gets or sets whether <see cref="MatchCompany"/> also accepts an account of another company that has a grant to
+        /// the main row's company in <c>st_user_access</c>. The right-side table must be <c>st_user</c>.
+        /// </summary>
+        /// <remarks>
+        /// A disabled grant counts as well: the account can no longer enter the company, but its name still says whom a
+        /// record points to.
+        /// </remarks>
+        internal bool MatchGrantedAccounts { get; set; }
+
+        /// <summary>
         /// Returns a string representation of this object.
         /// </summary>
         public override string ToString()

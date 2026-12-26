@@ -13,6 +13,8 @@ namespace Polhem.Db.Dml
     /// </summary>
     public sealed class SelectContextBuilder
     {
+        private const string AccountTable = "st_user";
+
         private readonly FormTable _formTable;
         private readonly HashSet<string> _usedFieldNames;
         private readonly IDefineAccess _defineAccess;
@@ -30,6 +32,11 @@ namespace Polhem.Db.Dml
             _usedFieldNames = usedFieldNames;
             _defineAccess = defineAccess ?? throw new ArgumentNullException(nameof(defineAccess));
         }
+
+        /// <summary>
+        /// Gets whether a join to the account table also reads the accounts granted to the main row's company.
+        /// </summary>
+        internal bool JoinGrantedAccounts { get; init; }
 
         /// <summary>
         /// Builds and returns the <see cref="SelectContext"/>.
@@ -133,16 +140,19 @@ namespace Polhem.Db.Dml
             var join = context.Joins.GetOrDefault(key);
             if (join != null) { return join; }
 
+            string rightTable = SelectFieldGuard.DbTableNameOf(relatedSchema.MasterTable!);
+            bool matchCompany = IsCompanyForm(_formTable.Collection?.Owner as FormSchema) && IsCompanyForm(relatedSchema);
             join = new TableJoin()
             {
                 Key = key,
                 LeftTable = leftTable,
                 LeftAlias = leftAlias,
                 LeftField = foreignKeyField.FieldName,
-                RightTable = SelectFieldGuard.DbTableNameOf(relatedSchema.MasterTable!),
+                RightTable = rightTable,
                 RightAlias = GetActiveTableAlias(),
                 RightField = SysFields.RowId,
-                MatchCompany = IsCompanyForm(_formTable.Collection?.Owner as FormSchema) && IsCompanyForm(relatedSchema),
+                MatchCompany = matchCompany,
+                MatchGrantedAccounts = JoinGrantedAccounts && matchCompany && StringUtilities.IsEquals(rightTable, AccountTable),
             };
             context.Joins.Add(join);
             return join;

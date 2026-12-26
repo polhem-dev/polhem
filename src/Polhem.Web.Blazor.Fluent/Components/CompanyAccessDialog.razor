@@ -1,0 +1,50 @@
+@namespace Polhem.Web.Blazor.Fluent.Components
+@inherits CompanyAccessDialogBase
+@using Polhem.Definition.Language
+@using Polhem.UI.Core.Accounts
+
+@* The host renders this while it is open and removes it when the callback runs. A browser can still close the dialog
+   natively, as Android's Back does, and the host has to know. *@
+<PolhemDialog Class="polhem-company-access-dialog" Title="@Title" Dismissable="false" Dismissed="() => CloseAsync()">
+    <ChildContent>
+        <div class="polhem-company-access">
+            @if (!IsLoaded && Error is null)
+            {
+                <div class="polhem-operator__empty">@Text(PolhemUIText.Loading)</div>
+            }
+            @foreach (var row in Rows)
+            {
+                <div class="polhem-company-access__row" @key="row.Access.CompanyId">
+                    <label class="polhem-company-access__company">
+                        <input type="checkbox" @bind="row.IsChecked" disabled="@(!row.CanChange || IsBusy)" />
+                        <span>@row.Access.CompanyId<span class="polhem-company-access__name">@row.Access.CompanyName</span></span>
+                    </label>
+                    <span class="polhem-company-access__status @StatusClass(row)">@(row.StatusKey is { } key ? Text(key) : null)</span>
+                </div>
+            }
+            <div class="polhem-company-access__hint">@Text(PolhemUIText.CompanyAccessHint)</div>
+            @if (Error is not null)
+            {
+                <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Error" Class="polhem-company-access__error">@Error</FluentMessageBar>
+            }
+        </div>
+    </ChildContent>
+    <Actions>
+        <FluentButton Class="polhem-company-access__cancel" Disabled="@IsBusy" OnClick="() => CancelAsync()">@Text(PolhemUIText.Cancel)</FluentButton>
+        <FluentButton Class="polhem-company-access__save" Appearance="ButtonAppearance.Primary" Disabled="@(IsBusy || !IsLoaded)" OnClick="() => SaveAsync()">@Text(PolhemUIText.Save)</FluentButton>
+    </Actions>
+</PolhemDialog>
+@if (IsConfirming)
+{
+    <ConfirmDialog Title="@Text(PolhemUIText.CompanyAccess)"
+                   Message="@RemovePrompt"
+                   CancelText="@Text(PolhemUIText.Cancel)"
+                   ConfirmText="@Text(PolhemUIText.Delete)"
+                   OnCancelled="CancelConfirm"
+                   OnConfirmed="() => ConfirmAsync()" />
+}
+
+@code {
+    private static string? StatusClass(CompanyAccessRow row)
+        => row.IsDisabledByCompany ? "polhem-account__warning" : row.Access.IsHeadCompany ? "polhem-operator__disabled" : "polhem-operator__enabled";
+}

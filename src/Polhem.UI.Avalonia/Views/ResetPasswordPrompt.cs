@@ -21,7 +21,7 @@ namespace Polhem.UI.Avalonia.Views
         public static Task ShowAsync(Visual host, IUserPasswordConnector connector, Guid rowId, DataRow? account)
         {
             var title = UIText.Get(PolhemUIText.ResetPassword);
-            return PasswordDialog.ShowAsync(host, title, new PasswordPanel(title, AccountFormRules.Describe(account),
+            return PanelDialog.ShowAsync(host, title, new PasswordPanel(title, AccountFormRules.Describe(account),
                 UIText.Get(PolhemUIText.ResetPasswordHint), asksCurrentPassword: false,
                 (_, newPassword) => connector.ResetUserPasswordAsync(rowId, newPassword)));
         }

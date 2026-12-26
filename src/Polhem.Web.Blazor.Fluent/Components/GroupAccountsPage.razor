@@ -1,0 +1,21 @@
+@namespace Polhem.Web.Blazor.Fluent.Components
+@inherits GroupAccountsPageBase
+@using Polhem.Definition.Language
+@using Polhem.UI.Core.Accounts
+
+<div class="polhem-group-accounts">
+    <div class="polhem-group-accounts__header">
+        <h2 class="polhem-group-accounts__title">@Text(PolhemUIText.GroupAccounts)</h2>
+        <span class="polhem-group-accounts__company">@CompanyText</span>
+    </div>
+    <div class="polhem-operator__hint">@Text(PolhemUIText.GroupAccountsHint)</div>
+    @if (Error is not null)
+    {
+        <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Error" Class="polhem-group-accounts__error">@Error</FluentMessageBar>
+    }
+    <GroupAccountList Page="this">
+        <Actions Context="account">
+            <FluentButton Class="polhem-group-accounts__toggle" aria-label="@ToggleName(account)" Disabled="@IsBusy" OnClick="() => ToggleAsync(account)">@Text(GroupAccountRules.ToggleKey(account))</FluentButton>
+        </Actions>
+    </GroupAccountList>
+</div>

@@ -5,27 +5,30 @@ using Avalonia.Controls.Primitives;
 namespace Polhem.UI.Avalonia.Controls.Editors
 {
     /// <summary>
-    /// Sets a password in a modal dialog: a native window on the desktop, the overlay host where the platform has no
-    /// windows (see <see cref="DialogHosting"/>). An administrator resets an account's, or a user changes their own.
+    /// Shows a <see cref="DialogPanel"/> in a modal dialog: a native window on the desktop, the overlay host where the
+    /// platform has no windows (see <see cref="DialogHosting"/>).
     /// </summary>
-    internal static class PasswordDialog
+    internal static class PanelDialog
     {
-        /// <summary>Shows the dialog and returns whether the password was set.</summary>
+        // Room for the title bar, a few rows and the buttons over a small owner window.
+        private const double MinimumMaxHeight = 320;
+
+        /// <summary>Shows the dialog and returns whether the panel completed.</summary>
         /// <param name="host">
         /// A visual inside the owning top level. The dialog closes when it leaves the screen, and does not open when it already has.
         /// </param>
         /// <param name="title">The dialog's title.</param>
         /// <param name="panel">What the dialog shows.</param>
-        public static async Task<bool> ShowAsync(Visual host, string title, PasswordPanel panel)
+        public static async Task<bool> ShowAsync(Visual host, string title, DialogPanel panel)
         {
             ArgumentNullException.ThrowIfNull(host);
             ArgumentNullException.ThrowIfNull(panel);
             // The user may leave the page while the call that leads here runs, and then nothing is left to show it on.
             if (TopLevel.GetTopLevel(host) is null && OverlayLayer.GetOverlayLayer(host) is null) { return false; }
 
-            var isSet = false;
+            var isCompleted = false;
             var closed = new TaskCompletionSource();
-            panel.Completed += (_, _) => { isSet = true; closed.TrySetResult(); };
+            panel.Completed += (_, _) => { isCompleted = true; closed.TrySetResult(); };
             panel.Cancelled += (_, _) => closed.TrySetResult();
 
             // A session that ends takes the forms off the screen, and a dialog left behind would lie over the sign-in.
@@ -35,9 +38,9 @@ namespace Polhem.UI.Avalonia.Controls.Editors
             {
                 if (DialogHosting.GetWindowOwner(TopLevel.GetTopLevel(host)) is not { } owner)
                 {
-                    await OverlayDialogHost.ShowAsync(host, panel, title, closed.Task, PasswordPanel.PreferredMinWidth)
+                    await OverlayDialogHost.ShowAsync(host, panel, title, closed.Task, panel.PreferredWidth)
                         .ConfigureAwait(true);
-                    return isSet;
+                    return isCompleted;
                 }
 
                 var window = new Window
@@ -45,7 +48,9 @@ namespace Polhem.UI.Avalonia.Controls.Editors
                     Title = title,
                     Content = panel,
                     SizeToContent = SizeToContent.Height,
-                    Width = PasswordPanel.PreferredMinWidth,
+                    // A long list scrolls inside the panel instead of pushing the buttons off the screen.
+                    MaxHeight = Math.Max(MinimumMaxHeight, owner.Bounds.Height),
+                    Width = panel.PreferredWidth,
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     CanResize = false,
                     ShowInTaskbar = false,
@@ -55,7 +60,7 @@ namespace Polhem.UI.Avalonia.Controls.Editors
                     e.Cancel = e.CloseReason == WindowCloseReason.WindowClosing && panel.IsBusy && !closed.Task.IsCompleted;
                 _ = CloseWhenDoneAsync(window, closed.Task);
                 await window.ShowDialog(owner).ConfigureAwait(true);
-                return isSet;
+                return isCompleted;
             }
             finally
             {

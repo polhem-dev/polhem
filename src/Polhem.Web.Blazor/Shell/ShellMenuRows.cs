@@ -1,8 +1,12 @@
 using System.Globalization;
+using Microsoft.Extensions.DependencyInjection;
 using Polhem.Api.Client;
 using Polhem.Api.Client.Definitions;
+using Polhem.Core.Serialization;
 using Polhem.Definition.Language;
 using Polhem.Definition.Settings;
+using Polhem.UI.Core;
+using Polhem.UI.Core.Accounts;
 using Polhem.UI.Core.Navigation;
 using Polhem.Web.Blazor.Components;
 
@@ -62,6 +66,44 @@ namespace Polhem.Web.Blazor.Shell
                 return (null, ex.Message);
             }
         }
+
+        /// <summary>
+        /// Loads the rows like <see cref="TryLoadAsync"/>, with the page of the head company's accounts for a user of another
+        /// company of its group.
+        /// </summary>
+        /// <param name="client">The circuit's client.</param>
+        /// <param name="options">The package options, which decide whether captions are localized.</param>
+        /// <param name="services">The circuit's services, for the user's context and the text.</param>
+        /// <remarks>
+        /// The server is asked whether the deployment is a group, and only for a user who could see the page.
+        /// <see cref="Polhem.Core.SysInfo.IsGroupDeployment"/> does not say: a Blazor head that calls a server over JSON-RPC
+        /// never sets it.
+        /// </remarks>
+        public static async Task<(IReadOnlyList<ShellMenuRow>? Rows, string? Error)> TryLoadMenuAsync(PolhemApiClient client,
+            IBlazorDefinitionOptions options, IServiceProvider? services)
+        {
+            var (rows, error) = await TryLoadAsync(client, options).ConfigureAwait(true);
+            if (rows is null || !GroupAccountRules.IsOffered(isGroupDeployment: true, services?.GetService<IUserContext>()))
+                return (rows, error);
+            try
+            {
+                var response = await client.System.GetCommonConfigurationAsync().ConfigureAwait(true);
+                return XmlCodec.Deserialize<CommonConfiguration>(response.CommonConfiguration) is { IsGroupDeployment: true }
+                    ? (WithGroupAccounts(rows, PolhemUIText.Get(PolhemBlazorText.GetLocalizer(services), PolhemUIText.GroupAccounts)), null)
+                    : (rows, null);
+            }
+            catch (Exception)
+            {
+                // Boundary: the same failures as in `TryLoadAsync`. The menu itself was read, so only the page is left out.
+                return (rows, null);
+            }
+        }
+
+        /// <summary>Adds the page of the head company's accounts after the form of the login accounts.</summary>
+        /// <param name="rows">The menu's rows.</param>
+        /// <param name="caption">The page's caption.</param>
+        internal static IReadOnlyList<ShellMenuRow> WithGroupAccounts(IReadOnlyList<ShellMenuRow> rows, string caption)
+            => GroupAccountRules.AddToMenu(rows, row => row.ProgId, () => new ShellMenuRow(caption, GroupAccountRules.PageId));
 
         internal static IReadOnlyList<ShellMenuRow> Flatten(MenuNodeCollection? nodes, Func<MenuNodeBase, string> caption)
             => MenuRows.Flatten(nodes, caption, header => new ShellMenuRow(header, null),

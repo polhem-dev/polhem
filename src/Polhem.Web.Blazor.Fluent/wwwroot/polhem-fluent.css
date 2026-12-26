@@ -121,6 +121,7 @@ fluent-text-input[readonly]::part(root), fluent-textarea[readonly]::part(root) {
 .polhem-operator-table th { font-weight: 600; color: var(--colorNeutralForeground3); border-bottom: 1px solid var(--colorNeutralStroke2); }
 .polhem-operator-table td { border-bottom: 1px solid var(--colorNeutralStroke2); }
 .polhem-operator-table__row--expandable:hover { background: var(--colorNeutralBackground1Hover); }
+.polhem-account__warning { color: var(--colorStatusWarningForeground1); }
 .polhem-operator__enabled { color: var(--colorStatusSuccessForeground1); }
 .polhem-operator__group, .polhem-operator__disabled, .polhem-operator__empty, .polhem-operator__hint { color: var(--colorNeutralForeground3); }
 .polhem-operator__head { color: var(--colorBrandForeground2); background: var(--colorBrandBackground2); }

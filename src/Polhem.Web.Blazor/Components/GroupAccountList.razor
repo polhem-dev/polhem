@@ -1,0 +1,86 @@
+@namespace Polhem.Web.Blazor.Components
+@using Polhem.Definition.Identity
+@using Polhem.Definition.Language
+@using Polhem.UI.Core.Accounts
+
+@if (Page.Accounts is not { } accounts)
+{
+    @if (Page.Error is null)
+    {
+        <div class="polhem-operator__empty">@Page.Text(PolhemUIText.Loading)</div>
+    }
+}
+else if (accounts.Count == 0)
+{
+    <div class="polhem-operator__empty">@Page.Text(PolhemUIText.GroupAccountsEmpty)</div>
+}
+else if (Page.IsNarrow)
+{
+    <div class="polhem-card-list">
+        @foreach (var account in accounts)
+        {
+            <div class="polhem-card polhem-operator-card" @key="account.RowId">
+                @foreach (var (caption, value, cssClass) in Cells(account))
+                {
+                    <div class="polhem-card__line">
+                        <span class="polhem-card__caption">@caption</span>
+                        <span class="polhem-card__value @cssClass">@value</span>
+                    </div>
+                }
+                @if (Page.CanToggle)
+                {
+                    <div class="polhem-operator-card__actions">@Actions(account)</div>
+                }
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="polhem-operator-table-frame">
+        <table class="polhem-operator-table">
+            <thead>
+                <tr>
+                    @foreach (var (caption, _, _) in Cells(accounts[0]))
+                    {
+                        <th scope="col">@caption</th>
+                    }
+                    @if (Page.CanToggle)
+                    {
+                        <th></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var account in accounts)
+                {
+                    <tr @key="account.RowId">
+                        @foreach (var (_, value, cssClass) in Cells(account))
+                        {
+                            <td class="@cssClass">@value</td>
+                        }
+                        @if (Page.CanToggle)
+                        {
+                            <td class="polhem-operator-table__actions">@Actions(account)</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private IEnumerable<(string Caption, string Value, string? CssClass)> Cells(GroupAccountSummary account) =>
+    [
+        (Page.Text(PolhemUIText.GroupAccountId), account.UserId, null),
+        (Page.Text(PolhemUIText.GroupAccountName), account.UserName, null),
+        (Page.Text(PolhemUIText.GroupAccountRoles),
+            account.RoleNames.Length == 0
+                ? Page.Text(PolhemUIText.GroupAccountNoRoles)
+                : string.Join(Page.Text(PolhemUIText.CriteriaValueSeparator), account.RoleNames),
+            account.RoleNames.Length == 0 ? "polhem-account__warning" : null),
+        (Page.Text(PolhemUIText.GroupAccountStatus), Page.Text(GroupAccountRules.StatusKey(account)),
+            account is { Enabled: true, AccountEnabled: true } ? "polhem-operator__enabled" : "polhem-operator__disabled"),
+    ];
+}

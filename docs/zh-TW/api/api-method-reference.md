@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: 7a2a79ef8726626a343b71edeb56191f0bf52c04 -->
+<!-- source: en/api/api-method-reference.md blob: c4ac19c3a2b45f7e31108f787790b8391ba598e0 -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -44,7 +44,9 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 - `Save`
 - `SetApiKeyEnabled`
 - `SetApiKeyExpiry`
+- `SetCompanyAccess`
 - `SetCompanyEnabled`
+- `SetGroupAccountEnabled`
 
 ### 命名慣例（Contract / Args / Result 可由 action 推導）
 
@@ -143,12 +145,19 @@ per-program BO 實體，wire 上以 `<progId>.<action>` 派發（例如 `Employe
 
 ### 帳號維護（`UserBusinessObject`）
 
-保留的 `User` 表單除了上述 action 之外還有一個，以 `User.ResetUserPassword` 呼叫。這個表單拒絕 `Delete`：帳號只能停用，
+保留的 `User` 表單除了上述 action 之外還有下列幾個，以 `User.<Action>` 呼叫。這個表單拒絕 `Delete`：帳號只能停用，
 不能刪除。
 
 | 方法 | Protection | Auth | 用途 |
 |------|------------|------|------|
-| `ResetUserPassword` | Encoded | Authenticated | 為呼叫者的公司擁有的帳號設定新密碼，並結束該帳號在這家公司的 session。需要 `User` 權限模型的 `Update` 權限，且帳號必須在呼叫者的 record scope 內。payload 的保護方式與 `System.ChangePassword` 相同。 |
+| `ResetUserPassword` | Encoded | Authenticated | 為呼叫者的公司擁有的帳號設定新密碼，並結束該帳號在這家公司與所有可進入的公司的 session。需要 `User` 權限模型的 `Update` 權限，且帳號必須在呼叫者的 record scope 內。payload 的保護方式與 `System.ChangePassword` 相同。 |
+| `GetCompanyAccess` | Encoded | Authenticated | 限總公司：列出集團內各公司的名稱，以及某個帳號能否進入，不含這些公司的其他資料。需要 `User` 權限模型的 `Update` 權限，且帳號必須由總公司擁有，並在呼叫者的 record scope 內。 |
+| `SetCompanyAccess` | Encoded | Authenticated | 限總公司：讓這樣的帳號進入某些公司，或不再進入某些公司。取消時會移除它在那家公司的角色，並結束它在那裡的 session。已由那家公司停用的，不會因此重新啟用。登入代號在某家公司已有人使用時會拒絕。需要的權限與 `GetCompanyAccess` 相同。 |
+| `GetGroupAccounts` | Encoded | Authenticated | 限集團的其他公司：列出可以進入呼叫者公司的總公司帳號，以及它們在這裡的角色。需要 `User` 權限模型的 `Read` 權限；record scope 受限的呼叫者得到空清單。 |
+| `SetGroupAccountEnabled` | Encoded | Authenticated | 限集團的其他公司：停用或重新啟用這樣的帳號進入呼叫者的公司。停用會結束它在這裡的 session，角色保留。需要 `User` 權限模型的 `Update` 權限，且 record scope 不受限。 |
+
+這四個進入公司的 action 只在集團版、而且各公司放在同一個資料庫（`GroupDatabaseMode` 為 `Single`）時可用。
+其他情況一律拒絕並說明原因，已存的授權紀錄也不會讓任何人進入。
 
 ## 軸：Audit Log（`AuditLogBusinessObject`）
 
@@ -183,6 +192,7 @@ change 軸採**清單 / 明細**二段式：`GetChangeLog` 只回輕量事件**�
 | `Form.Delete` | `st_log_change` | 刪除，含被刪記錄的 before-image |
 | `System.ChangePassword` | `st_log_change`、`st_log_login` | 變更本身，含登入代號、絕不含密碼，一律記錄並標為敏感；目前密碼錯誤時記 `LoginFailed` 或 `LockedOut` |
 | `User.ResetUserPassword` | `st_log_change` | 重設本身，含登入代號、絕不含密碼，一律記錄並標為敏感。`User` 表單的儲存以相同方式記錄 |
+| `User.SetCompanyAccess`、`User.SetGroupAccountEnabled` | `st_log_change` | 帳號每多或少一家可進入的公司各記一筆，停用或重新啟用記一筆，含登入代號。一律記錄並標為敏感 |
 | `Form.GetData` | `st_log_access` | 檢視記錄（誰看了哪筆） |
 | *任何 API 呼叫* | `st_log_anomaly_api` | API 錯誤 / 逾時 / 過久 |
 

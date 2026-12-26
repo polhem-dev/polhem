@@ -57,6 +57,7 @@
 .polhem-operator-table th { font-weight: 600; color: var(--mud-palette-text-secondary); border-bottom: 1px solid var(--mud-palette-table-lines); }
 .polhem-operator-table td { border-bottom: 1px solid var(--mud-palette-table-lines); }
 .polhem-operator-table__row--expandable:hover { background: var(--mud-palette-action-default-hover); }
+.polhem-account__warning { color: var(--mud-palette-warning-darken); }
 .polhem-operator__enabled { color: var(--mud-palette-success-darken); }
 .polhem-operator__group, .polhem-operator__disabled, .polhem-operator__empty, .polhem-operator__hint { color: var(--mud-palette-text-secondary); }
 .polhem-operator__head { color: var(--mud-palette-info-darken); background: var(--mud-palette-info-hover); }

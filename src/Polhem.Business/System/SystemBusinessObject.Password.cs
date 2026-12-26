@@ -1,4 +1,5 @@
 using Polhem.Business.AuditLog;
+using Polhem.Business.Permission;
 using Polhem.Business.Security;
 using Polhem.Core.Exceptions;
 using Polhem.Core.Security;
@@ -59,7 +60,8 @@ namespace Polhem.Business.System
                 throw PasswordNotChangeable();
             PasswordPolicy.Require(args.NewPassword);
 
-            using var attempt = LoginAttempt.TryBegin(Services.GetService<ILoginAttemptTracker>(), company.CompanyId,
+            // Counted under the owner, so an account that may enter several companies gets no further guesses in each.
+            using var attempt = LoginAttempt.TryBegin(Services.GetService<ILoginAttemptTracker>(), session.OwnerCompanyId,
                 PasswordChangeLockout.IdOf(userRowId));
             if (attempt is null)
             {
@@ -105,8 +107,9 @@ namespace Polhem.Business.System
                 WriteAuditBestEffort(SystemActions.ChangePassword, rowKey, () => WriteDeploymentAudit(UserTableName, rowKey,
                     ChangeKind.Update, AuditDiffGram.ForInsert(UserTableName, [(SysFields.Id, session.UserId)]), SystemActions.ChangePassword));
             }
-            string CurrentStamp() => users.FindAccount(company.CompanyDatabaseId, company.CompanyId, userRowId)?.SessionStamp ?? string.Empty;
-            foreach (string signedInTo in new[] { company.CompanyId, session.OwnerCompanyId }.Distinct(StringComparer.OrdinalIgnoreCase))
+            // The owner always finds the account; the company signed in to may withdraw its access at any moment.
+            string CurrentStamp() => users.FindAccount(company.CompanyDatabaseId, session.OwnerCompanyId, userRowId)?.SessionStamp ?? string.Empty;
+            foreach (string signedInTo in GroupAccounts.CompaniesOf(Services, company.CompanyDatabaseId, userRowId, company.CompanyId, session.OwnerCompanyId))
             {
                 SessionRepository.DeleteOutdatedUserSessions(userRowId, signedInTo, CurrentStamp, SessionInfoService.RemoveByStorageKey);
             }

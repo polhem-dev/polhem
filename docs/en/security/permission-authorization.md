@@ -165,7 +165,7 @@ in the same company.
 
 A company maintains its accounts in the framework's `User` form (`UserBusinessObject`). The form lists, reads and saves
 only the accounts the signed-in company owns, also when several companies share the database; an account another
-company granted to it is not there. The server refuses the following whatever the client sends:
+company granted to it is not there (see [below](#let-the-head-companys-accounts-into-other-companies)). The server refuses the following whatever the client sends:
 
 - Deleting an account. Clear `enabled` instead: the account cannot sign in, and its sessions in the company end.
 - Changing the login id of a saved account, or giving a new one a login id the company already uses.
@@ -198,6 +198,34 @@ older session of the same account may have to sign in again once its server no l
 Saves of the form and password resets are always recorded on the change axis and marked sensitive, whatever the
 company's audit rules or `AuditLogOptions.ChangeEnabled` say, unless `AuditLogOptions.Enabled` is off. No entry holds a
 password or its hash.
+
+### Let the head company's accounts into other companies
+
+In a [company group](../database/database-settings-guide.md#56-a-company-group) whose companies share one company database, the
+head company decides which other companies its accounts may enter. The list of the `User` form has **Company access** there, for
+a user with `Update`. It opens a dialog of the companies: ticking one lets the account in, and clearing one, after a question,
+deletes the grant, removes the account's roles in that company and ends its sessions there. The employee record stays.
+
+Every other company of the group has a **Group accounts** page after the `User` form in the menu, for a user with `Read` on it.
+It lists the accounts let in with their roles in that company. A user with `Update` disables or enables an account's access;
+disabling ends its sessions there and keeps its roles. The head company sees that the access is disabled and cannot enable it.
+Clearing the company and ticking it again makes a new grant, which is enabled; the account comes back without any role, so
+it can do nothing there until that company assigns one.
+The company cannot let an account in, or change one, but it assigns the roles on its `Role` form and links the account to an
+employee on its `Employee` form, whose account lookup lists the accounts let in as well.
+
+The server enforces this in the actions `GetCompanyAccess`, `SetCompanyAccess`, `GetGroupAccounts` and
+`SetGroupAccountEnabled` of `UserBusinessObject`, which take the company from the session:
+
+- Only the head company adds or deletes a grant, and only for an account it owns.
+- A company's own accounts and the accounts let in cannot share a login id. It is checked when a grant is added and when an
+  account is created.
+- Disabling an account, and resetting or changing its password, ends its sessions in every company it was let into.
+- Without a group the actions are refused, and a grant left in `st_user_access` lets nobody in. They are refused as well when
+  each company has a database of its own.
+- No form may write `st_user_access`.
+
+The changes are audited like those of the accounts, in the company that makes them.
 
 ## 4. Link users to employees (for department scope)
 

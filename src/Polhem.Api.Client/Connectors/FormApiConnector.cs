@@ -14,7 +14,7 @@ namespace Polhem.Api.Client.Connectors
     /// Form-level API service connector.
     /// </summary>
     public partial class FormApiConnector : ApiConnector, IFormApiConnector, IFieldValueChangeConnector, IUserQueryConnector,
-        IUserPasswordConnector
+        IUserPasswordConnector, IGroupAccessConnector
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="FormApiConnector"/> class.

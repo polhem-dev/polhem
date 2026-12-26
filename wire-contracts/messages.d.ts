@@ -93,6 +93,14 @@ export type PermissionActions = 'None' | 'Create' | 'Read' | 'Update' | 'Delete'
 
 export type SortDirection = 'Asc' | 'Desc';
 
+export interface AccountCompanyAccess {
+  companyId?: string;
+  companyName?: string;
+  enabled?: boolean;
+  granted?: boolean;
+  isHeadCompany?: boolean;
+}
+
 export interface AddCompanyRequest {
   administratorId?: string;
   administratorName?: string;
@@ -380,6 +388,16 @@ export interface GetCommonConfigurationResponse {
   parameters?: Parameter[];
 }
 
+export interface GetCompanyAccessRequest {
+  parameters?: Parameter[];
+  rowId?: string;
+}
+
+export interface GetCompanyAccessResponse {
+  companies?: AccountCompanyAccess[];
+  parameters?: Parameter[];
+}
+
 export interface GetCrossCompanyApiAnomalyLogRequest {
   companyId?: string;
   fromUtc?: string;
@@ -476,6 +494,15 @@ export interface GetFormSchemaResponse {
   xml?: string;
 }
 
+export interface GetGroupAccountsRequest {
+  parameters?: Parameter[];
+}
+
+export interface GetGroupAccountsResponse {
+  accounts?: GroupAccountSummary[];
+  parameters?: Parameter[];
+}
+
 export interface GetLanguageRequest {
   lang?: string;
   namespace?: string;
@@ -546,6 +573,15 @@ export interface GetUserQueriesResponse {
   defaultRowId?: string;
   parameters?: Parameter[];
   table?: DataTable;
+}
+
+export interface GroupAccountSummary {
+  accountEnabled?: boolean;
+  enabled?: boolean;
+  roleNames?: string[];
+  rowId?: string;
+  userId?: string;
+  userName?: string;
 }
 
 export interface ListApiKeysRequest {
@@ -767,6 +803,17 @@ export interface SetApiKeyExpiryResponse {
   sysId?: string;
 }
 
+export interface SetCompanyAccessRequest {
+  addedCompanyIds?: string[];
+  parameters?: Parameter[];
+  removedCompanyIds?: string[];
+  rowId?: string;
+}
+
+export interface SetCompanyAccessResponse {
+  parameters?: Parameter[];
+}
+
 export interface SetCompanyEnabledRequest {
   companyId?: string;
   enabled?: boolean;
@@ -784,6 +831,16 @@ export interface SetDefaultUserQueryRequest {
 
 export interface SetDefaultUserQueryResponse {
   defaultRowId?: string;
+  parameters?: Parameter[];
+}
+
+export interface SetGroupAccountEnabledRequest {
+  enabled?: boolean;
+  parameters?: Parameter[];
+  rowId?: string;
+}
+
+export interface SetGroupAccountEnabledResponse {
   parameters?: Parameter[];
 }
 

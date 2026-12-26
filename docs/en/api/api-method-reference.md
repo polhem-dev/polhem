@@ -47,7 +47,9 @@ The XML doc on `ApiReplayProtection` explains why the other formats cannot be pr
 - `Save`
 - `SetApiKeyEnabled`
 - `SetApiKeyExpiry`
+- `SetCompanyAccess`
 - `SetCompanyEnabled`
+- `SetGroupAccountEnabled`
 
 ### Naming convention (Contract / Args / Result derivable from action)
 
@@ -155,12 +157,19 @@ Per-program BO instance, accessed as `<progId>.<action>` over the wire
 
 ### Account maintenance (`UserBusinessObject`)
 
-The reserved `User` form has one action besides the ones above, called as `User.ResetUserPassword`. It refuses
+The reserved `User` form has the actions below besides the ones above, called as `User.<Action>`. It refuses
 `Delete`: an account is disabled, never deleted.
 
 | Method | Protection | Auth | Purpose |
 |--------|------------|------|---------|
-| `ResetUserPassword` | Encoded | Authenticated | Sets a new password on an account the caller's company owns, and ends that account's sessions in the company. Requires `Update` on the `User` permission model, and the account must be in the caller's record scope. The payload protection is that of `System.ChangePassword`. |
+| `ResetUserPassword` | Encoded | Authenticated | Sets a new password on an account the caller's company owns, and ends that account's sessions in the company and in every company it was let into. Requires `Update` on the `User` permission model, and the account must be in the caller's record scope. The payload protection is that of `System.ChangePassword`. |
+| `GetCompanyAccess` | Encoded | Authenticated | Head company only: lists the companies of the group with their names and whether an account may enter them, and nothing else about them. Requires `Update` on the `User` permission model, and the account must be one the head company owns, in the caller's record scope. |
+| `SetCompanyAccess` | Encoded | Authenticated | Head company only: lets such an account into companies and shuts it out of others. Shutting it out removes its roles in that company and ends its sessions there. It does not turn on again an access the company turned off. Refused when the login id is taken in a company. Same requirements as `GetCompanyAccess`. |
+| `GetGroupAccounts` | Encoded | Authenticated | For the other companies of the group: lists the head-company accounts let into the caller's company, with their roles there. Requires `Read` on the `User` permission model; a caller with a restricted record scope gets none. |
+| `SetGroupAccountEnabled` | Encoded | Authenticated | For the other companies of the group: turns such an account's access to the caller's company off or on. Turning it off ends its sessions there and keeps its roles. Requires `Update` on the `User` permission model and an unrestricted record scope. |
+
+The four company access actions answer only in a company group that keeps its companies in one database
+(`GroupDatabaseMode` is `Single`). Elsewhere they are refused with the reason, and a stored grant lets nobody in.
 
 ## Axis: Audit Log (`AuditLogBusinessObject`)
 
@@ -195,6 +204,7 @@ When the corresponding `AuditLogOptions` category is enabled (opt-in, off by def
 | `Form.Delete` | `st_log_change` | Delete with the deleted record's before-image |
 | `System.ChangePassword` | `st_log_change`, `st_log_login` | The change, with the login id and never the password, always recorded and marked sensitive; `LoginFailed` or `LockedOut` for a wrong current password |
 | `User.ResetUserPassword` | `st_log_change` | The reset, with the login id and never the password, always recorded and marked sensitive. A save of the `User` form is recorded the same way |
+| `User.SetCompanyAccess`, `User.SetGroupAccountEnabled` | `st_log_change` | One entry for each company an account was let into or shut out of, and one for an access turned on or off, with the login id. Always recorded and marked sensitive |
 | `Form.GetData` | `st_log_access` | Record view (who viewed which record) |
 | *any API call* | `st_log_anomaly_api` | API Error / Timeout / Slow |
 

@@ -294,14 +294,13 @@ namespace Polhem.Api.Client.UnitTests.Customization
 
         private DbAccess Company() => _fx.NewDbAccess(s_companyDbId);
 
-        // The seed user belongs to the seed company; a grant in the company database lets it sign in to this one.
-        private Guid InsertGrant(Guid userRowId, string companyId)
+        private Guid InsertUser(string userId, string companyId)
         {
             var rowId = Guid.NewGuid();
             var insert = new DbCommandSpec(DbCommandKind.NonQuery,
-                "INSERT INTO st_user_access (sys_rowid, sys_company_id, user_rowid, enabled, sys_insert_time) " +
-                "VALUES ({0}, {1}, {2}, 1, GETUTCDATE())",
-                rowId, companyId, userRowId);
+                "INSERT INTO st_user (sys_rowid, sys_company_id, sys_id, sys_name, password, email, note, time_zone, culture) " +
+                "VALUES ({0}, {1}, {2}, {2}, '', '', '', '', '')",
+                rowId, companyId, userId);
             Company().Execute(insert);
             return rowId;
         }
@@ -313,20 +312,9 @@ namespace Polhem.Api.Client.UnitTests.Customization
             dbAccess.Execute(delete);
         }
 
-        private Guid LookupSeedUserRowId()
-        {
-            var spec = new DbCommandSpec(DbCommandKind.Scalar,
-                "SELECT sys_rowid FROM st_user WHERE sys_id = {0}", SeedUserId);
-            var value = Company().Execute(spec).Scalar;
-            if (value is Guid guid) return guid;
-            if (value is byte[] bytes && bytes.Length == 16) return new Guid(bytes);
-            if (value is string text && Guid.TryParse(text, out var parsed)) return parsed;
-            throw new InvalidOperationException($"Cannot resolve user rowid for '{SeedUserId}'.");
-        }
-
         /// <summary>
         /// A session signed in to a freshly seeded company carrying the supplied customization code. Seeds the
-        /// company row and the user's access grant, creates the session through the API, and undoes all three on
+        /// company row and an account of that company, creates the session through the API, and undoes all three on
         /// disposal.
         /// </summary>
         /// <remarks>
@@ -337,14 +325,14 @@ namespace Polhem.Api.Client.UnitTests.Customization
         {
             private readonly TenantCustomizationEndToEndTests _tests;
             private readonly Guid _companyRowId;
-            private readonly Guid _grantRowId;
+            private readonly Guid _userRowId;
 
-            private TenantScope(TenantCustomizationEndToEndTests tests, Guid accessToken, Guid companyRowId, Guid grantRowId)
+            private TenantScope(TenantCustomizationEndToEndTests tests, Guid accessToken, Guid companyRowId, Guid userRowId)
             {
                 _tests = tests;
                 AccessToken = accessToken;
                 _companyRowId = companyRowId;
-                _grantRowId = grantRowId;
+                _userRowId = userRowId;
             }
 
             /// <summary>Gets the access token of the session that entered the company.</summary>
@@ -354,28 +342,29 @@ namespace Polhem.Api.Client.UnitTests.Customization
             {
                 var companyId = "E2E" + Guid.NewGuid().ToString("N")[..6];
                 var companyRowId = tests.InsertCompany(companyId, customizeId);
-                var grantRowId = tests.InsertGrant(tests.LookupSeedUserRowId(), companyId.ToLowerInvariant());
+                var userId = "u" + companyId;
+                var userRowId = tests.InsertUser(userId, companyId.ToLowerInvariant());
 
                 Guid accessToken = Guid.Empty;
                 try
                 {
-                    accessToken = TestSessions.Create(TestProcessBootstrap.LocalServices, companyId, SeedUserId);
+                    accessToken = TestSessions.Create(TestProcessBootstrap.LocalServices, companyId, userId);
                 }
                 catch
                 {
-                    Cleanup(tests, accessToken, companyRowId, grantRowId);
+                    Cleanup(tests, accessToken, companyRowId, userRowId);
                     throw;
                 }
-                return new TenantScope(tests, accessToken, companyRowId, grantRowId);
+                return new TenantScope(tests, accessToken, companyRowId, userRowId);
             }
 
-            public void Dispose() => Cleanup(_tests, AccessToken, _companyRowId, _grantRowId);
+            public void Dispose() => Cleanup(_tests, AccessToken, _companyRowId, _userRowId);
 
             private static void Cleanup(
-                TenantCustomizationEndToEndTests tests, Guid accessToken, Guid companyRowId, Guid grantRowId)
+                TenantCustomizationEndToEndTests tests, Guid accessToken, Guid companyRowId, Guid userRowId)
             {
                 if (accessToken != Guid.Empty) tests._fx.GetRequiredService<ISessionInfoService>().Remove(accessToken);
-                DeleteRow(tests.Company(), "st_user_access", grantRowId);
+                DeleteRow(tests.Company(), "st_user", userRowId);
                 DeleteRow(tests.Common(), "st_company", companyRowId);
             }
         }

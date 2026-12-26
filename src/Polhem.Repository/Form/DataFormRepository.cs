@@ -7,6 +7,7 @@ using Polhem.Definition.Database;
 using Polhem.Definition.Filters;
 using Polhem.Definition.Forms;
 using Polhem.Repository.Abstractions.Form;
+using Polhem.Repository.System;
 
 namespace Polhem.Repository.Form
 {
@@ -110,6 +111,8 @@ namespace Polhem.Repository.Form
         private Polhem.Db.Dml.IFormCommandBuilder CreateCommandBuilder(DatabaseType databaseType)
         {
             var builder = DbDialectRegistry.Get(databaseType).CreateFormCommandBuilder(_schema, Context.DefineAccess);
+            if (IsCompanyForm && builder is Polhem.Db.Dml.IGrantedAccountJoins joins)
+                joins.JoinGrantedAccounts = GroupAccountGrants.HeadCompanyOf(Context) != null;
             return IsCompanyForm ? new CompanyScopedFormCommandBuilder(builder, CompanyId) : builder;
         }
 
@@ -165,7 +168,7 @@ namespace Polhem.Repository.Form
             if (specs.Count > 0)
             {
                 var dbAccess = Context.DbAccessFactory.Create(DatabaseId);
-                var counts = dbAccess.UpdateDataTables(specs);
+                var counts = dbAccess.UpdateDataTables(specs, BuildLoginIdCheck(dbAccess, masterTable, dataSet));
                 for (int i = 0; i < specs.Count; i++)
                     affected[specTableNames[i]] = counts[i];
             }

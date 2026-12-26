@@ -520,7 +520,12 @@ time; the `db` commands themselves run without this check. When the head company
 The settings take effect when the host restarts. The operator console shows them and cannot change them, offers a new
 company only the databases that fit the mode, and does not disable the head company.
 
-Server code reads the group from the injected `GroupDeployment`. A front end reads `SysInfo.IsGroupDeployment` and
+With `single`, the head company can let its accounts into the other companies
+([Permission & Authorization Guide](../security/permission-authorization.md#let-the-head-companys-accounts-into-other-companies)).
+With `multiple` this is not available yet, and an account enters only the company that owns it.
+
+Server code reads the group from the injected `GroupDeployment`. A front end reads `SysInfo.IsGroupDeployment`, once
+`SystemApiConnector.InitializeAsync` has fetched the server's configuration, and
 `CompanyInfo.IsHeadCompany`, which decide only what it shows; the server never trusts them.
 
 The reasons are in [ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md), decisions 2, 5 and 6.

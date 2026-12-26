@@ -5,12 +5,16 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Polhem.Api.Contracts.Form;
+using Polhem.Definition;
 using Polhem.Definition.Language;
 using Polhem.UI.Avalonia.Controls.Editors;
 using Polhem.UI.Avalonia.Shell.Controls;
 using Polhem.UI.Avalonia.Shell.Navigation;
 using Polhem.UI.Avalonia.Shell.ViewModels;
 using Polhem.UI.Avalonia.Views;
+using Polhem.UI.Core;
+using Polhem.UI.Core.Accounts;
 
 namespace Polhem.UI.Avalonia.Shell.Views
 {
@@ -79,7 +83,7 @@ namespace Polhem.UI.Avalonia.Shell.Views
             _isChangingPassword = true;
             try
             {
-                await PasswordDialog.ShowAsync(this, vm.ChangePasswordText, new PasswordPanel(vm.ChangePasswordText, account: string.Empty,
+                await PanelDialog.ShowAsync(this, vm.ChangePasswordText, new PasswordPanel(vm.ChangePasswordText, account: string.Empty,
                     UIText.Get(PolhemUIText.ChangePasswordHint), asksCurrentPassword: true, vm.ChangePasswordAsync)).ConfigureAwait(true);
             }
             finally
@@ -176,7 +180,7 @@ namespace Polhem.UI.Avalonia.Shell.Views
                 if ((string?)SingleHost.Tag != item.ProgId)
                 {
                     SingleHost.Tag = item.ProgId;
-                    SingleHost.Content = new FormWorkspace(item.ProgId);
+                    SingleHost.Content = CreatePage(item.ProgId);
                 }
 
                 return;
@@ -195,11 +199,18 @@ namespace Polhem.UI.Avalonia.Shell.Views
             {
                 Tag = item.ProgId,
                 Header = BuildTabHeader(item.Title, item.ProgId),
-                Content = new FormWorkspace(item.ProgId),
+                Content = CreatePage(item.ProgId),
             };
             Tabs.Items.Add(tab);
             Tabs.SelectedItem = tab;
         }
+
+        // The page of the head company's accounts is the only entry that is not a form.
+        private static Control CreatePage(string progId)
+            => GroupAccountRules.IsPage(progId)
+                && UIServices.Get<IFormApiConnectorFactory>()?.Create(SysProgIds.User) is IGroupAccessConnector connector
+                    ? new GroupAccountsView { DataContext = new GroupAccountsViewModel(connector, UIServices.Get<IUserContext>()) }
+                    : new FormWorkspace(progId);
 
         private StackPanel BuildTabHeader(string title, string tag)
         {

@@ -47,11 +47,19 @@ namespace Polhem.Db.Dml
                 if (join.MatchCompany)
                 {
                     string companyColumn = QuoteIdentifier(SysFields.CompanyId);
-                    sb.Append(CultureInfo.InvariantCulture, $" AND {join.RightAlias}.{companyColumn} = A.{companyColumn}");
+                    string sameCompany = $"{join.RightAlias}.{companyColumn} = A.{companyColumn}";
+                    sb.Append(CultureInfo.InvariantCulture,
+                        $" AND {(join.MatchGrantedAccounts ? $"({sameCompany} OR {GrantExists(join.RightAlias, companyColumn)})" : sameCompany)}");
                 }
             }
             return sb.ToString();
         }
+
+        // The alias is longer than any the joins are given, so it cannot hide one of them.
+        private string GrantExists(string accountAlias, string companyColumn)
+            => $"EXISTS (SELECT 1 FROM {QuoteIdentifier("st_user_access")} acc_grant " +
+               $"WHERE acc_grant.{QuoteIdentifier("user_rowid")} = {accountAlias}.{QuoteIdentifier(SysFields.RowId)} " +
+               $"AND acc_grant.{companyColumn} = A.{companyColumn})";
 
         private string QuoteIdentifier(string identifier)
         {

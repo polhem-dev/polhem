@@ -21,6 +21,22 @@ internal sealed class DemoUserBusinessObject(IBusinessObjectContext ctx, Guid ac
     }
 
     /// <inheritdoc/>
+    public override SetCompanyAccessResult SetCompanyAccess(SetCompanyAccessArgs args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        if (SharedAccounts.IsAccount(Services, CompanyScope, args.RowId)) { throw SharedAccounts.AccountRefused(); }
+        return base.SetCompanyAccess(args);
+    }
+
+    /// <inheritdoc/>
+    public override SetGroupAccountEnabledResult SetGroupAccountEnabled(SetGroupAccountEnabledArgs args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        if (SharedAccounts.IsAccount(Services, CompanyScope, args.RowId)) { throw SharedAccounts.AccountRefused(); }
+        return base.SetGroupAccountEnabled(args);
+    }
+
+    /// <inheritdoc/>
     protected override void DoBeforeSave(SaveContext context)
     {
         ArgumentNullException.ThrowIfNull(context);

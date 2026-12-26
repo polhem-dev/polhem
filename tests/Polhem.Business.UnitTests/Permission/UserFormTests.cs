@@ -460,8 +460,8 @@ namespace Polhem.Business.UnitTests.Permission
             });
 
         [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("ResetUserPassword lifts the lockout of the account's sign-ins and of its password changes")]
-        public void ResetUserPassword_LiftsBothLockouts()
+        [DisplayName("ResetUserPassword lifts the lockout of the account's sign-ins, of its password changes and of its sign-ins through grants")]
+        public void ResetUserPassword_LiftsEveryLockout()
             => WithAccount((userId, rowId) =>
             {
                 var tracker = new RecordingTracker();
@@ -469,7 +469,7 @@ namespace Polhem.Business.UnitTests.Permission
                 NewBo(default, (typeof(ILoginAttemptTracker), tracker))
                     .ResetUserPassword(new ResetUserPasswordArgs { RowId = rowId, NewPassword = Password });
 
-                Assert.Equal([userId, "password:" + rowId], tracker.Resets);
+                Assert.Equal([userId, "password:" + rowId, "grant-sign-in:" + rowId], tracker.Resets);
             });
 
         /// <summary>The fixture's repositories, with one form repository for every form.</summary>

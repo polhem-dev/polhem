@@ -52,9 +52,34 @@ namespace Polhem.Repository.System
             var companyAccess = CreateDbAccess(record.CompanyDatabaseId, record.CompanyId);
             bool userCreated = FindUserRowId(companyAccess, companyType, record.UserId) == Guid.Empty;
             if (userCreated)
-                companyAccess.Execute(InsertUser(companyType, Guid.NewGuid(), record));
+                InsertUniqueUser(companyAccess, companyType, record);
 
             return new AdministratorSeedOutcome(userCreated, companyCreated);
+        }
+
+        // An account granted by the head company signs in to this company too, so the new one cannot take its login id.
+        private void InsertUniqueUser(DbAccess companyAccess, DatabaseType companyType, AdministratorSeedRecord record)
+        {
+            if (GroupAccountGrants.HeadCompanyOf(Context) is not { } headCompanyId)
+            {
+                companyAccess.Execute(InsertUser(companyType, Guid.NewGuid(), record));
+                return;
+            }
+
+            long? lockRow = GroupAccountGrants.ReadLockRow(CreateDbAccess(record.CompanyDatabaseId), companyType, headCompanyId);
+            using var connection = Context.ConnectionManager.CreateConnection(record.CompanyDatabaseId);
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            var dbAccess = new DbAccess(connection, companyType);
+            GroupAccountGrants.Lock(dbAccess, companyType, lockRow, transaction);
+            if (GroupAccountGrants.IsGrantedLoginId(dbAccess, companyType, record.CompanyId, record.UserId, Guid.Empty, transaction))
+            {
+                throw new InvalidOperationException(
+                    $"The head company already lets an account named '{record.UserId}' into the company '{record.CompanyId}'; " +
+                    "seed the administrator under another login id, or have the head company delete that grant first.");
+            }
+            companyAccess.Execute(InsertUser(companyType, Guid.NewGuid(), record), transaction);
+            transaction.Commit();
         }
 
         /// <inheritdoc/>
@@ -199,14 +224,25 @@ namespace Polhem.Repository.System
         }
 
         private bool HoldsOtherAccounts(AdministratorSeedRecord record)
-            => HoldsOtherAccounts(CreateDbAccess(record.CompanyDatabaseId, record.CompanyId),
+            => HoldsAccounts(CreateDbAccess(record.CompanyDatabaseId, record.CompanyId),
                 Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType, record.UserId);
+
+        // In a group a grant counts as well: one left under the id would let its account into the new company, and could
+        // hold the administrator's login id.
+        private bool HoldsAccounts(DbAccess dbAccess, DatabaseType databaseType, string userId)
+            => HoldsOtherAccounts(dbAccess, databaseType, userId)
+               || (GroupAccountGrants.HeadCompanyOf(Context) != null && HoldsGrants(dbAccess, databaseType));
+
+        private static bool HoldsGrants(DbAccess dbAccess, DatabaseType databaseType)
+            => Count(dbAccess,
+                $"SELECT COUNT(*) FROM {databaseType.QuoteIdentifier(GroupAccountGrants.AccessTable)} " +
+                $"WHERE {databaseType.QuoteIdentifier(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}") > 0;
 
         private CompanyAddOutcome WriteAdministrator(AdministratorSeedRecord record, AdministratorRoleRecord role)
         {
             var companyType = Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType;
             var companyAccess = CreateDbAccess(record.CompanyDatabaseId, record.CompanyId);
-            if (HoldsOtherAccounts(companyAccess, companyType, record.UserId)) { return CompanyAddOutcome.DatabaseHoldsAccounts; }
+            if (HoldsAccounts(companyAccess, companyType, record.UserId)) { return CompanyAddOutcome.DatabaseHoldsAccounts; }
 
             var storedRowId = FindUserRowId(companyAccess, companyType, record.UserId);
             var userRowId = storedRowId == Guid.Empty ? Guid.NewGuid() : storedRowId;

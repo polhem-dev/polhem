@@ -7,6 +7,7 @@ using Polhem.Api.Client;
 using Polhem.Api.Core.Messages.System;
 using Polhem.Core.Exceptions;
 using Polhem.Definition;
+using Polhem.Definition.Settings;
 using Polhem.Tests.Shared;
 using Polhem.Web.Blazor.Identity;
 using Polhem.Web.Blazor.Shell;
@@ -108,6 +109,42 @@ namespace Polhem.Web.Blazor.BehaviorTests
             Assert.Equal("Orders", cut.Find(LinkSelector).TextContent.Trim());
             Assert.Equal("form/Order", cut.Find(LinkSelector).GetAttribute("href"));
             Assert.Contains("the page", cut.Find(".polhem-shell__main").TextContent, StringComparison.Ordinal);
+        }
+
+        [Theory]
+        [InlineData(true, false, true, 1)]
+        [InlineData(false, false, false, 1)]
+        [InlineData(true, true, false, 0)]
+        [DisplayName("The menu has the group accounts page after the account form when the server says its companies form a group, except in the head company")]
+        public void Menu_GroupAccounts_FollowsServer(bool isGroup, bool isHead, bool expected, int reads)
+        {
+            _backend.IsGroupDeployment = isGroup;
+            _backend.IsHeadCompany = isHead;
+            _backend.Menu = new MenuSettings();
+            _backend.Menu.Items!.Add(new MenuEntry("user", SysProgIds.User, "Users"));
+            _backend.Menu.Items.Add(new MenuEntry("role", SysProgIds.Role, "Roles"));
+            var cut = RenderLayout();
+
+            SignInToMenu(cut);
+
+            string[] links = [.. cut.FindAll(LinkSelector).Select(link => link.GetAttribute("href")!)];
+            Assert.Equal(expected ? ["form/User", "form/User-GroupAccounts", "form/Role"] : ["form/User", "form/Role"], links);
+            Assert.Equal(reads, _backend.ConfigurationReads);
+        }
+
+        [Fact]
+        [DisplayName("The menu stays when the server does not say whether its companies form a group")]
+        public void Menu_ConfigurationFails_KeepsForms()
+        {
+            _backend.ConfigurationFailure = "Not now.";
+            _backend.Menu = new MenuSettings();
+            _backend.Menu.Items!.Add(new MenuEntry("user", SysProgIds.User, "Users"));
+            var cut = RenderLayout();
+
+            SignInToMenu(cut);
+
+            Assert.Equal(["form/User"], cut.FindAll(LinkSelector).Select(link => link.GetAttribute("href")));
+            Assert.Equal(1, _backend.ConfigurationReads);
         }
 
         [Fact]

@@ -177,6 +177,20 @@ namespace Polhem.Definition.Language
         public const string UserTimeZoneUnknown = Namespace + ".User.TimeZoneUnknown";
         /// <summary>The signed-in account cannot change its password in this company.</summary>
         public const string UserPasswordNotChangeable = Namespace + ".User.PasswordNotChangeable";
+        /// <summary>A group account action is called in a deployment that is not a company group.</summary>
+        public const string UserGrantsUnavailable = Namespace + ".User.GrantsUnavailable";
+        /// <summary>A group account action is called in a group whose companies have databases of their own.</summary>
+        public const string UserGrantsMultipleDatabases = Namespace + ".User.GrantsMultipleDatabases";
+        /// <summary>A company other than the head company decides which companies an account may enter.</summary>
+        public const string UserGrantsHeadOnly = Namespace + ".User.GrantsHeadOnly";
+        /// <summary>The head company asks for the accounts granted to it, which there are none of.</summary>
+        public const string UserGrantsNotForHead = Namespace + ".User.GrantsNotForHead";
+        /// <summary>An account is let into a company that does not exist or is disabled; the argument is the company id.</summary>
+        public const string UserGrantCompanyUnknown = Namespace + ".User.GrantCompanyUnknown";
+        /// <summary>An account is let into a company where its login id is taken; arguments are the company ids and the login id.</summary>
+        public const string UserGrantIdTaken = Namespace + ".User.GrantIdTaken";
+        /// <summary>The account is not granted to the company.</summary>
+        public const string UserGrantNotFound = Namespace + ".User.GrantNotFound";
 
         /// <summary>An employee is linked to an account the company does not have.</summary>
         public const string EmployeeUserUnknown = Namespace + ".Employee.UserUnknown";

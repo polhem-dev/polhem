@@ -27,3 +27,23 @@ Polhem.Web.Blazor.Shell.ShellRenameCompanyDialogBase.ShellRenameCompanyDialogBas
 override Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase.OnInitialized() -> void
 override Polhem.Web.Blazor.Shell.ShellCompaniesBase.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override Polhem.Web.Blazor.Shell.ShellRenameCompanyDialogBase.OnInitialized() -> void
+Polhem.Web.Blazor.Components.CompanyAccessDialogBase
+Polhem.Web.Blazor.Components.CompanyAccessDialogBase.CompanyAccessDialogBase() -> void
+Polhem.Web.Blazor.Components.CompanyAccessDialogBase.LoginId.get -> string?
+Polhem.Web.Blazor.Components.CompanyAccessDialogBase.LoginId.set -> void
+Polhem.Web.Blazor.Components.CompanyAccessDialogBase.OnClosed.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Components.CompanyAccessDialogBase.OnClosed.set -> void
+Polhem.Web.Blazor.Components.CompanyAccessDialogBase.RowId.get -> System.Guid
+Polhem.Web.Blazor.Components.CompanyAccessDialogBase.RowId.set -> void
+Polhem.Web.Blazor.Components.GroupAccountList
+Polhem.Web.Blazor.Components.GroupAccountList.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment<Polhem.Definition.Identity.GroupAccountSummary!>!
+Polhem.Web.Blazor.Components.GroupAccountList.Actions.set -> void
+Polhem.Web.Blazor.Components.GroupAccountList.GroupAccountList() -> void
+Polhem.Web.Blazor.Components.GroupAccountList.Page.get -> Polhem.Web.Blazor.Components.GroupAccountsPageBase!
+Polhem.Web.Blazor.Components.GroupAccountList.Page.set -> void
+Polhem.Web.Blazor.Components.GroupAccountsPageBase
+Polhem.Web.Blazor.Components.GroupAccountsPageBase.GroupAccountsPageBase() -> void
+Polhem.Web.Blazor.Components.GroupAccountsPageBase.IsNarrow.get -> bool
+Polhem.Web.Blazor.Components.GroupAccountsPageBase.IsNarrow.set -> void
+override Polhem.Web.Blazor.Components.CompanyAccessDialogBase.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Polhem.Web.Blazor.Components.GroupAccountsPageBase.OnInitializedAsync() -> System.Threading.Tasks.Task!

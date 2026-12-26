@@ -1,4 +1,36 @@
 #nullable enable
+Polhem.Api.Core.Messages.Form.GetCompanyAccessRequest
+Polhem.Api.Core.Messages.Form.GetCompanyAccessRequest.GetCompanyAccessRequest() -> void
+Polhem.Api.Core.Messages.Form.GetCompanyAccessRequest.RowId.get -> System.Guid
+Polhem.Api.Core.Messages.Form.GetCompanyAccessRequest.RowId.set -> void
+Polhem.Api.Core.Messages.Form.GetCompanyAccessResponse
+Polhem.Api.Core.Messages.Form.GetCompanyAccessResponse.Companies.get -> System.Collections.Generic.List<Polhem.Definition.Identity.AccountCompanyAccess!>!
+Polhem.Api.Core.Messages.Form.GetCompanyAccessResponse.Companies.set -> void
+Polhem.Api.Core.Messages.Form.GetCompanyAccessResponse.GetCompanyAccessResponse() -> void
+Polhem.Api.Core.Messages.Form.GetGroupAccountsRequest
+Polhem.Api.Core.Messages.Form.GetGroupAccountsRequest.GetGroupAccountsRequest() -> void
+Polhem.Api.Core.Messages.Form.GetGroupAccountsResponse
+Polhem.Api.Core.Messages.Form.GetGroupAccountsResponse.Accounts.get -> System.Collections.Generic.List<Polhem.Definition.Identity.GroupAccountSummary!>!
+Polhem.Api.Core.Messages.Form.GetGroupAccountsResponse.Accounts.set -> void
+Polhem.Api.Core.Messages.Form.GetGroupAccountsResponse.GetGroupAccountsResponse() -> void
+Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest
+Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest.AddedCompanyIds.get -> string![]!
+Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest.AddedCompanyIds.set -> void
+Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest.RemovedCompanyIds.get -> string![]!
+Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest.RemovedCompanyIds.set -> void
+Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest.RowId.get -> System.Guid
+Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest.RowId.set -> void
+Polhem.Api.Core.Messages.Form.SetCompanyAccessRequest.SetCompanyAccessRequest() -> void
+Polhem.Api.Core.Messages.Form.SetCompanyAccessResponse
+Polhem.Api.Core.Messages.Form.SetCompanyAccessResponse.SetCompanyAccessResponse() -> void
+Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledRequest
+Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledRequest.Enabled.get -> bool
+Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledRequest.Enabled.set -> void
+Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledRequest.RowId.get -> System.Guid
+Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledRequest.RowId.set -> void
+Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledRequest.SetGroupAccountEnabledRequest() -> void
+Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledResponse
+Polhem.Api.Core.Messages.Form.SetGroupAccountEnabledResponse.SetGroupAccountEnabledResponse() -> void
 Polhem.Api.Core.Messages.System.AddCompanyRequest
 Polhem.Api.Core.Messages.System.AddCompanyRequest.AddCompanyRequest() -> void
 Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorId.get -> string!

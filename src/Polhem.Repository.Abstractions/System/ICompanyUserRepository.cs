@@ -6,12 +6,14 @@ namespace Polhem.Repository.Abstractions.System
     /// </summary>
     /// <remarks>
     /// IMPORTANT: a company database may hold several unrelated companies, so every read is confined to one
-    /// company. The only accounts of another owner a company sees are the group accounts granted to it.
+    /// company. The only accounts of another owner a company sees are the accounts of its group's head company granted to
+    /// it, and only in a group whose companies share one database: elsewhere the rows of <c>st_user_access</c> count for
+    /// nothing.
     /// </remarks>
     public interface ICompanyUserRepository
     {
         /// <summary>
-        /// Lists the accounts the company works with: the accounts it owns, and the accounts of other companies
+        /// Lists the accounts the company works with: the accounts it owns, and the accounts of the head company
         /// with an enabled grant to it in <c>st_user_access</c>. This is the list for user pickers and for
         /// showing who created a record.
         /// </summary>
@@ -35,7 +37,7 @@ namespace Polhem.Repository.Abstractions.System
 
         /// <summary>
         /// Finds the account that signs in to the company with a login id: an account the company owns, or the
-        /// account of another company with an enabled grant to it in <c>st_user_access</c>.
+        /// account of the head company with an enabled grant to it in <c>st_user_access</c>.
         /// </summary>
         /// <param name="databaseId">The company database id.</param>
         /// <param name="companyId">The company being signed in to.</param>
@@ -46,8 +48,8 @@ namespace Polhem.Repository.Abstractions.System
         /// <remarks>
         /// A login id names one account per owner company, so a company could see two accounts with the same id: its
         /// own and a group account granted to it. Keeping login ids unique within one company is the task of the write
-        /// paths that create accounts and grants (ADR-071), not of an index; when two accounts match anyway, the lookup
-        /// answers none rather than picking one.
+        /// paths that create accounts and grants (<see cref="ICompanyUserAccessRepository.ChangeGrants"/>), not of an index;
+        /// when two accounts match anyway, the lookup answers none rather than picking one.
         /// <para>
         /// A disabled account is returned with <see cref="CompanyUserRow.Enabled"/> false; the caller decides what a
         /// disabled account may still do.

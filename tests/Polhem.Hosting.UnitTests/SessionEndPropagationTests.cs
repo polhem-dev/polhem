@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Polhem.Business.Form;
+using Polhem.Business.Permission;
 using Polhem.Business.System;
 using Polhem.Business.Validator;
 using Polhem.Core.Exceptions;
@@ -9,6 +11,7 @@ using Polhem.Definition;
 using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Security;
+using Polhem.Definition.Settings;
 using Polhem.Definition.Storage;
 using Polhem.Hosting.CacheNotify;
 using Polhem.ObjectCaching;
@@ -342,6 +345,54 @@ namespace Polhem.Hosting.UnitTests
             {
                 Repository.DeleteUserSessions(rowId, LocalSessions.RemoveByStorageKey);
                 TestUsers.Delete(connections, userId);
+            }
+        }
+
+        [DbTheory(DatabaseType.SQLServer)]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("Shutting a head-company account out of a company, by either side, ends its session there on the other server and keeps the one elsewhere")]
+        public void CompanyAccessEnded_OtherServer_RefusesAfterPoll(bool byHeadCompany)
+        {
+            const string OtherCompany = "propb";
+            string head = "hq" + Guid.NewGuid().ToString("N")[..8], databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLServer, DbCategoryIds.Company);
+            Guid account = Guid.NewGuid();
+            var company = _fx.NewDbAccess(databaseId);
+            void Run(DbAccess dbAccess, string sql, params object[] values) => dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, values));
+            Run(_fx.NewDbAccess(_commonId), "INSERT INTO st_company (sys_rowid, sys_id, sys_name, company_database_id, number_formats_xml, default_currency, cash_rounding_xml, allowed_currencies_xml, enabled, sys_insert_time) " +
+                "VALUES ({0}, {1}, {1}, {2}, '', 'USD', '', '', 1, GETUTCDATE())", Guid.NewGuid(), head, databaseId);
+            Run(company, "INSERT INTO st_user (sys_rowid, sys_company_id, sys_id, sys_name, password, email, note, time_zone, culture) VALUES ({0}, {1}, {1}, {1}, '', '', '', '', '')", account, head);
+            Run(company, "INSERT INTO st_user_access (sys_rowid, sys_company_id, user_rowid, enabled) VALUES ({0}, {1}, {2}, 1)", Guid.NewGuid(), CompanyId, account);
+            Guid caller = Guid.NewGuid();
+            LocalSessions.Set(new SessionInfo
+            {
+                AccessToken = caller, UserId = "admin", ExpiredAt = DateTime.UtcNow.AddHours(1),
+                CompanyScope = new SessionCompanyScope(byHeadCompany ? head : CompanyId, string.Empty, [], Guid.NewGuid(), Guid.Empty, Guid.Empty),
+            });
+            try
+            {
+                var other = new OtherServer(_fx, _commonId);
+                Guid ended = StoreAndCache(other, account, CompanyId), kept = StoreAndCache(other, account, OtherCompany);
+                var bo = new UserBusinessObject(TestBusinessObjectContext.CreateWithOverrides(_fx,
+                    [.. TestGroup.Overrides(_fx, TestGroup.Deployment(head, GroupDatabaseMode.Single)), .. PermitAllPermissions.Overrides(_fx, SysProgIds.User)]),
+                    caller, SysProgIds.User);
+
+                if (byHeadCompany) { bo.SetCompanyAccess(new SetCompanyAccessArgs { RowId = account, RemovedCompanyIds = [CompanyId] }); }
+                else { bo.SetGroupAccountEnabled(new SetGroupAccountEnabledArgs { RowId = account, Enabled = false }); }
+
+                Assert.False(LocalAccepts(ended));
+                other.Poll();
+                Assert.False(other.Accepts(ended));
+                Assert.True(other.Accepts(kept));
+            }
+            finally
+            {
+                Repository.DeleteUserSessions(account, LocalSessions.RemoveByStorageKey);
+                LocalSessions.Remove(caller);
+                Run(company, "DELETE FROM st_user_access WHERE user_rowid = {0}", account);
+                Run(company, "DELETE FROM st_user WHERE sys_rowid = {0}", account);
+                Run(_fx.NewDbAccess(_commonId), "DELETE FROM st_company WHERE sys_id = {0}", head);
+                _fx.GetRequiredService<ICompanyInfoService>().Remove(head);
             }
         }
 

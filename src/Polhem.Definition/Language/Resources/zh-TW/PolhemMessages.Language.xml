@@ -74,7 +74,14 @@
     <LanguageItem Key="User.DisablesSelf" Value="不能停用自己的帳號。" />
     <LanguageItem Key="User.TimeZoneUnknown" Value="「{0}」不是有效的時區。" />
     <LanguageItem Key="User.PasswordNotChangeable" Value="這個帳號無法在這裡變更密碼，請重新登入，或洽詢管理員。" />
-    <LanguageItem Key="Employee.UserUnknown" Value="選取的登入帳號不屬於這家公司。" />
+    <LanguageItem Key="User.GrantsUnavailable" Value="只有集團版才能授權帳號進入其他公司。" />
+    <LanguageItem Key="User.GrantsMultipleDatabases" Value="這個集團的各公司使用不同的資料庫，目前不支援授權帳號進入其他公司。" />
+    <LanguageItem Key="User.GrantsHeadOnly" Value="只有總公司可以決定帳號能進入哪些公司。" />
+    <LanguageItem Key="User.GrantsNotForHead" Value="總公司使用自己的帳號，沒有被授權進來的集團帳號。" />
+    <LanguageItem Key="User.GrantCompanyUnknown" Value="公司「{0}」不存在或已停用。" />
+    <LanguageItem Key="User.GrantIdTaken" Value="公司「{0}」已有登入代號為「{1}」的帳號，因此無法授權。" />
+    <LanguageItem Key="User.GrantNotFound" Value="這個帳號沒有進入這家公司的授權。" />
+    <LanguageItem Key="Employee.UserUnknown" Value="選取的登入帳號不能進入這家公司。" />
     <LanguageItem Key="Employee.UserLinked" Value="登入帳號「{0}」已連結到另一位員工。" />
     <LanguageItem Key="ApiKey.InvalidId" Value="API 金鑰識別碼格式錯誤：請使用 {0} 到 {1} 個小寫英文字母、數字或連字號，且開頭與結尾不可為連字號。" />
     <LanguageItem Key="ApiKey.NameRequired" Value="API 金鑰必須填寫應用程式名稱。" />

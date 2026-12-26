@@ -7,16 +7,23 @@ namespace Polhem.Business.Form
 {
     /// <summary>
     /// Keeps the account table (<c>st_user</c>) from being written by a form whose business object does not hold the rules
-    /// of an account.
+    /// of an account, and the grants to other companies (<c>st_user_access</c>) from being written by any form.
     /// </summary>
     /// <remarks>
     /// Those rules are in <see cref="UserBusinessObject"/>. A form of the deployment's own over the table would otherwise
     /// delete accounts, change login ids and disable an account while its sessions go on, with nothing to show for it.
+    /// <para>
+    /// WARNING: a form writes the rows of the company that is signed in, so a form over the grants would let a company admit
+    /// any account to itself, one of an unrelated company in the same database included. The actions of
+    /// <see cref="UserBusinessObject"/> are the only way to change one.
+    /// </para>
     /// </remarks>
     internal static class AccountTableGuard
     {
         /// <summary>The account table.</summary>
         internal const string TableName = "st_user";
+
+        private const string GrantTableName = "st_user_access";
 
         /// <summary>Refuses a save that carries changed account rows.</summary>
         /// <param name="businessObject">The business object that saves.</param>
@@ -49,12 +56,16 @@ namespace Polhem.Business.Form
         // The rules read the master row, so accounts as a detail table are unguarded even under an account form.
         private static IEnumerable<FormTable> UnguardedTables(FormBusinessObject businessObject, FormSchema schema)
             => (schema.Tables ?? Enumerable.Empty<FormTable>())
-                .Where(table => StringUtilities.IsEquals(WrittenTableName(table), TableName)
-                    && !(businessObject is UserBusinessObject && ReferenceEquals(table, schema.MasterTable)));
+                .Where(table => IsGrantTable(table) || (StringUtilities.IsEquals(WrittenTableName(table), TableName)
+                    && !(businessObject is UserBusinessObject && ReferenceEquals(table, schema.MasterTable))));
+
+        private static bool IsGrantTable(FormTable table) => StringUtilities.IsEquals(WrittenTableName(table), GrantTableName);
 
         // A mistake in the deployment's definitions, not of the user, so the text goes to the log and not to the client.
         private static InvalidOperationException Refused(FormSchema schema)
-            => new($"Form '{schema.ProgId}' writes '{TableName}', which only a form may do that has it as the master table "
+            => (schema.Tables ?? Enumerable.Empty<FormTable>()).Any(IsGrantTable)
+                ? new($"Form '{schema.ProgId}' writes '{GrantTableName}', which no form may do; the actions of {nameof(UserBusinessObject)} change it.")
+                : new($"Form '{schema.ProgId}' writes '{TableName}', which only a form may do that has it as the master table "
                 + $"and a business object derived from {nameof(UserBusinessObject)}.");
     }
 }

@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Polhem.Db.UnitTests" />
+    <InternalsVisibleTo Include="Polhem.Repository" />
   </ItemGroup>
 
 </Project>
