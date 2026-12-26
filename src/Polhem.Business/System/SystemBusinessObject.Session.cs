@@ -413,6 +413,12 @@ namespace Polhem.Business.System
         /// directory accepts several spellings of one id has to refuse the others as well, or each spelling gets
         /// failure attempts of its own.
         /// </para>
+        /// <para>
+        /// WARNING: only the default implementation counts the sign-ins through all grants of an account together. With an
+        /// override that does not call it, every company the account was granted to allows failure attempts of its own; an
+        /// override that calls it and then checks a second factor finds that count already cleared by the correct password.
+        /// Such an override limits the attempts across companies itself.
+        /// </para>
         /// </remarks>
         protected virtual Guid AuthenticateUser(LoginArgs args, CompanyInfo company)
         {

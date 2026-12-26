@@ -8,9 +8,10 @@ namespace Polhem.Definition.Security
     /// owner company (ADR-071): two companies' accounts with the same id are counted apart and never lock each other
     /// out.
     /// <para>
-    /// The framework also counts under ids that are no login id, in the account's owner company: the wrong current passwords
-    /// of password changes, and the sign-ins to every company the account was granted to. A sign-in through a grant therefore
-    /// holds two attempts at once.
+    /// The framework also counts under ids that are no login id: the wrong current passwords of password changes, and, in the
+    /// account's owner company, the sign-ins to every company the account was granted to. A sign-in through a grant therefore
+    /// holds two attempts at once. These ids are longer than a login id, a prefix and a GUID, so a tracker that stores them
+    /// allows for at least 64 characters.
     /// </para>
     /// <para>
     /// IMPORTANT: an implementation compares both ids with <see cref="StringComparison.OrdinalIgnoreCase"/>, as the

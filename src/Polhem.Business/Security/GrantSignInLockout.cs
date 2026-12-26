@@ -16,7 +16,8 @@ namespace Polhem.Business.Security
     /// </remarks>
     internal static class GrantSignInLockout
     {
-        // Longer than any login id the account table holds, so it is never the key a sign-in counts under.
+        // Longer than `SystemBusinessObject.MaxLoginUserIdLength` lets a login id be by default, so a sign-in does not count
+        // under it unless a host raises that limit.
         /// <summary>Gets the id to count under.</summary>
         /// <param name="userRowId">The account's row id.</param>
         internal static string IdOf(Guid userRowId) => "grant-sign-in:" + userRowId.ToString();

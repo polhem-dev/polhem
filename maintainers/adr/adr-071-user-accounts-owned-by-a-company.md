@@ -301,7 +301,8 @@ enabled: the company's decision ends with the grant, and the account comes back 
 
 Failed sign-ins of a granted account count once per company, and once more together over all its grants, so further grants
 give nobody further attempts at its password. Sign-ins to the owner company count apart from both: otherwise wrong passwords
-sent to one company would show as a lock in the head company and tell a caller which accounts were granted there.
+sent to one company would show as a lock in the head company and tell a caller which accounts were granted there. This is
+part of the default `AuthenticateUser`; a host that replaces it limits the attempts across companies itself.
 
 The head company grants through actions of `UserBusinessObject`, not through a form, because a grant is a row of another
 company, which no form writes: `AccountTableGuard` refuses every form over `st_user_access`. The company always comes from the
