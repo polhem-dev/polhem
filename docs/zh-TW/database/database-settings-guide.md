@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: 37de0fbdffa825c934114393dd466be534d27d2c -->
+<!-- source: en/database/database-settings-guide.md blob: 87cb288f5c10586d828c7281c8449d9d4b08ca8a -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -672,7 +672,7 @@ dotnet run -- db seed-admin --company ACME
 `--no-admin-role` 則完全不處理角色。
 
 有維運帳號可以登入之後，也可以在維運主控台新增其他公司，它會建立相同的管理員與角色。主控台新增的公司幣別為 `USD`；
-要用其他幣別請執行 `db seed-admin --currency`。主控台正在新增某家公司時，不要對同一家公司執行 `db seed-admin`。伺服器在新增過程中
+要用其他幣別請執行 `db seed-admin --currency`。主控台正在新增公司時，不要執行 `db seed-admin`。伺服器在新增過程中
 停止時，公司會維持停用：請對它執行 `db seed-admin`，再到主控台啟用。
 
 結束碼：成功為 `0`，有項目失敗為 `1`，無法解讀命令列為 `2`。

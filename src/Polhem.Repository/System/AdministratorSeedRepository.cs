@@ -96,7 +96,13 @@ namespace Polhem.Repository.System
             var commonType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
             if (FindRowId(CreateDbAccess(), commonType, CompanyTable, record.CompanyId) != Guid.Empty) { return CompanyAddOutcome.AlreadyExists; }
             // Asked before the company row exists as well, so that this refusal normally writes nothing at all.
-            if (HoldsOtherAccounts(record)) { return CompanyAddOutcome.DatabaseHoldsAccounts; }
+            if (HoldsOtherAccounts(record))
+            {
+                // The accounts may be those of another call that has added the company since the id was looked up.
+                return FindRowId(CreateDbAccess(), commonType, CompanyTable, record.CompanyId) != Guid.Empty
+                    ? CompanyAddOutcome.AlreadyExists
+                    : CompanyAddOutcome.DatabaseHoldsAccounts;
+            }
 
             var companyRowId = Guid.NewGuid();
             var reserved = ReserveCompany(commonType, companyRowId, record, requiresOwnDatabase);
@@ -109,12 +115,12 @@ namespace Polhem.Repository.System
             }
             catch
             {
-                TryWithdrawCompany(commonType, companyRowId);
+                TryWithdrawCompany(commonType, companyRowId, record.CompanyId);
                 throw;
             }
             if (written != CompanyAddOutcome.Added)
             {
-                WithdrawCompany(commonType, companyRowId);
+                WithdrawCompany(commonType, companyRowId, record.CompanyId);
                 return written;
             }
 
@@ -122,9 +128,15 @@ namespace Polhem.Repository.System
             {
                 EnableCompany(commonType, companyRowId, record.CompanyId);
             }
-            catch (DbException) when (IsEnabled(commonType, companyRowId))
+            catch (DbException)
             {
-                // The change was committed and only the answer was lost.
+                // Asked here and not in an exception filter, which would run while the failed transaction still holds its
+                // lock on the row. An enabled company means that only the answer was lost.
+                if (!IsEnabled(commonType, companyRowId))
+                {
+                    TryWithdrawCompany(commonType, companyRowId, record.CompanyId);
+                    throw;
+                }
             }
             return CompanyAddOutcome.Added;
         }
@@ -215,19 +227,21 @@ namespace Polhem.Repository.System
                 CompanyRepository.NotifyKey(companyId), $"{RolePermissionsNotifyGroup}:{companyId}");
         }
 
-        // By row id alone: the row has no administrator, so it goes even when another operator enabled it meanwhile.
-        private void WithdrawCompany(DatabaseType commonType, Guid companyRowId)
+        // By row id alone: the add is reported as refused or failed, so the row goes even when another operator enabled it
+        // meanwhile. It is announced because a sign-in may have cached the company by then.
+        private void WithdrawCompany(DatabaseType commonType, Guid companyRowId, string companyId)
         {
             string Q(string identifier) => commonType.QuoteIdentifier(identifier);
-            CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.NonQuery,
-                $"DELETE FROM {Q(CompanyTable)} WHERE {Q(SysFields.RowId)} = {{0}}", companyRowId));
+            WriteCompany(commonType, new DbCommandSpec(DbCommandKind.NonQuery,
+                $"DELETE FROM {Q(CompanyTable)} WHERE {Q(SysFields.RowId)} = {{0}}", companyRowId),
+                CompanyRepository.NotifyKey(companyId));
         }
 
-        private void TryWithdrawCompany(DatabaseType commonType, Guid companyRowId)
+        private void TryWithdrawCompany(DatabaseType commonType, Guid companyRowId, string companyId)
         {
             try
             {
-                WithdrawCompany(commonType, companyRowId);
+                WithdrawCompany(commonType, companyRowId, companyId);
             }
             catch (Exception ex) when (ex is DbException or InvalidOperationException)
             {
