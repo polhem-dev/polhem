@@ -16,8 +16,10 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 
 - **破壞性：** 介面 `ISysInfoConfiguration`、`ICompanyRepository`、`ISessionRepository` 與 `IAdministratorSeedRepository` 新增成員。
 - **破壞性（wire）：** `CompanyInfo` 多帶 `IsHeadCompany`，並新增公司頁的訊息。
+- **破壞性：** `st_user_access` 的授權只在各公司共用資料庫的公司集團中有效，而且任何表單都不能寫入。
 - Avalonia 與 Blazor 殼層的維運主控台新增公司頁，登入後先顯示這一頁，可列出、新增、改名、停用與啟用公司。
 - 部署可以設定為有總公司的公司集團，主機啟動時會核對集團設定與各公司是否相符。
+- 集團的總公司可以讓它的帳號進入其他公司；其他公司在專屬頁面列出這些帳號，並可停用。
 
 ## [1.17.0] - 2026-12-24
 

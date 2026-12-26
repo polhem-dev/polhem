@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: 87cb288f5c10586d828c7281c8449d9d4b08ca8a -->
+<!-- source: en/database/database-settings-guide.md blob: e4dd9ea434871c8954a391e2e44548c4dd2f09ae -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -508,7 +508,11 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 
 設定在主機重新啟動後生效。維運主控台會顯示這些設定但不能修改，新增公司時只提供符合模式的資料庫，也不能停用總公司。
 
-伺服端程式從注入的 `GroupDeployment` 讀取集團資訊。前端讀取 `SysInfo.IsGroupDeployment` 與 `CompanyInfo.IsHeadCompany`，
+設為 `single` 時，總公司可以讓它的帳號進入其他公司（見[權限與授權指南](../security/permission-authorization.md#讓總公司的帳號進入其他公司)）。
+設為 `multiple` 時目前還不支援，帳號只能進入擁有它的公司。
+
+伺服端程式從注入的 `GroupDeployment` 讀取集團資訊。前端讀取 `SysInfo.IsGroupDeployment`（由 `SystemApiConnector.InitializeAsync`
+取得伺服器設定後才有值）與 `CompanyInfo.IsHeadCompany`，
 它們只決定畫面顯示什麼；伺服端不會採信這兩個值。
 
 設計理由見 [ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 2、5、6。

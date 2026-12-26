@@ -293,8 +293,21 @@ same company condition as every company form and by checks of `UserBusinessObjec
 - **One employee per account is checked, not enforced by an index.** An index would refuse existing data, so two saves
   at the same moment can still link one account twice.
 
-For an account granted to another company of its group, a reset or a disable by the owner ends the sessions in the owner
-company only. Its sessions in the other company end when they are rebuilt, which compares the same account.
+For an account granted to other companies of its group, a reset or a change of the password, and a disable by the owner, end
+the sessions in the owner company and in every company with a grant, disabled grants included. Disabling or deleting a grant
+ends the account's sessions in that company only. Deleting one also removes the account's roles there, so a later grant does
+not silently restore them; the employee stays. A grant that the company disabled can be deleted as well, and a later one starts
+enabled: the company's decision ends with the grant, and the account comes back without a role.
+
+Failed sign-ins of a granted account count in the owner company as well as in the company signed in to, so a grant gives
+nobody further attempts at its password.
+
+The head company grants through actions of `UserBusinessObject`, not through a form, because a grant is a row of another
+company, which no form writes: `AccountTableGuard` refuses every form over `st_user_access`. The company always comes from the
+session, and the actions of the head company return only the names of the other companies and the state of the grant.
+
+*(Revised 2026-12-26: the sessions in the granted companies were to end only when they were rebuilt, which left a disabled
+account working there while its session was cached.)*
 
 ## Consequences
 

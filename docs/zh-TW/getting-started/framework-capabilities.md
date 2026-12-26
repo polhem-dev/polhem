@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/framework-capabilities.md blob: bf837ea6103a57a848cc155ceefc3c9870ef39d3 -->
+<!-- source: en/getting-started/framework-capabilities.md blob: d60a1cac7a02a5b616432ccc3c7aaec042e37d0c -->
 # 框架機制清單
 
 [English](../../en/getting-started/framework-capabilities.md) · [← 文件索引](../README.md)
@@ -118,6 +118,7 @@
 | 機制 | 提供什麼 |
 |------|---------|
 | **公司範圍** | 每家公司各有自己的設定，資料庫可以獨用，也可以與其他公司共用，共用時以 `sys_company_id` 區分各公司的資料（[資料庫設定 §5.5](../database/database-settings-guide.md#55-多家公司共用公司資料庫)）；session 屬於它登入的那家公司 |
+| **公司集團** | 部署可以指定一家總公司，由它讓自己的帳號進入其他公司；其他公司可以停用，並自行指派角色（[資料庫設定 §5.6](../database/database-settings-guide.md#56-公司集團)） |
 | **客製覆寫層** | FormLayout、LanguageResource、ProgramSettings、MenuSettings、PluginSettings 可逐租戶覆寫，不必分岔套裝定義 |
 | **部門樹** | 以 typed 樹狀物件提供的 per-company 組織階層 |
 | **員工脈絡** | 目前使用者背後的員工與部門資料，於登入時解析並保存在 session 上，供 record scope 過濾使用 |
