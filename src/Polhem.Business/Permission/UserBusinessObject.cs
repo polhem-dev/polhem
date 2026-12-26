@@ -118,6 +118,7 @@ namespace Polhem.Business.Permission
             foreach (string signedInTo in GroupAccounts.CompaniesOf(Services, company.CompanyDatabaseId, account.RowId, company.CompanyId))
                 tracker?.Reset(signedInTo, account.UserId);
             tracker?.Reset(company.CompanyId, PasswordChangeLockout.IdOf(account.RowId));
+            tracker?.Reset(company.CompanyId, GrantSignInLockout.IdOf(account.RowId));
             EndSessions(company, account.RowId);
             return new ResetUserPasswordResult();
         }

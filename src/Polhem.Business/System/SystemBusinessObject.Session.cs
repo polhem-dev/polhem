@@ -85,8 +85,9 @@ namespace Polhem.Business.System
             if (session is null)
             {
                 attempt.RecordFailure();
-                WriteLoginAudit(LoginEvent.LoginFailed, args.UserId, companyId, company?.CompanyName, null, null,
-                    "Invalid username or password.", LoginSource);
+                WriteLoginAudit(_isGrantLocked ? LoginEvent.LockedOut : LoginEvent.LoginFailed, args.UserId, companyId,
+                    company?.CompanyName, null, null,
+                    _isGrantLocked ? "Account temporarily locked." : "Invalid username or password.", LoginSource);
                 throw new UserMessageException(PolhemMessages.LoginInvalidCredentials, "Invalid username or password.");
             }
 
@@ -429,20 +430,20 @@ namespace Polhem.Business.System
             {
                 account = null;
             }
-            // A granted account has one password and can sign in to several companies. Its failures count under the owner
-            // too; otherwise every grant would give a guesser another full set of attempts. A lock there looks like a wrong
-            // password here, so the answer does not tell that the account belongs to another company.
-            using var ownerAttempt = account is null || StringUtilities.IsEquals(account.OwnerCompanyId, company.CompanyId)
-                ? null
-                : LoginAttempt.TryBegin(Services.GetService<ILoginAttemptTracker>(), account.OwnerCompanyId, account.UserId);
-            bool ownerLocked = ownerAttempt is null && account is not null && !StringUtilities.IsEquals(account.OwnerCompanyId, company.CompanyId);
-            var rowId = ownerLocked ? Guid.Empty : account?.RowId ?? Guid.Empty;
+            // The sign-ins through every grant of an account count together as well (`GrantSignInLockout`). A lock there is
+            // answered like a wrong password, so the caller does not learn that the account belongs to another company.
+            bool isGranted = account is not null && !StringUtilities.IsEquals(account.OwnerCompanyId, company.CompanyId);
+            using var grantAttempt = isGranted
+                ? LoginAttempt.TryBegin(Services.GetService<ILoginAttemptTracker>(), account!.OwnerCompanyId, GrantSignInLockout.IdOf(account.RowId))
+                : null;
+            _isGrantLocked = isGranted && grantAttempt is null;
+            var rowId = _isGrantLocked ? Guid.Empty : account?.RowId ?? Guid.Empty;
             if (!repo.VerifyPassword(company.CompanyDatabaseId, rowId, args.Password ?? string.Empty, out string stamp))
             {
-                ownerAttempt?.RecordFailure();
+                grantAttempt?.RecordFailure();
                 return Guid.Empty;
             }
-            ownerAttempt?.Succeed();
+            grantAttempt?.Succeed();
             _verifiedAccount = (rowId, stamp);
             return rowId;
         }
@@ -450,6 +451,9 @@ namespace Polhem.Business.System
         // The account and the password the default authentication verified. An override that checks another directory
         // leaves it unset, and the session then goes by the password stored when it is bound.
         private (Guid UserRowId, string Stamp)? _verifiedAccount;
+
+        // Whether the default authentication refused a granted account because of its lock; only the audit says so.
+        private bool _isGrantLocked;
 
         /// <summary>
         /// Fills <see cref="SessionInfo.TimeZone"/> and <see cref="SessionInfo.Culture"/> from the account's

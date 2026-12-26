@@ -299,8 +299,9 @@ ends the account's sessions in that company only. Deleting one also removes the 
 not silently restore them; the employee stays. A grant that the company disabled can be deleted as well, and a later one starts
 enabled: the company's decision ends with the grant, and the account comes back without a role.
 
-Failed sign-ins of a granted account count in the owner company as well as in the company signed in to, so a grant gives
-nobody further attempts at its password.
+Failed sign-ins of a granted account count once per company, and once more together over all its grants, so further grants
+give nobody further attempts at its password. Sign-ins to the owner company count apart from both: otherwise wrong passwords
+sent to one company would show as a lock in the head company and tell a caller which accounts were granted there.
 
 The head company grants through actions of `UserBusinessObject`, not through a form, because a grant is a row of another
 company, which no form writes: `AccountTableGuard` refuses every form over `st_user_access`. The company always comes from the

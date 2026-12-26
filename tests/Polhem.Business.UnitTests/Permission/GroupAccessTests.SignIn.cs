@@ -7,6 +7,7 @@ using Polhem.Definition;
 using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
+using Polhem.Definition.Logging;
 using Polhem.Definition.Security;
 using Polhem.Definition.Settings;
 using Polhem.Tests.Shared;
@@ -55,22 +56,29 @@ namespace Polhem.Business.UnitTests.Permission
         }
 
         [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("Wrong passwords of a granted account count together over the companies it may enter, and a correct one clears them")]
+        [DisplayName("Wrong passwords of a granted account count together over the companies it may enter, which the audit says and neither the caller nor the head company sees")]
         public void Login_GrantedAccount_CountsFailuresTogether()
         {
             Arrange();
             SetPassword();
             Grant(A, B);
-            var bo = SystemBo(new LoginAttemptTracker(3, TimeSpan.FromMinutes(5)));
+            var audit = new RecordingAuditWriter();
+            var bo = new SystemBusinessObject(Context(GroupDatabaseMode.Single,
+                (typeof(ILoginAttemptTracker), new LoginAttemptTracker(3, TimeSpan.FromMinutes(5))),
+                (typeof(IAuditLogWriter), audit), (typeof(AuditLogOptions), new AuditLogOptions { Enabled = true })), Guid.Empty, SysProgIds.System);
 
             foreach (string companyId in new[] { A, B })
                 Assert.Equal(PolhemMessages.LoginInvalidCredentials, Refusal(() => SignInWith(bo, companyId, "wrong")));
             Assert.NotEqual(Guid.Empty, SignInWith(bo, A, Password));
 
-            foreach (string companyId in new[] { A, B, Head })
+            foreach (string companyId in new[] { A, B, B })
                 Assert.Equal(PolhemMessages.LoginInvalidCredentials, Refusal(() => SignInWith(bo, companyId, "wrong")));
-            Assert.Equal(PolhemMessages.LoginAccountLocked, Refusal(() => SignInWith(bo, Head, Password)));
+            audit.Entries.Clear();
             Assert.Equal(PolhemMessages.LoginInvalidCredentials, Refusal(() => SignInWith(bo, A, Password)));
+            Assert.Equal(LoginEvent.LockedOut, Assert.IsType<LoginAuditEntry>(Assert.Single(audit.Entries)).Event);
+
+            // The head company neither shows nor suffers the lock.
+            Assert.NotEqual(Guid.Empty, SignInWith(bo, Head, Password));
         }
 
         [DbFact(DatabaseType.SQLServer)]
