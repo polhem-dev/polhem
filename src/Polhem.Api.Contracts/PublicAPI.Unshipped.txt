@@ -1,1 +1,25 @@
 #nullable enable
+Polhem.Api.Contracts.System.IAddCompanyRequest
+Polhem.Api.Contracts.System.IAddCompanyRequest.AdministratorId.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.AdministratorName.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.AdministratorPassword.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.CompanyDatabaseId.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.CompanyId.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.CompanyName.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyResponse
+Polhem.Api.Contracts.System.IAddCompanyResponse.CompanyId.get -> string!
+Polhem.Api.Contracts.System.IListCompaniesRequest
+Polhem.Api.Contracts.System.IListCompaniesResponse
+Polhem.Api.Contracts.System.IListCompaniesResponse.AvailableDatabaseIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Api.Contracts.System.IListCompaniesResponse.Companies.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanySummary!>!
+Polhem.Api.Contracts.System.IListCompaniesResponse.GroupDatabaseMode.get -> Polhem.Definition.Settings.GroupDatabaseMode
+Polhem.Api.Contracts.System.IListCompaniesResponse.HeadCompanyId.get -> string!
+Polhem.Api.Contracts.System.IListCompaniesResponse.IsGroupDeployment.get -> bool
+Polhem.Api.Contracts.System.IRenameCompanyRequest
+Polhem.Api.Contracts.System.IRenameCompanyRequest.CompanyId.get -> string!
+Polhem.Api.Contracts.System.IRenameCompanyRequest.CompanyName.get -> string!
+Polhem.Api.Contracts.System.IRenameCompanyResponse
+Polhem.Api.Contracts.System.ISetCompanyEnabledRequest
+Polhem.Api.Contracts.System.ISetCompanyEnabledRequest.CompanyId.get -> string!
+Polhem.Api.Contracts.System.ISetCompanyEnabledRequest.Enabled.get -> bool
+Polhem.Api.Contracts.System.ISetCompanyEnabledResponse

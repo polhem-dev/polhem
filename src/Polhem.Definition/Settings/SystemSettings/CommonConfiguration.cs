@@ -29,6 +29,21 @@ namespace Polhem.Definition.Settings
         public bool IsDebugMode { get; set; } = false;
 
         /// <summary>
+        /// Gets or sets whether the deployment is a company group: all of its companies belong to one group, led by the
+        /// head company <see cref="BackendConfiguration.HeadCompanyId"/> names.
+        /// </summary>
+        /// <remarks>
+        /// The default is <c>false</c>, and the companies are then independent of each other. A client receives this value
+        /// before anyone signs in, so it says only whether there is a group; the head company and
+        /// <see cref="BackendConfiguration.GroupDatabaseMode"/> stay on the server. A group deployment whose settings do
+        /// not match its companies does not start.
+        /// </remarks>
+        [Category("Group")]
+        [Description("Whether the deployment is a company group led by a head company. Read when the host starts; a change takes effect after a restart.")]
+        [DefaultValue(false)]
+        public bool IsGroupDeployment { get; set; } = false;
+
+        /// <summary>
         /// Gets or sets the deployment's default language (a BCP-47 culture such as <c>zh-TW</c> or
         /// <c>en-US</c>).
         /// </summary>

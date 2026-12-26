@@ -1,4 +1,5 @@
 using System.Globalization;
+using Polhem.Definition.Identity;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Security;
 
@@ -44,12 +45,20 @@ namespace Polhem.UI.Core.Operators
         /// <param name="key">The key.</param>
         /// <param name="search">The search text; blank matches every key.</param>
         /// <returns><see langword="true"/> when it matches.</returns>
-        public static bool Matches(ApiKeySummary key, string? search)
+        public static bool Matches(ApiKeySummary key, string? search) => Matches(key.SysId, key.SysName, search);
+
+        /// <summary>Returns whether a company's id or name contains the search text, ignoring case.</summary>
+        /// <param name="company">The company.</param>
+        /// <param name="search">The search text; blank matches every company.</param>
+        /// <returns><see langword="true"/> when it matches.</returns>
+        public static bool Matches(CompanySummary company, string? search) => Matches(company.CompanyId, company.CompanyName, search);
+
+        private static bool Matches(string id, string name, string? search)
         {
             var text = search?.Trim() ?? string.Empty;
             return text.Length == 0
-                || key.SysId.Contains(text, StringComparison.OrdinalIgnoreCase)
-                || key.SysName.Contains(text, StringComparison.OrdinalIgnoreCase);
+                || id.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || name.Contains(text, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

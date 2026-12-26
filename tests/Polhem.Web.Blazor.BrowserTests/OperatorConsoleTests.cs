@@ -120,6 +120,7 @@ namespace Polhem.Web.Blazor.BrowserTests
             await page.Locator(".polhem-shell-signin--operator input:not([type=password])").FillAsync(ShellTestBackend.OperatorId);
             await page.Locator("input[type=password]").FillAsync("secret");
             await page.Keyboard.PressAsync("Enter");
+            await page.Locator(".polhem-operator__tab", new PageLocatorOptions { HasText = "API keys" }).ClickAsync();
             await page.Locator(".polhem-operator-table tbody tr").First.WaitForAsync();
             return page;
         }

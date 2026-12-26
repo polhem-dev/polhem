@@ -183,6 +183,17 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
+        public int DeleteCompanySessions(string companyId, Action<Guid> ended)
+        {
+            ArgumentNullException.ThrowIfNull(ended);
+            string normalized = CompanyInfo.NormalizeId(companyId);
+            // Refused, not answered with nothing: a blank or a placeholder would name the sessions of no company.
+            if (!CompanyInfo.IsValidId(normalized))
+                throw new ArgumentException("A company id is required.", nameof(companyId));
+            return EndSessions("company_id = {0}", [normalized], null, ended);
+        }
+
+        /// <inheritdoc/>
         public int DeleteOperatorSessions(Guid operatorRowId, string endedStamp, Action<Guid> ended)
         {
             ArgumentNullException.ThrowIfNull(ended);

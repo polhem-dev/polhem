@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Polhem.Definition.Settings;
+using Polhem.Definition.Identity;
 using Polhem.Api.Core.MessagePack;
 using Polhem.Api.Core.Messages.System;
 using Polhem.Definition.Security;
@@ -16,6 +18,32 @@ namespace Polhem.Api.Core.UnitTests
     /// </remarks>
     public class CollectionMemberRoundTripTests
     {
+        [Fact]
+        [DisplayName("ListCompaniesResponse round-trips its companies, the group state and the available databases")]
+        public void ListCompaniesResponse_RoundTrips()
+        {
+            var original = new ListCompaniesResponse
+            {
+                Companies =
+                [
+                    new CompanySummary { CompanyId = "hq", CompanyName = "總公司", CompanyDatabaseId = "main", Enabled = true, IsHeadCompany = true },
+                    new CompanySummary { CompanyId = "sub" },
+                ],
+                IsGroupDeployment = true,
+                HeadCompanyId = "hq",
+                GroupDatabaseMode = GroupDatabaseMode.Multiple,
+                AvailableDatabaseIds = ["east", "west"],
+            };
+
+            var restored = MessagePackCodec.Deserialize<ListCompaniesResponse>(MessagePackCodec.Serialize(original))!;
+
+            Assert.Equivalent(original.Companies, restored.Companies, strict: true);
+            Assert.True(restored.IsGroupDeployment);
+            Assert.Equal("hq", restored.HeadCompanyId);
+            Assert.Equal(GroupDatabaseMode.Multiple, restored.GroupDatabaseMode);
+            Assert.Equal(["east", "west"], restored.AvailableDatabaseIds);
+        }
+
         [Fact]
         [DisplayName("ListApiKeysResponse.ApiKeys round-trips populated, covering both a set and a null nullable DateTime")]
         public void ListApiKeysResponse_ApiKeys_RoundTrips()

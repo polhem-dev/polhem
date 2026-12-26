@@ -1,1 +1,10 @@
 #nullable enable
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddCompanyDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddCompanyDialog.PolhemShellAddCompanyDialog() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellCompanies
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellCompanies.PolhemShellCompanies() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellRenameCompanyDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellRenameCompanyDialog.PolhemShellRenameCompanyDialog() -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellCompanies.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellRenameCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

@@ -1,3 +1,4 @@
+using Polhem.Api.Core.Messages.System;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Security;
 using Polhem.UI.Core.Operators;
@@ -14,6 +15,23 @@ namespace Polhem.UI.Avalonia.Shell.Operators
 
         /// <summary>Gets the operator's time zone; empty means UTC.</summary>
         string TimeZone { get; }
+
+        /// <summary>Returns every company, the group settings and the databases a new company can use.</summary>
+        Task<ListCompaniesResponse> ListCompaniesAsync();
+
+        /// <summary>Adds a company with its first administrator.</summary>
+        /// <param name="request">The company and its administrator.</param>
+        Task AddCompanyAsync(AddCompanyRequest request);
+
+        /// <summary>Changes a company's name.</summary>
+        /// <param name="companyId">The company's id.</param>
+        /// <param name="companyName">The new name.</param>
+        Task RenameCompanyAsync(string companyId, string companyName);
+
+        /// <summary>Enables or disables a company.</summary>
+        /// <param name="companyId">The company's id.</param>
+        /// <param name="enabled">Whether it is enabled.</param>
+        Task SetCompanyEnabledAsync(string companyId, bool enabled);
 
         /// <summary>Returns every issued API key.</summary>
         Task<IReadOnlyList<ApiKeySummary>> ListApiKeysAsync();

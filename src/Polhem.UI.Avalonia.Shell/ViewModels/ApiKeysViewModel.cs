@@ -47,20 +47,6 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         /// <summary>Gets whether no key is listed.</summary>
         public bool IsEmpty => Rows.Count == 0;
 
-        /// <summary>
-        /// Gets the open dialog, or <c>null</c>: an <see cref="IssueApiKeyViewModel"/>, an
-        /// <see cref="ApiKeyExpiryViewModel"/> or a <see cref="ToggleApiKeyViewModel"/>.
-        /// </summary>
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasDialog), nameof(HasNoDialog))]
-        public partial OperatorPageViewModel? Dialog { get; private set; }
-
-        /// <summary>Gets whether a dialog is open.</summary>
-        public bool HasDialog => Dialog is not null;
-
-        /// <summary>Gets whether the page behind the dialogs can be used.</summary>
-        public bool HasNoDialog => Dialog is null;
-
         partial void OnSearchChanged(string value) => ApplySearch();
 
         [RelayCommand]
@@ -78,7 +64,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
                 return;
             }
 
-            Dialog = new ToggleApiKeyViewModel(sysId, enable, ShellLocalizer.Current[ToggleMessageKey(sysId, enable)],
+            Dialog = new ConfirmToggleViewModel(sysId, enable, ShellLocalizer.Current[ToggleMessageKey(sysId, enable)],
                 async confirmed =>
                 {
                     Dialog = null;

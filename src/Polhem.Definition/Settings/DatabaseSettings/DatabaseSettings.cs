@@ -104,6 +104,24 @@ namespace Polhem.Definition.Settings
         public bool ItemsSpecified => _items is { Count: > 0 };
 
         /// <summary>
+        /// Returns the ids of the database items that belong to a category, in the order they are listed.
+        /// </summary>
+        /// <param name="categoryId">The category id, one of <see cref="Polhem.Definition.Database.DbCategoryIds"/>.</param>
+        /// <remarks>
+        /// An item that names no category belongs to the one whose id equals its own. A database id is a key of the
+        /// settings, which match it without regard to case; a category id is one of the fixed lowercase values.
+        /// </remarks>
+        public IReadOnlyList<string> GetDatabaseIds(string categoryId)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(categoryId);
+            return [.. (_items ?? [])
+                .Where(item => string.IsNullOrEmpty(item.CategoryId)
+                    ? string.Equals(item.Id, categoryId, StringComparison.OrdinalIgnoreCase)
+                    : string.Equals(item.CategoryId, categoryId, StringComparison.Ordinal))
+                .Select(item => item.Id)];
+        }
+
+        /// <summary>
         /// Creates a copy of this instance.
         /// </summary>
         public DatabaseSettings Clone()

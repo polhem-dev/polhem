@@ -254,6 +254,7 @@ namespace Polhem.Business.UnitTests
                 BeforeEndOutdated = null;
                 return inner.DeleteOutdatedUserSessions(userRowId, companyId, currentStamp, ended);
             }
+            public int DeleteCompanySessions(string companyId, Action<Guid> ended) => inner.DeleteCompanySessions(companyId, ended);
             public int DeleteOperatorSessions(Guid operatorRowId, string endedStamp, Action<Guid> ended) => inner.DeleteOperatorSessions(operatorRowId, endedStamp, ended);
         }
 

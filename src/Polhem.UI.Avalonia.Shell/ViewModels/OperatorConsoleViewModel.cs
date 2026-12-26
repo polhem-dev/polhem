@@ -11,7 +11,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 {
     /// <summary>
     /// The step after a deployment operator signed in: a top bar with the operator and a sign-out command, and tabs for the
-    /// API keys, the audit log of every company and the operator's password.
+    /// companies, the API keys, the audit log of every company and the operator's password.
     /// </summary>
     /// <remarks>
     /// An operator session belongs to no company, so there is no menu and no form. Signing out returns to the operator
@@ -53,7 +53,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
             _onSignedOut = onSignedOut;
             _server = server;
             _server.SessionRejected += OnSessionRejected;
-            Page = new ApiKeysViewModel(server);
+            Page = new CompaniesViewModel(server);
         }
 
         /// <summary>Gets the application title.</summary>
@@ -64,8 +64,11 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 
         /// <summary>Gets the page shown. Each visit starts a new one, which reads the server again.</summary>
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsApiKeys), nameof(IsAuditLog), nameof(IsChangePassword), nameof(CanLeavePage))]
+        [NotifyPropertyChangedFor(nameof(IsCompanies), nameof(IsApiKeys), nameof(IsAuditLog), nameof(IsChangePassword), nameof(CanLeavePage))]
         public partial OperatorPageViewModel Page { get; private set; }
+
+        /// <summary>Gets whether the companies are shown.</summary>
+        public bool IsCompanies => Page is CompaniesViewModel;
 
         /// <summary>Gets whether the API keys are shown.</summary>
         public bool IsApiKeys => Page is ApiKeysViewModel;
@@ -80,13 +83,16 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         /// Gets whether the tabs and the sign-out can be used. An open dialog blocks them: it may show an issued key that
         /// nothing can show again. So does a change still running, whose outcome would be lost.
         /// </summary>
-        public bool CanLeavePage => Page is { IsChanging: false } and not ApiKeysViewModel { HasDialog: true };
+        public bool CanLeavePage => Page is { IsChanging: false, HasDialog: false };
 
         /// <summary>Gets or sets whether the window is narrow, where the lists are drawn as cards.</summary>
         [ObservableProperty]
         public partial bool IsNarrow { get; set; }
 
         partial void OnIsNarrowChanged(bool value) => Page.IsNarrow = value;
+
+        [RelayCommand]
+        private void ShowCompanies() => Page = new CompaniesViewModel(_server) { IsNarrow = IsNarrow };
 
         [RelayCommand]
         private void ShowApiKeys() => Page = new ApiKeysViewModel(_server) { IsNarrow = IsNarrow };
@@ -106,7 +112,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 
         private void OnPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName is nameof(ApiKeysViewModel.HasDialog) or nameof(OperatorPageViewModel.IsChanging))
+            if (e.PropertyName is nameof(OperatorPageViewModel.HasDialog) or nameof(OperatorPageViewModel.IsChanging))
                 OnPropertyChanged(nameof(CanLeavePage));
         }
 

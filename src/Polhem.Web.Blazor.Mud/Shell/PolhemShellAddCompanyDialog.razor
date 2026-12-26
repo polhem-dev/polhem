@@ -1,0 +1,77 @@
+@namespace Polhem.Web.Blazor.Mud.Shell
+@inherits ShellAddCompanyDialogBase
+@implements IAsyncDisposable
+
+<MudDialog @ref="_dialog" Visible="true" Options="s_options" Class="polhem-operator-add-company-dialog">
+    <TitleContent>@PolhemShellText.Get(PolhemShellText.OperatorCompanyAdd)</TitleContent>
+    <DialogContent>
+        @if (DatabaseIds.Count == 0)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="polhem-operator-dialog__no-database">@PolhemShellText.Get(PolhemShellText.OperatorCompanyNoDatabase)</MudAlert>
+        }
+        else
+        {
+            <form id="polhem-operator-add-company-form" class="polhem-operator-dialog" autocomplete="off" @onsubmit="() => AddAsync()" @onsubmit:preventDefault>
+                <div class="polhem-operator-dialog__pair">
+                    <MudTextField T="string" Class="polhem-operator-dialog__id" @bind-Value="CompanyId" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyId)" Immediate="true" Disabled="@IsBusy" AutoFocus="true"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField T="string" Class="polhem-operator-dialog__name" @bind-Value="CompanyName" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyName)" Immediate="true" Disabled="@IsBusy" MaxLength="50"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </div>
+                <MudSelect T="string" Class="polhem-operator-dialog__database" @bind-Value="DatabaseId" Label="@PolhemShellText.Get(PolhemShellText.OperatorDatabase)"
+                           Disabled="@IsBusy" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var id in DatabaseIds)
+                    {
+                        <MudSelectItem T="string" Value="id">@id</MudSelectItem>
+                    }
+                </MudSelect>
+                <div class="polhem-operator-dialog__section">@PolhemShellText.Get(PolhemShellText.OperatorCompanyAdministrator)</div>
+                <div class="polhem-operator-dialog__pair">
+                    <MudTextField T="string" Class="polhem-operator-dialog__administrator" @bind-Value="AdministratorId" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyAdministratorId)" Immediate="true" Disabled="@IsBusy"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField T="string" Class="polhem-operator-dialog__administrator-name" @bind-Value="AdministratorName" Label="@PolhemShellText.Get(PolhemShellText.OperatorKeyName)" Immediate="true" Disabled="@IsBusy"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </div>
+                <div class="polhem-operator-dialog__pair">
+                    <MudTextField T="string" Class="polhem-operator-dialog__password" @bind-Value="Password" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyPassword)" Immediate="true" Disabled="@IsBusy" InputType="InputType.Password" UserAttributes="s_password"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField T="string" Class="polhem-operator-dialog__confirm" @bind-Value="ConfirmPassword" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyPasswordConfirm)" Immediate="true" Disabled="@IsBusy" InputType="InputType.Password" UserAttributes="s_password"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </div>
+                <button type="submit" hidden></button>
+            </form>
+        }
+        @if (Error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-operator__error">@Error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Class="polhem-operator-dialog__cancel" Size="Size.Small" Disabled="@IsBusy" OnClick="() => CloseAsync()">@PolhemShellText.Get(PolhemShellText.OperatorCancel)</MudButton>
+        <MudButton Class="polhem-operator-dialog__accept" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanAdd)" ButtonType="ButtonType.Submit" form="polhem-operator-add-company-form">@PolhemShellText.Get(PolhemShellText.OperatorCompanyAddAccept)</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private static readonly Dictionary<string, object?> s_password = new(StringComparer.Ordinal) { ["autocomplete"] = "new-password" };
+
+    private static readonly DialogOptions s_options = new()
+    {
+        // The page closes the dialog, so a stray click or Escape loses nothing the operator typed or has to store.
+        BackdropClick = false,
+        CloseOnEscapeKey = false,
+        MaxWidth = MaxWidth.Small,
+        FullWidth = true,
+        DefaultFocus = DefaultFocus.FirstChild,
+    };
+
+    private MudDialog? _dialog;
+
+    // WARNING: an inline MudDialog renders in the dialog provider and stays there when this component is removed.
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        if (_dialog is not null) await _dialog.CloseAsync().ConfigureAwait(true);
+    }
+}

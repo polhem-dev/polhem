@@ -212,6 +212,54 @@ namespace Polhem.Api.Core.MessagePack
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SaveDefineResponse>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.SaveDefineResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Build());
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ListCompaniesRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ListCompaniesResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.Companies), static x => x.Companies, static (x, v) => x.Companies = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.IsGroupDeployment), static x => x.IsGroupDeployment, static (x, v) => x.IsGroupDeployment = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.HeadCompanyId), static x => x.HeadCompanyId, static (x, v) => x.HeadCompanyId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.GroupDatabaseMode), static x => x.GroupDatabaseMode, static (x, v) => x.GroupDatabaseMode = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.AvailableDatabaseIds), static x => x.AvailableDatabaseIds, static (x, v) => x.AvailableDatabaseIds = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.AddCompanyRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyName), static x => x.CompanyName, static (x, v) => x.CompanyName = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyDatabaseId), static x => x.CompanyDatabaseId, static (x, v) => x.CompanyDatabaseId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorId), static x => x.AdministratorId, static (x, v) => x.AdministratorId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorName), static x => x.AdministratorName, static (x, v) => x.AdministratorName = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorPassword), static x => x.AdministratorPassword, static (x, v) => x.AdministratorPassword = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.AddCompanyResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyResponse.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.RenameCompanyRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.RenameCompanyRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.RenameCompanyRequest.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.RenameCompanyRequest.CompanyName), static x => x.CompanyName, static (x, v) => x.CompanyName = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.RenameCompanyResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.RenameCompanyResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest.Enabled), static x => x.Enabled, static (x, v) => x.Enabled = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SetCompanyEnabledResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetCompanyEnabledResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SetApiKeyEnabledRequest>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.SetApiKeyEnabledRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.SetApiKeyEnabledRequest.SysId), static x => x.SysId, static (x, v) => x.SysId = v)

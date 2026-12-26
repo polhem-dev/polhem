@@ -49,7 +49,7 @@ uses the components, not the bases. New field editors are the exception and deri
 Deployment operators sign in on a page of their own, not on the regular sign-in page, which has no link to it. The
 shell layout shows the operator sign-in, with an id and a password and no company, while the address is
 `PolhemShellOperatorHome.Route` (`/operator/sign-in`), and the operator console once an operator has signed in: the
-API keys, the sign-ins and anomalies of every company, and the operator's own password. The console opens no form and
+companies, the API keys, the sign-ins and anomalies of every company, and the operator's own password. The console opens no form and
 offers no company. A host enables it by adding a page with that route that renders `PolhemShellOperatorHome`:
 
 ```razor

@@ -1,0 +1,41 @@
+@namespace Polhem.Web.Blazor.Fluent.Shell
+@inherits ShellCompaniesBase
+@using Polhem.Web.Blazor.Fluent.Components
+
+@if (GroupText is not null)
+{
+    <div class="polhem-operator__group">@GroupText</div>
+}
+<div class="polhem-operator__toolbar">
+    <input class="polhem-native-input polhem-operator__filter polhem-operator__search" @bind="Search" @bind:event="oninput"
+           placeholder="@PolhemShellText.Get(PolhemShellText.OperatorKeySearch)" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorKeySearch)" />
+    <span class="polhem-operator__spacer"></span>
+    <FluentButton Class="polhem-operator__add" Appearance="ButtonAppearance.Primary" Disabled="@IsBusy" OnClick="() => OpenAddAsync()">@PolhemShellText.Get(PolhemShellText.OperatorCompanyAdd)</FluentButton>
+</div>
+@if (Error is not null)
+{
+    <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Error" Class="polhem-operator__error">@Error</FluentMessageBar>
+}
+<ShellCompanyList Page="this">
+    <Actions Context="row">
+        <FluentButton Class="polhem-operator__rename" Disabled="@IsBusy" OnClick="() => OpenRename(row)">@PolhemShellText.Get(PolhemShellText.OperatorCompanyRename)</FluentButton>
+        @if (row.CanToggle)
+        {
+            <FluentButton Class="polhem-operator__toggle" Disabled="@IsBusy" OnClick="() => ToggleAsync(row)">@row.ToggleText</FluentButton>
+        }
+    </Actions>
+</ShellCompanyList>
+@if (Disabling is { } disabling)
+{
+    <ConfirmDialog Title="@DisableTitle" Message="@PolhemShellText.Get(PolhemShellText.OperatorCompanyDisableMessage)"
+                   CancelText="@PolhemShellText.Get(PolhemShellText.OperatorCancel)" ConfirmText="@disabling.ToggleText"
+                   OnCancelled="CancelDisable" OnConfirmed="() => ConfirmDisableAsync()" />
+}
+@if (IsAdding)
+{
+    <PolhemShellAddCompanyDialog DatabaseIds="AvailableDatabaseIds" OnClosed="() => CloseDialogAsync()" />
+}
+@if (Renaming is { } renaming)
+{
+    <PolhemShellRenameCompanyDialog Row="renaming" OnClosed="() => CloseDialogAsync()" />
+}

@@ -14,6 +14,9 @@
     <CascadingValue TValue="ShellOperatorConsoleBase" Value="this" IsFixed="true">
         @switch (Page)
         {
+            case ShellOperatorPage.Companies:
+                <PolhemShellCompanies IsNarrow="IsNarrow" />
+                break;
             case ShellOperatorPage.ApiKeys:
                 <PolhemShellApiKeys IsNarrow="IsNarrow" />
                 break;

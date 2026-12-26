@@ -4,6 +4,8 @@
 // string and screens it against an allow-list first.
 
 export const WireTypeNames = {
+  AddCompanyRequest: 'Polhem.Api.Core.Messages.System.AddCompanyRequest, Polhem.Api.Core',
+  AddCompanyResponse: 'Polhem.Api.Core.Messages.System.AddCompanyResponse, Polhem.Api.Core',
   AddOperatorRequest: 'Polhem.Api.Core.Messages.System.AddOperatorRequest, Polhem.Api.Core',
   AddOperatorResponse: 'Polhem.Api.Core.Messages.System.AddOperatorResponse, Polhem.Api.Core',
   AuditLogAggregateResponse: 'Polhem.Api.Core.Messages.AuditLog.AuditLogAggregateResponse, Polhem.Api.Core',
@@ -66,6 +68,8 @@ export const WireTypeNames = {
   GetUserQueriesResponse: 'Polhem.Api.Core.Messages.Form.GetUserQueriesResponse, Polhem.Api.Core',
   ListApiKeysRequest: 'Polhem.Api.Core.Messages.System.ListApiKeysRequest, Polhem.Api.Core',
   ListApiKeysResponse: 'Polhem.Api.Core.Messages.System.ListApiKeysResponse, Polhem.Api.Core',
+  ListCompaniesRequest: 'Polhem.Api.Core.Messages.System.ListCompaniesRequest, Polhem.Api.Core',
+  ListCompaniesResponse: 'Polhem.Api.Core.Messages.System.ListCompaniesResponse, Polhem.Api.Core',
   LoginRequest: 'Polhem.Api.Core.Messages.System.LoginRequest, Polhem.Api.Core',
   LoginResponse: 'Polhem.Api.Core.Messages.System.LoginResponse, Polhem.Api.Core',
   LogoutRequest: 'Polhem.Api.Core.Messages.System.LogoutRequest, Polhem.Api.Core',
@@ -74,6 +78,8 @@ export const WireTypeNames = {
   OperatorLoginResponse: 'Polhem.Api.Core.Messages.System.OperatorLoginResponse, Polhem.Api.Core',
   PingRequest: 'Polhem.Api.Core.Messages.System.PingRequest, Polhem.Api.Core',
   PingResponse: 'Polhem.Api.Core.Messages.System.PingResponse, Polhem.Api.Core',
+  RenameCompanyRequest: 'Polhem.Api.Core.Messages.System.RenameCompanyRequest, Polhem.Api.Core',
+  RenameCompanyResponse: 'Polhem.Api.Core.Messages.System.RenameCompanyResponse, Polhem.Api.Core',
   ResetOperatorPasswordRequest: 'Polhem.Api.Core.Messages.System.ResetOperatorPasswordRequest, Polhem.Api.Core',
   ResetOperatorPasswordResponse: 'Polhem.Api.Core.Messages.System.ResetOperatorPasswordResponse, Polhem.Api.Core',
   ResetUserPasswordRequest: 'Polhem.Api.Core.Messages.Form.ResetUserPasswordRequest, Polhem.Api.Core',
@@ -90,6 +96,8 @@ export const WireTypeNames = {
   SetApiKeyEnabledResponse: 'Polhem.Api.Core.Messages.System.SetApiKeyEnabledResponse, Polhem.Api.Core',
   SetApiKeyExpiryRequest: 'Polhem.Api.Core.Messages.System.SetApiKeyExpiryRequest, Polhem.Api.Core',
   SetApiKeyExpiryResponse: 'Polhem.Api.Core.Messages.System.SetApiKeyExpiryResponse, Polhem.Api.Core',
+  SetCompanyEnabledRequest: 'Polhem.Api.Core.Messages.System.SetCompanyEnabledRequest, Polhem.Api.Core',
+  SetCompanyEnabledResponse: 'Polhem.Api.Core.Messages.System.SetCompanyEnabledResponse, Polhem.Api.Core',
   SetDefaultUserQueryRequest: 'Polhem.Api.Core.Messages.Form.SetDefaultUserQueryRequest, Polhem.Api.Core',
   SetDefaultUserQueryResponse: 'Polhem.Api.Core.Messages.Form.SetDefaultUserQueryResponse, Polhem.Api.Core',
 } as const;

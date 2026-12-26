@@ -1,6 +1,8 @@
+using Polhem.Api.Core.Messages.System;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Security;
+using Polhem.Definition.Settings;
 using Polhem.UI.Avalonia.Shell.Operators;
 using Polhem.UI.Core.Operators;
 
@@ -33,6 +35,46 @@ internal sealed class FakeOperatorConsoleServer : IOperatorConsoleServer
     public TaskCompletionSource? Gate { get; set; }
 
     public void RejectSession() => SessionRejected?.Invoke(this, EventArgs.Empty);
+
+    public ListCompaniesResponse Companies { get; } = new()
+    {
+        Companies =
+        [
+            new CompanySummary { CompanyId = "hq", CompanyName = "Sample Group", CompanyDatabaseId = "company01", Enabled = true, IsHeadCompany = true },
+            new CompanySummary { CompanyId = "a", CompanyName = "Subsidiary A", CompanyDatabaseId = "company01", Enabled = true },
+            new CompanySummary { CompanyId = "b", CompanyName = "Subsidiary B", CompanyDatabaseId = "company01" },
+        ],
+        IsGroupDeployment = true,
+        HeadCompanyId = "hq",
+        GroupDatabaseMode = GroupDatabaseMode.Single,
+        AvailableDatabaseIds = ["company01"],
+    };
+
+    public AddCompanyRequest? LastAdded { get; private set; }
+
+    public List<(string CompanyId, string CompanyName)> Renames { get; } = [];
+
+    public List<(string CompanyId, bool Enabled)> CompanyToggles { get; } = [];
+
+    public Task<ListCompaniesResponse> ListCompaniesAsync() => Answer(Companies);
+
+    public Task AddCompanyAsync(AddCompanyRequest request)
+    {
+        LastAdded = request;
+        return Answer(true);
+    }
+
+    public Task RenameCompanyAsync(string companyId, string companyName)
+    {
+        Renames.Add((companyId, companyName));
+        return Answer(true);
+    }
+
+    public Task SetCompanyEnabledAsync(string companyId, bool enabled)
+    {
+        CompanyToggles.Add((companyId, enabled));
+        return Answer(true);
+    }
 
     public Task<IReadOnlyList<ApiKeySummary>> ListApiKeysAsync() => Answer<IReadOnlyList<ApiKeySummary>>(Keys.ToList());
 

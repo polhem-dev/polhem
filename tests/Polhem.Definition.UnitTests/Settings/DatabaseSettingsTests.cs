@@ -25,6 +25,19 @@ namespace Polhem.Definition.UnitTests.Settings
         }
 
         [Fact]
+        [DisplayName("GetDatabaseIds returns the items of one category in their order and nothing for a category without items")]
+        public void GetDatabaseIds_FiltersByCategory()
+        {
+            var settings = new DatabaseSettings();
+            settings.Items!.Add(new DatabaseItem { Id = "common", CategoryId = DbCategoryIds.Common });
+            settings.Items.Add(new DatabaseItem { Id = "company02", CategoryId = DbCategoryIds.Company });
+            settings.Items.Add(new DatabaseItem { Id = "company01", CategoryId = DbCategoryIds.Company });
+
+            Assert.Equal(["company02", "company01"], settings.GetDatabaseIds(DbCategoryIds.Company));
+            Assert.Empty(settings.GetDatabaseIds(DbCategoryIds.Log));
+        }
+
+        [Fact]
         [DisplayName("Servers is not serialized while it is empty, whether or not it was read")]
         public void Servers_EmptyCollection_IsNotSerialized()
         {

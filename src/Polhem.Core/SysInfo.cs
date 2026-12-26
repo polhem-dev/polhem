@@ -16,6 +16,15 @@ namespace Polhem.Core
         public static bool IsDebugMode { get; set; } = false;
 
         /// <summary>
+        /// Gets a value indicating whether the deployment is a company group, set by <see cref="Initialize"/>.
+        /// </summary>
+        /// <remarks>
+        /// On a client it is the answer of the server the client last initialized from, read before anyone signs in. Use
+        /// it to decide what to show, never what is allowed: the server checks that itself.
+        /// </remarks>
+        public static bool IsGroupDeployment { get; internal set; } = false;
+
+        /// <summary>
         /// The built-in type namespaces for JSON-RPC data transfer, always allowed whatever the configuration says.
         /// </summary>
         private static readonly string[] s_defaultAllowedTypeNamespaces =
@@ -61,6 +70,7 @@ namespace Polhem.Core
         {
             Version = configuration.Version;
             IsDebugMode = configuration.IsDebugMode;
+            IsGroupDeployment = configuration.IsGroupDeployment;
             s_allowedTypeNamespaces = BuildAllowedTypeNamespaces(configuration.AllowedTypeNamespaces);
         }
 

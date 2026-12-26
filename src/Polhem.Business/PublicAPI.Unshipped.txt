@@ -1,1 +1,53 @@
 #nullable enable
+Polhem.Business.System.AddCompanyArgs
+Polhem.Business.System.AddCompanyArgs.AddCompanyArgs() -> void
+Polhem.Business.System.AddCompanyArgs.AdministratorId.get -> string!
+Polhem.Business.System.AddCompanyArgs.AdministratorId.set -> void
+Polhem.Business.System.AddCompanyArgs.AdministratorName.get -> string!
+Polhem.Business.System.AddCompanyArgs.AdministratorName.set -> void
+Polhem.Business.System.AddCompanyArgs.AdministratorPassword.get -> string!
+Polhem.Business.System.AddCompanyArgs.AdministratorPassword.set -> void
+Polhem.Business.System.AddCompanyArgs.CompanyDatabaseId.get -> string!
+Polhem.Business.System.AddCompanyArgs.CompanyDatabaseId.set -> void
+Polhem.Business.System.AddCompanyArgs.CompanyId.get -> string!
+Polhem.Business.System.AddCompanyArgs.CompanyId.set -> void
+Polhem.Business.System.AddCompanyArgs.CompanyName.get -> string!
+Polhem.Business.System.AddCompanyArgs.CompanyName.set -> void
+Polhem.Business.System.AddCompanyResult
+Polhem.Business.System.AddCompanyResult.AddCompanyResult() -> void
+Polhem.Business.System.AddCompanyResult.CompanyId.get -> string!
+Polhem.Business.System.AddCompanyResult.CompanyId.set -> void
+Polhem.Business.System.ListCompaniesArgs
+Polhem.Business.System.ListCompaniesArgs.ListCompaniesArgs() -> void
+Polhem.Business.System.ListCompaniesResult
+Polhem.Business.System.ListCompaniesResult.AvailableDatabaseIds.get -> string![]!
+Polhem.Business.System.ListCompaniesResult.AvailableDatabaseIds.set -> void
+Polhem.Business.System.ListCompaniesResult.Companies.get -> System.Collections.Generic.List<Polhem.Definition.Identity.CompanySummary!>!
+Polhem.Business.System.ListCompaniesResult.Companies.set -> void
+Polhem.Business.System.ListCompaniesResult.GroupDatabaseMode.get -> Polhem.Definition.Settings.GroupDatabaseMode
+Polhem.Business.System.ListCompaniesResult.GroupDatabaseMode.set -> void
+Polhem.Business.System.ListCompaniesResult.HeadCompanyId.get -> string!
+Polhem.Business.System.ListCompaniesResult.HeadCompanyId.set -> void
+Polhem.Business.System.ListCompaniesResult.IsGroupDeployment.get -> bool
+Polhem.Business.System.ListCompaniesResult.IsGroupDeployment.set -> void
+Polhem.Business.System.ListCompaniesResult.ListCompaniesResult() -> void
+Polhem.Business.System.RenameCompanyArgs
+Polhem.Business.System.RenameCompanyArgs.CompanyId.get -> string!
+Polhem.Business.System.RenameCompanyArgs.CompanyId.set -> void
+Polhem.Business.System.RenameCompanyArgs.CompanyName.get -> string!
+Polhem.Business.System.RenameCompanyArgs.CompanyName.set -> void
+Polhem.Business.System.RenameCompanyArgs.RenameCompanyArgs() -> void
+Polhem.Business.System.RenameCompanyResult
+Polhem.Business.System.RenameCompanyResult.RenameCompanyResult() -> void
+Polhem.Business.System.SetCompanyEnabledArgs
+Polhem.Business.System.SetCompanyEnabledArgs.CompanyId.get -> string!
+Polhem.Business.System.SetCompanyEnabledArgs.CompanyId.set -> void
+Polhem.Business.System.SetCompanyEnabledArgs.Enabled.get -> bool
+Polhem.Business.System.SetCompanyEnabledArgs.Enabled.set -> void
+Polhem.Business.System.SetCompanyEnabledArgs.SetCompanyEnabledArgs() -> void
+Polhem.Business.System.SetCompanyEnabledResult
+Polhem.Business.System.SetCompanyEnabledResult.SetCompanyEnabledResult() -> void
+virtual Polhem.Business.System.SystemBusinessObject.AddCompany(Polhem.Business.System.AddCompanyArgs! args) -> Polhem.Business.System.AddCompanyResult!
+virtual Polhem.Business.System.SystemBusinessObject.ListCompanies(Polhem.Business.System.ListCompaniesArgs! args) -> Polhem.Business.System.ListCompaniesResult!
+virtual Polhem.Business.System.SystemBusinessObject.RenameCompany(Polhem.Business.System.RenameCompanyArgs! args) -> Polhem.Business.System.RenameCompanyResult!
+virtual Polhem.Business.System.SystemBusinessObject.SetCompanyEnabled(Polhem.Business.System.SetCompanyEnabledArgs! args) -> Polhem.Business.System.SetCompanyEnabledResult!

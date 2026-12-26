@@ -488,6 +488,43 @@ company of their database when only one company points at it (§7).
 
 The reasons are in [ADR-062](../../../maintainers/adr/adr-062-row-level-tenancy.md).
 
+### 5.6 A Company Group
+
+A deployment whose companies belong to one group says so in `SystemSettings.xml`. Every company of the deployment is then
+a member of the group, and one of them is its head company:
+
+```xml
+<SystemSettings>
+  <CommonConfiguration>
+    <IsGroupDeployment>true</IsGroupDeployment>
+  </CommonConfiguration>
+  <BackendConfiguration>
+    <HeadCompanyId>hq</HeadCompanyId>
+    <GroupDatabaseMode>single</GroupDatabaseMode>
+  </BackendConfiguration>
+</SystemSettings>
+```
+
+| Setting | Meaning |
+|---------|---------|
+| `IsGroupDeployment` | Whether the deployment is a group. `false` by default; the other two settings are then not used. |
+| `HeadCompanyId` | The id of the head company. |
+| `GroupDatabaseMode` | `single`: all companies share one company database. `multiple`: each company has a company database of its own. |
+
+The host of a group checks these settings against `st_company` when it starts. It stops, naming the reason, when the head
+company does not exist or is disabled, or when a company's `company_database_id` does not fit the mode. Disabled companies
+count as well. To set up a new group, create the head company with `db seed-admin` before the host starts for the first
+time; the `db` commands themselves run without this check. When the head company itself is disabled, set `IsGroupDeployment` to
+`false`, start the host, enable the company in the operator console, and set it back to `true`.
+
+The settings take effect when the host restarts. The operator console shows them and cannot change them, offers a new
+company only the databases that fit the mode, and does not disable the head company.
+
+Server code reads the group from the injected `GroupDeployment`. A front end reads `SysInfo.IsGroupDeployment` and
+`CompanyInfo.IsHeadCompany`, which decide only what it shows; the server never trusts them.
+
+The reasons are in [ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md), decisions 2, 5 and 6.
+
 ---
 
 ## 6. File Locations & Examples
@@ -608,7 +645,7 @@ already exists is left as it is.
 | `db check` | Opens a connection to each `DatabaseItem` and reports `ok` or the engine's error. Nothing is created, except that SQLite creates an empty file when its connection string allows it. |
 | `db upgrade [--dry-run] [--allow-narrowing] [--full-compare] [--table <name>]...` | For each category in `DbCategorySettings`, builds or upgrades every table in every `DatabaseItem` whose `CategoryId` is that category. `--table` limits it to the named tables and can be repeated; a name no category registers is reported and fails the command. `--dry-run` prints the statements without running them; `--allow-narrowing` permits changes that shorten a column. A table whose upgrade record in `st_table_upgrade` says it already has its current definition is not compared with the database; `--full-compare` compares every table, which finds a change made to a table by hand. Each table's line says `unchanged (upgrade record)` when its record was trusted, and notes when the previous upgrade of the table failed or did not finish. |
 | `db add-company-column [--dry-run]` | Adds `sys_company_id` and company-led unique indexes to every table schema registered under the `company` category that lacks them, and saves the definitions. `--dry-run` lists them without saving. Run `db upgrade` afterwards to apply them to the databases. |
-| `db seed-admin --company <id> [options]` | Creates a company in the common database and its first user in the company's database, and gives the user the `Administrator` role in the company. The company id is up to 10 ASCII letters and digits and is stored in lowercase (`ACME` becomes `acme`); signing in to the company accepts it in any case. Options: `--user` (default `admin`), `--name`, `--company-name`, `--company-database`, `--currency` (default `USD`), `--no-admin-role`. |
+| `db seed-admin --company <id> [options]` | Creates a company in the common database and its first user in the company's database, and gives the user the `Administrator` role in the company. The company id is up to 10 ASCII letters and digits and is stored in lowercase (`ACME` becomes `acme`); signing in to the company accepts it in any case. In a company group, the database has to fit the group's mode (§5.6). Options: `--user` (default `admin`), `--name`, `--company-name`, `--company-database`, `--currency` (default `USD`), `--no-admin-role`. |
 | `db operator add --id <id> [--name <name>]`, `db operator disable --id <id>`, `db operator reset --id <id>` | Manages the deployment operator accounts in the common table `st_operator`, which sign in on the operator page and belong to no company ([Permission & Authorization, Part 3](../security/permission-authorization.md)). `add` creates an account, `disable` disables it and ends its sessions, and `reset` gives it a new password, ends its sessions and enables it again. The id is up to 20 characters. |
 
 **`db create` per engine.** The login in the connection string needs permission to create databases. When it has
@@ -655,6 +692,11 @@ permission model, each with the `All` record scope. The models are the ones `Pro
 `PermissionModels.xml` compose, a form that no model claims included. Run the command again after registering more
 forms: it adds the grants they need and changes nothing else, so a grant you narrowed keeps its scope. A company's own
 models, stored in its database, are not read. `--no-admin-role` leaves roles alone.
+
+Once an operator can sign in, further companies can also be added in the operator console, which creates the same
+administrator and role. The console gives a new company the currency `USD`; use `db seed-admin --currency` for another.
+Do not run `db seed-admin` while a company is being added in the console. When the server stopped during an add, the company
+stays disabled: run `db seed-admin` for it, then enable it in the console.
 
 The exit code is `0` on success, `1` when an item failed and `2` when the command line could not be understood.
 `db create` and `db upgrade` never wait for input, and `db upgrade` writes each table's line as soon as the table is

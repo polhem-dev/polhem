@@ -1,1 +1,11 @@
 #nullable enable
+Polhem.Repository.Abstractions.System.CompanyAddOutcome
+Polhem.Repository.Abstractions.System.CompanyAddOutcome.Added = 0 -> Polhem.Repository.Abstractions.System.CompanyAddOutcome
+Polhem.Repository.Abstractions.System.CompanyAddOutcome.AlreadyExists = 1 -> Polhem.Repository.Abstractions.System.CompanyAddOutcome
+Polhem.Repository.Abstractions.System.CompanyAddOutcome.DatabaseHoldsAccounts = 2 -> Polhem.Repository.Abstractions.System.CompanyAddOutcome
+Polhem.Repository.Abstractions.System.CompanyAddOutcome.DatabaseInUse = 3 -> Polhem.Repository.Abstractions.System.CompanyAddOutcome
+Polhem.Repository.Abstractions.System.IAdministratorSeedRepository.AddCompany(Polhem.Repository.Abstractions.System.AdministratorSeedRecord! record, Polhem.Repository.Abstractions.System.AdministratorRoleRecord! role, bool requiresOwnDatabase) -> Polhem.Repository.Abstractions.System.CompanyAddOutcome
+Polhem.Repository.Abstractions.System.ICompanyRepository.GetCompanySummaries() -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanySummary!>!
+Polhem.Repository.Abstractions.System.ICompanyRepository.SetEnabled(string! companyId, bool enabled) -> bool
+Polhem.Repository.Abstractions.System.ICompanyRepository.SetName(string! companyId, string! companyName) -> bool
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteCompanySessions(string! companyId, System.Action<System.Guid>! ended) -> int

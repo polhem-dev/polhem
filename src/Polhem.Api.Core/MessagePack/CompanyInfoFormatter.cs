@@ -26,6 +26,7 @@ namespace Polhem.Api.Core.MessagePack
             nameof(CompanyInfo.CompanyId),
             nameof(CompanyInfo.CompanyName),
             nameof(CompanyInfo.CompanyDatabaseId),
+            nameof(CompanyInfo.IsHeadCompany),
             nameof(CompanyInfo.CustomizeId),
             nameof(CompanyInfo.NumberFormats),
             nameof(CompanyInfo.DefaultCurrency),
@@ -61,6 +62,9 @@ namespace Polhem.Api.Core.MessagePack
             writer.Write(nameof(CompanyInfo.CompanyDatabaseId));
             MessagePackSerializer.Serialize<string>(ref writer, value.CompanyDatabaseId, options);
 
+            writer.Write(nameof(CompanyInfo.IsHeadCompany));
+            MessagePackSerializer.Serialize<bool>(ref writer, value.IsHeadCompany, options);
+
             writer.Write(nameof(CompanyInfo.CustomizeId));
             MessagePackSerializer.Serialize<string>(ref writer, value.CustomizeId, options);
 
@@ -93,6 +97,7 @@ namespace Polhem.Api.Core.MessagePack
                 string companyId = defaults.CompanyId;
                 string companyName = defaults.CompanyName;
                 string companyDatabaseId = defaults.CompanyDatabaseId;
+                bool isHeadCompany = defaults.IsHeadCompany;
                 string customizeId = defaults.CustomizeId;
                 CompanyNumberFormats numberFormats = defaults.NumberFormats;
                 string defaultCurrency = defaults.DefaultCurrency;
@@ -112,6 +117,9 @@ namespace Polhem.Api.Core.MessagePack
                             break;
                         case nameof(CompanyInfo.CompanyDatabaseId):
                             companyDatabaseId = MessagePackSerializer.Deserialize<string>(ref reader, options);
+                            break;
+                        case nameof(CompanyInfo.IsHeadCompany):
+                            isHeadCompany = MessagePackSerializer.Deserialize<bool>(ref reader, options);
                             break;
                         case nameof(CompanyInfo.CustomizeId):
                             customizeId = MessagePackSerializer.Deserialize<string>(ref reader, options);
@@ -139,6 +147,7 @@ namespace Polhem.Api.Core.MessagePack
                     CompanyId = companyId,
                     CompanyName = companyName,
                     CompanyDatabaseId = companyDatabaseId,
+                    IsHeadCompany = isHeadCompany,
                     CustomizeId = customizeId,
                     NumberFormats = numberFormats,
                     DefaultCurrency = defaultCurrency,

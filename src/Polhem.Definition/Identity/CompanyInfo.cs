@@ -94,6 +94,16 @@ namespace Polhem.Definition.Identity
         public string CompanyDatabaseId { get; init; } = string.Empty;
 
         /// <summary>
+        /// Gets whether this is the head company of a group deployment.
+        /// </summary>
+        /// <remarks>
+        /// Derived from the system settings when the company is loaded (<see cref="GroupDeployment.IsHeadCompany"/>) and
+        /// not stored; always <c>false</c> when the deployment is not a group. A client uses it to decide what to show;
+        /// what the company may do is checked on the server.
+        /// </remarks>
+        public bool IsHeadCompany { get; init; }
+
+        /// <summary>
         /// Gets the tenant customization code for this company.
         /// </summary>
         /// <remarks>

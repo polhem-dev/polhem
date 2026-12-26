@@ -45,8 +45,8 @@ namespace Polhem.Repository.Abstractions.System
         /// </returns>
         /// <remarks>
         /// A login id names one account per owner company, so a company could see two accounts with the same id: its
-        /// own and a group account granted to it. Group accounts are kept unique within a group by the write paths
-        /// that create accounts and grants (ADR-071), not by an index; when two accounts match anyway, the lookup
+        /// own and a group account granted to it. Keeping login ids unique within one company is the task of the write
+        /// paths that create accounts and grants (ADR-071), not of an index; when two accounts match anyway, the lookup
         /// answers none rather than picking one.
         /// <para>
         /// A disabled account is returned with <see cref="CompanyUserRow.Enabled"/> false; the caller decides what a

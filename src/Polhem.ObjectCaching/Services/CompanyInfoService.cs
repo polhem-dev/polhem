@@ -14,8 +14,9 @@ namespace Polhem.ObjectCaching.Services
     /// <c>ICacheNotifyService.Touch("CompanyInfo:{companyId}", tx)</c> — the key must match exactly,
     /// since each cached entry carries it as its <c>ChangeNotifyKey</c>. The cache-notify poller
     /// publishes the observed version, which expires the entry on its next read so the following
-    /// <see cref="Get(string)"/> reloads from <c>st_company</c>. There is no in-framework
-    /// <c>st_company</c> writer today; company master data is maintained externally.
+    /// <see cref="Get(string)"/> reloads from <c>st_company</c>. The framework's
+    /// own writers (the operator console's company actions and <c>db seed-admin</c>) do so; a tool of the host's that
+    /// writes the table has to as well.
     /// </remarks>
     public sealed class CompanyInfoService : ICompanyInfoService
     {

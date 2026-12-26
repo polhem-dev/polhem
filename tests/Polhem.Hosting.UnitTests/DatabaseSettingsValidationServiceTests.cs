@@ -40,7 +40,7 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [Fact]
-        [DisplayName("AddPolhemFramework registers the database settings check as the first hosted service")]
+        [DisplayName("AddPolhemFramework registers the database settings check as the first hosted service and the group check right after it")]
         public void AddPolhemFramework_RegistersValidationAsFirstHostedService()
         {
             string tempDir = Path.Combine(Path.GetTempPath(), $"polhem-dbsettings-{Guid.NewGuid():N}");
@@ -51,9 +51,10 @@ namespace Polhem.Hosting.UnitTests
                 services.AddPolhemFramework(new BackendConfiguration(), new PathOptions { DefinePath = tempDir },
                     new PolhemFrameworkOptions { MasterKeyProvider = new EnvironmentMasterKeyProvider(EnvironmentMasterKeyProvider.DefaultVariableName, autoCreate: true) });
 
-                var first = services.First(d => d.ServiceType == typeof(IHostedService));
+                var hosted = services.Where(d => d.ServiceType == typeof(IHostedService)).ToList();
 
-                Assert.Equal(typeof(DatabaseSettingsValidationService), first.ImplementationType);
+                Assert.Equal(typeof(DatabaseSettingsValidationService), hosted[0].ImplementationType);
+                Assert.Equal(typeof(GroupDeploymentValidationService), hosted[1].ImplementationType);
             }
             finally
             {

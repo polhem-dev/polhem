@@ -84,7 +84,7 @@ namespace Polhem.Hosting.Database
                 .GroupBy(row => row.DatabaseId, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.Select(row => row.CompanyId).ToList(), StringComparer.OrdinalIgnoreCase);
 
-            foreach (var databaseId in GetCategoryDatabases(settings, DbCategoryIds.Company))
+            foreach (var databaseId in settings.GetDatabaseIds(DbCategoryIds.Company))
             {
                 var companies = companiesByDatabase.GetValueOrDefault(databaseId) ?? [];
                 if (companies.Count == 0) continue;
@@ -174,7 +174,7 @@ namespace Polhem.Hosting.Database
         {
             var companies = new List<(string CompanyId, string DatabaseId)>();
             bool complete = true;
-            foreach (var commonId in GetCategoryDatabases(settings, DbCategoryIds.Common))
+            foreach (var commonId in settings.GetDatabaseIds(DbCategoryIds.Common))
             {
                 try
                 {

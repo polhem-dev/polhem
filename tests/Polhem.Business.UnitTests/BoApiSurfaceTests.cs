@@ -74,6 +74,9 @@ namespace Polhem.Business.UnitTests
             new ApiSurfaceEntry("FormBusinessObject", "SetDefaultUserQuery", ApiProtectionLevel.Public, ApiAccessRequirement.Authenticated),
 
             // System axis — SystemBusinessObject (system-level operations).
+            // The company actions are for deployment operators only: their gate refuses every company session, and a remote call without a session.
+            // Encrypted because `AddCompany` carries the administrator's password.
+            new ApiSurfaceEntry("SystemBusinessObject", "AddCompany",            ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             // LocalOnly: managing operator accounts is a deployment-time operation, run by the host's `db operator` command.
             // A remote caller, even a signed-in operator, must not be able to create or re-enable an operator.
             new ApiSurfaceEntry("SystemBusinessObject", "AddOperator",            ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated),
@@ -100,11 +103,13 @@ namespace Polhem.Business.UnitTests
             // `ListApiKeys`, `SetApiKeyEnabled` and `SetApiKeyExpiry` share the gate of `CreateApiKey`: keys belong to the whole deployment, a remote caller
             // must be a deployment operator, and local calls pass through to keep the bootstrap. `ListApiKeys` returns no hashes.
             new ApiSurfaceEntry("SystemBusinessObject", "ListApiKeys",           ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated),
+            new ApiSurfaceEntry("SystemBusinessObject", "ListCompanies",         ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated),
             new ApiSurfaceEntry("SystemBusinessObject", "Login",                  ApiProtectionLevel.Public,  ApiAccessRequirement.Anonymous),
             new ApiSurfaceEntry("SystemBusinessObject", "Logout",                 ApiProtectionLevel.Public,  ApiAccessRequirement.Authenticated),
             // Public + Anonymous like `Login`: signing in needs no session. It reads only `st_operator`, never a company's accounts.
             new ApiSurfaceEntry("SystemBusinessObject", "OperatorLogin",          ApiProtectionLevel.Public,  ApiAccessRequirement.Anonymous),
             new ApiSurfaceEntry("SystemBusinessObject", "Ping",                   ApiProtectionLevel.Public,  ApiAccessRequirement.Anonymous),
+            new ApiSurfaceEntry("SystemBusinessObject", "RenameCompany",         ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             new ApiSurfaceEntry("SystemBusinessObject", "ResetOperatorPassword",  ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated),
             // LocalOnly for `SaveCustomizePluginSettings` and `SaveDefine`: writing definitions is a deployment-time operation. `SaveDefine` used to block only SystemSettings / DatabaseSettings,
             // so any authenticated account could overwrite the other definition types (including PermissionModels, DbCategorySettings and FormSchema).
@@ -112,6 +117,7 @@ namespace Polhem.Business.UnitTests
             new ApiSurfaceEntry("SystemBusinessObject", "SaveDefine",             ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated),
             new ApiSurfaceEntry("SystemBusinessObject", "SetApiKeyEnabled",      ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             new ApiSurfaceEntry("SystemBusinessObject", "SetApiKeyExpiry",       ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
+            new ApiSurfaceEntry("SystemBusinessObject", "SetCompanyEnabled",     ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
 
             // Account maintenance: UserBusinessObject, the reserved `User` form.
             // Encoded for the reason `ChangePassword` gives. It needs the form's `Update` permission and an account the caller's company owns.

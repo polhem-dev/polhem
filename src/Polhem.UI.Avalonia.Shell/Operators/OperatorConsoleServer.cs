@@ -1,5 +1,6 @@
 using Polhem.Api.Client;
 using Polhem.Api.Core.Messages.AuditLog;
+using Polhem.Api.Core.Messages.System;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Paging;
 using Polhem.Definition.Security;
@@ -22,6 +23,18 @@ namespace Polhem.UI.Avalonia.Shell.Operators
 
         /// <inheritdoc/>
         public string TimeZone => ClientInfo.UserInfo?.TimeZone ?? string.Empty;
+
+        /// <inheritdoc/>
+        public Task<ListCompaniesResponse> ListCompaniesAsync() => Client.System.ListCompaniesAsync();
+
+        /// <inheritdoc/>
+        public Task AddCompanyAsync(AddCompanyRequest request) => Client.System.AddCompanyAsync(request);
+
+        /// <inheritdoc/>
+        public Task RenameCompanyAsync(string companyId, string companyName) => Client.System.RenameCompanyAsync(companyId, companyName);
+
+        /// <inheritdoc/>
+        public Task SetCompanyEnabledAsync(string companyId, bool enabled) => Client.System.SetCompanyEnabledAsync(companyId, enabled);
 
         /// <inheritdoc/>
         public async Task<IReadOnlyList<ApiKeySummary>> ListApiKeysAsync()

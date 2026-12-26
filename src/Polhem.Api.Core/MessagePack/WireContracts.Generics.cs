@@ -18,6 +18,7 @@ namespace Polhem.Api.Core.MessagePack
             list.Add(new WireEnumFormatter<Polhem.Definition.Numbers.NumberKind>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Security.ApiKeyStatus>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Security.ApiKeyType>());
+            list.Add(new WireEnumFormatter<Polhem.Definition.Settings.GroupDatabaseMode>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Settings.PermissionActions>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Sorting.SortDirection>());
 
@@ -29,6 +30,7 @@ namespace Polhem.Api.Core.MessagePack
 
             list.Add(new ListFormatter<Polhem.Api.Contracts.AuditLog.RecordFieldChange>());
             list.Add(new ListFormatter<Polhem.Definition.Identity.CompanyListItem>());
+            list.Add(new ListFormatter<Polhem.Definition.Identity.CompanySummary>());
             list.Add(new ListFormatter<Polhem.Definition.Security.ApiKeySummary>());
 
             list.Add(new DictionaryFormatter<System.String, Polhem.Definition.Settings.PermissionActions>());

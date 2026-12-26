@@ -53,6 +53,8 @@
     </Border>
     <WrapPanel DockPanel.Dock="Top" Margin="16,12,16,0" IsEnabled="{Binding CanLeavePage}"
                AutomationProperties.Name="{l:ShellText Operator_Pages}">
+        <Button x:Name="CompaniesTab" Classes="consoletab" Classes.current="{Binding IsCompanies}" Command="{Binding ShowCompaniesCommand}"
+                Content="{l:ShellText Operator_Companies}" />
         <Button x:Name="ApiKeysTab" Classes="consoletab" Classes.current="{Binding IsApiKeys}" Command="{Binding ShowApiKeysCommand}"
                 Content="{l:ShellText Operator_ApiKeys}" />
         <Button x:Name="AuditLogTab" Classes="consoletab" Classes.current="{Binding IsAuditLog}" Command="{Binding ShowAuditLogCommand}"

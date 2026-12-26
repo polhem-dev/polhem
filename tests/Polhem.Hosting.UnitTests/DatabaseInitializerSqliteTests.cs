@@ -111,6 +111,27 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [DbFact(DatabaseType.SQLite)]
+        [DisplayName("In a group with a database per company, SeedAdministrator refuses a second company in the same database and still completes the first")]
+        public void SeedAdministrator_GroupWithSeparateDatabases_RefusesSharedDatabase()
+        {
+            SaveSqliteItems();
+            Assert.True(_initializer.UpgradeTables(new TableUpgradeRequest()).Succeeded);
+            var system = _access.GetSystemSettings();
+            system.CommonConfiguration.IsGroupDeployment = true;
+            system.BackendConfiguration.HeadCompanyId = "hq";
+            system.BackendConfiguration.GroupDatabaseMode = GroupDatabaseMode.Multiple;
+            _access.SaveSystemSettings(system);
+            var head = new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "hq" };
+            _initializer.SeedAdministrator(head);
+
+            var ex = Assert.Throws<ArgumentException>(
+                () => _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "sub" }));
+
+            Assert.Contains("Multiple", ex.Message, StringComparison.Ordinal);
+            Assert.Null(Record.Exception(() => _initializer.SeedAdministrator(head)));
+        }
+
+        [DbFact(DatabaseType.SQLite)]
         [DisplayName("SeedAdministrator stores the user id without the spaces around it, which sign-in would refuse")]
         public void SeedAdministrator_SpacesAroundUserId_Trimmed()
         {

@@ -179,7 +179,7 @@ namespace Polhem.Api.Client.Connectors
         /// <param name="clientIsDebugMode">Whether this client was in debug mode before the call.</param>
         /// <param name="clientTypeNamespaces">The type namespaces this client already allows.</param>
         /// <returns>
-        /// The server's version and payload options, with this client's own debug flag and type
+        /// The server's version, group flag, default language and payload options, with this client's own debug flag and type
         /// namespaces.
         /// </returns>
         /// <exception cref="InvalidOperationException">
@@ -207,6 +207,7 @@ namespace Polhem.Api.Client.Connectors
             {
                 Version = serverConfiguration.Version,
                 IsDebugMode = clientIsDebugMode,
+                IsGroupDeployment = serverConfiguration.IsGroupDeployment,
                 DefaultLanguage = serverConfiguration.DefaultLanguage,
                 AllowedTypeNamespaces = string.Join('|', clientTypeNamespaces),
                 ApiPayloadOptions = payloadOptions,
