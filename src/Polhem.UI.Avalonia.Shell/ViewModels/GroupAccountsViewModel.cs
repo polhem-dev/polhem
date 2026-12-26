@@ -71,11 +71,16 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         public bool HasRows => Rows is { Count: > 0 };
 
         [RelayCommand]
-        private Task ToggleAsync(GroupAccountRow row) => RunChangeAsync(async () =>
+        private async Task ToggleAsync(GroupAccountRow row)
         {
-            await _connector.SetGroupAccountEnabledAsync(row.Account.RowId, !row.Account.Enabled).ConfigureAwait(true);
-            await LoadAsync().ConfigureAwait(true);
-        });
+            if (IsBusy) { return; }
+            bool isChanged = await RunChangeAsync(() => _connector.SetGroupAccountEnabledAsync(row.Account.RowId, !row.Account.Enabled))
+                .ConfigureAwait(true);
+            string refusal = Status;
+            // Read again after a refusal as well: the head company may have deleted the grant meanwhile.
+            await RunAsync(LoadAsync).ConfigureAwait(true);
+            if (!isChanged) { Show(refusal, isError: true); }
+        }
 
         private async Task LoadAsync()
         {

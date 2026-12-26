@@ -5,7 +5,7 @@
 
 @* The host renders this while it is open and removes it when the callback runs. A browser can still close the dialog
    natively, as Android's Back does, and the host has to know. *@
-<PolhemDialog Class="polhem-company-access-dialog" Title="@Title" Dismissable="false" Dismissed="() => OnClosed.InvokeAsync()">
+<PolhemDialog Class="polhem-company-access-dialog" Title="@Title" Dismissable="false" Dismissed="() => CloseAsync()">
     <ChildContent>
         <div class="polhem-company-access">
             @if (!IsLoaded && Error is null)

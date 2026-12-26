@@ -29,5 +29,8 @@ namespace Polhem.UI.Avalonia.Shell.Navigation
 
         /// <summary>Gets the caption of the command that turns the account's access on or off.</summary>
         public string ToggleText => UIText.Get(GroupAccountRules.ToggleKey(Account));
+
+        /// <summary>Gets the accessible name of that command, which tells it from the others.</summary>
+        public string ToggleName => $"{ToggleText} {Account.UserId}";
     }
 }

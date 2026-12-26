@@ -133,6 +133,21 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Fact]
+        [DisplayName("The menu stays when the server does not say whether its companies form a group")]
+        public void Menu_ConfigurationFails_KeepsForms()
+        {
+            _backend.ConfigurationFailure = "Not now.";
+            _backend.Menu = new MenuSettings();
+            _backend.Menu.Items!.Add(new MenuEntry("user", SysProgIds.User, "Users"));
+            var cut = RenderLayout();
+
+            SignInToMenu(cut);
+
+            Assert.Equal(["form/User"], cut.FindAll(LinkSelector).Select(link => link.GetAttribute("href")));
+            Assert.Equal(1, _backend.ConfigurationReads);
+        }
+
+        [Fact]
         [DisplayName("A company the server refuses shows the error and stays signed out")]
         public void SignIn_Refused_ShowsErrorAndStaysSignedOut()
         {

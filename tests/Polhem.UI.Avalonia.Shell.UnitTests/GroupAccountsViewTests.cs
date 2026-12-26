@@ -68,6 +68,12 @@ public class GroupAccountsViewTests(HeadlessSessionFixture session)
         Assert.Equal("Not in this mode.", vm.Status);
         Assert.True(vm.IsError);
         Assert.Equal(2, vm.Rows.Count);
+
+        // The head company deleted the grant meanwhile.
+        connector.Accounts.RemoveAt(0);
+        await vm.ToggleCommand.ExecuteAsync(vm.Rows[0]);
+        Assert.Equal("bob", Assert.Single(vm.Rows).Account.UserId);
+        Assert.Equal("Not in this mode.", vm.Status);
     }
 
     [Fact]
@@ -108,7 +114,7 @@ public class GroupAccountsViewTests(HeadlessSessionFixture session)
 
     private sealed class Connector : IGroupAccessConnector
     {
-        private readonly List<GroupAccountSummary> _accounts =
+        public List<GroupAccountSummary> Accounts { get; } =
         [
             new() { RowId = Guid.NewGuid(), UserId = "amy", UserName = "Amy Chen", RoleNames = ["Sales", "Buyer"], AccountEnabled = true, Enabled = true },
             new() { RowId = Guid.NewGuid(), UserId = "bob", UserName = "Bob Lin", AccountEnabled = true },
@@ -117,12 +123,12 @@ public class GroupAccountsViewTests(HeadlessSessionFixture session)
         public string? Failure { get; set; }
 
         public Task<IGetGroupAccountsResponse> GetGroupAccountsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult<IGetGroupAccountsResponse>(new GetGroupAccountsResponse { Accounts = _accounts });
+            => Task.FromResult<IGetGroupAccountsResponse>(new GetGroupAccountsResponse { Accounts = Accounts });
 
         public Task<ISetGroupAccountEnabledResponse> SetGroupAccountEnabledAsync(Guid rowId, bool enabled, CancellationToken cancellationToken = default)
         {
             if (Failure is not null) { throw new InvalidOperationException(Failure); }
-            _accounts.Single(account => account.RowId == rowId).Enabled = enabled;
+            Accounts.Single(account => account.RowId == rowId).Enabled = enabled;
             return Task.FromResult<ISetGroupAccountEnabledResponse>(new SetGroupAccountEnabledResponse());
         }
 

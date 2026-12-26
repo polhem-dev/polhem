@@ -92,10 +92,10 @@ namespace Polhem.Web.Blazor.Shell
                     ? (WithGroupAccounts(rows, PolhemUIText.Get(PolhemBlazorText.GetLocalizer(services), PolhemUIText.GroupAccounts)), null)
                     : (rows, null);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                // Boundary: the same failures as in `TryLoadAsync`, reported the same way.
-                return (null, ex.Message);
+                // Boundary: the same failures as in `TryLoadAsync`. The menu itself was read, so only the page is left out.
+                return (rows, null);
             }
         }
 

@@ -55,16 +55,26 @@ namespace Polhem.Web.Blazor.Components
         /// <param name="key">A <see cref="PolhemUIText"/> key.</param>
         internal string Text(string key) => PolhemUIText.Get(PolhemBlazorText.GetLocalizer(Services), key);
 
+        /// <summary>Gets the accessible name of an account's button, which tells it from the others.</summary>
+        /// <param name="account">The account.</param>
+        internal string ToggleName(GroupAccountSummary account) => $"{Text(GroupAccountRules.ToggleKey(account))} {account.UserId}";
+
         /// <inheritdoc/>
         protected override Task OnInitializedAsync() => RunAsync(LoadAsync);
 
         /// <summary>Turns the access of an account off, or on again.</summary>
         /// <param name="account">The account.</param>
-        internal Task ToggleAsync(GroupAccountSummary account) => RunAsync(async () =>
+        /// <remarks>
+        /// The accounts are read again after a refusal as well: the head company may have deleted the grant meanwhile.
+        /// </remarks>
+        internal async Task ToggleAsync(GroupAccountSummary account)
         {
-            await Connector.SetGroupAccountEnabledAsync(account.RowId, !account.Enabled).ConfigureAwait(true);
-            await LoadAsync().ConfigureAwait(true);
-        });
+            if (IsBusy) { return; }
+            await RunAsync(() => Connector.SetGroupAccountEnabledAsync(account.RowId, !account.Enabled)).ConfigureAwait(true);
+            string? refusal = Error;
+            await RunAsync(LoadAsync).ConfigureAwait(true);
+            Error = refusal ?? Error;
+        }
 
         private async Task LoadAsync()
         {

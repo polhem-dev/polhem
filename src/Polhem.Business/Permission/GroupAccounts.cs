@@ -36,10 +36,12 @@ namespace Polhem.Business.Permission
         /// a sign-in to one granted later reads the account as it is now.
         /// </remarks>
         internal static IReadOnlyList<string> CompaniesOf(IServiceProvider services, string databaseId, Guid userRowId, params string[] companyIds)
-            => HasGrants(services)
-                ? [.. companyIds.Concat(Repository(services).ListGrants(databaseId, userRowId).Select(grant => grant.CompanyId))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)]
-                : companyIds;
+        {
+            var granted = HasGrants(services)
+                ? Repository(services).ListGrants(databaseId, userRowId).Select(grant => grant.CompanyId)
+                : [];
+            return [.. companyIds.Concat(granted).Distinct(StringComparer.OrdinalIgnoreCase)];
+        }
 
         // The repository answers the same; asking first saves an ordinary deployment the round trip.
         private static bool HasGrants(IServiceProvider services)

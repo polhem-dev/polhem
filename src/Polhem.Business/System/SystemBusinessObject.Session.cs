@@ -429,8 +429,20 @@ namespace Polhem.Business.System
             {
                 account = null;
             }
-            var rowId = account?.RowId ?? Guid.Empty;
-            if (!repo.VerifyPassword(company.CompanyDatabaseId, rowId, args.Password ?? string.Empty, out string stamp)) { return Guid.Empty; }
+            // A granted account has one password and can sign in to several companies. Its failures count under the owner
+            // too; otherwise every grant would give a guesser another full set of attempts. A lock there looks like a wrong
+            // password here, so the answer does not tell that the account belongs to another company.
+            using var ownerAttempt = account is null || StringUtilities.IsEquals(account.OwnerCompanyId, company.CompanyId)
+                ? null
+                : LoginAttempt.TryBegin(Services.GetService<ILoginAttemptTracker>(), account.OwnerCompanyId, account.UserId);
+            bool ownerLocked = ownerAttempt is null && account is not null && !StringUtilities.IsEquals(account.OwnerCompanyId, company.CompanyId);
+            var rowId = ownerLocked ? Guid.Empty : account?.RowId ?? Guid.Empty;
+            if (!repo.VerifyPassword(company.CompanyDatabaseId, rowId, args.Password ?? string.Empty, out string stamp))
+            {
+                ownerAttempt?.RecordFailure();
+                return Guid.Empty;
+            }
+            ownerAttempt?.Succeed();
             _verifiedAccount = (rowId, stamp);
             return rowId;
         }

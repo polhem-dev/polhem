@@ -81,7 +81,7 @@ body:has(.polhem-shell) { overflow: auto; }
 .polhem-company-access__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 36px; }
 .polhem-company-access__company { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
 .polhem-company-access__name { margin-left: 8px; }
-.polhem-company-access__status { font-size: 13px; }
+.polhem-company-access__status { margin-left: auto; font-size: 13px; }
 .polhem-company-access__hint { margin-top: 8px; font-size: 13px; opacity: 0.8; }
 .polhem-group-accounts { display: flex; flex-direction: column; gap: 12px; }
 .polhem-group-accounts__header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }

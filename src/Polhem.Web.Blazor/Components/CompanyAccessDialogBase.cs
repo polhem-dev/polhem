@@ -18,6 +18,7 @@ namespace Polhem.Web.Blazor.Components
     public abstract class CompanyAccessDialogBase : ComponentBase
     {
         private CompanyAccessEditor? _editor;
+        private bool _isClosed;
 
         [Inject]
         private PolhemApiClient Client { get; set; } = default!;
@@ -91,13 +92,24 @@ namespace Polhem.Web.Blazor.Components
         internal void CancelConfirm() => IsConfirming = false;
 
         /// <summary>Closes the dialog without saving, unless a call is running.</summary>
-        internal Task CancelAsync() => IsBusy ? Task.CompletedTask : OnClosed.InvokeAsync();
+        internal Task CancelAsync() => IsBusy ? Task.CompletedTask : CloseAsync();
+
+        /// <summary>
+        /// Tells the host that the dialog is closed, once. A browser can close it while a save runs, and the host may show the
+        /// dialog of another account when that save ends.
+        /// </summary>
+        internal Task CloseAsync()
+        {
+            if (_isClosed) { return Task.CompletedTask; }
+            _isClosed = true;
+            return OnClosed.InvokeAsync();
+        }
 
         private async Task SaveChangesAsync()
         {
             if (_editor is null || IsBusy) { return; }
             if (await RunAsync(() => _editor.SaveAsync()).ConfigureAwait(true))
-                await OnClosed.InvokeAsync().ConfigureAwait(true);
+                await CloseAsync().ConfigureAwait(true);
         }
 
         private async Task<bool> RunAsync(Func<Task> action)

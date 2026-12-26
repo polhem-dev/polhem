@@ -5,7 +5,8 @@ namespace Polhem.Db.Dml
     /// </summary>
     /// <remarks>
     /// Internal, for the framework's own form repository: it knows whether the deployment honours grants, which the
-    /// builder cannot.
+    /// builder cannot. The join asks only for a grant, not whether the head company owns the account, which the writer of
+    /// grants ensures; it shows an account that a row names already and lets nobody in.
     /// </remarks>
     internal interface IGrantedAccountJoins
     {

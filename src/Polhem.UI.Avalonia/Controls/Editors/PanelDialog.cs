@@ -10,6 +10,9 @@ namespace Polhem.UI.Avalonia.Controls.Editors
     /// </summary>
     internal static class PanelDialog
     {
+        // Room for the title bar, a few rows and the buttons over a small owner window.
+        private const double MinimumMaxHeight = 320;
+
         /// <summary>Shows the dialog and returns whether the panel completed.</summary>
         /// <param name="host">
         /// A visual inside the owning top level. The dialog closes when it leaves the screen, and does not open when it already has.
@@ -45,6 +48,8 @@ namespace Polhem.UI.Avalonia.Controls.Editors
                     Title = title,
                     Content = panel,
                     SizeToContent = SizeToContent.Height,
+                    // A long list scrolls inside the panel instead of pushing the buttons off the screen.
+                    MaxHeight = Math.Max(MinimumMaxHeight, owner.Bounds.Height),
                     Width = panel.PreferredWidth,
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     CanResize = false,

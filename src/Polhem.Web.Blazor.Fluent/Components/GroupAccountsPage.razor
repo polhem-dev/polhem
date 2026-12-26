@@ -15,7 +15,7 @@
     }
     <GroupAccountList Page="this">
         <Actions Context="account">
-            <FluentButton Class="polhem-group-accounts__toggle" Disabled="@IsBusy" OnClick="() => ToggleAsync(account)">@Text(GroupAccountRules.ToggleKey(account))</FluentButton>
+            <FluentButton Class="polhem-group-accounts__toggle" aria-label="@ToggleName(account)" Disabled="@IsBusy" OnClick="() => ToggleAsync(account)">@Text(GroupAccountRules.ToggleKey(account))</FluentButton>
         </Actions>
     </GroupAccountList>
 </div>

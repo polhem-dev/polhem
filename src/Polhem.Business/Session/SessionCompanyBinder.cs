@@ -89,6 +89,9 @@ namespace Polhem.Business.Session
 
             // Snapshot the user's roles for this company so the layer-1 Can check runs from
             // SessionInfo.Roles (sys_id) without re-hitting the database on every request.
+            // IMPORTANT: read again for an account granted by another company. This server may still hold the roles of an
+            // earlier grant, which were deleted with it, and the session would keep them until it ends.
+            if (!string.Equals(account.OwnerCompanyId, companyId, StringComparison.OrdinalIgnoreCase)) { _rolePermissionService.Remove(companyId); }
             var snapshot = _rolePermissionService.Get(companyId);
             // Snapshot the user's record-scope identity (user/employee/department row ids) so
             // layer-2 scope filtering runs from the session without re-hitting the database. The

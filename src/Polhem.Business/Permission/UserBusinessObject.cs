@@ -115,7 +115,8 @@ namespace Polhem.Business.Permission
                     MasterTableNameOf(DefineAccess.GetFormSchema(ProgId)), ProgId + "." + UserActions.ResetUserPassword));
             }
             var tracker = Services.GetService<ILoginAttemptTracker>();
-            tracker?.Reset(company.CompanyId, account.UserId);
+            foreach (string signedInTo in GroupAccounts.CompaniesOf(Services, company.CompanyDatabaseId, account.RowId, company.CompanyId))
+                tracker?.Reset(signedInTo, account.UserId);
             tracker?.Reset(company.CompanyId, PasswordChangeLockout.IdOf(account.RowId));
             EndSessions(company, account.RowId);
             return new ResetUserPasswordResult();

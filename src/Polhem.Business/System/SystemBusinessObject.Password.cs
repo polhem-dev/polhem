@@ -60,7 +60,8 @@ namespace Polhem.Business.System
                 throw PasswordNotChangeable();
             PasswordPolicy.Require(args.NewPassword);
 
-            using var attempt = LoginAttempt.TryBegin(Services.GetService<ILoginAttemptTracker>(), company.CompanyId,
+            // Counted under the owner, so an account that may enter several companies gets no further guesses in each.
+            using var attempt = LoginAttempt.TryBegin(Services.GetService<ILoginAttemptTracker>(), session.OwnerCompanyId,
                 PasswordChangeLockout.IdOf(userRowId));
             if (attempt is null)
             {

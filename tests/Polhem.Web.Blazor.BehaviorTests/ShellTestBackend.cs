@@ -71,6 +71,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
                 .On<GetCommonConfigurationRequest>($"{SysProgIds.System}.{SystemActions.GetCommonConfiguration}", _ =>
                 {
                     ConfigurationReads++;
+                    if (ConfigurationFailure is not null) throw new UserMessageException(ConfigurationFailure);
                     return new GetCommonConfigurationResponse
                     {
                         CommonConfiguration = XmlCodec.Serialize(new CommonConfiguration { IsGroupDeployment = IsGroupDeployment }),
@@ -93,6 +94,9 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
         /// <summary>Gets or sets whether the company signed in to is the head company.</summary>
         public bool IsHeadCompany { get; set; }
+
+        /// <summary>Gets or sets the message the server refuses to give its configuration with, or <c>null</c>.</summary>
+        public string? ConfigurationFailure { get; set; }
 
         /// <summary>Gets how often the server was asked for its configuration.</summary>
         public int ConfigurationReads { get; private set; }

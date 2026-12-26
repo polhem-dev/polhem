@@ -15,7 +15,7 @@
     }
     <GroupAccountList Page="this">
         <Actions Context="account">
-            <MudButton Class="polhem-group-accounts__toggle" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => ToggleAsync(account)">@Text(GroupAccountRules.ToggleKey(account))</MudButton>
+            <MudButton Class="polhem-group-accounts__toggle" aria-label="@ToggleName(account)" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => ToggleAsync(account)">@Text(GroupAccountRules.ToggleKey(account))</MudButton>
         </Actions>
     </GroupAccountList>
 </div>

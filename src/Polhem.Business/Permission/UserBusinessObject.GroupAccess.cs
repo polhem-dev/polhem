@@ -109,10 +109,11 @@ namespace Polhem.Business.Permission
 
             string[] added = NormalizeIds(args.AddedCompanyIds);
             string[] removed = NormalizeIds(args.RemovedCompanyIds);
-            var open = CompaniesSharing(company).Where(item => item.Enabled && !Group.IsHeadCompany(item.CompanyId))
-                .Select(item => item.CompanyId).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            string? refused = added.FirstOrDefault(id => !open.Contains(id) || removed.Contains(id, StringComparer.OrdinalIgnoreCase))
-                ?? removed.FirstOrDefault(id => id.Length == 0 || Group.IsHeadCompany(id));
+            // A disabled company takes no new grant and can still lose one.
+            var others = CompaniesSharing(company).Where(item => !Group.IsHeadCompany(item.CompanyId))
+                .ToDictionary(item => item.CompanyId, item => item.Enabled, StringComparer.OrdinalIgnoreCase);
+            string? refused = added.FirstOrDefault(id => !others.GetValueOrDefault(id) || removed.Contains(id, StringComparer.OrdinalIgnoreCase))
+                ?? removed.FirstOrDefault(id => !others.ContainsKey(id));
             if (refused is not null)
             {
                 throw new UserMessageException(PolhemMessages.UserGrantCompanyUnknown,
@@ -185,7 +186,7 @@ namespace Polhem.Business.Permission
         /// </remarks>
         /// <exception cref="ForbiddenException">Thrown when the caller may not update accounts.</exception>
         /// <exception cref="UserMessageException">
-        /// Thrown when the deployment supports no grants, the caller is in the head company or turns off their own access, or the
+        /// Thrown when the deployment supports no grants, the caller is in the head company or names their own account, or the
         /// account was not granted to the company.
         /// </exception>
         [ApiAccessControl(ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated,
@@ -200,9 +201,13 @@ namespace Polhem.Business.Permission
                 ? Grants.ListGroupAccounts(company.CompanyDatabaseId, company.CompanyId).FirstOrDefault(item => item.Account.RowId == args.RowId)
                 : null;
             if (row is null) { throw GrantNotFound(); }
-            if (!args.Enabled && row.Account.RowId == CompanyScope.UserRowId)
+            if (row.Account.RowId == CompanyScope.UserRowId)
             {
-                throw new UserMessageException(PolhemMessages.UserDisablesSelf, "You cannot disable your own account.");
+                // IMPORTANT: refused in both directions. A server keeps accepting an ended session until it reads the
+                // notification, and in that time the account could undo the change that ended it. The caller's own access is
+                // on in every other case, so there is nothing to turn on.
+                throw args.Enabled ? GrantNotFound()
+                    : new UserMessageException(PolhemMessages.UserDisablesSelf, "You cannot disable your own account.");
             }
 
             if (!Grants.SetGrantEnabled(company.CompanyDatabaseId, company.CompanyId, row.Account.RowId, args.Enabled)) { throw GrantNotFound(); }

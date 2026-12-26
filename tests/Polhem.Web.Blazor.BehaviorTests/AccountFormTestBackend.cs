@@ -65,6 +65,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
                     _ => new GetGroupAccountsResponse { Accounts = GroupAccounts })
                 .On<SetGroupAccountEnabledRequest>($"{SysProgIds.User}.{UserActions.SetGroupAccountEnabled}", request =>
                 {
+                    GroupAccounts.RemoveAll(account => account.RowId == DeletedGrant);
                     if (AccessFailure is not null) throw new UserMessageException(AccessFailure);
                     GroupAccounts.Single(account => account.RowId == request.RowId).Enabled = request.Enabled;
                     return new SetGroupAccountEnabledResponse();
@@ -117,6 +118,9 @@ namespace Polhem.Web.Blazor.BehaviorTests
         ];
 
         /// <summary>Gets the head company's accounts that were let in: one with roles, and one without a role that was shut out.</summary>
+        /// <summary>An account whose grant the head company deletes just before the next change arrives.</summary>
+        public Guid DeletedGrant { get; set; }
+
         public List<GroupAccountSummary> GroupAccounts { get; } =
         [
             new() { RowId = AmyId, UserId = "amy", UserName = "Amy Chen", RoleNames = ["Sales", "Buyer"], AccountEnabled = true, Enabled = true },

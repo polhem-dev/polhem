@@ -182,6 +182,21 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
             cut.WaitForAssertion(() => Assert.Contains("Not in this mode.", cut.Find(".polhem-group-accounts__error").TextContent, StringComparison.Ordinal));
             Assert.Equal(2, cut.FindAll(Toggle).Count);
+            Assert.Equal(["Disable amy", "Enable bob"], cut.FindAll(Toggle).Select(button => button.GetAttribute("aria-label")));
+        }
+
+        [Fact]
+        [DisplayName("An account whose grant was deleted meanwhile leaves the page, and the reason stays")]
+        public async Task GroupAccounts_GrantDeleted_LeavesTheList()
+        {
+            Backend.AccessFailure = "Not granted any more.";
+            Backend.DeletedGrant = Backend.GroupAccounts[0].RowId;
+            var cut = await RenderGroupAccountsAsync();
+
+            cut.FindAll(Toggle)[0].Click();
+
+            cut.WaitForAssertion(() => Assert.Equal("Enable", Text(Assert.Single(cut.FindAll(Toggle)))));
+            Assert.Contains("Not granted any more.", cut.Find(".polhem-group-accounts__error").TextContent, StringComparison.Ordinal);
         }
     }
 }
