@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: c4ac19c3a2b45f7e31108f787790b8391ba598e0 -->
+<!-- source: en/api/api-method-reference.md blob: 38859aca241f16814ffea2e184ac93810af7780c -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -108,7 +108,7 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 | `ListApiKeys` | Encrypted | Authenticated | 列出已發放的金鑰（含已停用），回傳的摘要**不帶任何憑證素材** —— 儲存的雜湊絕不離開伺服端。把關同 `CreateApiKey`。 |
 | `SetApiKeyEnabled` | Encrypted | Authenticated | 啟用或停用金鑰。停用即撤銷路徑，**立即**在所有伺服器行程生效，不等快取過期。把關同 `CreateApiKey`。 |
 | `SetApiKeyExpiry` | Encrypted | Authenticated | 設定或清除金鑰的到期時間。與 `CreateApiKey` 不同，此處接受已過去的時間（退役既有金鑰的正當手段）。把關同 `CreateApiKey`。 |
-| `ListCompanies` | Encrypted | Authenticated | 列出所有公司（含停用的），以及集團設定（`IsGroupDeployment`、`HeadCompanyId`、`GroupDatabaseMode`）與新公司可用的資料庫。只有維運帳號的 session 可以呼叫，公司的帳號一律不行。 |
+| `ListCompanies` | Encrypted | Authenticated | 列出所有公司（含停用的），以及集團設定（`IsGroupDeployment`、`HeadCompanyId`）與新公司可用的資料庫。只有維運帳號的 session 可以呼叫，公司的帳號一律不行。 |
 | `AddCompany` | Encrypted | Authenticated | 新增公司與它的第一位管理員，並給予 `Administrator` 角色。管理員寫入之前，公司會以停用狀態列出；寫入失敗時會移除公司，重做一次即可補完。伺服器在過程中停止時，公司會維持停用：請對它執行 `db seed-admin`，再啟用公司。密碼以雜湊儲存，不會出現在日誌或稽核紀錄。公司的幣別為 `USD`；要用其他幣別時，在主機上以 `db seed-admin --currency` 建立。把關同 `ListCompanies`。 |
 | `RenameCompany` | Encrypted | Authenticated | 變更公司名稱。代碼與資料庫不能變更。把關同 `ListCompanies`。 |
 | `SetCompanyEnabled` | Encrypted | Authenticated | 啟用或停用公司。停用後拒絕登入，並結束該公司的所有 session：本伺服器立即生效，其他伺服器在輪詢後生效。集團的總公司不能停用。把關同 `ListCompanies`。 |
@@ -156,8 +156,8 @@ per-program BO 實體，wire 上以 `<progId>.<action>` 派發（例如 `Employe
 | `GetGroupAccounts` | Encoded | Authenticated | 限集團的其他公司：列出可以進入呼叫者公司的總公司帳號，以及它們在這裡的角色。需要 `User` 權限模型的 `Read` 權限；record scope 受限的呼叫者得到空清單。 |
 | `SetGroupAccountEnabled` | Encoded | Authenticated | 限集團的其他公司：停用或重新啟用這樣的帳號進入呼叫者的公司。停用會結束它在這裡的 session，角色保留。需要 `User` 權限模型的 `Update` 權限，且 record scope 不受限。 |
 
-這四個進入公司的 action 只在集團版、而且各公司放在同一個資料庫（`GroupDatabaseMode` 為 `Single`）時可用。
-其他情況一律拒絕並說明原因，已存的授權紀錄也不會讓任何人進入。
+這四個進入公司的 action 只在公司集團中可用，不論各公司是否共用資料庫。不是集團時一律拒絕並說明原因，
+已存的授權紀錄也不會讓任何人進入。
 
 ## 軸：Audit Log（`AuditLogBusinessObject`）
 

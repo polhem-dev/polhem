@@ -106,27 +106,24 @@ id do not lock each other out.
 
 A shared public-cloud deployment supports the two single-company scenarios only. The group scenarios are for
 self-hosted deployments and for a cloud environment dedicated to one customer. Customers of a shared deployment are
-unrelated and never share accounts, and the group across databases would put one customer's accounts and password
-hashes in the common database every customer shares.
+unrelated and never share accounts.
 
-Three settings in the host's `SystemSettings.xml` describe the group:
+Two settings in the host's `SystemSettings.xml` describe the group:
 
 | Setting | Meaning |
 |---------|---------|
 | `CommonConfiguration.IsGroupDeployment` | Whether the deployment is a group; off by default |
 | `BackendConfiguration.HeadCompanyId` | The head company |
-| `BackendConfiguration.GroupDatabaseMode` | `single` when the companies share one company database, `multiple` when each has its own |
 
-While the first is off the other two are not used, grants cannot be written, and every account enters only its owner
+While the first is off the other is not used, grants cannot be written, and every account enters only its owner
 company, so none of the group code runs on a shared deployment.
 
 A group's host checks the settings against the companies at startup and does not start, naming the reason, when the head
-company does not exist or is disabled, or when a company's database does not fit the mode. `GroupDeploymentValidationService`
-does this, and `GroupDeploymentValidationServiceTests` pins it. Running on would treat the wrong company as the head company or look
-for accounts in the wrong database.
+company does not exist or is disabled. `GroupDeploymentValidationService` does this, and
+`GroupDeploymentValidationServiceTests` pins it. Running on would treat the wrong company as the head company, or none.
 
 The settings are changed in the configuration file only. The operator console shows them and cannot change them, since a
-change needs the companies and their databases to fit and takes effect with a restart. The head company cannot be disabled
+change needs the companies to fit and takes effect with a restart. The head company cannot be disabled
 in the console, because the host would then not start again.
 
 Whether the deployment is a group, and whether a company is its head company (`CompanyInfo.IsHeadCompany`), reach the front
@@ -135,28 +132,55 @@ end for display only. The server decides from its own settings.
 *(Revised 2026-12-25: the settings are named, and group settings on a deployment that is no group are ignored rather than
 refused.)*
 
-### 6. A group across databases keeps its accounts in common and projects them
+*(Revised 2026-12-27: a third setting, `GroupDatabaseMode`, was to say whether the companies share one database. Decision 6 no
+longer needs it: where each company's data is, `st_company` says already. The setting never existed in a release.)*
 
-When the companies of a group sit in different company databases, no single company database can hold the account.
-Its accounts and grants then live in common, in `st_group_user` and `st_group_user_access`, still recording the owner
-company. Each granted company's `st_user` holds a read-only projection of the account, with the same row id, no
-password, and a flag that marks it as projected.
+### 6. The head company's database keeps the accounts and grants, and other databases get projections
 
-Sign-in, the `enabled` flags and the grant checks read common only, so a projection that is late or missing affects
-what a report displays and never who may enter. The projection is written by upsert when an account or a grant changes
-and on each successful sign-in, and can be rebuilt from common. There is no transaction across databases: a failed
-projection is reported, and common is not rolled back.
+Only the head company's accounts work in several companies (decision 2), so one database can always hold them with their grants:
+the head company's own. `st_user` and `st_user_access` there are the only copy that decides anything, whether the other companies
+are in the same database, in one of their own, or in a mix of both.
 
-A group names its mode, one database or across databases, explicitly in `GroupDatabaseMode` (decision 5). Startup fails
-when the mode does not match where the group's companies are, so moving a company to another database cannot silently move its accounts. Converting a
-group from one mode to the other is not supported.
+| In the head company's database | In the granted company's database |
+|--------------------------------|-----------------------------------|
+| The account, its password and `enabled`; the grant and its `enabled` | The account's roles and employee; in another database than the head company's, a projection of the account |
+
+A **projection** is a row of `st_user` with `is_projection` set, the account's row id, login id, name and `enabled`, the head
+company as `sys_company_id`, and no password. It exists so that business data can join the name inside its own database
+(decision 1). Sign-in, the grant checks and the roles never read it, so one that is late or missing affects what a screen shows and
+never who may enter. No form writes it.
+
+- **A company's own account comes first.** A sign-in looks in the company's database, and asks the head company's only when the
+  company owns no account with the login id. A company therefore signs its own people in while the head company's database is
+  unavailable. A wrong password for its own account does not go on to a granted one.
+- **Login ids across databases are checked, not locked.** Within one database the writers of accounts and grants run one after the
+  other. Across two there is no such lock, so an account and a grant written at the same moment can leave one login id twice.
+  The company's own account then wins and the granted one does not get in: failing closed on the grant costs one person a call to
+  the head company, and the opposite would let the head company's change lock a company's own user out.
+- **A grant is stored last.** There is no transaction across databases. Adding a grant first deletes roles left over from an earlier
+  one, then writes the projection, then stores the grant; a failure on the way has granted nothing. Deleting one stores the
+  deletion first, then ends the sessions, then deletes the roles; a failure of the last step is reported, and the next grant deletes
+  them again before it is stored.
+- **Projections repair themselves.** One is written with a grant, when the account is saved, and at each successful sign-in. In the
+  last two cases a failure is logged and the operation stands. `ICompanyUserProjection.Rebuild` writes all of a company's again.
+- **Deleting a grant keeps the projection**, since older data still names the person.
+- **A disabled head company lets no granted account in**, because its accounts are then read by nobody.
+
+`CompanyUserAccessRepositoryTests` runs its cases with the head company in the same database and in another on every provider, and
+`GroupAccessAcrossDatabasesTests` repeats the business-layer cases with one company in the head company's database and one outside it.
+
+*(Revised 2026-12-27: a group across databases was to keep its accounts and grants in common, and its companies were not to mix the
+two layouts. Once only the head company grants, its own database can hold them, which leaves one path for both layouts, keeps
+password hashes out of common, and lets a company move to a database of its own without moving the accounts.)*
 
 ### 7. Table names do not repeat across database scopes
 
-The company database uses the plain names, `st_user` and `st_user_access`, because business data joins them. Common
-uses `st_group_user` and `st_group_user_access`, which serve only the group across databases. `deployment_admin` leaves
-the account: deployment administrators become operator accounts in common (decision 10), because a deployment
-administrator is not managed by any one company.
+`st_user` and `st_user_access` are company tables, because business data joins the accounts, and common has no table of company
+accounts. `deployment_admin` leaves the account: deployment administrators become operator accounts in common (decision 10),
+because a deployment administrator is not managed by any one company.
+
+*(Revised 2026-12-27: common was to hold `st_group_user` and `st_group_user_access` for the group across databases. Release 1.17.0
+created them empty and nothing used them. Their definitions are removed; an upgrade does not drop the tables.)*
 
 ### 8. Company tables refer to users by row id; log tables keep snapshots
 
@@ -321,8 +345,9 @@ account working there while its session was cached.)*
 - Switching companies costs a sign-in, which ADR-012 avoided. A person working in two companies keeps a session for
   each.
 - Account maintenance is new framework work, which decision 13 describes.
-- On a private deployment with a group across databases, accounts live in two places, and sign-in and account writes
-  have two paths. Readers do not see the difference, and the tests cover both modes.
+- In a group across databases a granted account depends on two databases: it cannot sign in while the head company's is
+  unavailable, and other companies cannot create accounts then, since the login id cannot be checked. A company's own accounts
+  go on working.
 - The filter of decision 3 is new; a mistake in it lets one customer of a shared database see another's accounts, so a
   gate test pins it.
 
@@ -340,7 +365,8 @@ remains and is accepted.
 ### Keep users in common and project them into every company database
 
 This needs a sync for every deployment and can go stale everywhere, and it does not let customers manage their own
-accounts. It is used only for the group across databases, the one case with no simpler answer.
+accounts. Projections remain only for the granted accounts of a group whose companies are in different databases, and are
+made from the head company's database, not from common (decision 6).
 
 ### Give each company its own account, linked through an external identity
 
