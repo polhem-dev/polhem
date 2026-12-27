@@ -532,8 +532,10 @@ in, the grants and the roles never read it. It is written when the account is le
 and at each sign-in there. Deleting the grant keeps it, because older data still names the person. When a copy cannot be written
 after a change of the account or a sign-in, the host logs an error and goes on: only the name shown is outdated.
 
-A company's own accounts sign in while the head company's database is unavailable. An account that was let in cannot, and creating
-an account in another company fails, since its login id cannot be checked. Do not move the head company to another database
+A company's own accounts sign in while the head company's database is unavailable. An account that was let in cannot: the caller
+gets the answer for a wrong password, and the host logs the reason. What needs the accounts let in fails until the database is
+back: creating an account, whose login id cannot be checked, the account lookup of the employee form, and opening a role that
+lists one of them. Do not move the head company to another database
 without moving its rows of `st_user` and `st_user_access`.
 
 Server code reads the group from the injected `GroupDeployment`. A front end reads `SysInfo.IsGroupDeployment`, once

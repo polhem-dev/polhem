@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Data;
+using System.Reflection;
 using Polhem.Business.Form;
 using Polhem.Business.Permission;
+using Polhem.Business.Security;
 using Polhem.Business.System;
 using Polhem.Core;
 using Polhem.Core.Security;
@@ -10,6 +12,9 @@ using Polhem.Definition;
 using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
+using Polhem.Definition.Logging;
+using Polhem.Definition.Security;
+using Polhem.Definition.Settings;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Repository.Abstractions.Form;
 using Polhem.Repository.Abstractions.System;
@@ -143,6 +148,74 @@ namespace Polhem.Business.UnitTests.Permission
 
             Set(Head, _alice, [], [A]);
             Assert.Equal(0, Count("st_user_role", A));
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A save of the account form asks for the copies of the changed account only, however many unchanged rows it holds")]
+        public void Save_UnchangedRows_CauseNoCopies()
+        {
+            Arrange();
+            Grant(A);
+            int lists = 0;
+            var overrides = Failing<ICompanyUserAccessRepository>(inner => { lists++; return inner; });
+            var bo = Bo(Head, default, true, overrides);
+            var dataSet = bo.GetData(new GetDataArgs { RowId = _alice }).DataSet!;
+            var table = dataSet.Tables[SysProgIds.User]!;
+            for (int i = 0; i < 20; i++)
+            {
+                object?[] values = table.Rows[0].ItemArray;
+                values[table.Columns.IndexOf(SysFields.RowId)] = Guid.NewGuid();
+                table.Rows.Add(values);
+            }
+            dataSet.AcceptChanges();
+
+            bo.Save(new SaveArgs { DataSet = dataSet });
+
+            Assert.Equal(0, lists);
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("When the granted accounts cannot be read, an unknown login id is answered like a wrong password and counts as a failure")]
+        public void Login_GrantsUnreadable_LooksLikeAWrongPassword()
+        {
+            Arrange();
+            var audit = new RecordingAuditWriter();
+            SystemBusinessObject BoWith(bool ownFails) => new(Context(true,
+            [
+                .. Failing<ICompanyUserRepository>(inner => FailingUsers.Over(inner, ownFails)),
+                (typeof(ILoginAttemptTracker), new LoginAttemptTracker(2, TimeSpan.FromMinutes(5))),
+                (typeof(IAuditLogWriter), audit), (typeof(AuditLogOptions), new AuditLogOptions { Enabled = true }),
+            ]), Guid.Empty, SysProgIds.System);
+            var bo = BoWith(ownFails: false);
+
+            foreach (string _ in new[] { "one", "two" })
+                Assert.Equal(PolhemMessages.LoginInvalidCredentials, Refusal(() => SignInWith(bo, A, "wrong")));
+            Assert.Equal(PolhemMessages.LoginAccountLocked, Refusal(() => SignInWith(bo, A, "wrong")));
+            Assert.Equal(3, audit.Entries.Count);
+
+            Assert.Throws<TimeoutException>(() => SignInWith(BoWith(ownFails: true), A, "wrong"));
+        }
+
+        /// <summary>Accounts whose lookup by login id fails, as when a database does not answer.</summary>
+        public class FailingUsers : DispatchProxy
+        {
+            private ICompanyUserRepository _inner = null!;
+            private bool _ownFails;
+
+            internal static ICompanyUserRepository Over(ICompanyUserRepository inner, bool ownFails)
+            {
+                var proxy = Create<ICompanyUserRepository, FailingUsers>();
+                ((FailingUsers)(object)proxy)._inner = inner;
+                ((FailingUsers)(object)proxy)._ownFails = ownFails;
+                return proxy;
+            }
+
+            protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+            {
+                if (targetMethod!.Name == nameof(ICompanyUserRepository.FindAccount)
+                    || (_ownFails && targetMethod.Name == nameof(ICompanyUserRepository.GetUserId))) { throw new TimeoutException("no answer"); }
+                return targetMethod.Invoke(_inner, args);
+            }
         }
 
         private (Type, object?)[] Failing<TRepository>(Func<TRepository, TRepository> replace) where TRepository : class

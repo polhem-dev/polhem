@@ -384,6 +384,22 @@ namespace Polhem.Repository.UnitTests
             group.InsertUser(group.Head, "twin", rowId: own);
             Assert.Throws<InvalidOperationException>(() => projections.Upsert(databaseId, own));
             Assert.Equal(("own", true, false), group.Projection(own));
+
+            // Grants of one account to companies in one database at the same time write one copy. The shared in-memory SQLite
+            // database of the tests fails a concurrent write instead of waiting for it.
+            if (group.TypeOf(group.A) != DatabaseType.SQLite)
+            {
+                for (int round = 0; round < 5; round++)
+                {
+                    Guid dora = group.InsertUser(group.Head, "dora" + round);
+                    Parallel.For(0, 4, _ => group.Projections().Upsert(databaseId, dora));
+                    Assert.Equal(("dora" + round, true, true), group.Projection(dora));
+                }
+            }
+
+            // A new account cannot take the row id of a head-company account, which would leave no place for its copy.
+            Assert.Throws<InvalidOperationException>(() => group.SaveNewAccount(group.A, "squatter", carol));
+            Assert.Null(group.Projection(carol));
         }
 
         private static void RebuildRepairs(Group group)
@@ -417,6 +433,12 @@ namespace Polhem.Repository.UnitTests
             Assert.Equal(("own", true, false), group.Projection(own));
             Assert.Equal(0, group.Projections().Rebuild(group.In(group.A)));
             Assert.Equal(0, group.Projections().Rebuild(group.In(group.B)));
+
+            // A granted account's row id held by an account of the company is reported and left alone.
+            group.DeleteIn(group.A, alice);
+            group.InsertUser(group.A, "blocker", rowId: alice);
+            Assert.Throws<InvalidOperationException>(() => group.Projections().Rebuild(group.In(group.A)));
+            Assert.Equal(("blocker", true, false), group.Projection(alice));
         }
 
         private static void FormsRefuseProjections(Group group)
@@ -514,7 +536,7 @@ namespace Polhem.Repository.UnitTests
             private readonly string _suffix = Guid.NewGuid().ToString("N")[..8];
 
             public DatabaseType HeadType => layout == DatabaseLayout.HeadElsewhere ? DatabaseType.SQLite : databaseType;
-            private DatabaseType TypeOf(string companyId) => companyId == A && layout == DatabaseLayout.CompanyElsewhere ? DatabaseType.SQLite
+            public DatabaseType TypeOf(string companyId) => companyId == A && layout == DatabaseLayout.CompanyElsewhere ? DatabaseType.SQLite
                 : companyId == A ? databaseType : HeadType;
 
             public bool IsApart => layout != DatabaseLayout.Shared;
@@ -543,13 +565,14 @@ namespace Polhem.Repository.UnitTests
             public DataFormRepository Form(string progId, string companyId)
                 => new(Context(), progId, fx.GetRequiredService<IDefineAccess>().GetFormSchema(progId), DatabaseOf(companyId), companyId);
 
-            public void SaveNewAccount(string companyId, string userId)
+            public void SaveNewAccount(string companyId, string userId, Guid? rowId = null)
             {
                 var repository = Form(SysProgIds.User, companyId);
                 var dataSet = repository.GetNewData(string.Empty);
                 var row = dataSet.Tables[SysProgIds.User]!.Rows[0];
                 row[SysFields.Id] = userId;
                 row[SysFields.Name] = userId;
+                if (rowId is { } chosen) { row[SysFields.RowId] = chosen; }
                 repository.Save(dataSet);
             }
 

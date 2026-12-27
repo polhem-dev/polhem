@@ -127,6 +127,7 @@ namespace Polhem.Business.Permission
         protected override void DoBeforeSave(SaveContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
+            _changedAccount = null;
             RemoveUndeclaredData(context.DataSet, context.Schema);
             base.DoBeforeSave(context);
             string masterTableName = MasterTableNameOf(context.Schema);
@@ -148,6 +149,7 @@ namespace Polhem.Business.Permission
             else
             {
                 CheckStoredAccount(company, changed[0]);
+                _changedAccount = ValueUtilities.CGuid(changed[0][SysFields.RowId]);
                 RestoreOriginals(context, changed[0]);
             }
             CheckTimeZone(changed[0]);
@@ -175,8 +177,13 @@ namespace Polhem.Business.Permission
             {
                 EndSessions(company, rowId);
             }
-            foreach (var row in saved) { GroupAccounts.SyncProjections(Services, company, ValueUtilities.CGuid(row[SysFields.RowId])); }
+            // IMPORTANT: only the account checked before the save. The payload may hold any number of unchanged rows, and each would
+            // ask every database of the group. A new account has no grant yet and so no copy.
+            if (_changedAccount is { } changed) { GroupAccounts.SyncProjections(Services, company, changed); }
         }
+
+        // The stored account the current save changes.
+        private Guid? _changedAccount;
 
         /// <inheritdoc/>
         /// <remarks>

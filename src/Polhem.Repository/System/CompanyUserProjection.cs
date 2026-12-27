@@ -51,6 +51,11 @@ namespace Polhem.Repository.System
             var dbAccess = new DbAccess(connection, dbType);
             var stored = ReadStored(dbAccess, dbType, transaction, null);
             var targets = accounts.Values.Where(account => stored.ContainsKey(account.RowId) || granted.Contains(account.RowId)).ToList();
+            // A granted account's row id can be held by a row that is no projection, which the read above leaves out.
+            foreach (var account in targets.Where(account => !stored.ContainsKey(account.RowId)).ToList())
+            {
+                if (ReadStored(dbAccess, dbType, transaction, account.RowId).GetValueOrDefault(account.RowId) is { } other) { stored[account.RowId] = other; }
+            }
             foreach (var row in targets.Select(account => stored.GetValueOrDefault(account.RowId)).OfType<StoredRow>())
                 RequireProjection(row, company.DatabaseId);
 
@@ -80,8 +85,23 @@ namespace Polhem.Repository.System
                 return false;
             }
 
+            try
+            {
+                return WriteOne(databaseId, head, account, addMissing);
+            }
+            catch (DbException) when (addMissing)
+            {
+                // Another call may have added it first, such as the grant of the same account to a second company in the database.
+                // NOTE: read here and not in the filter, which runs before the failed transaction gives its locks back.
+                if (ReadStored(CreateDbAccess(databaseId), TypeOf(databaseId), null, userRowId).Count == 0) { throw; }
+                return WriteOne(databaseId, head, account, addMissing);
+            }
+        }
+
+        private bool WriteOne(string databaseId, CompanyDatabase head, HeadAccount account, bool addMissing)
+        {
             var dbType = TypeOf(databaseId);
-            var row = ReadStored(CreateDbAccess(databaseId), dbType, null, userRowId).GetValueOrDefault(userRowId);
+            var row = ReadStored(CreateDbAccess(databaseId), dbType, null, account.RowId).GetValueOrDefault(account.RowId);
             if (row is null ? !addMissing : Matches(row, account, head.CompanyId)) { return false; }
             if (row is not null) { RequireProjection(row, databaseId); }
 

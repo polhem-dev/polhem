@@ -152,7 +152,9 @@ never who may enter. No form writes it.
 
 - **A company's own account comes first.** A sign-in looks in the company's database, and asks the head company's only when the
   company owns no account with the login id. A company therefore signs its own people in while the head company's database is
-  unavailable. A wrong password for its own account does not go on to a granted one.
+  unavailable. A wrong password for its own account does not go on to a granted one. When the head company's database does not
+  answer, an id the company does not own is refused like a wrong password, counted and audited; an error would tell which ids it
+  owns.
 - **Login ids across databases are checked, not locked.** Within one database the writers of accounts and grants run one after the
   other. Across two there is no such lock, so an account and a grant written at the same moment can leave one login id twice.
   The company's own account then wins and the granted one does not get in: failing closed on the grant costs one person a call to
@@ -346,8 +348,8 @@ account working there while its session was cached.)*
   each.
 - Account maintenance is new framework work, which decision 13 describes.
 - In a group across databases a granted account depends on two databases: it cannot sign in while the head company's is
-  unavailable, and other companies cannot create accounts then, since the login id cannot be checked. A company's own accounts
-  go on working.
+  unavailable, and other companies cannot create accounts, look accounts up for an employee or open a role that lists a granted
+  account then. A company's own accounts go on signing in.
 - The filter of decision 3 is new; a mistake in it lets one customer of a shared database see another's accounts, so a
   gate test pins it.
 

@@ -317,7 +317,8 @@ namespace Polhem.Business.Permission
         /// </summary>
         /// <remarks>
         /// IMPORTANT: a projection is not read. The operator's client sends the login id back, and the save goes by it, so an
-        /// outdated one could hand the role to another account.
+        /// outdated one could hand the role to another account. For the same reason a granted account gets no login id while the
+        /// company owns an account with it, and the save refuses the row instead of passing the role on.
         /// </remarks>
         private Func<Guid, string> UserIdReader()
         {
@@ -333,7 +334,8 @@ namespace Polhem.Business.Permission
             {
                 if (userRowId == Guid.Empty) { return string.Empty; }
                 string userId = users.GetUserId(databaseId, userRowId);
-                return userId.Length > 0 ? userId : granted.Value.GetValueOrDefault(userRowId, string.Empty);
+                if (userId.Length > 0 || !granted.Value.TryGetValue(userRowId, out string? grantedId)) { return userId; }
+                return users.FindAccount(databaseId, companyId, grantedId) is { } other && other.RowId != userRowId ? string.Empty : grantedId;
             };
         }
 

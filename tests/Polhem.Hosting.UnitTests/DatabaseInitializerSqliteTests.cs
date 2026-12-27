@@ -47,6 +47,22 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Category settings kept from 1.17.0 still list the two retired group tables, and the upgrade passes over them")]
+        public void UpgradeTables_RetiredGroupTables_AreSkipped()
+        {
+            SaveSqliteItems();
+            var settings = _access.GetDbCategorySettings();
+            foreach (string name in new[] { "st_group_user", "st_group_user_access" })
+                settings.Categories![DbCategoryIds.Common].Tables!.Add(new TableItem { TableName = name, DisplayName = name });
+            _access.SaveDbCategorySettings(settings);
+
+            var report = _initializer.UpgradeTables(new TableUpgradeRequest());
+
+            Assert.True(report.Succeeded);
+            Assert.DoesNotContain(report.Tables, table => table.TableName.StartsWith("st_group_user", StringComparison.Ordinal));
+        }
+
+        [DbFact(DatabaseType.SQLite)]
         [DisplayName("A dry run plans every missing table with its statements and creates nothing")]
         public void UpgradeTables_DryRun_PlansWithoutCreating()
         {

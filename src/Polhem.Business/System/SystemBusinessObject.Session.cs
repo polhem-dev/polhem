@@ -1,4 +1,6 @@
+using System.Data.Common;
 using System.Security.Cryptography;
+using Microsoft.Extensions.Logging;
 using Polhem.Core;
 using Polhem.Core.Exceptions;
 using Polhem.Core.Security;
@@ -431,7 +433,7 @@ namespace Polhem.Business.System
             var repo = Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>();
             var account = StringUtilities.IsEmpty(args.UserId)
                 ? null
-                : repo.FindAccount(company.CompanyDatabaseId, company.CompanyId, args.UserId);
+                : FindSignInAccount(repo, company, args.UserId);
             // WARNING: as in `OperatorLogin`, the database may match an id the tracker counts as another one. Accepting
             // such a match would give each spelling its own failure count and defeat the lockout. The decoy
             // verification below then runs, as for an unknown account.
@@ -456,6 +458,31 @@ namespace Polhem.Business.System
             grantAttempt?.Succeed();
             _verifiedAccount = (rowId, stamp);
             return rowId;
+        }
+
+        /// <summary>
+        /// Finds the account a login id names in a company, and none when the head company's database, which only granted
+        /// accounts need, does not answer.
+        /// </summary>
+        /// <remarks>
+        /// IMPORTANT: that database is asked only for an id the company does not own. An error to the caller would therefore tell
+        /// which ids the company owns, and the attempt would be neither counted nor audited.
+        /// </remarks>
+        private CompanyUserRow? FindSignInAccount(ICompanyUserRepository repository, CompanyInfo company, string userId)
+        {
+            try
+            {
+                return repository.FindAccount(company.CompanyDatabaseId, company.CompanyId, userId);
+            }
+            catch (Exception ex) when (ex is DbException or InvalidOperationException or TimeoutException
+                && Services.GetService<GroupDeployment>() is { IsGroup: true } group && !group.IsHeadCompany(company.CompanyId))
+            {
+                // This read needs the company's own database alone, so it throws when that one is the cause.
+                repository.GetUserId(company.CompanyDatabaseId, Guid.NewGuid());
+                Services.GetService<ILoggerFactory>()?.CreateLogger<SystemBusinessObject>().LogError(ex,
+                    "The accounts the head company granted to '{CompanyId}' could not be read, so none of them can sign in there.", company.CompanyId);
+                return null;
+            }
         }
 
         // The account and the password the default authentication verified. An override that checks another directory

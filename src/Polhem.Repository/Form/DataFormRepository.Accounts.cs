@@ -35,21 +35,22 @@ namespace Polhem.Repository.Form
         private Action<DbTransaction>? BuildLoginIdCheck(DbAccess dbAccess, FormTable masterTable, DataSet dataSet)
         {
             if (!IsCompanyForm || !StringUtilities.IsEquals(DbTableNameOf(masterTable), GroupAccountGrants.UserTable)) { return null; }
-            if (GroupAccountGrants.HeadOf(Context) is not { } head
+            if (GroupAccountGrants.HeadForUniqueness(Context) is not { } head
                 || string.Equals(head.CompanyId, CompanyId, StringComparison.OrdinalIgnoreCase)
                 || dataSet.Tables[masterTable.TableName] is not { } table || !table.Columns.Contains(SysFields.Id))
             {
                 return null;
             }
 
-            string[] userIds = [.. table.Rows.Cast<DataRow>()
-                .Where(row => row.RowState == DataRowState.Added)
-                .Select(row => ValueUtilities.CStr(row[SysFields.Id]).Trim())];
+            DataRow[] added = [.. table.Rows.Cast<DataRow>().Where(row => row.RowState == DataRowState.Added)];
+            string[] userIds = [.. added.Select(row => ValueUtilities.CStr(row[SysFields.Id]).Trim())];
             if (userIds.Length == 0) { return null; }
 
             if (!GroupAccountGrants.IsSameDatabase(head.DatabaseId, DatabaseId))
             {
-                RequireNotGranted(Context.DbAccessFactory.Create(head.DatabaseId), head.CompanyId, userIds, null);
+                var headAccess = Context.DbAccessFactory.Create(head.DatabaseId);
+                RequireNotGranted(headAccess, head.CompanyId, userIds, null);
+                RequireOwnRowIds(headAccess, head.CompanyId, added);
                 return null;
             }
 
@@ -67,6 +68,18 @@ namespace Polhem.Repository.Form
             {
                 if (GroupAccountGrants.IsGrantedLoginId(headAccess, headAccess.DatabaseType, headCompanyId, CompanyId, userId, Guid.Empty, transaction))
                     throw new UserMessageException(PolhemMessages.UserIdDuplicated, "The login id '{0}' is already taken.", userId);
+            }
+        }
+
+        // The caller chooses the row id. One of a head-company account would take the place its projection needs, and the account
+        // could then be granted to no company in this database. In one database the unique index refuses it.
+        private static void RequireOwnRowIds(DbAccess headAccess, string headCompanyId, DataRow[] added)
+        {
+            if (added.Any(row => row.Table.Columns.Contains(SysFields.RowId)
+                && ValueUtilities.CGuid(row[SysFields.RowId]) is var rowId && rowId != Guid.Empty
+                && GroupAccountGrants.IsHeadAccount(headAccess, headCompanyId, rowId)))
+            {
+                throw new InvalidOperationException("The row id of the new account is already in use.");
             }
         }
 

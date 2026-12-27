@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: 054cdaec289973b81e199e2a4051fd83b8d2daa0 -->
+<!-- source: en/database/database-settings-guide.md blob: 187aa91a64fab126cae6326e8195c34f75f73a35 -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -519,7 +519,9 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 以及帳號每次在那裡登入時，都會寫入副本。刪除授權後副本仍保留，因為既有資料還會用到這個人的姓名。修改帳號或登入之後若無法寫入副本，
 主機會記錄錯誤並繼續執行，受影響的只有顯示的姓名。
 
-總公司的資料庫無法使用時，各公司自己的帳號仍可登入；由總公司授權進入的帳號無法登入，其他公司也無法新增帳號，因為無法檢查登入代號。
+總公司的資料庫無法使用時，各公司自己的帳號仍可登入；由總公司授權進入的帳號無法登入：呼叫端得到的回應與密碼錯誤相同，
+原因記在主機的記錄。在資料庫恢復之前，需要這些帳號的操作也會失敗：新增帳號（無法檢查登入代號）、員工表單的帳號查詢視窗，
+以及開啟列有這類帳號的角色。
 把總公司移到另一個資料庫時，必須一併搬移它在 `st_user` 與 `st_user_access` 的資料。
 
 伺服端程式從注入的 `GroupDeployment` 讀取集團資訊。前端讀取 `SysInfo.IsGroupDeployment`（由 `SystemApiConnector.InitializeAsync`

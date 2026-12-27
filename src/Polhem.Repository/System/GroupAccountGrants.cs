@@ -50,6 +50,26 @@ namespace Polhem.Repository.System
                 ? new CompanyDatabase(headCompanyId, company.CompanyDatabaseId)
                 : null;
 
+        /// <summary>
+        /// Gets the head company like <see cref="HeadOf"/>, also while it is disabled.
+        /// </summary>
+        /// <param name="ctx">The repository context.</param>
+        /// <remarks>
+        /// For the writers that keep login ids unique: the grants of a disabled head company count again once it is enabled, so
+        /// an account must not take the login id of one meanwhile.
+        /// </remarks>
+        internal static CompanyDatabase? HeadForUniqueness(IRepositoryContext ctx)
+        {
+            if (HeadOf(ctx) is { } enabled) { return enabled; }
+            if (HeadCompanyOf(ctx) is not { } headCompanyId) { return null; }
+            var dbAccess = ctx.DbAccessFactory.Create(ctx.Router.Resolve(DbScope.Common, SessionCompanyScope.None));
+            string Q(string identifier) => dbAccess.DatabaseType.QuoteIdentifier(identifier);
+            var scalar = dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar,
+                $"SELECT {Q("company_database_id")} FROM {Q("st_company")} WHERE {Q(SysFields.Id)} = {{0}}", headCompanyId)).Scalar;
+            string databaseId = scalar is null or DBNull ? string.Empty : ValueUtilities.CStr(scalar).Trim();
+            return databaseId.Length > 0 ? new CompanyDatabase(headCompanyId, databaseId) : null;
+        }
+
         /// <summary>Gets whether two database ids name the same database item.</summary>
         /// <param name="databaseId">The one.</param>
         /// <param name="otherDatabaseId">The other.</param>
@@ -119,6 +139,20 @@ namespace Polhem.Repository.System
                 $"WHERE a.{Q(SysFields.CompanyId)} = {{0}} AND LOWER(u.{Q(SysFields.Id)}) = LOWER({{1}}) AND u.{Q(SysFields.RowId)} <> {{2}} " +
                 $"AND u.{Q(SysFields.CompanyId)} = {{3}}";
             return Count(dbAccess, sql, transaction, companyId, userId, exceptUserRowId, headCompanyId) > 0;
+        }
+
+        /// <summary>
+        /// Gets whether a row id is that of an account of the head company.
+        /// </summary>
+        /// <param name="headAccess">The access to the head company's database, not bound to a company.</param>
+        /// <param name="headCompanyId">The head company.</param>
+        /// <param name="userRowId">The row id.</param>
+        internal static bool IsHeadAccount(DbAccess headAccess, string headCompanyId, Guid userRowId)
+        {
+            string Q(string identifier) => headAccess.DatabaseType.QuoteIdentifier(identifier);
+            return Count(headAccess,
+                $"SELECT COUNT(*) FROM {Q(UserTable)} WHERE {Q(SysFields.CompanyId)} = {{0}} AND {Q(SysFields.RowId)} = {{1}}",
+                null, headCompanyId, userRowId) > 0;
         }
 
         /// <summary>

@@ -166,6 +166,7 @@ namespace Polhem.Hosting.Database
             {
                 var categoryTables = (category.Tables ?? [])
                     .Where(t => wanted is null || wanted.Contains(t.TableName))
+                    .Where(t => !IsRetired(category.Id, t.TableName))
                     .ToList();
                 if (categoryTables.Count == 0) continue;
                 found.UnionWith(categoryTables.Select(t => t.TableName));
@@ -208,6 +209,13 @@ namespace Polhem.Hosting.Database
             if (records.NewerFormat is not null) problems.Add(records.NewerFormat);
             return records;
         }
+
+        // Release 1.17.0 registered these two and nothing ever used them. An application that keeps its own category settings
+        // still lists them, while their schemas no longer ship, so building them would fail every upgrade.
+        private static bool IsRetired(string categoryId, string tableName)
+            => string.Equals(categoryId, DbCategoryIds.Common, StringComparison.OrdinalIgnoreCase)
+               && (string.Equals(tableName, "st_group_user", StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(tableName, "st_group_user_access", StringComparison.OrdinalIgnoreCase));
 
         private static IEnumerable<string> UnregisteredTableProblems(HashSet<string> wanted, HashSet<string> found) =>
             wanted.Where(name => !found.Contains(name)).Order(StringComparer.OrdinalIgnoreCase)

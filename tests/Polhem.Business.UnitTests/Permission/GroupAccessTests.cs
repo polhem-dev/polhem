@@ -348,6 +348,11 @@ namespace Polhem.Business.UnitTests.Permission
             row[SysFields.Id] = "Alice";
             row[SysFields.Name] = "Impostor";
             Assert.Equal(PolhemMessages.UserIdDuplicated, Refusal(() => bo.Save(new SaveArgs { DataSet = dataSet })));
+
+            // The grant counts again once a disabled head company is enabled.
+            Common("UPDATE st_company SET enabled = 0 WHERE sys_id = {0}", Head);
+            _fx.GetRequiredService<ICompanyInfoService>().Remove(Head);
+            Assert.Equal(PolhemMessages.UserIdDuplicated, Refusal(() => bo.Save(new SaveArgs { DataSet = dataSet })));
             Assert.Equal(1, Count("st_user", A));
         }
 
