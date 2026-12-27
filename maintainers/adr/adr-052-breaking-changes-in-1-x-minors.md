@@ -14,6 +14,9 @@ in the version's release notes under `docs/en/changelogs/`, and the changelog ma
 sentence that links there. The wire breaks of decision 2 are marked **Breaking (wire):** in the same way. The format is
 in [changelog-format.md](../changelog-format.md). The policy itself does not change.
 
+**Amended (2026-12-27):** polhem-northwind, which this ADR names as the only known downstream application, was
+archived on 2026-12-26 and no longer moves with the minor versions. The policy itself does not change.
+
 ## Context
 
 1.0.0 fixed a public API baseline and declared semantic versioning. Within the next four minor versions, four changes

@@ -72,10 +72,10 @@ to write a plan.
 **Distribution and anchor**: make it one plugin (such as `polhem-dotnet`), **anchored on a public standalone
 Northwind repository built on the `Polhem.*` packages** as the living example (not the internal `apps/`).
 
-**The anchor exists**: [`polhem-dev/polhem-northwind`](https://github.com/polhem-dev/polhem-northwind) runs on the
-published `Polhem.*` packages (created 2026-09-28; how it is kept in sync is in
-[gotchas/northwind-heads.md](gotchas/northwind-heads.md) § Graduation and periodic sync). The pack itself has not
-been started.
+**The anchor is open again**: the repository that was to be it,
+[`polhem-dev/polhem-northwind`](https://github.com/polhem-dev/polhem-northwind), was archived on 2026-12-26 and gets no
+further updates (see [gotchas/northwind-heads.md](gotchas/northwind-heads.md) § The standalone repository is archived),
+so it cannot be a living example. Choosing the anchor is part of the plan. The pack itself has not been started.
 
 **Planned contents** (consumer-side rewrites of existing knowledge, plus an onboarding path): `polhem-quickstart`
 (install NuGet → minimal app → run it), `polhem-app-scaffold` (PackageReference version), `polhem-add-form`,
@@ -84,8 +84,8 @@ read-only / scope), `polhem-concepts` (FormSchema hub / DataSet DTO / BO / Repos
 scope), serialization, caching.
 
 **First step when it starts**: write a plan (plugin structure, the consumer-side rewrite of each skill, the
-distribution and maintenance mechanism, tying it to releases). The concept consumers get wrong most easily is DB
-scope; see `.claude/rules/database.md`.
+distribution and maintenance mechanism, tying it to releases, the anchor). The concept consumers get wrong most
+easily is DB scope; see `.claude/rules/database.md`.
 
 ## A tool for deployment-time operations
 
