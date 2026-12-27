@@ -25,5 +25,12 @@ namespace Polhem.Repository.Abstractions.System
         /// Gets the companies whose grant was deleted, without those that had none.
         /// </summary>
         public IReadOnlyList<string> Removed { get; init; } = [];
+
+        /// <summary>
+        /// Gets the companies to shut the account out of that are in another database than the head company's, those that had
+        /// no grant included. Call <see cref="ICompanyUserAccessRepository.DeleteRoles"/> for each once the account's sessions
+        /// there have ended.
+        /// </summary>
+        public IReadOnlyList<CompanyDatabase> RolesToDelete { get; init; } = [];
     }
 }

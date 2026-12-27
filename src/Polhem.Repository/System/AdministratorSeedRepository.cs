@@ -57,26 +57,51 @@ namespace Polhem.Repository.System
         // An account granted by the head company signs in to this company too, so the new one cannot take its login id.
         private void InsertUniqueUser(DbAccess companyAccess, DatabaseType companyType, AdministratorSeedRecord record)
         {
-            if (GroupAccountGrants.HeadCompanyOf(Context) is not { } headCompanyId)
+            if (FindHead() is not { } head || string.Equals(head.CompanyId, record.CompanyId, StringComparison.OrdinalIgnoreCase))
             {
                 companyAccess.Execute(InsertUser(companyType, Guid.NewGuid(), record));
                 return;
             }
 
-            long? lockRow = GroupAccountGrants.ReadLockRow(CreateDbAccess(record.CompanyDatabaseId), companyType, headCompanyId);
+            // No lock spans two databases; for a company in another one the check alone has to do (ADR-071).
+            if (!GroupAccountGrants.IsSameDatabase(head.DatabaseId, record.CompanyDatabaseId))
+            {
+                var headAccess = CreateDbAccess(head.DatabaseId);
+                if (GroupAccountGrants.IsGrantedLoginId(headAccess, headAccess.DatabaseType, head.CompanyId, record.CompanyId, record.UserId, Guid.Empty, null))
+                    throw GrantedLoginId(record);
+                companyAccess.Execute(InsertUser(companyType, Guid.NewGuid(), record));
+                return;
+            }
+
+            long? lockRow = GroupAccountGrants.ReadLockRow(CreateDbAccess(record.CompanyDatabaseId), companyType, head.CompanyId);
             using var connection = Context.ConnectionManager.CreateConnection(record.CompanyDatabaseId);
             connection.Open();
             using var transaction = connection.BeginTransaction();
             var dbAccess = new DbAccess(connection, companyType);
             GroupAccountGrants.Lock(dbAccess, companyType, lockRow, transaction);
-            if (GroupAccountGrants.IsGrantedLoginId(dbAccess, companyType, record.CompanyId, record.UserId, Guid.Empty, transaction))
+            if (GroupAccountGrants.IsGrantedLoginId(dbAccess, companyType, head.CompanyId, record.CompanyId, record.UserId, Guid.Empty, transaction))
             {
-                throw new InvalidOperationException(
-                    $"The head company already lets an account named '{record.UserId}' into the company '{record.CompanyId}'; " +
-                    "seed the administrator under another login id, or have the head company delete that grant first.");
+                throw GrantedLoginId(record);
             }
             companyAccess.Execute(InsertUser(companyType, Guid.NewGuid(), record), transaction);
             transaction.Commit();
+        }
+
+        private static InvalidOperationException GrantedLoginId(AdministratorSeedRecord record)
+            => new($"The head company already lets an account named '{record.UserId}' into the company '{record.CompanyId}'; " +
+                "seed the administrator under another login id, or have the head company delete that grant first.");
+
+        // Read from the table, not through `GroupAccountGrants.HeadOf`: a disabled head company still has its grants, which
+        // count again once it is enabled, and a cache may not know a company added a moment ago.
+        private CompanyDatabase? FindHead()
+        {
+            if (GroupAccountGrants.HeadCompanyOf(Context) is not { } headCompanyId) { return null; }
+            var commonType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
+            var scalar = CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.Scalar,
+                $"SELECT {commonType.QuoteIdentifier("company_database_id")} FROM {commonType.QuoteIdentifier(CompanyTable)} " +
+                $"WHERE {commonType.QuoteIdentifier(SysFields.Id)} = {{0}}", headCompanyId)).Scalar;
+            string databaseId = scalar is null or DBNull ? string.Empty : ValueUtilities.CStr(scalar).Trim();
+            return databaseId.Length > 0 ? new CompanyDatabase(headCompanyId, databaseId) : null;
         }
 
         /// <inheritdoc/>
@@ -191,24 +216,24 @@ namespace Polhem.Repository.System
 
         private bool HoldsOtherAccounts(AdministratorSeedRecord record)
             => HoldsAccounts(CreateDbAccess(record.CompanyDatabaseId, record.CompanyId),
-                Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType, record.UserId);
+                Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType, record);
 
         // In a group a grant counts as well: one left under the id would let its account into the new company, and could
         // hold the administrator's login id.
-        private bool HoldsAccounts(DbAccess dbAccess, DatabaseType databaseType, string userId)
-            => HoldsOtherAccounts(dbAccess, databaseType, userId)
-               || (GroupAccountGrants.HeadCompanyOf(Context) != null && HoldsGrants(dbAccess, databaseType));
+        private bool HoldsAccounts(DbAccess dbAccess, DatabaseType databaseType, AdministratorSeedRecord record)
+            => HoldsOtherAccounts(dbAccess, databaseType, record.UserId)
+               || (FindHead() is { } head && HoldsGrants(CreateDbAccess(head.DatabaseId, record.CompanyId)));
 
-        private static bool HoldsGrants(DbAccess dbAccess, DatabaseType databaseType)
-            => Count(dbAccess,
-                $"SELECT COUNT(*) FROM {databaseType.QuoteIdentifier(GroupAccountGrants.AccessTable)} " +
-                $"WHERE {databaseType.QuoteIdentifier(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}") > 0;
+        private static bool HoldsGrants(DbAccess headAccess)
+            => Count(headAccess,
+                $"SELECT COUNT(*) FROM {headAccess.DatabaseType.QuoteIdentifier(GroupAccountGrants.AccessTable)} " +
+                $"WHERE {headAccess.DatabaseType.QuoteIdentifier(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}") > 0;
 
         private CompanyAddOutcome WriteAdministrator(AdministratorSeedRecord record, AdministratorRoleRecord role)
         {
             var companyType = Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType;
             var companyAccess = CreateDbAccess(record.CompanyDatabaseId, record.CompanyId);
-            if (HoldsAccounts(companyAccess, companyType, record.UserId)) { return CompanyAddOutcome.DatabaseHoldsAccounts; }
+            if (HoldsAccounts(companyAccess, companyType, record)) { return CompanyAddOutcome.DatabaseHoldsAccounts; }
 
             var storedRowId = FindUserRowId(companyAccess, companyType, record.UserId);
             var userRowId = storedRowId == Guid.Empty ? Guid.NewGuid() : storedRowId;

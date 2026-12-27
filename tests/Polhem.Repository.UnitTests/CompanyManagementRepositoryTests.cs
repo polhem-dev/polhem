@@ -40,8 +40,8 @@ namespace Polhem.Repository.UnitTests
         private CompanyRepository Companies(DatabaseType databaseType, string headCompanyId = "")
             => new(Context(databaseType, headCompanyId), Guid.Empty, string.Empty);
 
-        private AdministratorSeedRepository Seeds(DatabaseType databaseType)
-            => new(Context(databaseType), Guid.Empty, string.Empty);
+        private AdministratorSeedRepository Seeds(DatabaseType databaseType, string headCompanyId = "")
+            => new(Context(databaseType, headCompanyId), Guid.Empty, string.Empty);
 
         private static string NewCompanyId() => "t" + Guid.NewGuid().ToString("N")[..8];
 
@@ -210,6 +210,40 @@ namespace Polhem.Repository.UnitTests
         [DbFact(DatabaseType.PostgreSQL)]
         [DisplayName("Of concurrent AddCompany calls for one id one succeeds, and the account keeps that call's password on PostgreSQL")]
         public void AddCompany_Concurrent_PostgreSQL() => RunConcurrentAdds(DatabaseType.PostgreSQL);
+
+        [DbTheory(DatabaseType.SQLServer)]
+        [InlineData(DatabaseType.SQLServer)]
+        [InlineData(DatabaseType.SQLite)]
+        [DisplayName("A grant left in the head company's database refuses a new company its id, and its account's login id to an administrator, wherever the company's database is")]
+        public void Seed_GrantLeftInHeadDatabase_IsRefused(DatabaseType companyType)
+        {
+            const DatabaseType HeadType = DatabaseType.SQLServer;
+            using var held = TestGroup.HoldDatabase(HeadType);
+            string head = NewCompanyId(), id = NewCompanyId();
+            Guid account = Guid.NewGuid();
+            var seeds = Seeds(HeadType, head);
+            var record = Record(HeadType, id, userId: "Boss", databaseId: CompanyDatabase(companyType));
+            try
+            {
+                seeds.SeedAdministrator(Record(HeadType, head));
+                NonQuery(CompanyDatabase(HeadType), "INSERT INTO st_user (sys_rowid, sys_company_id, sys_id, sys_name) VALUES ({0}, {1}, 'boss', 'Boss')", account, head);
+                NonQuery(CompanyDatabase(HeadType), "INSERT INTO st_user_access (sys_rowid, sys_company_id, user_rowid) VALUES ({0}, {1}, {2})", Guid.NewGuid(), id, account);
+
+                Assert.Equal(CompanyAddOutcome.DatabaseHoldsAccounts, seeds.AddCompany(record, Role(companyType, id, userId: "Boss")));
+                Assert.Throws<InvalidOperationException>(() => seeds.SeedAdministrator(record));
+                Assert.Equal(0, CompanyRows(companyType, "st_user", id));
+
+                NonQuery(CompanyDatabase(HeadType), "DELETE FROM st_user_access WHERE sys_company_id = {0}", id);
+                Assert.True(seeds.SeedAdministrator(record).UserCreated);
+            }
+            finally
+            {
+                NonQuery(CompanyDatabase(HeadType), "DELETE FROM st_user_access WHERE sys_company_id = {0}", id);
+                NonQuery(CompanyDatabase(companyType), "DELETE FROM st_user WHERE sys_company_id = {0}", id);
+                Delete(HeadType, id);
+                Delete(HeadType, head);
+            }
+        }
 
         private string PasswordHash(DatabaseType databaseType, string companyId)
             => ValueUtilities.CStr(Scalar(CompanyDatabase(databaseType),

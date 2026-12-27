@@ -31,7 +31,7 @@ namespace Polhem.Db.Dml
         /// <summary>
         /// Gets whether a join to the account table also reads the accounts granted to the main row's company.
         /// </summary>
-        internal bool JoinGrantedAccounts { get; init; }
+        internal GroupAccountJoin GroupAccounts { get; init; }
 
         /// <summary>
         /// Builds a SELECT <see cref="DbCommandSpec"/>.
@@ -147,7 +147,7 @@ namespace Polhem.Db.Dml
         {
             var usedFieldNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             CollectFilterFields(filter, usedFieldNames);
-            return new SelectContextBuilder(formTable, usedFieldNames, _defineAccess) { JoinGrantedAccounts = JoinGrantedAccounts }.Build();
+            return new SelectContextBuilder(formTable, usedFieldNames, _defineAccess) { GroupAccounts = GroupAccounts }.Build();
         }
 
         /// <summary>
@@ -160,7 +160,7 @@ namespace Polhem.Db.Dml
         private SelectContext GetSelectContext(FormTable formTable, string selectFields, FilterNode? filter, SortFieldCollection? sortFields)
         {
             var usedFieldNames = GetUsedFieldNames(formTable, selectFields, filter, sortFields);
-            var builder = new SelectContextBuilder(formTable, usedFieldNames, _defineAccess) { JoinGrantedAccounts = JoinGrantedAccounts };
+            var builder = new SelectContextBuilder(formTable, usedFieldNames, _defineAccess) { GroupAccounts = GroupAccounts };
             return builder.Build();
         }
 

@@ -62,7 +62,8 @@ namespace Polhem.Repository.UnitTests
 
         private CompanyUserRepository NewRepository(bool isGroup = true)
             => new(TestRepositoryContext.Create(_connectionManager, services: new TestOverrideServiceProvider(
-                TestRepositoryContext.CreateServices(), (typeof(GroupDeployment), TestGroup.Deployment(Hq, isGroup)))), Guid.Empty, string.Empty);
+                TestRepositoryContext.CreateServices(), (typeof(GroupDeployment), TestGroup.Deployment(Hq, isGroup)),
+                (typeof(ICompanyInfoService), new TestCompanyInfoService((Hq, DatabaseId))))), Guid.Empty, string.Empty);
 
         public void Dispose()
         {
@@ -220,14 +221,15 @@ namespace Polhem.Repository.UnitTests
         }
 
         [DbFact(DatabaseType.SQLite)]
-        [DisplayName("FindAccount returns null when a login id names both an owned account and a granted one")]
-        public void FindAccount_AmbiguousLoginId_ReturnsNull()
+        [DisplayName("When a login id names both an owned account and a granted one, only the owned one is found")]
+        public void FindAccount_LoginIdOwnedAndGranted_FindsOwned()
         {
             var shared = InsertUser(Hq, "alice", "HQ Alice");
-            InsertUser(BranchA, "alice", "Branch Alice");
+            var owned = InsertUser(BranchA, "alice", "Branch Alice");
             InsertAccess(BranchA, shared, enabled: true);
 
-            Assert.Null(_repository.FindAccount(DatabaseId, BranchA, "alice"));
+            Assert.Equal(owned, _repository.FindAccount(DatabaseId, BranchA, "alice")?.RowId);
+            Assert.Null(_repository.FindAccount(DatabaseId, BranchA, shared));
         }
 
         [DbFact(DatabaseType.SQLite)]

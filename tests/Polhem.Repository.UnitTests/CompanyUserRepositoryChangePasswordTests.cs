@@ -51,7 +51,8 @@ namespace Polhem.Repository.UnitTests
                 Assert.False(repo.ChangePassword(databaseId, CompanyId, rowId, firstStamp, PasswordHasher.HashPassword(Second)));
                 SetFlag("enabled", true);
                 SetFlag("is_projection", true);
-                Assert.True(repo.FindAccount(databaseId, CompanyId, rowId)!.IsProjection);
+                Assert.Null(repo.FindAccount(databaseId, CompanyId, rowId));
+                Assert.False(repo.VerifyPassword(databaseId, rowId, First, out _));
                 Assert.False(repo.ChangePassword(databaseId, CompanyId, rowId, firstStamp, PasswordHasher.HashPassword(Second)));
                 Assert.False(repo.ResetPassword(databaseId, CompanyId, rowId, PasswordHasher.HashPassword(Second)));
                 SetFlag("is_projection", false);

@@ -36,7 +36,7 @@ namespace Polhem.Business.Permission
     /// password cannot sign in.
     /// </para>
     /// <para>
-    /// In a company group whose companies share one database, the head company also decides here which other companies its
+    /// In a company group, the head company also decides here which other companies its
     /// accounts may enter (<see cref="SetCompanyAccess"/>), and each of those companies sees the accounts let into it and can
     /// turn them away (<see cref="GetGroupAccounts"/>, <see cref="SetGroupAccountEnabled"/>). The form itself still lists the
     /// owned accounts only.
@@ -115,7 +115,7 @@ namespace Polhem.Business.Permission
                     MasterTableNameOf(DefineAccess.GetFormSchema(ProgId)), ProgId + "." + UserActions.ResetUserPassword));
             }
             var tracker = Services.GetService<ILoginAttemptTracker>();
-            foreach (string signedInTo in GroupAccounts.CompaniesOf(Services, company.CompanyDatabaseId, account.RowId, company.CompanyId))
+            foreach (string signedInTo in GroupAccounts.CompaniesOf(Services, account.RowId, company.CompanyId))
                 tracker?.Reset(signedInTo, account.UserId);
             tracker?.Reset(company.CompanyId, PasswordChangeLockout.IdOf(account.RowId));
             tracker?.Reset(company.CompanyId, GrantSignInLockout.IdOf(account.RowId));
@@ -154,15 +154,20 @@ namespace Polhem.Business.Permission
         }
 
         /// <inheritdoc/>
-        /// <remarks>A saved account that is disabled has its sessions ended, on every server.</remarks>
+        /// <remarks>
+        /// A saved account that is disabled has its sessions ended, on every server. The copies of an account of a group's head
+        /// company in the databases of other companies are then brought up to date (<see cref="ICompanyUserProjection"/>); one
+        /// that cannot be written is logged and the save stands.
+        /// </remarks>
         protected override void DoAfterSave(SaveContext context)
         {
             base.DoAfterSave(context);
-            var disabled = PermissionFormSupport.LiveRows(context.DataSet, MasterTableNameOf(context.Schema))
+            var saved = PermissionFormSupport.LiveRows(context.DataSet, MasterTableNameOf(context.Schema)).ToList();
+            if (saved.Count == 0) { return; }
+            var disabled = saved
                 .Where(row => row.Table.Columns.Contains(EnabledField) && !ValueUtilities.CBool(row[EnabledField]))
                 .Select(row => ValueUtilities.CGuid(row[SysFields.RowId]))
                 .ToList();
-            if (disabled.Count == 0) { return; }
 
             // The rows are the payload's, and one that was not changed was not checked before the save.
             var company = RequireCompany();
@@ -170,6 +175,7 @@ namespace Polhem.Business.Permission
             {
                 EndSessions(company, rowId);
             }
+            foreach (var row in saved) { GroupAccounts.SyncProjections(Services, company, ValueUtilities.CGuid(row[SysFields.RowId])); }
         }
 
         /// <inheritdoc/>
@@ -293,7 +299,7 @@ namespace Polhem.Business.Permission
         // Ends the account's sessions in the company that owns it and in every company it was granted to.
         private void EndSessions(CompanyInfo company, Guid userRowId)
         {
-            foreach (string companyId in GroupAccounts.CompaniesOf(Services, company.CompanyDatabaseId, userRowId, company.CompanyId))
+            foreach (string companyId in GroupAccounts.CompaniesOf(Services, userRowId, company.CompanyId))
                 EndSessionsIn(companyId, userRowId);
         }
 

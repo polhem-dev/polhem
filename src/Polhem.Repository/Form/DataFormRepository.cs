@@ -111,8 +111,15 @@ namespace Polhem.Repository.Form
         private Polhem.Db.Dml.IFormCommandBuilder CreateCommandBuilder(DatabaseType databaseType)
         {
             var builder = DbDialectRegistry.Get(databaseType).CreateFormCommandBuilder(_schema, Context.DefineAccess);
-            if (IsCompanyForm && builder is Polhem.Db.Dml.IGrantedAccountJoins joins)
-                joins.JoinGrantedAccounts = GroupAccountGrants.HeadCompanyOf(Context) != null;
+            if (IsCompanyForm && builder is Polhem.Db.Dml.IGroupAccountJoins joins)
+            {
+                joins.GroupAccounts = GroupAccountGrants.HeadOf(Context) switch
+                {
+                    null => Polhem.Db.Dml.GroupAccountJoin.None,
+                    var head when GroupAccountGrants.IsSameDatabase(head.DatabaseId, DatabaseId) => Polhem.Db.Dml.GroupAccountJoin.Granted,
+                    _ => Polhem.Db.Dml.GroupAccountJoin.Projected,
+                };
+            }
             return IsCompanyForm ? new CompanyScopedFormCommandBuilder(builder, CompanyId) : builder;
         }
 

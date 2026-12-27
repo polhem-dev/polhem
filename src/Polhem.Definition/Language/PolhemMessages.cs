@@ -179,7 +179,6 @@ namespace Polhem.Definition.Language
         public const string UserPasswordNotChangeable = Namespace + ".User.PasswordNotChangeable";
         /// <summary>A group account action is called in a deployment that is not a company group.</summary>
         public const string UserGrantsUnavailable = Namespace + ".User.GrantsUnavailable";
-        /// <summary>A group account action is called in a group whose companies have databases of their own.</summary>
         /// <summary>A company other than the head company decides which companies an account may enter.</summary>
         public const string UserGrantsHeadOnly = Namespace + ".User.GrantsHeadOnly";
         /// <summary>The head company asks for the accounts granted to it, which there are none of.</summary>
@@ -188,6 +187,12 @@ namespace Polhem.Definition.Language
         public const string UserGrantCompanyUnknown = Namespace + ".User.GrantCompanyUnknown";
         /// <summary>An account is let into a company where its login id is taken; arguments are the company ids and the login id.</summary>
         public const string UserGrantIdTaken = Namespace + ".User.GrantIdTaken";
+
+        /// <summary>
+        /// An account was shut out of a company, but its roles there could not be deleted. {0} is the company ids, {1} the
+        /// login id.
+        /// </summary>
+        public const string UserGrantRolesLeft = Namespace + ".User.GrantRolesLeft";
         /// <summary>The account is not granted to the company.</summary>
         public const string UserGrantNotFound = Namespace + ".User.GrantNotFound";
 

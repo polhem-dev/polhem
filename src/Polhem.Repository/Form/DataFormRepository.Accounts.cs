@@ -26,12 +26,17 @@ namespace Polhem.Repository.Form
         /// IMPORTANT: the business object has already looked for the login id, but the head company can grant an account with
         /// the same one between that and the insert. No index covers the pair (ADR-071), so the lock and this check do. The
         /// head company itself gets no grants, so its own accounts need no check.
+        /// <para>
+        /// For a company in another database than the head company's the check runs here, before the transaction, and without
+        /// the lock: waiting for the head company's lock while holding this database's could deadlock across the two, which
+        /// neither notices. A grant that passes it loses to the account created here (<see cref="CompanyUserRepository"/>).
+        /// </para>
         /// </remarks>
         private Action<DbTransaction>? BuildLoginIdCheck(DbAccess dbAccess, FormTable masterTable, DataSet dataSet)
         {
             if (!IsCompanyForm || !StringUtilities.IsEquals(DbTableNameOf(masterTable), GroupAccountGrants.UserTable)) { return null; }
-            if (GroupAccountGrants.HeadCompanyOf(Context) is not { } headCompanyId
-                || string.Equals(headCompanyId, CompanyId, StringComparison.OrdinalIgnoreCase)
+            if (GroupAccountGrants.HeadOf(Context) is not { } head
+                || string.Equals(head.CompanyId, CompanyId, StringComparison.OrdinalIgnoreCase)
                 || dataSet.Tables[masterTable.TableName] is not { } table || !table.Columns.Contains(SysFields.Id))
             {
                 return null;
@@ -42,17 +47,27 @@ namespace Polhem.Repository.Form
                 .Select(row => ValueUtilities.CStr(row[SysFields.Id]).Trim())];
             if (userIds.Length == 0) { return null; }
 
-            var dbType = dbAccess.DatabaseType;
-            long? lockRow = GroupAccountGrants.ReadLockRow(dbAccess, dbType, headCompanyId);
+            if (!GroupAccountGrants.IsSameDatabase(head.DatabaseId, DatabaseId))
+            {
+                RequireNotGranted(Context.DbAccessFactory.Create(head.DatabaseId), head.CompanyId, userIds, null);
+                return null;
+            }
+
+            long? lockRow = GroupAccountGrants.ReadLockRow(dbAccess, dbAccess.DatabaseType, head.CompanyId);
             return transaction =>
             {
-                GroupAccountGrants.Lock(dbAccess, dbType, lockRow, transaction);
-                foreach (string userId in userIds)
-                {
-                    if (GroupAccountGrants.IsGrantedLoginId(dbAccess, dbType, CompanyId, userId, Guid.Empty, transaction))
-                        throw new UserMessageException(PolhemMessages.UserIdDuplicated, "The login id '{0}' is already taken.", userId);
-                }
+                GroupAccountGrants.Lock(dbAccess, dbAccess.DatabaseType, lockRow, transaction);
+                RequireNotGranted(dbAccess, head.CompanyId, userIds, transaction);
             };
+        }
+
+        private void RequireNotGranted(DbAccess headAccess, string headCompanyId, string[] userIds, DbTransaction? transaction)
+        {
+            foreach (string userId in userIds)
+            {
+                if (GroupAccountGrants.IsGrantedLoginId(headAccess, headAccess.DatabaseType, headCompanyId, CompanyId, userId, Guid.Empty, transaction))
+                    throw new UserMessageException(PolhemMessages.UserIdDuplicated, "The login id '{0}' is already taken.", userId);
+            }
         }
 
         private static string DbTableNameOf(FormTable table)
