@@ -164,7 +164,9 @@ never who may enter. No form writes it.
   deletion first, then ends the sessions, then deletes the roles; a failure of the last step is reported, and the next grant deletes
   them again before it is stored.
 - **Projections repair themselves.** One is written with a grant, when the account is saved, and at each successful sign-in. In the
-  last two cases a failure is logged and the operation stands. `ICompanyUserProjection.Rebuild` writes all of a company's again.
+  last two cases a failure is logged and the operation stands. The command `db rebuild-group-accounts`
+  writes all of them again. It is no part of `db upgrade`: it repairs data after a database was moved or restored, and needs the
+  head company's database, whose outage must not fail the upgrade of the others.
 - **Deleting a grant keeps the projection**, since older data still names the person.
 - **A disabled head company lets no granted account in**, because its accounts are then read by nobody.
 

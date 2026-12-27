@@ -14,7 +14,8 @@ namespace Polhem.Hosting.Database
     /// Runs the <c>db</c> commands of a host: <c>db create</c>, <c>db check</c>, <c>db upgrade</c>,
     /// <c>db add-company-column</c> and <c>db seed-admin</c>, backed by <see cref="IDatabaseInitializer"/>, and
     /// <c>db operator</c>, which manages the deployment operator accounts through the local-only methods of
-    /// <see cref="ISystemBusinessObject"/>.
+    /// <see cref="ISystemBusinessObject"/>. <c>db rebuild-group-accounts</c> writes the copies of the head company's accounts in
+    /// the other databases of a company group again.
     /// </summary>
     /// <remarks>
     /// A host calls <see cref="TryRun(IServiceProvider, string[])"/> after building its service
@@ -29,7 +30,7 @@ namespace Polhem.Hosting.Database
     /// <see cref="OperatorPasswordVariable"/> for an operator), or typed at a prompt that does not echo it.
     /// </para>
     /// </remarks>
-    public static class DatabaseCommandLine
+    public static partial class DatabaseCommandLine
     {
         /// <summary>The environment variable <c>db seed-admin</c> reads the password from.</summary>
         public const string PasswordVariable = "POLHEM_ADMIN_PASSWORD";
@@ -69,6 +70,9 @@ namespace Polhem.Hosting.Database
             "                                of every permission model. Running it again adds the grants of forms\n" +
             "                                registered since; --no-admin-role leaves roles alone.\n" +
             "                                The password is read from " + PasswordVariable + " or prompted for.\n" +
+            "  db rebuild-group-accounts     In a company group, write the copies of the head company's accounts in\n" +
+            "                                the other companies' databases again, for instance after a database\n" +
+            "                                was moved or restored.\n" +
             "  db operator add --id <id> [--name <name>]\n" +
             "  db operator disable --id <id>\n" +
             "  db operator reset --id <id>\n" +
@@ -117,6 +121,7 @@ namespace Polhem.Hosting.Database
                     "upgrade" => RunUpgrade(services, options, output),
                     "add-company-column" => RunAddCompanyColumn(services, options, output),
                     "seed-admin" => RunSeedAdmin(services, options, output, readSecret, getEnvironmentVariable),
+                    "rebuild-group-accounts" => RunRebuildGroupAccounts(services, options, output),
                     "operator" => RunOperator(services, options, output, readSecret, getEnvironmentVariable),
                     _ => WriteUsage(output, command.Length == 0 || command == "help"
                         ? null : $"Unknown command 'db {command}'."),
