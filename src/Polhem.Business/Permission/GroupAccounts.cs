@@ -1,5 +1,4 @@
 using Polhem.Definition.Identity;
-using Polhem.Definition.Settings;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Repository.Abstractions.System;
 
@@ -45,7 +44,7 @@ namespace Polhem.Business.Permission
 
         // The repository answers the same; asking first saves an ordinary deployment the round trip.
         private static bool HasGrants(IServiceProvider services)
-            => services.GetService<GroupDeployment>() is { IsGroup: true, DatabaseMode: GroupDatabaseMode.Single };
+            => services.GetService<GroupDeployment>() is { IsGroup: true };
 
         private static ICompanyUserAccessRepository Repository(IServiceProvider services)
             => services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserAccessRepository>();

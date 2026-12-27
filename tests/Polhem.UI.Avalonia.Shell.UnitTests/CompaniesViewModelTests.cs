@@ -46,8 +46,7 @@ public class CompaniesViewModelTests
     [DisplayName("The group line follows the group settings and is empty without a group")]
     public async Task GroupText_FollowsSettings()
     {
-        _server.Companies.GroupDatabaseMode = GroupDatabaseMode.Multiple;
-        Assert.Equal(ShellLocalizer.Current.Format("Operator_CompanyGroupMultiple", "hq"), (await CreateAsync()).GroupText);
+        Assert.Equal(ShellLocalizer.Current.Format("Operator_CompanyGroup", "hq"), (await CreateAsync()).GroupText);
 
         _server.Companies.IsGroupDeployment = false;
         Assert.Empty((await CreateAsync()).GroupText);

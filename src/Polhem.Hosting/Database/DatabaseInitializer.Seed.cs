@@ -24,7 +24,7 @@ namespace Polhem.Hosting.Database
             var companyName = string.IsNullOrWhiteSpace(seed.CompanyName) ? seed.CompanyId : seed.CompanyName;
             ValidateSeed(seed, userId, userName, companyName);
             var companyId = CompanyInfo.NormalizeId(seed.CompanyId);
-            var companyDatabaseId = ResolveCompanyDatabase(seed.CompanyDatabaseId, companyId);
+            var companyDatabaseId = ResolveCompanyDatabase(seed.CompanyDatabaseId);
 
             var outcome = _repositoryFactory.Value.Create<IAdministratorSeedRepository>().SeedAdministrator(
                 new AdministratorSeedRecord
@@ -115,34 +115,9 @@ namespace Polhem.Hosting.Database
         /// Checked here rather than left to sign-in: a company pointing at a missing database signs in
         /// fine and then fails on the first company-scoped request, a long way from the cause.
         /// </remarks>
-        private string ResolveCompanyDatabase(string requested, string companyId)
+        private string ResolveCompanyDatabase(string requested)
         {
             var companyDatabases = _defineAccess.GetDatabaseSettings().GetDatabaseIds(DbCategoryIds.Company);
-            var resolved = ResolveCompanyDatabase(requested, companyDatabases);
-            RequireGroupDatabase(resolved, companyId, companyDatabases);
-            return resolved;
-        }
-
-        // A company added against the group's database mode would keep the host from starting. One that exists already is
-        // only completed, so its database is not judged again.
-        private void RequireGroupDatabase(string databaseId, string companyId, IReadOnlyList<string> companyDatabases)
-        {
-            var group = GroupDeploymentReader.Read(_defineAccess);
-            if (!group.IsGroup) { return; }
-            var companies = _repositoryFactory.Value.Create<ICompanyRepository>().GetCompanySummaries();
-            if (companies.Any(company => string.Equals(company.CompanyId, companyId, StringComparison.OrdinalIgnoreCase))) { return; }
-
-            var available = CompanySetup.GetAvailableDatabases(companyDatabases, companies, group);
-            if (available.Contains(databaseId, StringComparer.OrdinalIgnoreCase)) { return; }
-            throw new ArgumentException(
-                $"The database '{databaseId}' does not fit the group's database mode '{group.DatabaseMode}'. " +
-                (available.Count == 0
-                    ? $"No database item of the '{DbCategoryIds.Company}' category is left for another company."
-                    : $"Use one of: {string.Join(", ", available)}."), nameof(databaseId));
-        }
-
-        private static string ResolveCompanyDatabase(string requested, IReadOnlyList<string> companyDatabases)
-        {
             if (!string.IsNullOrWhiteSpace(requested))
             {
                 // The settings' own spelling, which the company row then stores.

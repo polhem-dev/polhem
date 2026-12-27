@@ -66,11 +66,8 @@
   <data name="OperatorCompanies" xml:space="preserve">
     <value>Companies</value>
   </data>
-  <data name="OperatorCompanyGroupSingle" xml:space="preserve">
-    <value>Company group: head company {0}, one database</value>
-  </data>
-  <data name="OperatorCompanyGroupMultiple" xml:space="preserve">
-    <value>Company group: head company {0}, one database per company</value>
+  <data name="OperatorCompanyGroup" xml:space="preserve">
+    <value>Company group: head company {0}</value>
   </data>
   <data name="OperatorCompanyHead" xml:space="preserve">
     <value>Head company</value>

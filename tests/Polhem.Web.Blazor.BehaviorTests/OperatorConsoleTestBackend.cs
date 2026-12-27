@@ -7,7 +7,6 @@ using Polhem.Definition.Identity;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Paging;
 using Polhem.Definition.Security;
-using Polhem.Definition.Settings;
 
 namespace Polhem.Web.Blazor.BehaviorTests
 {
@@ -33,7 +32,6 @@ namespace Polhem.Web.Blazor.BehaviorTests
                     Companies = [.. Companies],
                     IsGroupDeployment = IsGroupDeployment,
                     HeadCompanyId = IsGroupDeployment ? "hq" : string.Empty,
-                    GroupDatabaseMode = GroupDatabaseMode,
                     AvailableDatabaseIds = [.. AvailableDatabaseIds],
                 })
                 .On<AddCompanyRequest>($"{SysProgIds.System}.{SystemActions.AddCompany}", request =>
@@ -109,9 +107,6 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
         /// <summary>Gets or sets whether the deployment is a company group.</summary>
         public bool IsGroupDeployment { get; set; } = true;
-
-        /// <summary>Gets or sets how the group's companies share databases.</summary>
-        public GroupDatabaseMode GroupDatabaseMode { get; set; } = GroupDatabaseMode.Single;
 
         /// <summary>Gets the databases a new company can use.</summary>
         public List<string> AvailableDatabaseIds { get; } = ["company01"];

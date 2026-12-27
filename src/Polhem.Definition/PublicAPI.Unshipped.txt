@@ -41,22 +41,15 @@ Polhem.Definition.Identity.GroupAccountSummary.UserId.set -> void
 Polhem.Definition.Identity.GroupAccountSummary.UserName.get -> string!
 Polhem.Definition.Identity.GroupAccountSummary.UserName.set -> void
 Polhem.Definition.Identity.GroupDeployment
-Polhem.Definition.Identity.GroupDeployment.DatabaseMode.get -> Polhem.Definition.Settings.GroupDatabaseMode
 Polhem.Definition.Identity.GroupDeployment.GroupDeployment(Polhem.Definition.Settings.SystemSettings! settings) -> void
 Polhem.Definition.Identity.GroupDeployment.HeadCompanyId.get -> string!
 Polhem.Definition.Identity.GroupDeployment.IsGroup.get -> bool
 Polhem.Definition.Identity.GroupDeployment.IsHeadCompany(string? companyId) -> bool
-Polhem.Definition.Settings.BackendConfiguration.GroupDatabaseMode.get -> Polhem.Definition.Settings.GroupDatabaseMode
-Polhem.Definition.Settings.BackendConfiguration.GroupDatabaseMode.set -> void
 Polhem.Definition.Settings.BackendConfiguration.HeadCompanyId.get -> string!
 Polhem.Definition.Settings.BackendConfiguration.HeadCompanyId.set -> void
 Polhem.Definition.Settings.CommonConfiguration.IsGroupDeployment.get -> bool
 Polhem.Definition.Settings.CommonConfiguration.IsGroupDeployment.set -> void
 Polhem.Definition.Settings.DatabaseSettings.GetDatabaseIds(string! categoryId) -> System.Collections.Generic.IReadOnlyList<string!>!
-Polhem.Definition.Settings.GroupDatabaseMode
-Polhem.Definition.Settings.GroupDatabaseMode.Multiple = 2 -> Polhem.Definition.Settings.GroupDatabaseMode
-Polhem.Definition.Settings.GroupDatabaseMode.None = 0 -> Polhem.Definition.Settings.GroupDatabaseMode
-Polhem.Definition.Settings.GroupDatabaseMode.Single = 1 -> Polhem.Definition.Settings.GroupDatabaseMode
 const Polhem.Definition.Language.PolhemMessages.CompanyAdministratorIdInvalid = "PolhemMessages.Company.AdministratorIdInvalid" -> string!
 const Polhem.Definition.Language.PolhemMessages.CompanyAdministratorNameTooLong = "PolhemMessages.Company.AdministratorNameTooLong" -> string!
 const Polhem.Definition.Language.PolhemMessages.CompanyAlreadyExists = "PolhemMessages.Company.AlreadyExists" -> string!
@@ -71,7 +64,6 @@ const Polhem.Definition.Language.PolhemMessages.UserGrantCompanyUnknown = "Polhe
 const Polhem.Definition.Language.PolhemMessages.UserGrantIdTaken = "PolhemMessages.User.GrantIdTaken" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserGrantNotFound = "PolhemMessages.User.GrantNotFound" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserGrantsHeadOnly = "PolhemMessages.User.GrantsHeadOnly" -> string!
-const Polhem.Definition.Language.PolhemMessages.UserGrantsMultipleDatabases = "PolhemMessages.User.GrantsMultipleDatabases" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserGrantsNotForHead = "PolhemMessages.User.GrantsNotForHead" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserGrantsUnavailable = "PolhemMessages.User.GrantsUnavailable" -> string!
 const Polhem.Definition.SystemActions.AddCompany = "AddCompany" -> string!

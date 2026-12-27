@@ -10,8 +10,6 @@
         <TableItem TableName="st_cache_notify" DisplayName="Cache Notification" />
         <TableItem TableName="st_define" DisplayName="Definition Storage" />
         <TableItem TableName="st_company" DisplayName="Company" />
-        <TableItem TableName="st_group_user" DisplayName="Group User" />
-        <TableItem TableName="st_group_user_access" DisplayName="Group User Access" />
         <TableItem TableName="st_operator" DisplayName="Operator" />
         <TableItem TableName="st_api_key" DisplayName="API Key" />
       </Tables>

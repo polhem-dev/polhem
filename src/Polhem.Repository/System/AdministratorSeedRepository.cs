@@ -25,9 +25,6 @@ namespace Polhem.Repository.System
         // The cache group and key of a company's role permissions, which every process serving the company polls for.
         private const string RolePermissionsNotifyGroup = nameof(CompanyRolePermissions);
 
-        // A row of the cache-notify table that no cache entry uses; it is only locked.
-        private const string DatabaseChoiceLockKey = "AddCompany:DatabaseChoice";
-
         public AdministratorSeedRepository(IRepositoryContext ctx, Guid accessToken, string progId)
             : base(ctx, accessToken, progId, DbScope.Common)
         {
@@ -112,7 +109,7 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
-        public CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role, bool requiresOwnDatabase)
+        public CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role)
         {
             ArgumentNullException.ThrowIfNull(record);
             ArgumentNullException.ThrowIfNull(role);
@@ -130,7 +127,7 @@ namespace Polhem.Repository.System
             }
 
             var companyRowId = Guid.NewGuid();
-            var reserved = ReserveCompany(commonType, companyRowId, record, requiresOwnDatabase);
+            var reserved = ReserveCompany(commonType, companyRowId, record);
             if (reserved != CompanyAddOutcome.Added) { return reserved; }
 
             CompanyAddOutcome written;
@@ -169,51 +166,20 @@ namespace Polhem.Repository.System
         // IMPORTANT: the disabled company row is written before the account, because the unique index on its id is what
         // lets only one of several concurrent calls go on. A call that wrote the account first could replace the password
         // of the administrator another call has just been told it created.
-        internal CompanyAddOutcome ReserveCompany(DatabaseType commonType, Guid companyRowId, AdministratorSeedRecord record, bool requiresOwnDatabase)
-            => TryReserveCompany(commonType, companyRowId, record, requiresOwnDatabase, canRetry: requiresOwnDatabase);
-
-        private CompanyAddOutcome TryReserveCompany(DatabaseType commonType, Guid companyRowId, AdministratorSeedRecord record,
-            bool requiresOwnDatabase, bool canRetry)
+        private CompanyAddOutcome ReserveCompany(DatabaseType commonType, Guid companyRowId, AdministratorSeedRecord record)
         {
             try
             {
-                using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
-                connection.Open();
-                using var transaction = connection.BeginTransaction();
-                var dbAccess = new DbAccess(connection, commonType);
-                if (requiresOwnDatabase)
-                {
-                    // The touched row stays locked until the commit, so concurrent calls check and insert one after the
-                    // other. Two rows on one database would keep the host of a group from starting.
-                    Context.CacheNotify?.Touch(DatabaseChoiceLockKey, transaction, commonType);
-                    if (SharesDatabase(dbAccess, transaction, commonType, record)) { return CompanyAddOutcome.DatabaseInUse; }
-                }
-                dbAccess.Execute(BuildInsertCompany(commonType, companyRowId, record, enabled: false), transaction);
-                transaction.Commit();
+                WriteCompany(commonType, BuildInsertCompany(commonType, companyRowId, record, enabled: false));
                 return CompanyAddOutcome.Added;
             }
             catch (DbException)
             {
                 // Either another call took the id, or the row was written and only the answer was lost.
                 var stored = FindRowId(CreateDbAccess(), commonType, CompanyTable, record.CompanyId);
-                if (stored == Guid.Empty)
-                {
-                    // On Oracle, concurrent calls that create the lock row fail on its key instead of waiting. The row
-                    // exists from then on, so a second try waits for it.
-                    if (!canRetry) { throw; }
-                    return TryReserveCompany(commonType, companyRowId, record, requiresOwnDatabase, canRetry: false);
-                }
+                if (stored == Guid.Empty) { throw; }
                 return stored == companyRowId ? CompanyAddOutcome.Added : CompanyAddOutcome.AlreadyExists;
             }
-        }
-
-        private static bool SharesDatabase(DbAccess dbAccess, DbTransaction transaction, DatabaseType commonType, AdministratorSeedRecord record)
-        {
-            string Q(string identifier) => commonType.QuoteIdentifier(identifier);
-            var rows = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable,
-                $"SELECT {Q("company_database_id")} FROM {Q(CompanyTable)} WHERE {Q(SysFields.Id)} <> {{0}}", record.CompanyId), transaction).Table!.Rows;
-            return rows.Cast<global::System.Data.DataRow>().Any(row => string.Equals(
-                ValueUtilities.CStr(row["company_database_id"]), record.CompanyDatabaseId, StringComparison.OrdinalIgnoreCase));
         }
 
         private bool IsEnabled(DatabaseType commonType, Guid companyRowId)

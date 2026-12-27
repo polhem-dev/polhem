@@ -33,7 +33,6 @@ Polhem.Api.Contracts.System.IListCompaniesRequest
 Polhem.Api.Contracts.System.IListCompaniesResponse
 Polhem.Api.Contracts.System.IListCompaniesResponse.AvailableDatabaseIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Polhem.Api.Contracts.System.IListCompaniesResponse.Companies.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanySummary!>!
-Polhem.Api.Contracts.System.IListCompaniesResponse.GroupDatabaseMode.get -> Polhem.Definition.Settings.GroupDatabaseMode
 Polhem.Api.Contracts.System.IListCompaniesResponse.HeadCompanyId.get -> string!
 Polhem.Api.Contracts.System.IListCompaniesResponse.IsGroupDeployment.get -> bool
 Polhem.Api.Contracts.System.IRenameCompanyRequest

@@ -21,13 +21,12 @@ namespace Polhem.Tests.Shared
         /// Builds the group settings a server would read from its <c>SystemSettings.xml</c>.
         /// </summary>
         /// <param name="headCompanyId">The head company.</param>
-        /// <param name="mode">Where the companies keep their data; <see cref="GroupDatabaseMode.None"/> is no group.</param>
-        public static GroupDeployment Deployment(string headCompanyId, GroupDatabaseMode mode)
+        /// <param name="isGroup">Whether the deployment is a group; <c>false</c> leaves the head company without effect.</param>
+        public static GroupDeployment Deployment(string headCompanyId, bool isGroup = true)
         {
             var settings = new SystemSettings();
-            settings.CommonConfiguration.IsGroupDeployment = mode != GroupDatabaseMode.None;
+            settings.CommonConfiguration.IsGroupDeployment = isGroup;
             settings.BackendConfiguration.HeadCompanyId = headCompanyId;
-            settings.BackendConfiguration.GroupDatabaseMode = mode;
             return new GroupDeployment(settings);
         }
 

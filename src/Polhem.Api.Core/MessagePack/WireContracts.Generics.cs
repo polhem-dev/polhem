@@ -18,7 +18,6 @@ namespace Polhem.Api.Core.MessagePack
             list.Add(new WireEnumFormatter<Polhem.Definition.Numbers.NumberKind>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Security.ApiKeyStatus>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Security.ApiKeyType>());
-            list.Add(new WireEnumFormatter<Polhem.Definition.Settings.GroupDatabaseMode>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Settings.PermissionActions>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Sorting.SortDirection>());
 

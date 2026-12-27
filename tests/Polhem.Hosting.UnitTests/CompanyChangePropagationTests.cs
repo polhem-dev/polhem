@@ -211,7 +211,6 @@ namespace Polhem.Hosting.UnitTests
             var settings = new SystemSettings();
             settings.CommonConfiguration.IsGroupDeployment = true;
             settings.BackendConfiguration.HeadCompanyId = id;
-            settings.BackendConfiguration.GroupDatabaseMode = GroupDatabaseMode.Single;
             var bo = Host((typeof(GroupDeployment), new GroupDeployment(settings)));
             Guid token = SignIn(id);
 
@@ -225,7 +224,6 @@ namespace Polhem.Hosting.UnitTests
             var list = bo.ListCompanies(new ListCompaniesArgs());
             Assert.True(list.IsGroupDeployment);
             Assert.Equal(id, list.HeadCompanyId);
-            Assert.Equal(GroupDatabaseMode.Single, list.GroupDatabaseMode);
         });
 
         public static TheoryData<string, string, string, string, string, string, string> InvalidCompanies => new()

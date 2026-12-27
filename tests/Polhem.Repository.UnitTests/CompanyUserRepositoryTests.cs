@@ -57,12 +57,12 @@ namespace Polhem.Repository.UnitTests
             builder.Execute(DbCategoryIds.Company, "st_user");
             builder.Execute(DbCategoryIds.Company, "st_user_access");
 
-            _repository = NewRepository(GroupDatabaseMode.Single);
+            _repository = NewRepository();
         }
 
-        private CompanyUserRepository NewRepository(GroupDatabaseMode mode)
+        private CompanyUserRepository NewRepository(bool isGroup = true)
             => new(TestRepositoryContext.Create(_connectionManager, services: new TestOverrideServiceProvider(
-                TestRepositoryContext.CreateServices(), (typeof(GroupDeployment), TestGroup.Deployment(Hq, mode)))), Guid.Empty, string.Empty);
+                TestRepositoryContext.CreateServices(), (typeof(GroupDeployment), TestGroup.Deployment(Hq, isGroup)))), Guid.Empty, string.Empty);
 
         public void Dispose()
         {
@@ -113,15 +113,13 @@ namespace Polhem.Repository.UnitTests
             Assert.Equal(["Alice"], Names(_repository.ListAccessible(DatabaseId, Hq)));
         }
 
-        [DbTheory(DatabaseType.SQLite)]
-        [InlineData(GroupDatabaseMode.None)]
-        [InlineData(GroupDatabaseMode.Multiple)]
-        [DisplayName("A stored grant admits nobody in a deployment that is not a group, or whose companies have databases of their own")]
-        public void Grant_OutsideSingleDatabaseGroup_IsIgnored(GroupDatabaseMode mode)
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("A stored grant admits nobody in a deployment that is not a group")]
+        public void Grant_OutsideGroup_IsIgnored()
         {
             var shared = InsertUser(Hq, "alice", "Alice");
             InsertAccess(BranchA, shared, enabled: true);
-            var repository = NewRepository(mode);
+            var repository = NewRepository(isGroup: false);
 
             Assert.Empty(repository.ListAccessible(DatabaseId, BranchA));
             Assert.Null(repository.FindAccount(DatabaseId, BranchA, "alice"));

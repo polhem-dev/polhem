@@ -221,7 +221,6 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.Companies), static x => x.Companies, static (x, v) => x.Companies = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.IsGroupDeployment), static x => x.IsGroupDeployment, static (x, v) => x.IsGroupDeployment = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.HeadCompanyId), static x => x.HeadCompanyId, static (x, v) => x.HeadCompanyId = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.GroupDatabaseMode), static x => x.GroupDatabaseMode, static (x, v) => x.GroupDatabaseMode = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.AvailableDatabaseIds), static x => x.AvailableDatabaseIds, static (x, v) => x.AvailableDatabaseIds = v)
                 .Build());
 

@@ -22,8 +22,6 @@
 | 表名 | 用途 |
 |------|------|
 | `st_company` | 公司清單（per-tenant 根目錄）。 |
-| `st_group_user` | 公司分散在不同公司資料庫的集團帳號，記錄擁有者公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)）。登入改讀它之前尚未使用。 |
-| `st_group_user_access` | 讓 `st_group_user` 的帳號進入集團內其他公司的授權。登入改讀它之前尚未使用。 |
 | `st_operator` | 部署的維運帳號，不屬於任何公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 10）。維運登入改讀它之前尚未使用。 |
 | `st_session` | Session 種子，以 access token 的雜湊為鍵（token 本身不存放），並記錄每個 session 的帳號（`user_rowid`）與公司（`company_id`，維運人員為 `*`）。 |
 | `st_api_key` | 已發放的 API 金鑰（`X-Api-Key`）：應用識別，以雜湊存放。 |

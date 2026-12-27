@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Components;
 using Polhem.Api.Core.Messages.System;
-using Polhem.Definition.Settings;
 using Polhem.UI.Core.Operators;
 
 namespace Polhem.Web.Blazor.Shell
@@ -106,12 +105,9 @@ namespace Polhem.Web.Blazor.Shell
             GroupText = DescribeGroup(response);
         }
 
-        private static string? DescribeGroup(ListCompaniesResponse response) => response switch
-        {
-            { IsGroupDeployment: false } => null,
-            { GroupDatabaseMode: GroupDatabaseMode.Multiple }
-                => PolhemShellText.Format(PolhemShellText.OperatorCompanyGroupMultiple, response.HeadCompanyId),
-            _ => PolhemShellText.Format(PolhemShellText.OperatorCompanyGroupSingle, response.HeadCompanyId),
-        };
+        private static string? DescribeGroup(ListCompaniesResponse response)
+            => response.IsGroupDeployment
+                ? PolhemShellText.Format(PolhemShellText.OperatorCompanyGroup, response.HeadCompanyId)
+                : null;
     }
 }

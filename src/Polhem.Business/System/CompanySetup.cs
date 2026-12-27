@@ -23,35 +23,6 @@ namespace Polhem.Business.System
         internal const string AdministratorRoleId = "Administrator";
 
         /// <summary>
-        /// Returns the company databases a new company may use.
-        /// </summary>
-        /// <param name="companyDatabases">The database items of the company category.</param>
-        /// <param name="companies">The companies that exist, enabled or not.</param>
-        /// <param name="group">The group the server runs.</param>
-        /// <remarks>
-        /// All of them when there is no group. A group in single mode uses the head company's database, or, before the head
-        /// company exists, the one its companies already use; in multiple mode, a database no company uses. A company
-        /// added elsewhere would keep the host from starting again.
-        /// </remarks>
-        internal static IReadOnlyList<string> GetAvailableDatabases(
-            IReadOnlyList<string> companyDatabases, IReadOnlyCollection<CompanySummary> companies, GroupDeployment group)
-        {
-            var used = companies.Select(company => company.CompanyDatabaseId).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            switch (group.DatabaseMode)
-            {
-                case GroupDatabaseMode.Single:
-                    var head = companies.FirstOrDefault(company => group.IsHeadCompany(company.CompanyId));
-                    if (head is not null)
-                        return [.. companyDatabases.Where(id => string.Equals(id, head.CompanyDatabaseId, StringComparison.OrdinalIgnoreCase))];
-                    return used.Count == 0 ? companyDatabases : [.. companyDatabases.Where(used.Contains)];
-                case GroupDatabaseMode.Multiple:
-                    return [.. companyDatabases.Where(id => !used.Contains(id))];
-                default:
-                    return companyDatabases;
-            }
-        }
-
-        /// <summary>
         /// Returns whether a currency may be a company's default: listed in the currency settings, or any when the
         /// deployment has none.
         /// </summary>

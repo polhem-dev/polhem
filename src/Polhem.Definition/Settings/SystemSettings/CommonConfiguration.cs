@@ -34,9 +34,8 @@ namespace Polhem.Definition.Settings
         /// </summary>
         /// <remarks>
         /// The default is <c>false</c>, and the companies are then independent of each other. A client receives this value
-        /// before anyone signs in, so it says only whether there is a group; the head company and
-        /// <see cref="BackendConfiguration.GroupDatabaseMode"/> stay on the server. A group deployment whose settings do
-        /// not match its companies does not start.
+        /// before anyone signs in, so it says only whether there is a group; the head company
+        /// stays on the server. A group deployment without an existing, enabled head company does not start.
         /// </remarks>
         [Category("Group")]
         [Description("Whether the deployment is a company group led by a head company. Read when the host starts; a change takes effect after a restart.")]

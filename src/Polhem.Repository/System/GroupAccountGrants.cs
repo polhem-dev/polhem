@@ -4,7 +4,6 @@ using Polhem.Db;
 using Polhem.Definition;
 using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
-using Polhem.Definition.Settings;
 
 namespace Polhem.Repository.System
 {
@@ -29,7 +28,7 @@ namespace Polhem.Repository.System
         /// left in the table open a company of a deployment that is not a group.
         /// </remarks>
         internal static string? HeadCompanyOf(IRepositoryContext ctx)
-            => ctx.Services.GetService(typeof(GroupDeployment)) is GroupDeployment { IsGroup: true, DatabaseMode: GroupDatabaseMode.Single } group
+            => ctx.Services.GetService(typeof(GroupDeployment)) is GroupDeployment { IsGroup: true } group
                && group.HeadCompanyId.Length > 0
                 ? group.HeadCompanyId
                 : null;

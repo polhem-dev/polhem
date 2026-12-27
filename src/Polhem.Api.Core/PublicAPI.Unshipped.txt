@@ -56,8 +56,6 @@ Polhem.Api.Core.Messages.System.ListCompaniesResponse.AvailableDatabaseIds.get -
 Polhem.Api.Core.Messages.System.ListCompaniesResponse.AvailableDatabaseIds.set -> void
 Polhem.Api.Core.Messages.System.ListCompaniesResponse.Companies.get -> System.Collections.Generic.List<Polhem.Definition.Identity.CompanySummary!>!
 Polhem.Api.Core.Messages.System.ListCompaniesResponse.Companies.set -> void
-Polhem.Api.Core.Messages.System.ListCompaniesResponse.GroupDatabaseMode.get -> Polhem.Definition.Settings.GroupDatabaseMode
-Polhem.Api.Core.Messages.System.ListCompaniesResponse.GroupDatabaseMode.set -> void
 Polhem.Api.Core.Messages.System.ListCompaniesResponse.HeadCompanyId.get -> string!
 Polhem.Api.Core.Messages.System.ListCompaniesResponse.HeadCompanyId.set -> void
 Polhem.Api.Core.Messages.System.ListCompaniesResponse.IsGroupDeployment.get -> bool

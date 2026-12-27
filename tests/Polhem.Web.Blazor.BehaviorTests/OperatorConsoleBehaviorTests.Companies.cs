@@ -3,7 +3,6 @@ using AngleSharp.Dom;
 using Bunit;
 using Bunit.Rendering;
 using Polhem.Definition;
-using Polhem.Definition.Settings;
 using Polhem.Web.Blazor.Components;
 
 namespace Polhem.Web.Blazor.BehaviorTests
@@ -40,7 +39,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         {
             var cut = RenderCompanies();
 
-            Assert.Equal("Company group: head company hq, one database", cut.Find(".polhem-operator__group").TextContent.Trim());
+            Assert.Equal("Company group: head company hq", cut.Find(".polhem-operator__group").TextContent.Trim());
             Assert.Contains("Head company", cut.FindAll(RowSelector)[0].TextContent, StringComparison.Ordinal);
             Assert.Contains("company01", cut.FindAll(RowSelector)[0].TextContent, StringComparison.Ordinal);
             Assert.Single(cut.FindAll(".polhem-operator__head"));
@@ -55,13 +54,12 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Theory]
-        [InlineData(true, "one database per company")]
+        [InlineData(true, "Company group: head company hq")]
         [InlineData(false, null)]
-        [DisplayName("The group line names the database mode, and a deployment that is no group has none")]
+        [DisplayName("The group line names the head company, and a deployment that is no group has none")]
         public void Companies_GroupLine_FollowsSettings(bool isGroup, string? expected)
         {
             _backend.IsGroupDeployment = isGroup;
-            _backend.GroupDatabaseMode = GroupDatabaseMode.Multiple;
 
             var cut = RenderCompanies();
 

@@ -117,11 +117,11 @@ namespace Polhem.Business.UnitTests.Permission
 
         private bool IsLive(Guid token) => SessionRepository.GetSession(token) is not null || Sessions.Get(token) is not null;
 
-        private IBusinessObjectContext Context(GroupDatabaseMode mode, params (Type, object?)[] overrides)
-            => TestBusinessObjectContext.CreateWithOverrides(_fx, [.. TestGroup.Overrides(_fx, TestGroup.Deployment(Head, mode)), .. overrides]);
+        private IBusinessObjectContext Context(bool isGroup, params (Type, object?)[] overrides)
+            => TestBusinessObjectContext.CreateWithOverrides(_fx, [.. TestGroup.Overrides(_fx, TestGroup.Deployment(Head, isGroup)), .. overrides]);
 
-        private UserBusinessObject Bo(string companyId, Guid caller = default, GroupDatabaseMode mode = GroupDatabaseMode.Single, params (Type, object?)[] overrides)
-            => new(Context(mode, overrides), SignIn(companyId, caller == Guid.Empty ? Guid.NewGuid() : caller), SysProgIds.User);
+        private UserBusinessObject Bo(string companyId, Guid caller = default, bool isGroup = true, params (Type, object?)[] overrides)
+            => new(Context(isGroup, overrides), SignIn(companyId, caller == Guid.Empty ? Guid.NewGuid() : caller), SysProgIds.User);
 
         private void Grant(params string[] companyIds) => Set(Head, _alice, companyIds, []);
 
@@ -266,20 +266,18 @@ namespace Polhem.Business.UnitTests.Permission
             Assert.Equal(0, Count("st_user_access", A));
         }
 
-        [DbTheory(DatabaseType.SQLServer)]
-        [InlineData(GroupDatabaseMode.None, PolhemMessages.UserGrantsUnavailable)]
-        [InlineData(GroupDatabaseMode.Multiple, PolhemMessages.UserGrantsMultipleDatabases)]
-        [DisplayName("Outside a group that keeps its companies in one database every access action is refused with the reason and changes nothing")]
-        public void Actions_OutsideSingleDatabaseGroup_AreRefused(GroupDatabaseMode mode, string messageKey)
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Without a group every access action is refused with the reason and changes nothing")]
+        public void Actions_OutsideGroup_AreRefused()
         {
             Arrange();
             Grant(A);
             foreach (string companyId in new[] { Head, A })
-                Assert.All(Calls(Bo(companyId, mode: mode), _alice, B), call => Assert.Equal(messageKey, Refusal(call)));
+                Assert.All(Calls(Bo(companyId, isGroup: false), _alice, B), call => Assert.Equal(PolhemMessages.UserGrantsUnavailable, Refusal(call)));
 
             Assert.Equal((1, 0), (Count("st_user_access", A), Count("st_user_access", B)));
             Assert.True(Assert.Single(Bo(A).GetGroupAccounts(new GetGroupAccountsArgs()).Accounts).Enabled);
-            Assert.DoesNotContain("alice", Lookup(Bo(A, mode: mode), string.Empty, 1, 10).Ids);
+            Assert.DoesNotContain("alice", Lookup(Bo(A, isGroup: false), string.Empty, 1, 10).Ids);
         }
 
         private sealed class DenyAllAuthorization : ICompanyAuthorizationService
@@ -302,12 +300,12 @@ namespace Polhem.Business.UnitTests.Permission
             Arrange();
             Grant(A);
             var denied = (typeof(ICompanyAuthorizationService), (object?)new DenyAllAuthorization());
-            Assert.All(Calls(Bo(Head, default, GroupDatabaseMode.Single, denied), _alice, B)[..3], call => Assert.Throws<ForbiddenException>(call));
-            Assert.All(Calls(Bo(A, default, GroupDatabaseMode.Single, denied), _alice, B)[3..], call => Assert.Throws<ForbiddenException>(call));
+            Assert.All(Calls(Bo(Head, default, true, denied), _alice, B)[..3], call => Assert.Throws<ForbiddenException>(call));
+            Assert.All(Calls(Bo(A, default, true, denied), _alice, B)[3..], call => Assert.Throws<ForbiddenException>(call));
 
             var narrow = (typeof(IScopeResolver), (object?)new NothingInScope());
-            Assert.All(Calls(Bo(Head, default, GroupDatabaseMode.Single, narrow), _alice, B)[..3], call => Assert.Equal(PolhemMessages.UserNotMaintained, Refusal(call)));
-            var other = Bo(A, default, GroupDatabaseMode.Single, narrow);
+            Assert.All(Calls(Bo(Head, default, true, narrow), _alice, B)[..3], call => Assert.Equal(PolhemMessages.UserNotMaintained, Refusal(call)));
+            var other = Bo(A, default, true, narrow);
             Assert.Empty(other.GetGroupAccounts(new GetGroupAccountsArgs()).Accounts);
             Assert.Equal(PolhemMessages.UserGrantNotFound, Refusal(Calls(other, _alice, B)[4]));
             Assert.Empty(Lookup(other, "alice", 1, 10).Ids);
@@ -364,7 +362,7 @@ namespace Polhem.Business.UnitTests.Permission
             Arrange();
             Company("UPDATE st_user SET password = {0} WHERE sys_rowid = {1}", PasswordHasher.HashPassword(Password), _alice);
             Grant(A, B);
-            SystemBusinessObject System(Guid token) => new(Context(GroupDatabaseMode.Single), token, SysProgIds.System);
+            SystemBusinessObject System(Guid token) => new(Context(true), token, SysProgIds.System);
             Guid Login(string companyId) => System(Guid.Empty).Login(new LoginArgs { CompanyId = companyId, UserId = "alice", Password = Password }).AccessToken;
             Guid inHead = Login(Head), inA = Login(A), inB = Login(B);
 
@@ -394,7 +392,7 @@ namespace Polhem.Business.UnitTests.Permission
             Arrange();
             var writer = new RecordingAuditWriter();
             (Type, object?)[] overrides = [(typeof(IAuditLogWriter), writer), (typeof(AuditLogOptions), new AuditLogOptions { Enabled = true, ChangeEnabled = false })];
-            UserBusinessObject Audited(string companyId) => Bo(companyId, default, GroupDatabaseMode.Single, overrides);
+            UserBusinessObject Audited(string companyId) => Bo(companyId, default, true, overrides);
 
             Audited(Head).SetCompanyAccess(new SetCompanyAccessArgs { RowId = _alice, AddedCompanyIds = [A, B] });
             Audited(Head).SetCompanyAccess(new SetCompanyAccessArgs { RowId = _alice, AddedCompanyIds = [A], RemovedCompanyIds = [B] });

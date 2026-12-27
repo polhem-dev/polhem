@@ -43,7 +43,7 @@ namespace Polhem.Repository.UnitTests
             NewAccountTakesGrantedLoginId,
             ConcurrentGrantAndAccount,
             EmployeeNamesGrantedAccount,
-            OutsideSingleGroup,
+            OutsideGroup,
         }
 
         public static TheoryData<Case> Cases => [.. Enum.GetValues<Case>()];
@@ -90,7 +90,7 @@ namespace Polhem.Repository.UnitTests
                     case Case.NewAccountTakesGrantedLoginId: NewAccountTakesGrantedLoginId(group); break;
                     case Case.ConcurrentGrantAndAccount: ConcurrentGrantAndAccount(group); break;
                     case Case.EmployeeNamesGrantedAccount: EmployeeNamesGrantedAccount(group); break;
-                    case Case.OutsideSingleGroup: OutsideSingleGroup(group); break;
+                    case Case.OutsideGroup: OutsideGroup(group); break;
                     default: throw new ArgumentOutOfRangeException(nameof(testCase));
                 }
             }
@@ -257,19 +257,16 @@ namespace Polhem.Repository.UnitTests
             Assert.Equal("alice", group.LinkedLoginId(linked));
         }
 
-        private static void OutsideSingleGroup(Group group)
+        private static void OutsideGroup(Group group)
         {
             Guid alice = group.InsertUser(group.Head, "alice");
             group.Repository().ChangeGrants(group.DatabaseId, alice, [group.A], []);
-            foreach (var mode in new[] { GroupDatabaseMode.None, GroupDatabaseMode.Multiple })
-            {
-                var repository = group.Repository(mode);
-                Assert.Empty(repository.ListGrants(group.DatabaseId, alice));
-                Assert.Empty(repository.ListGroupAccounts(group.DatabaseId, group.A));
-                Assert.Throws<InvalidOperationException>(() => repository.ChangeGrants(group.DatabaseId, alice, [group.B], [group.A]));
-                Assert.Throws<InvalidOperationException>(() => repository.SetGrantEnabled(group.DatabaseId, group.A, alice, false));
-            }
+            var repository = group.Repository(isGroup: false);
 
+            Assert.Empty(repository.ListGrants(group.DatabaseId, alice));
+            Assert.Empty(repository.ListGroupAccounts(group.DatabaseId, group.A));
+            Assert.Throws<InvalidOperationException>(() => repository.ChangeGrants(group.DatabaseId, alice, [group.B], [group.A]));
+            Assert.Throws<InvalidOperationException>(() => repository.SetGrantEnabled(group.DatabaseId, group.A, alice, false));
             Assert.Equal(0, group.Count("st_user_access", group.B));
             Assert.True(Assert.Single(group.Repository().ListGrants(group.DatabaseId, alice)).Enabled);
         }
@@ -285,15 +282,15 @@ namespace Polhem.Repository.UnitTests
             public string B => "b" + _suffix;
             public bool ComparesIgnoringCase => databaseType is DatabaseType.SQLServer or DatabaseType.MySQL or DatabaseType.SQLite;
 
-            private IRepositoryContext Context(GroupDatabaseMode mode = GroupDatabaseMode.Single)
+            private IRepositoryContext Context(bool isGroup = true)
                 => TestRepositoryContext.Create(
                     fx.GetRequiredService<IDbConnectionManager>(),
                     defineAccess: fx.GetRequiredService<IDefineAccess>(),
                     dbAccessFactory: fx.GetRequiredService<IDbAccessFactory>(),
                     services: new TestOverrideServiceProvider(TestRepositoryContext.CreateServices(),
-                        (typeof(GroupDeployment), TestGroup.Deployment(Head, mode))));
+                        (typeof(GroupDeployment), TestGroup.Deployment(Head, isGroup))));
 
-            public CompanyUserAccessRepository Repository(GroupDatabaseMode mode = GroupDatabaseMode.Single) => new(Context(mode), Guid.Empty, string.Empty);
+            public CompanyUserAccessRepository Repository(bool isGroup = true) => new(Context(isGroup), Guid.Empty, string.Empty);
 
             public CompanyUserRepository Users() => new(Context(), Guid.Empty, string.Empty);
 

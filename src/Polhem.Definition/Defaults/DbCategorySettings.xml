@@ -5,8 +5,6 @@
 			<Tables>
 				<TableItem TableName="st_session" DisplayName="Session" />
 				<TableItem TableName="st_company" DisplayName="Company" />
-				<TableItem TableName="st_group_user" DisplayName="Group user" />
-				<TableItem TableName="st_group_user_access" DisplayName="Group user access" />
 				<TableItem TableName="st_operator" DisplayName="Operator" />
 				<TableItem TableName="st_api_key" DisplayName="API key" />
 				<TableItem TableName="st_cache_notify" DisplayName="Cache notification" />

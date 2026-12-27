@@ -50,7 +50,7 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
         var texts = VisibleTexts(window);
         Assert.Contains("Subsidiary A", texts);
         Assert.Single(texts, ShellLocalizer.Current["Operator_CompanyHead"]);
-        Assert.Equal(ShellLocalizer.Current.Format("Operator_CompanyGroupSingle", "hq"), view.GroupLine.Text);
+        Assert.Equal(ShellLocalizer.Current.Format("Operator_CompanyGroup", "hq"), view.GroupLine.Text);
         var buttons = window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
         Assert.Equal(3, buttons.Count(b => b.Classes.Contains("rename")));
         Assert.Equal(2, buttons.Count(b => b.Classes.Contains("toggle")));

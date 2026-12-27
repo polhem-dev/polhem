@@ -59,7 +59,7 @@ namespace Polhem.Business.UnitTests.Permission
                 table.Columns.Add(SysFields.RowId, typeof(Guid));
                 table.Columns.Add("user_rowid", typeof(Guid));
                 table.Rows.Add(Guid.NewGuid(), _alice);
-                return (Record.Exception(() => EmployeeAccountLink.Check(Context(GroupDatabaseMode.Single).Services, companyId, schema, dataSet)) as UserMessageException)?.MessageKey;
+                return (Record.Exception(() => EmployeeAccountLink.Check(Context(true).Services, companyId, schema, dataSet)) as UserMessageException)?.MessageKey;
             }
 
             Assert.Null(Link(A));
@@ -81,7 +81,7 @@ namespace Polhem.Business.UnitTests.Permission
             Grant(A);
             InsertRole(A, "acct", _alice);
             Enable(A, _alice, false);
-            var role = new RoleBusinessObject(Context(GroupDatabaseMode.Single), SignIn(A, Guid.NewGuid()), SysProgIds.Role);
+            var role = new RoleBusinessObject(Context(true), SignIn(A, Guid.NewGuid()), SysProgIds.Role);
             var rowId = ValueUtilities.CGuid(role.GetList(new GetListArgs { SelectFields = SysFields.RowId }).Table!.Rows[0][SysFields.RowId]);
             var dataSet = role.GetData(new GetDataArgs { RowId = rowId }).DataSet!;
             dataSet.AcceptChanges();

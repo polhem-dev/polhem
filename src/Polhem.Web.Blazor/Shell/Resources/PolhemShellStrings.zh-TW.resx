@@ -66,11 +66,8 @@
   <data name="OperatorCompanies" xml:space="preserve">
     <value>公司</value>
   </data>
-  <data name="OperatorCompanyGroupSingle" xml:space="preserve">
-    <value>公司集團：總公司 {0}，共用一個資料庫</value>
-  </data>
-  <data name="OperatorCompanyGroupMultiple" xml:space="preserve">
-    <value>公司集團：總公司 {0}，每間公司各自一個資料庫</value>
+  <data name="OperatorCompanyGroup" xml:space="preserve">
+    <value>公司集團：總公司 {0}</value>
   </data>
   <data name="OperatorCompanyHead" xml:space="preserve">
     <value>總公司</value>

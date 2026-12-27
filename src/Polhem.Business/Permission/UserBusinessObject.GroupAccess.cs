@@ -288,7 +288,7 @@ namespace Polhem.Business.Permission
         // The accounts granted to the caller's company that a lookup may offer.
         private IReadOnlyList<CompanyUserRow> PickableGroupAccounts()
         {
-            if (Group is not { IsGroup: true, DatabaseMode: GroupDatabaseMode.Single } || GetLookupFilter() is not null) { return []; }
+            if (Group is not { IsGroup: true } || GetLookupFilter() is not null) { return []; }
             if (LookupAppliesRecordScope && ResolveScopeFilter(PermissionActions.Read) is not null) { return []; }
             var company = RequireCompany();
             return [.. Grants.ListGroupAccounts(company.CompanyDatabaseId, company.CompanyId).Where(row => row.GrantEnabled).Select(row => row.Account)];
@@ -352,11 +352,6 @@ namespace Polhem.Business.Permission
             {
                 throw new UserMessageException(PolhemMessages.UserGrantsUnavailable,
                     "Accounts can be let into other companies only in a company group.");
-            }
-            if (Group.DatabaseMode != GroupDatabaseMode.Single)
-            {
-                throw new UserMessageException(PolhemMessages.UserGrantsMultipleDatabases,
-                    "The companies of this group use separate databases, where letting accounts into other companies is not supported yet.");
             }
         }
 

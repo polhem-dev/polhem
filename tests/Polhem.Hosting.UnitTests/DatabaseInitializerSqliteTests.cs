@@ -111,24 +111,20 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [DbFact(DatabaseType.SQLite)]
-        [DisplayName("In a group with a database per company, SeedAdministrator refuses a second company in the same database and still completes the first")]
-        public void SeedAdministrator_GroupWithSeparateDatabases_RefusesSharedDatabase()
+        [DisplayName("In a group, SeedAdministrator adds a company to a database another company of the group uses")]
+        public void SeedAdministrator_Group_AcceptsSharedDatabase()
         {
             SaveSqliteItems();
             Assert.True(_initializer.UpgradeTables(new TableUpgradeRequest()).Succeeded);
             var system = _access.GetSystemSettings();
             system.CommonConfiguration.IsGroupDeployment = true;
             system.BackendConfiguration.HeadCompanyId = "hq";
-            system.BackendConfiguration.GroupDatabaseMode = GroupDatabaseMode.Multiple;
             _access.SaveSystemSettings(system);
-            var head = new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "hq" };
-            _initializer.SeedAdministrator(head);
+            _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "hq" });
 
-            var ex = Assert.Throws<ArgumentException>(
-                () => _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "sub" }));
+            var result = _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "sub" });
 
-            Assert.Contains("Multiple", ex.Message, StringComparison.Ordinal);
-            Assert.Null(Record.Exception(() => _initializer.SeedAdministrator(head)));
+            Assert.True(result.UserCreated);
         }
 
         [DbFact(DatabaseType.SQLite)]

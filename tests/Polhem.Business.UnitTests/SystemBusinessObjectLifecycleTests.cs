@@ -8,7 +8,6 @@ using Polhem.Definition;
 using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
-using Polhem.Definition.Settings;
 using Polhem.Tests.Shared;
 
 namespace Polhem.Business.UnitTests
@@ -38,8 +37,8 @@ namespace Polhem.Business.UnitTests
             => new(TestBusinessObjectContext.Create(_fx), Guid.Empty, _ => (true, "ignored"));
 
         // Grants count only in a group; the seed company is its head.
-        private TestableSystemBusinessObject GroupLoginBo(GroupDatabaseMode mode = GroupDatabaseMode.Single)
-            => new(TestBusinessObjectContext.CreateWithOverrides(_fx, TestGroup.Overrides(_fx, TestGroup.Deployment(SeedCompanyId, mode))),
+        private TestableSystemBusinessObject GroupLoginBo(bool isGroup = true)
+            => new(TestBusinessObjectContext.CreateWithOverrides(_fx, TestGroup.Overrides(_fx, TestGroup.Deployment(SeedCompanyId, isGroup))),
                 Guid.Empty, _ => (true, "ignored"));
 
         [DbFact(DatabaseType.SQLServer)]
@@ -99,15 +98,13 @@ namespace Polhem.Business.UnitTests
                 Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
             });
 
-        [DbTheory(DatabaseType.SQLServer)]
-        [InlineData(GroupDatabaseMode.None)]
-        [InlineData(GroupDatabaseMode.Multiple)]
-        [DisplayName("A stored grant lets nobody sign in outside a group that keeps its companies in one database")]
-        public void Login_GrantOutsideSingleDatabaseGroup_Throws(GroupDatabaseMode mode)
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A stored grant lets nobody sign in when the deployment is no group")]
+        public void Login_GrantOutsideGroup_Throws()
             => WithGrantedCompany(grantEnabled: true, companyB =>
             {
                 var ex = Assert.Throws<UserMessageException>(
-                    () => GroupLoginBo(mode).Login(new LoginArgs { CompanyId = companyB, UserId = "001", Password = "pwd" }));
+                    () => GroupLoginBo(isGroup: false).Login(new LoginArgs { CompanyId = companyB, UserId = "001", Password = "pwd" }));
                 Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
             });
 

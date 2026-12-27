@@ -180,7 +180,6 @@ namespace Polhem.Definition.Language
         /// <summary>A group account action is called in a deployment that is not a company group.</summary>
         public const string UserGrantsUnavailable = Namespace + ".User.GrantsUnavailable";
         /// <summary>A group account action is called in a group whose companies have databases of their own.</summary>
-        public const string UserGrantsMultipleDatabases = Namespace + ".User.GrantsMultipleDatabases";
         /// <summary>A company other than the head company decides which companies an account may enter.</summary>
         public const string UserGrantsHeadOnly = Namespace + ".User.GrantsHeadOnly";
         /// <summary>The head company asks for the accounts granted to it, which there are none of.</summary>

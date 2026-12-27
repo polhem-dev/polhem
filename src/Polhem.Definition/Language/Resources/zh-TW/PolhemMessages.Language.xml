@@ -75,7 +75,6 @@
     <LanguageItem Key="User.TimeZoneUnknown" Value="「{0}」不是有效的時區。" />
     <LanguageItem Key="User.PasswordNotChangeable" Value="這個帳號無法在這裡變更密碼，請重新登入，或洽詢管理員。" />
     <LanguageItem Key="User.GrantsUnavailable" Value="只有集團版才能授權帳號進入其他公司。" />
-    <LanguageItem Key="User.GrantsMultipleDatabases" Value="這個集團的各公司使用不同的資料庫，目前不支援授權帳號進入其他公司。" />
     <LanguageItem Key="User.GrantsHeadOnly" Value="只有總公司可以決定帳號能進入哪些公司。" />
     <LanguageItem Key="User.GrantsNotForHead" Value="總公司使用自己的帳號，沒有被授權進來的集團帳號。" />
     <LanguageItem Key="User.GrantCompanyUnknown" Value="公司「{0}」不存在或已停用。" />

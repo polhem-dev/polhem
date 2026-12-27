@@ -9,7 +9,6 @@ using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Security;
-using Polhem.Definition.Settings;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Repository.Abstractions.System;
 
@@ -43,8 +42,7 @@ namespace Polhem.Business.System
                 Companies = [.. companies],
                 IsGroupDeployment = group.IsGroup,
                 HeadCompanyId = group.HeadCompanyId,
-                GroupDatabaseMode = group.DatabaseMode,
-                AvailableDatabaseIds = [.. GetAvailableDatabases(companies)],
+                AvailableDatabaseIds = [.. CompanyDatabaseIds],
             };
         }
 
@@ -104,7 +102,7 @@ namespace Polhem.Business.System
                 throw CompanyAlreadyExists(companyId);
             string requested = (args.CompanyDatabaseId ?? string.Empty).Trim();
             // The settings' own spelling, which the company row then stores.
-            string databaseId = GetAvailableDatabases(companies)
+            string databaseId = CompanyDatabaseIds
                 .FirstOrDefault(id => string.Equals(id, requested, StringComparison.OrdinalIgnoreCase))
                 ?? throw CompanyDatabaseNotAvailable(requested);
 
@@ -127,10 +125,8 @@ namespace Polhem.Business.System
                     RoleId = CompanySetup.AdministratorRoleId,
                     RoleName = CompanySetup.AdministratorRoleId,
                     Grants = CompanySetup.ComposeAdministratorGrants(DefineAccess),
-                },
-                requiresOwnDatabase: Group.DatabaseMode == GroupDatabaseMode.Multiple);
+                });
             if (outcome == CompanyAddOutcome.AlreadyExists) { throw CompanyAlreadyExists(companyId); }
-            if (outcome == CompanyAddOutcome.DatabaseInUse) { throw CompanyDatabaseNotAvailable(databaseId); }
             if (outcome == CompanyAddOutcome.DatabaseHoldsAccounts)
             {
                 throw new UserMessageException(PolhemMessages.CompanyDatabaseHoldsAccounts,
@@ -216,9 +212,8 @@ namespace Polhem.Business.System
 
         private GroupDeployment Group => Services.GetRequiredService<GroupDeployment>();
 
-        private IReadOnlyList<string> GetAvailableDatabases(IReadOnlyCollection<CompanySummary> companies)
-            => CompanySetup.GetAvailableDatabases(
-                DefineAccess.GetDatabaseSettings().GetDatabaseIds(DbCategoryIds.Company), companies, Group);
+        private IReadOnlyList<string> CompanyDatabaseIds
+            => DefineAccess.GetDatabaseSettings().GetDatabaseIds(DbCategoryIds.Company);
 
         /// <summary>
         /// Rejects a call that does not come from a signed-in operator with the authorization, or from the host's own code.
