@@ -1,4 +1,4 @@
-# Pitfall log: the Northwind heads and the standalone repository sync
+# Pitfall log: the Northwind heads
 
 Since 2026-06-26, `apps/Polhem.Northwind` has had **four Avalonia heads: Desktop / Browser / iOS / Android**, sharing
 `Polhem.Northwind.UI` (Avalonia App/VM/View) and calling the JSON-RPC host `Polhem.Northwind.Server`. The Avalonia
@@ -10,10 +10,8 @@ and the Blazor head both run. See "Blazor Server head" below.
 
 `apps/` is not built by polhem's CI (see [test-ci-release.md](test-ci-release.md)): if **this copy** breaks, nobody
 will tell you. **Where the heads get built today**: the in-repo heads (Desktop, Browser, iOS, Android) are built only
-by hand, with the commands in test-ci-release.md and below. The CI of the standalone repository
-[`polhem-dev/polhem-northwind`](https://github.com/polhem-dev/polhem-northwind) (see "The standalone repository's
-CI" below) builds that repository's own copy against published NuGet packages; it cannot catch the in-repo copy
-drifting against `src/`.
+by hand, with the commands in test-ci-release.md and below. The standalone copy, whose CI built it against the
+published packages, is archived (see "The standalone repository is archived" below).
 The unit test projects of the packages a head ships run under `-p:DynamicCodeSupport=false` in the mobile AOT gate of
 `build-ci.yml`, which covers the no-dynamic-code half but builds no head.
 
@@ -226,64 +224,25 @@ both heads.** Checking needs a real browser and a real input method: the preview
 list → close the tab (`FormsView.TryHandleBack()`), no tabs → exit the app. iOS predictive back and the browser's back
 key benefit at the same time.
 
-## Graduation and periodic sync
+## The standalone repository is archived
 
-> **Current state (2026-09-28)**: the standalone repository is
-> [`polhem-dev/polhem-northwind`](https://github.com/polhem-dev/polhem-northwind), on the `Polhem.*` packages. It was
-> created from `apps/Polhem.Northwind` at the `v1.0.0` tag, without history. The Bee.NET-era mirror
-> `jeff377/bee-northwind-avalonia` was not its starting point: its last sync predated the Polhem rename, so it lacked
-> the fixes made to this copy since. That mirror stays on the `Bee.*` packages and receives no further syncs.
+[`polhem-dev/polhem-northwind`](https://github.com/polhem-dev/polhem-northwind) was a copy of `apps/Polhem.Northwind`
+on the published `Polhem.*` packages, created at the `v1.0.0` tag. It was archived on 2026-12-26 and is read-only.
+**`apps/Polhem.Northwind` is the only maintained copy; there is nothing to sync.** The archived repository stays
+public, because published posts link to it. The process that kept the two in step is in this file's git history.
 
-**Graduation means "copy", not "move"** (user instruction, 2026-06-15): when the first standalone repository (the
-Bee.NET-era `bee-northwind-avalonia`) was created, `apps/Polhem.Northwind` was copied over (ProjectReference → PackageReference),
-**but `apps/Polhem.Northwind` inside polhem stays; it is not `git rm`ed yet**.
+The Bee.NET-era mirror, `jeff377/bee-northwind-avalonia`, came before it and stays on the `Bee.*` packages.
 
-**Why**: `Polhem.UI.Avalonia` is still filling in controls and architecture, and keeping the in-repo demo on
-ProjectReference is what allows immediate dogfooding while Avalonia changes. The standalone copy is the snapshot proof
-from "an external point of view, pure NuGet"; the two coexist.
-**The `git rm` is postponed until `Polhem.UI.Avalonia` is complete.**
+**`gh secret set` syntax pitfall**, hit while setting up publishing in the Bee.NET era: `gh secret set <key value>`
+creates a secret whose **name** is the key value, and leaks the key in the UI. The correct form is
+`gh secret set <NAME> --body "<value>"`; confirm with the Updated timestamp in `gh secret list`. It applies to any
+secret, `NUGET_USER` included. Polhem's publish workflow holds no NuGet API key; see
+[test-ci-release.md](test-ci-release.md) § Publishing: NuGet Trusted Publishing.
 
-**Sync process**: **publish the new framework version first** (the src changes that the new in-repo features depend on
-must be on NuGet first) → copy the changed files over → reapply ProjectReference→PackageReference and bump → sync docs
-and launch files → local build + smoke test → a pull request in `polhem-northwind`. Its `main` is protected like
-polhem's (required checks, squash merge only), so nobody pushes to it directly.
+## Lessons from the standalone repository's CI
 
-**After verifying locally, still take a look at CI.** That repository has CI, and the environment differences between
-local and the runner really do bite (Xcode version, whether a workload is installed): all green locally does not mean
-CI will be green.
-
-**Three pitfalls that were hit**:
-
-1. **rsync needs `--exclude '*.csproj' --exclude 'README*.md' --exclude '.smoke.yaml'`** and syncs only source.
-   The two repositories are laid out differently: each project in `apps/Polhem.Northwind/<Project>/` here lives in
-   `src/<Project>/` there, while `Define/`, `Customize/`, `docs/`, the READMEs, the solution and `.smoke.yaml` stay
-   at its root. So the destination of a project is `src/<Project>/`, and every path that crosses that boundary has one
-   more `..` there than here (the Server csproj's `PolhemDefinitionFilesGlob`, for one). csproj files are handled
-   individually and READMEs are ported by hand; otherwise the files specific to the standalone repository (its paths,
-   the NuGet framework description) get overwritten. `.smoke.yaml` is kept apart for the same reason: its paths are
-   relative to the root of each repository, `src/<Project>` there and `apps/Polhem.Northwind/<Project>` here, and
-   the standalone copy and its solution, launch settings, docs and CI workflow all name the `src/` paths.
-   The backend csproj (`Polhem.Northwind.Backend` since 2026-10-27; the Server csproj before, and still in a standalone
-   copy not yet synced past that date) also differs in shape, not only in reference type: in polhem the convention analyzer is a
-   ProjectReference and the definitions are listed as `AdditionalFiles`, because `buildTransitive/` only reaches a
-   package consumer; the standalone repository gets both from the `Polhem.Definition` package and only sets
-   `PolhemDefinitionFilesGlob`.
-2. **Copying over brings the in-repo src ProjectReferences back into the standalone repository**: they must be changed
-   back to PackageReference + bump. This is the step most easily missed.
-3. **`gh secret set` syntax pitfall**: `gh secret set <key value>` creates a secret whose **name** is the key value (and
-   leaks the key in the UI); the correct form is `gh secret set NUGET_API_KEY --body "<value>"`, then confirm with the
-   Updated timestamp in `gh secret list`. **Before publishing, confirm that the secret is the new, valid key.**
-   (A Bee.NET-era record: polhem's publish workflow holds no NuGet API key; see
-   [test-ci-release.md](test-ci-release.md) § Publishing: NuGet Trusted Publishing. The `gh secret set` syntax pitfall
-   applies to any secret, `NUGET_USER` included.)
-
-## The standalone repository's CI
-
-`polhem-northwind` has `.github/workflows/build-ci.yml` (carried over from `bee-northwind-avalonia`, where it was
-added on 2026-09-02) with two jobs: ubuntu builds the
-Server, the UI project and three heads (Desktop / Browser / Android) and runs a runtime smoke test, and macOS builds
-iOS on its own. **It verifies the build against the published NuGet packages**, which is exactly the path external
-users will take.
+These hold for any CI that builds the heads. The workflow built the Server, the UI project and the Desktop, Browser and
+Android heads on ubuntu with a runtime smoke test, and iOS on macOS.
 
 **When the solution contains cross-platform heads, you cannot run `dotnet restore` at the solution level.**
 
@@ -302,10 +261,10 @@ of projects in a single place, the build step.
 **This pitfall cannot be caught locally**: manual verification runs `dotnet build` project by project and never
 reaches a solution-level restore.
 
-**The smoke test must verify what "a build cannot see", otherwise it is not worth adding.** This smoke test starts the
-server, waits for it to create the tables and finish seeding, and then asserts the key row counts and the total of
+**The smoke test must verify what "a build cannot see", otherwise it is not worth adding.** That smoke test started the
+server, waited for it to create the tables and finish seeding, and then asserted the key row counts and the total of
 order 10252 **computed by summing its detail lines** (rather than reading a stored column, so a missing line shows up
-as a wrong number). It targets the seeder's idempotency gate: the gate skips any table that already has rows, so a
+as a wrong number). It targeted the seeder's idempotency gate: the gate skips any table that already has rows, so a
 partial insert is permanent and nobody reports it. That is how `ft_order_detail` survived once with only 11 of its 12
 rows, and the build showed nothing at all.
 
