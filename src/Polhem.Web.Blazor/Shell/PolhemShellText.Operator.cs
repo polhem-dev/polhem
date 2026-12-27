@@ -10,8 +10,7 @@ namespace Polhem.Web.Blazor.Shell
         public const string OperatorChangePassword = nameof(OperatorChangePassword);
         public const string OperatorPages = nameof(OperatorPages);
         public const string OperatorCompanies = nameof(OperatorCompanies);
-        public const string OperatorCompanyGroupSingle = nameof(OperatorCompanyGroupSingle);
-        public const string OperatorCompanyGroupMultiple = nameof(OperatorCompanyGroupMultiple);
+        public const string OperatorCompanyGroup = nameof(OperatorCompanyGroup);
         public const string OperatorCompanyHead = nameof(OperatorCompanyHead);
         public const string OperatorCompanyEmpty = nameof(OperatorCompanyEmpty);
         public const string OperatorCompanyAdd = nameof(OperatorCompanyAdd);

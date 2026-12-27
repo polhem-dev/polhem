@@ -201,8 +201,7 @@ password or its hash.
 
 ### Let the head company's accounts into other companies
 
-In a [company group](../database/database-settings-guide.md#56-a-company-group) whose companies share one company database, the
-head company decides which other companies its accounts may enter. The list of the `User` form has **Company access** there, for
+In a [company group](../database/database-settings-guide.md#56-a-company-group), the head company decides which other companies its accounts may enter. The list of the `User` form has **Company access** there, for
 a user with `Update`. It opens a dialog of the companies: ticking one lets the account in, and clearing one, after a question,
 deletes the grant, removes the account's roles in that company and ends its sessions there. The employee record stays.
 
@@ -221,8 +220,13 @@ The server enforces this in the actions `GetCompanyAccess`, `SetCompanyAccess`, 
 - A company's own accounts and the accounts let in cannot share a login id. It is checked when a grant is added and when an
   account is created.
 - Disabling an account, and resetting or changing its password, ends its sessions in every company it was let into.
-- Without a group the actions are refused, and a grant left in `st_user_access` lets nobody in. They are refused as well when
-  each company has a database of its own.
+- Without a group the actions are refused, and a grant left in `st_user_access` lets nobody in.
+- The account and its grants are read from the head company's database at sign-in and while the session lasts, never from the copy
+  another database holds ([Database Settings §5.6](../database/database-settings-guide.md#56-a-company-group)).
+- In different databases, an account created in a company and a grant added at the same moment can end up with the same login id.
+  The company's own account then signs in, and the one let in does not.
+- In different databases the roles are removed after the grant, in a step of its own. When that fails, the head company sees an
+  error naming the company; the account is shut out all the same, and the roles are removed before it is let in again.
 - No form may write `st_user_access`.
 
 The changes are audited like those of the accounts, in the company that makes them.

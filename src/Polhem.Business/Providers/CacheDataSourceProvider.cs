@@ -1,4 +1,5 @@
 using Polhem.Core;
+using Polhem.Business.Permission;
 using Polhem.Business.Session;
 using Polhem.Definition;
 using Polhem.Definition.Database;
@@ -100,7 +101,7 @@ namespace Polhem.Business.Providers
             }
 
             var locale = _repositoryFactory.Create<ICompanyUserRepository>()
-                .GetLocale(binding.Company.CompanyDatabaseId, seed.UserRowId);
+                .GetLocale(GroupAccounts.DatabaseOf(_services, binding.Company, sessionInfo.OwnerCompanyId), seed.UserRowId);
             var settings = _services.GetRequiredService<IDefineAccess>().GetSystemSettings();
             sessionInfo.TimeZone = StringUtilities.IsNotEmpty(locale.TimeZone) ? locale.TimeZone : settings.BackendConfiguration.DefaultTimeZone;
             sessionInfo.Culture = StringUtilities.IsNotEmpty(locale.Culture) ? locale.Culture : settings.CommonConfiguration.DefaultLanguage;

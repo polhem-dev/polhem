@@ -117,7 +117,7 @@ Singleton system-level BO, accessed as `System.<action>` over the wire.
 | `ListApiKeys` | Encrypted | Authenticated | Lists the issued API keys, enabled and disabled alike, as summaries carrying **no credential material** — the stored hash never leaves the server. Same gate as `CreateApiKey`. |
 | `SetApiKeyEnabled` | Encrypted | Authenticated | Enables or disables an issued key. Disabling is the revocation path and takes effect **immediately** across every server process, not when a cache lapses. Same gate as `CreateApiKey`. |
 | `SetApiKeyExpiry` | Encrypted | Authenticated | Sets or clears a key's expiry. A past time is accepted here (retiring a live key), unlike on `CreateApiKey`. Same gate as `CreateApiKey`. |
-| `ListCompanies` | Encrypted | Authenticated | Lists every company, disabled ones included, with the group settings (`IsGroupDeployment`, `HeadCompanyId`, `GroupDatabaseMode`) and the databases a new company may use. Only a deployment operator's session may call it; an account of a company never can. |
+| `ListCompanies` | Encrypted | Authenticated | Lists every company, disabled ones included, with the group settings (`IsGroupDeployment`, `HeadCompanyId`) and the databases a new company may use. Only a deployment operator's session may call it; an account of a company never can. |
 | `AddCompany` | Encrypted | Authenticated | Adds a company with its first administrator, who gets the `Administrator` role. The company is listed as disabled until its administrator is written, and is removed again when that fails, so repeating the call completes the setup. When the server stops in between, the company stays disabled: run `db seed-admin` for it, then enable it. The password is stored hashed and appears in no log or audit entry. The company gets the currency `USD`; use `db seed-admin --currency` on the host for another. Same gate as `ListCompanies`. |
 | `RenameCompany` | Encrypted | Authenticated | Changes a company's name. Its id and database cannot be changed. Same gate as `ListCompanies`. |
 | `SetCompanyEnabled` | Encrypted | Authenticated | Enables or disables a company. Disabling refuses sign-in and ends every session of the company: at once on this server, on the others once they poll. The head company of a group cannot be disabled. Same gate as `ListCompanies`. |
@@ -168,8 +168,8 @@ The reserved `User` form has the actions below besides the ones above, called as
 | `GetGroupAccounts` | Encoded | Authenticated | For the other companies of the group: lists the head-company accounts let into the caller's company, with their roles there. Requires `Read` on the `User` permission model; a caller with a restricted record scope gets none. |
 | `SetGroupAccountEnabled` | Encoded | Authenticated | For the other companies of the group: turns such an account's access to the caller's company off or on. Turning it off ends its sessions there and keeps its roles. Requires `Update` on the `User` permission model and an unrestricted record scope. |
 
-The four company access actions answer only in a company group that keeps its companies in one database
-(`GroupDatabaseMode` is `Single`). Elsewhere they are refused with the reason, and a stored grant lets nobody in.
+The four company access actions answer only in a company group, whether its companies share a database or not. Elsewhere they
+are refused with the reason, and a stored grant lets nobody in.
 
 ## Axis: Audit Log (`AuditLogBusinessObject`)
 

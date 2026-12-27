@@ -74,9 +74,10 @@ namespace Polhem.Business.System
             // Read before the password is verified: another change through this session that comes in between shows.
             var stored = SessionRepository.GetSession(AccessToken) ?? throw PasswordNotChangeable();
             var users = Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>();
+            string ownerDatabaseId = GroupAccounts.DatabaseOf(Services, company, session.OwnerCompanyId);
             string verifiedStamp = string.Empty;
             if (!WithinCharacters(args.CurrentPassword, PasswordPolicy.MaxLength)
-                || !users.VerifyPassword(company.CompanyDatabaseId, userRowId, args.CurrentPassword ?? string.Empty, out verifiedStamp))
+                || !users.VerifyPassword(ownerDatabaseId, userRowId, args.CurrentPassword ?? string.Empty, out verifiedStamp))
             {
                 attempt.RecordFailure();
                 WriteLoginAudit(LoginEvent.LoginFailed, session.UserId, company.CompanyId, company.CompanyName, session.UserName,
@@ -90,7 +91,7 @@ namespace Polhem.Business.System
             // covers the two, and the other order could leave the new password stored with this session unable to come back.
             // It writes nothing when the session signed out meanwhile.
             if (!TryStamp(stored, newStamp, verifiedStamp)
-                || !users.ChangePassword(company.CompanyDatabaseId, session.OwnerCompanyId, userRowId, verifiedStamp, newHash))
+                || !users.ChangePassword(ownerDatabaseId, session.OwnerCompanyId, userRowId, verifiedStamp, newHash))
             {
                 throw PasswordNotChangeable();
             }
@@ -108,8 +109,8 @@ namespace Polhem.Business.System
                     ChangeKind.Update, AuditDiffGram.ForInsert(UserTableName, [(SysFields.Id, session.UserId)]), SystemActions.ChangePassword));
             }
             // The owner always finds the account; the company signed in to may withdraw its access at any moment.
-            string CurrentStamp() => users.FindAccount(company.CompanyDatabaseId, session.OwnerCompanyId, userRowId)?.SessionStamp ?? string.Empty;
-            foreach (string signedInTo in GroupAccounts.CompaniesOf(Services, company.CompanyDatabaseId, userRowId, company.CompanyId, session.OwnerCompanyId))
+            string CurrentStamp() => users.FindAccount(ownerDatabaseId, session.OwnerCompanyId, userRowId)?.SessionStamp ?? string.Empty;
+            foreach (string signedInTo in GroupAccounts.CompaniesOf(Services, userRowId, session.OwnerCompanyId, company.CompanyId))
             {
                 SessionRepository.DeleteOutdatedUserSessions(userRowId, signedInTo, CurrentStamp, SessionInfoService.RemoveByStorageKey);
             }

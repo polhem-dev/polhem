@@ -1,4 +1,4 @@
-<!-- source: en/reference/framework-reserved-names.md blob: 2685e6ee15b76a39d6e675dc6b7c237e7a690b28 -->
+<!-- source: en/reference/framework-reserved-names.md blob: 250a754ee3f08f7b107f572d23b7f4e617287514 -->
 # 框架保留命名
 
 [English](../../en/reference/framework-reserved-names.md) · [← 文件索引](../README.md)
@@ -22,8 +22,6 @@
 | 表名 | 用途 |
 |------|------|
 | `st_company` | 公司清單（per-tenant 根目錄）。 |
-| `st_group_user` | 公司分散在不同公司資料庫的集團帳號，記錄擁有者公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)）。登入改讀它之前尚未使用。 |
-| `st_group_user_access` | 讓 `st_group_user` 的帳號進入集團內其他公司的授權。登入改讀它之前尚未使用。 |
 | `st_operator` | 部署的維運帳號，不屬於任何公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 10）。維運登入改讀它之前尚未使用。 |
 | `st_session` | Session 種子，以 access token 的雜湊為鍵（token 本身不存放），並記錄每個 session 的帳號（`user_rowid`）與公司（`company_id`，維運人員為 `*`）。 |
 | `st_api_key` | 已發放的 API 金鑰（`X-Api-Key`）：應用識別，以雜湊存放。 |
@@ -49,7 +47,7 @@
 | `st_audit_rule` | per-form 稽核規則（哪些表單要記異動／檢視，見 [ADR-027](../../../maintainers/adr/adr-027-audit-trail.md)）。 |
 | `st_user_query` | 使用者查詢：使用者為某張表單以名稱儲存的查詢條件，個人或與公司共用。 |
 | `st_user_query_default` | 每位使用者在每張表單的預設使用者查詢，開啟清單時套用。 |
-| `st_user_access` | 讓集團總公司的帳號進入集團內其他公司的授權，不是集團時無效。只由 `UserBusinessObject` 寫入，表單一律不能寫入（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)）。 |
+| `st_user_access` | 讓集團總公司的帳號進入集團內其他公司的授權，存放在總公司的資料庫，不是集團時無效。只由 `UserBusinessObject` 寫入，表單一律不能寫入（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)）。 |
 
 > `st_department` / `st_employee` 雖位於公司資料庫，但仍是 **框架所有**（record-scope 與組織樹功能所需），不是業務資料。Per-company 業務表請使用 `ft_` 前綴。
 

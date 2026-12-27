@@ -1,5 +1,4 @@
 using Polhem.Definition.Identity;
-using Polhem.Definition.Settings;
 
 namespace Polhem.Api.Contracts.System
 {
@@ -22,11 +21,6 @@ namespace Polhem.Api.Contracts.System
         /// Gets the head company's id; empty when the deployment is not a group.
         /// </summary>
         string HeadCompanyId { get; }
-
-        /// <summary>
-        /// Gets how the group's companies are laid out over the databases; <see cref="GroupDatabaseMode.None"/> when there is no group.
-        /// </summary>
-        GroupDatabaseMode GroupDatabaseMode { get; }
 
         /// <summary>
         /// Gets the company databases a new company may use.

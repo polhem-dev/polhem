@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: e4dd9ea434871c8954a391e2e44548c4dd2f09ae -->
+<!-- source: en/database/database-settings-guide.md blob: 337cdff7143e20ee2325f68d69fb276f38ab62b7 -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -491,25 +491,43 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
   </CommonConfiguration>
   <BackendConfiguration>
     <HeadCompanyId>hq</HeadCompanyId>
-    <GroupDatabaseMode>single</GroupDatabaseMode>
   </BackendConfiguration>
 </SystemSettings>
 ```
 
 | 設定 | 意義 |
 |------|------|
-| `IsGroupDeployment` | 部署是否為集團。預設 `false`，這時不使用另外兩個設定。 |
+| `IsGroupDeployment` | 部署是否為集團。預設 `false`，這時不使用 `HeadCompanyId`。 |
 | `HeadCompanyId` | 總公司的代號。 |
-| `GroupDatabaseMode` | `single`：所有公司共用一個公司資料庫。`multiple`：每家公司各有自己的公司資料庫。 |
 
-集團的主機啟動時，會拿這些設定與 `st_company` 核對。總公司不存在或已停用，或有公司的 `company_database_id` 不符合模式時，
-主機會說明原因並停止啟動；已停用的公司也計入核對。建立新集團時，請在主機第一次啟動之前，先以 `db seed-admin` 建立總公司；
+集團的主機啟動時，會拿這些設定與 `st_company` 核對。總公司不存在或已停用時，主機會說明原因並停止啟動。
+建立新集團時，請在主機第一次啟動之前，先以 `db seed-admin` 建立總公司；
 `db` 指令本身不受這項檢查限制。總公司本身被停用時，先把 `IsGroupDeployment` 改為 `false` 啟動主機，在維運主控台啟用該公司，再改回 `true`。
 
-設定在主機重新啟動後生效。維運主控台會顯示這些設定但不能修改，新增公司時只提供符合模式的資料庫，也不能停用總公司。
+設定在主機重新啟動後生效。維運主控台會顯示這些設定但不能修改，也不能停用總公司。
 
-設為 `single` 時，總公司可以讓它的帳號進入其他公司（見[權限與授權指南](../security/permission-authorization.md#讓總公司的帳號進入其他公司)）。
-設為 `multiple` 時目前還不支援，帳號只能進入擁有它的公司。
+總公司可以讓它的帳號進入其他公司（見[權限與授權指南](../security/permission-authorization.md#讓總公司的帳號進入其他公司)）。
+各公司可以共用一個公司資料庫、各有自己的資料庫，或兩者混用：
+
+| 資料 | 存放位置 |
+|------|----------|
+| 總公司的帳號、密碼與授權（`st_user`、`st_user_access`） | 只在總公司的資料庫 |
+| 帳號在某家公司的角色與員工資料 | 那家公司的資料庫 |
+| 帳號的登入代號、姓名與啟用狀態的副本（`is_projection` 為真的 `st_user`） | 其他資料庫中，有帳號可進入之公司者 |
+
+副本讓公司的資料可以在自己的資料庫內關聯到人員姓名。它不含密碼，登入、授權與角色的判斷都不會讀取它。讓帳號進入公司、總公司修改帳號，
+以及帳號每次在那裡登入時，都會寫入副本。刪除授權後副本仍保留，因為既有資料還會用到這個人的姓名。修改帳號或登入之後若無法寫入副本，
+主機會記錄錯誤並繼續執行，受影響的只有顯示的姓名。公司搬到另一個資料庫，或資料庫從備份還原之後，
+請以 [`db rebuild-group-accounts`](#7-初始化新部署) 重新寫入副本；它不會刪除任何副本。
+
+原本與總公司共用資料庫的公司，若搬到以該資料庫的複本建立的新資料庫，會連同總公司的帳號與密碼一起帶過去，此時指令會拒絕覆寫。
+請先把它們改為副本，**而且只在新資料庫執行**：`st_user` 中 `sys_company_id` 為總公司的每一筆，將 `is_projection` 設為真、
+`password` 設為空字串。
+
+總公司的資料庫無法使用時，各公司自己的帳號仍可登入；由總公司授權進入的帳號無法登入：呼叫端得到的回應與密碼錯誤相同，
+原因記在主機的記錄。在資料庫恢復之前，需要這些帳號的操作也會失敗：新增帳號（無法檢查登入代號）、員工表單的帳號查詢視窗，
+以及開啟列有這類帳號的角色。
+把總公司移到另一個資料庫時，必須一併搬移它在 `st_user` 與 `st_user_access` 的資料。
 
 伺服端程式從注入的 `GroupDeployment` 讀取集團資訊。前端讀取 `SysInfo.IsGroupDeployment`（由 `SystemApiConnector.InitializeAsync`
 取得伺服器設定後才有值）與 `CompanyInfo.IsHeadCompany`，
@@ -636,7 +654,8 @@ dotnet run -- db seed-admin --company ACME
 | `db check` | 逐一連線每個 `DatabaseItem`，回報 `ok` 或資料庫引擎的錯誤。不會建立任何東西；只有 SQLite 在連線字串允許時會建立空白檔案。 |
 | `db upgrade [--dry-run] [--allow-narrowing] [--full-compare] [--table <名稱>]...` | 對 `DbCategorySettings` 的每個分類，在每個 `CategoryId` 為該分類的 `DatabaseItem` 中建立或升級每張表。`--table` 只處理指定的資料表，可重複；沒有任何分類登記的名稱會被列出，指令以失敗結束。`--dry-run` 只列出陳述式、不執行；`--allow-narrowing` 允許縮短欄位的變更。`st_table_upgrade` 的升級紀錄顯示已是目前定義的資料表，不再和資料庫比對；`--full-compare` 會比對每一張表，找得出手動對資料表做的變更。依紀錄判定沒有變更的表，該行顯示 `unchanged (upgrade record)`；上一次升級失敗或沒有完成時，該行也會註明。 |
 | `db add-company-column [--dry-run]` | 對登記在 `company` 分類下、缺少 `sys_company_id` 的每個 table schema，加上這一欄與以它為首欄的唯一索引，並存回定義。`--dry-run` 只列出、不存檔。之後執行 `db upgrade` 套用到資料庫。 |
-| `db seed-admin --company <id> [選項]` | 在 common 資料庫建立一家公司，在該公司的資料庫建立它的第一位使用者，並在該公司給這位使用者 `Administrator` 角色。公司代號最多 10 個 ASCII 英文字母或數字，一律以小寫儲存（`ACME` 會存成 `acme`）；登入該公司時大小寫皆可。公司集團中，資料庫必須符合集團的模式（§5.6）。選項：`--user`（預設 `admin`）、`--name`、`--company-name`、`--company-database`、`--currency`（預設 `USD`）、`--no-admin-role`。 |
+| `db seed-admin --company <id> [選項]` | 在 common 資料庫建立一家公司，在該公司的資料庫建立它的第一位使用者，並在該公司給這位使用者 `Administrator` 角色。公司代號最多 10 個 ASCII 英文字母或數字，一律以小寫儲存（`ACME` 會存成 `acme`）；登入該公司時大小寫皆可。選項：`--user`（預設 `admin`）、`--name`、`--company-name`、`--company-database`、`--currency`（預設 `USD`）、`--no-admin-role`。 |
+| `db rebuild-group-accounts` | 在[公司集團](#56-公司集團)中，重新寫入其他公司資料庫裡總公司帳號的副本，並列出每家公司寫入的筆數。與總公司共用資料庫的公司會略過。已停用的公司也包含在內。某家公司失敗時，其他公司仍會繼續，指令最後以失敗結束。部署不是集團或總公司已停用時，指令會失敗。 |
 | `db operator add --id <id> [--name <name>]`、`db operator disable --id <id>`、`db operator reset --id <id>` | 管理 common 資料表 `st_operator` 中的部署維運帳號；這類帳號在維運登入頁登入，不屬於任何公司（[權限與授權指南第三部分](../security/permission-authorization.md)）。`add` 建立帳號，`disable` 停用帳號並結束它的 session，`reset` 設定新密碼、結束它的 session 並重新啟用帳號。帳號最多 20 個字元。 |
 
 **各引擎的 `db create`。** 連線字串中的登入帳號需要建立資料庫的權限；沒有的話，請 DBA 建好資料庫後直接執行

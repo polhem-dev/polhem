@@ -16,10 +16,10 @@ namespace Polhem.Business.UnitTests.Permission
 {
     // What a granted account can and cannot do by signing in: guess passwords, wait out a lock, bring back its own access or
     // the roles of an earlier grant.
-    public sealed partial class GroupAccessTests
+    public partial class GroupAccessTests
     {
         private SystemBusinessObject SystemBo(ILoginAttemptTracker tracker, Guid token = default)
-            => new(Context(GroupDatabaseMode.Single, (typeof(ILoginAttemptTracker), tracker)), token, SysProgIds.System);
+            => new(Context(true, (typeof(ILoginAttemptTracker), tracker)), token, SysProgIds.System);
 
         private static Guid SignInWith(SystemBusinessObject bo, string companyId, string password)
             => bo.Login(new LoginArgs { CompanyId = companyId, UserId = "alice", Password = password }).AccessToken;
@@ -63,7 +63,7 @@ namespace Polhem.Business.UnitTests.Permission
             SetPassword();
             Grant(A, B);
             var audit = new RecordingAuditWriter();
-            var bo = new SystemBusinessObject(Context(GroupDatabaseMode.Single,
+            var bo = new SystemBusinessObject(Context(true,
                 (typeof(ILoginAttemptTracker), new LoginAttemptTracker(3, TimeSpan.FromMinutes(5))),
                 (typeof(IAuditLogWriter), audit), (typeof(AuditLogOptions), new AuditLogOptions { Enabled = true })), Guid.Empty, SysProgIds.System);
 
@@ -110,7 +110,7 @@ namespace Polhem.Business.UnitTests.Permission
             Assert.Equal(["acct"], _fx.GetRequiredService<IRolePermissionService>().Get(A)!.GetUserRoleIds(_alice));
 
             // Another server deleted the grant and added it again; this one has not read the notification yet.
-            Company("DELETE FROM st_user_role WHERE sys_company_id = {0}", A);
+            In(DatabaseOfA, "DELETE FROM st_user_role WHERE sys_company_id = {0}", A);
             var token = SignInWith(SystemBo(new LoginAttemptTracker()), A, Password);
 
             Assert.Empty(Sessions.Get(token)!.CompanyScope.Roles);

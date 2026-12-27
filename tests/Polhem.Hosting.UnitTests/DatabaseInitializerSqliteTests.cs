@@ -47,6 +47,22 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Category settings kept from 1.17.0 still list the two retired group tables, and the upgrade passes over them")]
+        public void UpgradeTables_RetiredGroupTables_AreSkipped()
+        {
+            SaveSqliteItems();
+            var settings = _access.GetDbCategorySettings();
+            foreach (string name in new[] { "st_group_user", "st_group_user_access" })
+                settings.Categories![DbCategoryIds.Common].Tables!.Add(new TableItem { TableName = name, DisplayName = name });
+            _access.SaveDbCategorySettings(settings);
+
+            var report = _initializer.UpgradeTables(new TableUpgradeRequest());
+
+            Assert.True(report.Succeeded);
+            Assert.DoesNotContain(report.Tables, table => table.TableName.StartsWith("st_group_user", StringComparison.Ordinal));
+        }
+
+        [DbFact(DatabaseType.SQLite)]
         [DisplayName("A dry run plans every missing table with its statements and creates nothing")]
         public void UpgradeTables_DryRun_PlansWithoutCreating()
         {
@@ -111,24 +127,20 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [DbFact(DatabaseType.SQLite)]
-        [DisplayName("In a group with a database per company, SeedAdministrator refuses a second company in the same database and still completes the first")]
-        public void SeedAdministrator_GroupWithSeparateDatabases_RefusesSharedDatabase()
+        [DisplayName("In a group, SeedAdministrator adds a company to a database another company of the group uses")]
+        public void SeedAdministrator_Group_AcceptsSharedDatabase()
         {
             SaveSqliteItems();
             Assert.True(_initializer.UpgradeTables(new TableUpgradeRequest()).Succeeded);
             var system = _access.GetSystemSettings();
             system.CommonConfiguration.IsGroupDeployment = true;
             system.BackendConfiguration.HeadCompanyId = "hq";
-            system.BackendConfiguration.GroupDatabaseMode = GroupDatabaseMode.Multiple;
             _access.SaveSystemSettings(system);
-            var head = new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "hq" };
-            _initializer.SeedAdministrator(head);
+            _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "hq" });
 
-            var ex = Assert.Throws<ArgumentException>(
-                () => _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "sub" }));
+            var result = _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "sub" });
 
-            Assert.Contains("Multiple", ex.Message, StringComparison.Ordinal);
-            Assert.Null(Record.Exception(() => _initializer.SeedAdministrator(head)));
+            Assert.True(result.UserCreated);
         }
 
         [DbFact(DatabaseType.SQLite)]

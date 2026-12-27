@@ -94,9 +94,9 @@ Implementation to compare against: `apps/Polhem.Northwind/Polhem.Northwind.Backe
 ## Part 3 — Company context: even a single company signs in through the framework's `Login`
 
 `Login` takes the company with the account and the password (`LoginArgs.CompanyId`), and the session belongs to that
-company from the start: the framework checks the company, finds the account in the company's database (owned by the
-company, or granted to it in `st_user_access`), snapshots the roles and the employee context, and writes the company
-into the `st_session` seed. A session never changes company; to work in another, sign in again (ADR-012).
+company from the start: the framework checks the company, finds the account in the company's database (or, in a company
+group, the account the head company granted to it, in the head company's database), snapshots the roles and the employee
+context, and writes the company into the `st_session` seed. A session never changes company; to work in another, sign in again (ADR-012).
 
 ⛔ **Do not take the shortcut of "hard-code `ICompanyInfoService` + stamp `SessionInfo.CompanyId` inside an overridden
 `Login`".** Northwind took it and removed it on 2026-08-28. It cost two silent wrong behaviours:

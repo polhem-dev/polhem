@@ -21,8 +21,6 @@ The `st_` prefix means "framework-owned table". It is **orthogonal to which data
 | Table | Purpose |
 |-------|---------|
 | `st_company` | Company list (per-tenant root). |
-| `st_group_user` | Accounts of a company group whose companies sit in different company databases, with their owner company ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)). Unused until sign-in reads it. |
-| `st_group_user_access` | Grants that let an `st_group_user` account enter another company of its group. Unused until sign-in reads it. |
 | `st_operator` | Operator accounts of the deployment, which belong to no company ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) decision 10). Unused until operator sign-in reads it. |
 | `st_session` | Session seeds, keyed by a hash of the access token (the token itself is not stored), with the account (`user_rowid`) and the company (`company_id`, `*` for an operator) of each. |
 | `st_api_key` | Issued API keys (`X-Api-Key`): application identity, stored as a hash. |
@@ -48,7 +46,7 @@ which keeps the companies of a shared database apart ([Database Settings §5.5](
 | `st_audit_rule` | Per-form audit rules (which forms record changes / views, see [ADR-027](../../../maintainers/adr/adr-027-audit-trail.md)). |
 | `st_user_query` | User queries: query criteria a user saved under a name for one form, personal or shared with the company. |
 | `st_user_query_default` | Each user's default user query per form, applied when the list opens. |
-| `st_user_access` | Grants that let an account of a group's head company enter another company of the group; not honoured without a group. Written only by `UserBusinessObject`, never by a form ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)). |
+| `st_user_access` | Grants that let an account of a group's head company enter another company of the group, kept in the head company's database; not honoured without a group. Written only by `UserBusinessObject`, never by a form ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md)). |
 
 > `st_department` / `st_employee` live in the company database despite their `st_` prefix — they are **framework-owned** (the record-scope and organisation tree features need them), not business data. Per-company business tables should use the `ft_` prefix.
 

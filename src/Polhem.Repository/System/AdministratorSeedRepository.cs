@@ -25,9 +25,6 @@ namespace Polhem.Repository.System
         // The cache group and key of a company's role permissions, which every process serving the company polls for.
         private const string RolePermissionsNotifyGroup = nameof(CompanyRolePermissions);
 
-        // A row of the cache-notify table that no cache entry uses; it is only locked.
-        private const string DatabaseChoiceLockKey = "AddCompany:DatabaseChoice";
-
         public AdministratorSeedRepository(IRepositoryContext ctx, Guid accessToken, string progId)
             : base(ctx, accessToken, progId, DbScope.Common)
         {
@@ -60,27 +57,39 @@ namespace Polhem.Repository.System
         // An account granted by the head company signs in to this company too, so the new one cannot take its login id.
         private void InsertUniqueUser(DbAccess companyAccess, DatabaseType companyType, AdministratorSeedRecord record)
         {
-            if (GroupAccountGrants.HeadCompanyOf(Context) is not { } headCompanyId)
+            if (GroupAccountGrants.HeadForUniqueness(Context) is not { } head || string.Equals(head.CompanyId, record.CompanyId, StringComparison.OrdinalIgnoreCase))
             {
                 companyAccess.Execute(InsertUser(companyType, Guid.NewGuid(), record));
                 return;
             }
 
-            long? lockRow = GroupAccountGrants.ReadLockRow(CreateDbAccess(record.CompanyDatabaseId), companyType, headCompanyId);
+            // No lock spans two databases; for a company in another one the check alone has to do (ADR-071).
+            if (!GroupAccountGrants.IsSameDatabase(head.DatabaseId, record.CompanyDatabaseId))
+            {
+                var headAccess = CreateDbAccess(head.DatabaseId);
+                if (GroupAccountGrants.IsGrantedLoginId(headAccess, headAccess.DatabaseType, head.CompanyId, record.CompanyId, record.UserId, Guid.Empty, null))
+                    throw GrantedLoginId(record);
+                companyAccess.Execute(InsertUser(companyType, Guid.NewGuid(), record));
+                return;
+            }
+
+            long? lockRow = GroupAccountGrants.ReadLockRow(CreateDbAccess(record.CompanyDatabaseId), companyType, head.CompanyId);
             using var connection = Context.ConnectionManager.CreateConnection(record.CompanyDatabaseId);
             connection.Open();
             using var transaction = connection.BeginTransaction();
             var dbAccess = new DbAccess(connection, companyType);
             GroupAccountGrants.Lock(dbAccess, companyType, lockRow, transaction);
-            if (GroupAccountGrants.IsGrantedLoginId(dbAccess, companyType, record.CompanyId, record.UserId, Guid.Empty, transaction))
+            if (GroupAccountGrants.IsGrantedLoginId(dbAccess, companyType, head.CompanyId, record.CompanyId, record.UserId, Guid.Empty, transaction))
             {
-                throw new InvalidOperationException(
-                    $"The head company already lets an account named '{record.UserId}' into the company '{record.CompanyId}'; " +
-                    "seed the administrator under another login id, or have the head company delete that grant first.");
+                throw GrantedLoginId(record);
             }
             companyAccess.Execute(InsertUser(companyType, Guid.NewGuid(), record), transaction);
             transaction.Commit();
         }
+
+        private static InvalidOperationException GrantedLoginId(AdministratorSeedRecord record)
+            => new($"The head company already lets an account named '{record.UserId}' into the company '{record.CompanyId}'; " +
+                "seed the administrator under another login id, or have the head company delete that grant first.");
 
         /// <inheritdoc/>
         public AdministratorRoleOutcome SeedAdministratorRole(AdministratorRoleRecord record)
@@ -112,7 +121,7 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
-        public CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role, bool requiresOwnDatabase)
+        public CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role)
         {
             ArgumentNullException.ThrowIfNull(record);
             ArgumentNullException.ThrowIfNull(role);
@@ -130,7 +139,7 @@ namespace Polhem.Repository.System
             }
 
             var companyRowId = Guid.NewGuid();
-            var reserved = ReserveCompany(commonType, companyRowId, record, requiresOwnDatabase);
+            var reserved = ReserveCompany(commonType, companyRowId, record);
             if (reserved != CompanyAddOutcome.Added) { return reserved; }
 
             CompanyAddOutcome written;
@@ -169,51 +178,20 @@ namespace Polhem.Repository.System
         // IMPORTANT: the disabled company row is written before the account, because the unique index on its id is what
         // lets only one of several concurrent calls go on. A call that wrote the account first could replace the password
         // of the administrator another call has just been told it created.
-        internal CompanyAddOutcome ReserveCompany(DatabaseType commonType, Guid companyRowId, AdministratorSeedRecord record, bool requiresOwnDatabase)
-            => TryReserveCompany(commonType, companyRowId, record, requiresOwnDatabase, canRetry: requiresOwnDatabase);
-
-        private CompanyAddOutcome TryReserveCompany(DatabaseType commonType, Guid companyRowId, AdministratorSeedRecord record,
-            bool requiresOwnDatabase, bool canRetry)
+        private CompanyAddOutcome ReserveCompany(DatabaseType commonType, Guid companyRowId, AdministratorSeedRecord record)
         {
             try
             {
-                using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
-                connection.Open();
-                using var transaction = connection.BeginTransaction();
-                var dbAccess = new DbAccess(connection, commonType);
-                if (requiresOwnDatabase)
-                {
-                    // The touched row stays locked until the commit, so concurrent calls check and insert one after the
-                    // other. Two rows on one database would keep the host of a group from starting.
-                    Context.CacheNotify?.Touch(DatabaseChoiceLockKey, transaction, commonType);
-                    if (SharesDatabase(dbAccess, transaction, commonType, record)) { return CompanyAddOutcome.DatabaseInUse; }
-                }
-                dbAccess.Execute(BuildInsertCompany(commonType, companyRowId, record, enabled: false), transaction);
-                transaction.Commit();
+                WriteCompany(commonType, BuildInsertCompany(commonType, companyRowId, record, enabled: false));
                 return CompanyAddOutcome.Added;
             }
             catch (DbException)
             {
                 // Either another call took the id, or the row was written and only the answer was lost.
                 var stored = FindRowId(CreateDbAccess(), commonType, CompanyTable, record.CompanyId);
-                if (stored == Guid.Empty)
-                {
-                    // On Oracle, concurrent calls that create the lock row fail on its key instead of waiting. The row
-                    // exists from then on, so a second try waits for it.
-                    if (!canRetry) { throw; }
-                    return TryReserveCompany(commonType, companyRowId, record, requiresOwnDatabase, canRetry: false);
-                }
+                if (stored == Guid.Empty) { throw; }
                 return stored == companyRowId ? CompanyAddOutcome.Added : CompanyAddOutcome.AlreadyExists;
             }
-        }
-
-        private static bool SharesDatabase(DbAccess dbAccess, DbTransaction transaction, DatabaseType commonType, AdministratorSeedRecord record)
-        {
-            string Q(string identifier) => commonType.QuoteIdentifier(identifier);
-            var rows = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable,
-                $"SELECT {Q("company_database_id")} FROM {Q(CompanyTable)} WHERE {Q(SysFields.Id)} <> {{0}}", record.CompanyId), transaction).Table!.Rows;
-            return rows.Cast<global::System.Data.DataRow>().Any(row => string.Equals(
-                ValueUtilities.CStr(row["company_database_id"]), record.CompanyDatabaseId, StringComparison.OrdinalIgnoreCase));
         }
 
         private bool IsEnabled(DatabaseType commonType, Guid companyRowId)
@@ -225,24 +203,24 @@ namespace Polhem.Repository.System
 
         private bool HoldsOtherAccounts(AdministratorSeedRecord record)
             => HoldsAccounts(CreateDbAccess(record.CompanyDatabaseId, record.CompanyId),
-                Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType, record.UserId);
+                Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType, record);
 
         // In a group a grant counts as well: one left under the id would let its account into the new company, and could
         // hold the administrator's login id.
-        private bool HoldsAccounts(DbAccess dbAccess, DatabaseType databaseType, string userId)
-            => HoldsOtherAccounts(dbAccess, databaseType, userId)
-               || (GroupAccountGrants.HeadCompanyOf(Context) != null && HoldsGrants(dbAccess, databaseType));
+        private bool HoldsAccounts(DbAccess dbAccess, DatabaseType databaseType, AdministratorSeedRecord record)
+            => HoldsOtherAccounts(dbAccess, databaseType, record.UserId)
+               || (GroupAccountGrants.HeadForUniqueness(Context) is { } head && HoldsGrants(CreateDbAccess(head.DatabaseId, record.CompanyId)));
 
-        private static bool HoldsGrants(DbAccess dbAccess, DatabaseType databaseType)
-            => Count(dbAccess,
-                $"SELECT COUNT(*) FROM {databaseType.QuoteIdentifier(GroupAccountGrants.AccessTable)} " +
-                $"WHERE {databaseType.QuoteIdentifier(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}") > 0;
+        private static bool HoldsGrants(DbAccess headAccess)
+            => Count(headAccess,
+                $"SELECT COUNT(*) FROM {headAccess.DatabaseType.QuoteIdentifier(GroupAccountGrants.AccessTable)} " +
+                $"WHERE {headAccess.DatabaseType.QuoteIdentifier(SysFields.CompanyId)} = {CommandTextVariable.CompanyId}") > 0;
 
         private CompanyAddOutcome WriteAdministrator(AdministratorSeedRecord record, AdministratorRoleRecord role)
         {
             var companyType = Context.ConnectionManager.GetConnectionInfo(record.CompanyDatabaseId).DatabaseType;
             var companyAccess = CreateDbAccess(record.CompanyDatabaseId, record.CompanyId);
-            if (HoldsAccounts(companyAccess, companyType, record.UserId)) { return CompanyAddOutcome.DatabaseHoldsAccounts; }
+            if (HoldsAccounts(companyAccess, companyType, record)) { return CompanyAddOutcome.DatabaseHoldsAccounts; }
 
             var storedRowId = FindUserRowId(companyAccess, companyType, record.UserId);
             var userRowId = storedRowId == Guid.Empty ? Guid.NewGuid() : storedRowId;

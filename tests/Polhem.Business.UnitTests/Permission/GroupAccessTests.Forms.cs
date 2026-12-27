@@ -18,6 +18,28 @@ namespace Polhem.Business.UnitTests.Permission
     public partial class GroupAccessTests
     {
         [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A role that lists a granted account does not pass to the company's own account with the same login id")]
+        public void RoleForm_OwnAccountWithSameLoginId_DoesNotTakeTheRole()
+        {
+            // Within one database the writers take turns, so the two cannot exist together.
+            if (!IsApart) { return; }
+            Arrange();
+            Grant(A);
+            InsertRole(A, "acct", _alice);
+            InsertUser(Guid.NewGuid(), A, "alice");
+            var role = new RoleBusinessObject(Context(true), SignIn(A, Guid.NewGuid()), SysProgIds.Role);
+            var rowId = ValueUtilities.CGuid(role.GetList(new GetListArgs { SelectFields = SysFields.RowId }).Table!.Rows[0][SysFields.RowId]);
+            var dataSet = role.GetData(new GetDataArgs { RowId = rowId }).DataSet!;
+            dataSet.AcceptChanges();
+            dataSet.Tables["Role"]!.Rows[0][SysFields.Name] = "Renamed";
+
+            Assert.Equal(PolhemMessages.RoleUserUnknown, Refusal(() => role.Save(new SaveArgs { DataSet = dataSet })));
+
+            Assert.Equal(_alice, ValueUtilities.CGuid(_fx.NewDbAccess(DatabaseOf(A)).Execute(new DbCommandSpec(DbCommandKind.Scalar,
+                "SELECT user_rowid FROM st_user_role WHERE sys_company_id = {0}", A)).Scalar!));
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
         [DisplayName("The account lookup offers the granted accounts after the owned ones, page by page, without the ones the company turned off")]
         public void GetLookup_IncludesGrantedAccounts()
         {
@@ -59,7 +81,7 @@ namespace Polhem.Business.UnitTests.Permission
                 table.Columns.Add(SysFields.RowId, typeof(Guid));
                 table.Columns.Add("user_rowid", typeof(Guid));
                 table.Rows.Add(Guid.NewGuid(), _alice);
-                return (Record.Exception(() => EmployeeAccountLink.Check(Context(GroupDatabaseMode.Single).Services, companyId, schema, dataSet)) as UserMessageException)?.MessageKey;
+                return (Record.Exception(() => EmployeeAccountLink.Check(Context(true).Services, companyId, schema, dataSet)) as UserMessageException)?.MessageKey;
             }
 
             Assert.Null(Link(A));
@@ -81,7 +103,7 @@ namespace Polhem.Business.UnitTests.Permission
             Grant(A);
             InsertRole(A, "acct", _alice);
             Enable(A, _alice, false);
-            var role = new RoleBusinessObject(Context(GroupDatabaseMode.Single), SignIn(A, Guid.NewGuid()), SysProgIds.Role);
+            var role = new RoleBusinessObject(Context(true), SignIn(A, Guid.NewGuid()), SysProgIds.Role);
             var rowId = ValueUtilities.CGuid(role.GetList(new GetListArgs { SelectFields = SysFields.RowId }).Table!.Rows[0][SysFields.RowId]);
             var dataSet = role.GetData(new GetDataArgs { RowId = rowId }).DataSet!;
             dataSet.AcceptChanges();

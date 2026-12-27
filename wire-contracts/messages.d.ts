@@ -81,8 +81,6 @@ export type ComparisonOperator = 'Equal' | 'NotEqual' | 'GreaterThan' | 'Greater
 
 export type DefineType = 'SystemSettings' | 'DatabaseSettings' | 'DbCategorySettings' | 'ProgramSettings' | 'TableSchema' | 'FormSchema' | 'FormLayout' | 'Language' | 'PermissionModels' | 'CurrencySettings' | 'UnitSettings' | 'MenuSettings' | 'PluginSettings';
 
-export type GroupDatabaseMode = 'None' | 'Single' | 'Multiple';
-
 export type LogicalOperator = 'And' | 'Or';
 
 export type LoginEvent = 'LoginSucceeded' | 'LoginFailed' | 'LockedOut' | 'Logout' | 'ServiceSessionCreated';
@@ -600,7 +598,6 @@ export interface ListCompaniesRequest {
 export interface ListCompaniesResponse {
   availableDatabaseIds?: string[];
   companies?: CompanySummary[];
-  groupDatabaseMode?: GroupDatabaseMode;
   headCompanyId?: string;
   isGroupDeployment?: boolean;
   parameters?: Parameter[];

@@ -5,10 +5,11 @@ namespace Polhem.Repository.Abstractions.System
     /// (<c>st_user_access</c>, ADR-071).
     /// </summary>
     /// <remarks>
-    /// Grants exist only in a company group whose companies share one database
-    /// (<see cref="Polhem.Definition.Identity.GroupDeployment"/>). Anywhere else a read answers nothing, whatever the table
-    /// holds, and a write throws <see cref="InvalidOperationException"/>. The head company is taken from the deployment's
-    /// settings and never from the caller.
+    /// Every grant is in the head company's database, next to the accounts it is about, also one to a company whose data is in
+    /// another database; the roles are in the company's own. The head company is taken from the deployment's settings
+    /// (<see cref="Polhem.Definition.Identity.GroupDeployment"/>) and never from the caller. Outside a group, or while the head
+    /// company is disabled, a read answers nothing, whatever the table holds, and a write throws
+    /// <see cref="InvalidOperationException"/>.
     /// <para>
     /// IMPORTANT: this repository does not know who is asking. The caller checks that the session is in the head company
     /// before it changes grants, and in the company itself before it turns one of them on or off.
@@ -19,35 +20,52 @@ namespace Polhem.Repository.Abstractions.System
         /// <summary>
         /// Lists the companies a head-company account was granted access to, those that disabled the grant included.
         /// </summary>
-        /// <param name="databaseId">The company database id.</param>
         /// <param name="userRowId">The account's row id.</param>
         /// <returns>The grants ordered by company id; empty when the head company does not own the account.</returns>
-        IReadOnlyList<CompanyGrantRow> ListGrants(string databaseId, Guid userRowId);
+        IReadOnlyList<CompanyGrantRow> ListGrants(Guid userRowId);
 
         /// <summary>
-        /// Adds and deletes grants of a head-company account in one transaction.
+        /// Adds and deletes grants of a head-company account. The grants are stored together or not at all.
         /// </summary>
-        /// <param name="databaseId">The company database id.</param>
         /// <param name="userRowId">The account's row id.</param>
-        /// <param name="addedCompanyIds">The companies to let the account into.</param>
-        /// <param name="removedCompanyIds">The companies to shut the account out of.</param>
+        /// <param name="addedCompanies">The companies to let the account into.</param>
+        /// <param name="removedCompanies">The companies to shut the account out of.</param>
         /// <returns>What was written, or why nothing was.</returns>
         /// <remarks>
         /// A company that already has a grant is left as it is, so adding it again does not undo that the company disabled
         /// it. A new grant starts without roles, and a deleted one takes the account's roles in that company with it.
         /// <para>
-        /// The login id check and the insert hold a lock that creating an account in the company also takes, so the two
-        /// cannot pass each other.
+        /// IMPORTANT: no transaction covers two databases. For a company in another database than the head company's, a new
+        /// grant is stored last: roles left there are deleted and the account's projection is written first
+        /// (<see cref="ICompanyUserProjection"/>), and when either fails no grant is stored. A deleted grant is the other way
+        /// round: the roles stay until the caller has ended the sessions and calls <see cref="DeleteRoles"/> for each of
+        /// <see cref="CompanyGrantChange.RolesToDelete"/>.
+        /// </para>
+        /// <para>
+        /// In the head company's database, the login id check and the insert hold a lock that creating an account there also
+        /// takes, so the two cannot pass each other. An account created in another database can; the company's own account
+        /// then wins (<see cref="ICompanyUserRepository.FindAccount(string, string, string)"/>).
         /// </para>
         /// </remarks>
-        CompanyGrantChange ChangeGrants(string databaseId, Guid userRowId,
-            IReadOnlyCollection<string> addedCompanyIds, IReadOnlyCollection<string> removedCompanyIds);
+        CompanyGrantChange ChangeGrants(Guid userRowId,
+            IReadOnlyCollection<CompanyDatabase> addedCompanies, IReadOnlyCollection<CompanyDatabase> removedCompanies);
+
+        /// <summary>
+        /// Deletes the roles an account holds in a company it was shut out of.
+        /// </summary>
+        /// <param name="company">The company, other than the head company, and its database.</param>
+        /// <param name="userRowId">The account's row id.</param>
+        /// <remarks>
+        /// The roles give nothing without a grant. When this fails, a later grant to the company deletes them before it is
+        /// stored.
+        /// </remarks>
+        void DeleteRoles(CompanyDatabase company, Guid userRowId);
 
         /// <summary>
         /// Lists the head-company accounts granted to a company with the roles they hold there, those whose grant the company
         /// disabled included.
         /// </summary>
-        /// <param name="databaseId">The company database id.</param>
+        /// <param name="databaseId">The database of the company, which holds the roles.</param>
         /// <param name="companyId">The company the accounts were granted to.</param>
         /// <returns>The accounts ordered by login id.</returns>
         IReadOnlyList<GroupAccountRow> ListGroupAccounts(string databaseId, string companyId);
@@ -55,11 +73,10 @@ namespace Polhem.Repository.Abstractions.System
         /// <summary>
         /// Turns a grant to a company on or off.
         /// </summary>
-        /// <param name="databaseId">The company database id.</param>
         /// <param name="companyId">The company the grant opens.</param>
         /// <param name="userRowId">The account's row id.</param>
         /// <param name="enabled">Whether the company accepts the grant.</param>
         /// <returns><c>false</c> when the company has no such grant.</returns>
-        bool SetGrantEnabled(string databaseId, string companyId, Guid userRowId, bool enabled);
+        bool SetGrantEnabled(string companyId, Guid userRowId, bool enabled);
     }
 }

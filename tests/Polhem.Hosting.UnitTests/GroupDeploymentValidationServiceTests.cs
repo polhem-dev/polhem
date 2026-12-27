@@ -17,12 +17,11 @@ namespace Polhem.Hosting.UnitTests
         private static CompanySummary Company(string id, string databaseId = "main", bool enabled = true)
             => new() { CompanyId = id, CompanyName = id, CompanyDatabaseId = databaseId, Enabled = enabled };
 
-        private static async Task<string?> StartAsync(string headCompanyId, GroupDatabaseMode mode, params CompanySummary[] companies)
+        private static async Task<string?> StartAsync(string headCompanyId, params CompanySummary[] companies)
         {
             var settings = new SystemSettings();
             settings.CommonConfiguration.IsGroupDeployment = true;
             settings.BackendConfiguration.HeadCompanyId = headCompanyId;
-            settings.BackendConfiguration.GroupDatabaseMode = mode;
             var service = new GroupDeploymentValidationService(new GroupDeployment(settings), new StubCompanies(companies));
 
             var exception = await Record.ExceptionAsync(() => service.StartAsync(CancellationToken.None));
@@ -42,46 +41,26 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [Fact]
-        [DisplayName("A group whose companies match its settings starts in either database mode")]
+        [DisplayName("A group with an enabled head company starts, however its companies share the databases")]
         public async Task StartAsync_MatchingGroup_Starts()
         {
-            Assert.Null(await StartAsync("HQ", GroupDatabaseMode.Single, Company("hq"), Company("sub", "MAIN")));
-            Assert.Null(await StartAsync("hq", GroupDatabaseMode.Multiple, Company("hq"), Company("sub", "east")));
+            Assert.Null(await StartAsync("HQ", Company("hq"), Company("sub", "MAIN")));
+            Assert.Null(await StartAsync("hq", Company("hq"), Company("same"), Company("a", "east"), Company("b", "East", enabled: false)));
         }
 
         [Fact]
-        [DisplayName("A group without a head company or a database mode setting does not start and names the setting")]
+        [DisplayName("A group without a head company setting does not start and names the setting")]
         public async Task StartAsync_MissingSetting_Throws()
         {
-            Assert.Contains("HeadCompanyId", await StartAsync("", GroupDatabaseMode.Single, Company("hq")), StringComparison.Ordinal);
-            Assert.Contains("GroupDatabaseMode", await StartAsync("hq", GroupDatabaseMode.None, Company("hq")), StringComparison.Ordinal);
+            Assert.Contains("HeadCompanyId", await StartAsync("", Company("hq")), StringComparison.Ordinal);
         }
 
         [Fact]
         [DisplayName("A group whose head company does not exist or is disabled does not start")]
         public async Task StartAsync_NoUsableHeadCompany_Throws()
         {
-            Assert.Contains("'hq' does not exist", await StartAsync("hq", GroupDatabaseMode.Single, Company("sub")), StringComparison.Ordinal);
-            Assert.Contains("'hq' is disabled", await StartAsync("hq", GroupDatabaseMode.Single, Company("hq", enabled: false)), StringComparison.Ordinal);
-        }
-
-        [Fact]
-        [DisplayName("A group with one database does not start when a company uses another, a disabled one included")]
-        public async Task StartAsync_SingleWithSecondDatabase_Throws()
-        {
-            var message = await StartAsync("hq", GroupDatabaseMode.Single, Company("hq"), Company("sub", "east", enabled: false));
-
-            Assert.Contains("'sub'", message, StringComparison.Ordinal);
-            Assert.Contains("'east'", message, StringComparison.Ordinal);
-        }
-
-        [Fact]
-        [DisplayName("A group with a database per company does not start when two companies share one")]
-        public async Task StartAsync_MultipleWithSharedDatabase_Throws()
-        {
-            var message = await StartAsync("hq", GroupDatabaseMode.Multiple, Company("hq"), Company("a", "east"), Company("b", "East"));
-
-            Assert.Contains("'a', 'b'", message, StringComparison.Ordinal);
+            Assert.Contains("'hq' does not exist", await StartAsync("hq", Company("sub")), StringComparison.Ordinal);
+            Assert.Contains("'hq' is disabled", await StartAsync("hq", Company("hq", enabled: false)), StringComparison.Ordinal);
         }
 
         [Fact]
@@ -91,7 +70,6 @@ namespace Polhem.Hosting.UnitTests
             var settings = new SystemSettings();
             settings.CommonConfiguration.IsGroupDeployment = true;
             settings.BackendConfiguration.HeadCompanyId = "hq";
-            settings.BackendConfiguration.GroupDatabaseMode = GroupDatabaseMode.Single;
             var service = new GroupDeploymentValidationService(new GroupDeployment(settings), new StubCompanies(null, new StubDbException()));
 
             var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => service.StartAsync(CancellationToken.None));

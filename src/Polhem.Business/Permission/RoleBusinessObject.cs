@@ -219,6 +219,8 @@ namespace Polhem.Business.Permission
             var table = dataSet.Tables[UserTableName]!;
             if (!table.Columns.Contains(UserRowIdField)) { table.Columns.Add(UserRowIdField, typeof(Guid)); }
             bool hasUserId = table.Columns.Contains(UserIdField);
+            Func<Guid, string>? userIdOf = null;
+            string UserIdOf(Guid rowId) => (userIdOf ??= UserIdReader())(rowId);
 
             var seen = new HashSet<Guid>();
             foreach (var row in PermissionFormSupport.LiveRows(dataSet, UserTableName))
@@ -226,7 +228,7 @@ namespace Polhem.Business.Permission
                 var storedRowId = ValueUtilities.CGuid(row[UserRowIdField]);
                 string userId = hasUserId ? ValueUtilities.CStr(row[UserIdField]).Trim() : string.Empty;
                 bool byRowId = userId.Length == 0;
-                if (byRowId) { userId = GetUserId(storedRowId); }
+                if (byRowId) { userId = UserIdOf(storedRowId); }
 
                 var userRowId = ResolveUserRowId(userId);
                 if (userRowId == Guid.Empty || (byRowId && userRowId != storedRowId))
@@ -256,14 +258,13 @@ namespace Polhem.Business.Permission
             if (!table.Columns.Contains(UserIdField)) { table.AddColumn(UserIdField, FieldDbType.String); }
             if (!table.Columns.Contains(UserRowIdField) || table.Rows.Count == 0) { return; }
 
-            var users = Services.GetService<IRepositoryFactory>()?.Create<ICompanyUserRepository>(AccessToken);
-            string? databaseId = CompanyDatabaseId();
-            if (users is null || databaseId is null) { return; }
+            if (Services.GetService<IRepositoryFactory>() is null || CompanyDatabaseId() is null) { return; }
+            var userIdOf = UserIdReader();
             bool unchanged = table.GetChanges() is null;
             foreach (DataRow row in table.Rows)
             {
                 if (row.RowState == DataRowState.Deleted) { continue; }
-                row[UserIdField] = users.GetUserId(databaseId, ValueUtilities.CGuid(row[UserRowIdField]));
+                row[UserIdField] = userIdOf(ValueUtilities.CGuid(row[UserRowIdField]));
             }
             // The login ids are read, not entered: the record must not look edited.
             if (unchanged) { table.AcceptChanges(); }
@@ -310,16 +311,35 @@ namespace Polhem.Business.Permission
                 ?? Guid.Empty;
         }
 
-        private string GetUserId(Guid userRowId)
+        /// <summary>
+        /// Gets a function that reads login ids by row id: of the accounts in the company's database, and of those the group's
+        /// head company granted to the company, whose list is read once and only when a row needs it.
+        /// </summary>
+        /// <remarks>
+        /// IMPORTANT: a projection is not read. The operator's client sends the login id back, and the save goes by it, so an
+        /// outdated one could hand the role to another account. For the same reason a granted account gets no login id while the
+        /// company owns an account with it, and the save refuses the row instead of passing the role on.
+        /// </remarks>
+        private Func<Guid, string> UserIdReader()
         {
+            string? companyId = CompanyScope.CompanyId;
             string? databaseId = CompanyDatabaseId();
-            return userRowId == Guid.Empty || databaseId is null
-                ? string.Empty
-                : Services.GetService<IRepositoryFactory>()?.Create<ICompanyUserRepository>(AccessToken).GetUserId(databaseId, userRowId)
-                    ?? string.Empty;
+            if (string.IsNullOrEmpty(companyId) || databaseId is null || Services.GetService<IRepositoryFactory>() is not { } factory)
+                return _ => string.Empty;
+
+            var users = factory.Create<ICompanyUserRepository>(AccessToken);
+            var granted = new Lazy<Dictionary<Guid, string>>(() => GroupAccounts.List(Services, databaseId, companyId)
+                .ToDictionary(row => row.Account.RowId, row => row.Account.UserId));
+            return userRowId =>
+            {
+                if (userRowId == Guid.Empty) { return string.Empty; }
+                string userId = users.GetUserId(databaseId, userRowId);
+                if (userId.Length > 0 || !granted.Value.TryGetValue(userRowId, out string? grantedId)) { return userId; }
+                return users.FindAccount(databaseId, companyId, grantedId) is { } other && other.RowId != userRowId ? string.Empty : grantedId;
+            };
         }
 
-        // The database of the session's company, which holds the accounts the company works with.
+        // The database of the session's company. An account granted to it may be in the head company's.
         private string? CompanyDatabaseId()
         {
             string? companyId = CompanyScope.CompanyId;

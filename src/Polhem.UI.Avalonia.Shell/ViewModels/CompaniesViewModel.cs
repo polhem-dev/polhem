@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Polhem.Api.Core.Messages.System;
-using Polhem.Definition.Settings;
 using Polhem.UI.Avalonia.Shell.Localization;
 using Polhem.UI.Avalonia.Shell.Operators;
 using Polhem.UI.Core.Operators;
@@ -101,11 +100,9 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         }
 
         private static string DescribeGroup(ListCompaniesResponse response)
-        {
-            if (!response.IsGroupDeployment) { return string.Empty; }
-            var key = response.GroupDatabaseMode == GroupDatabaseMode.Multiple ? "Operator_CompanyGroupMultiple" : "Operator_CompanyGroupSingle";
-            return ShellLocalizer.Current.Format(key, response.HeadCompanyId);
-        }
+            => response.IsGroupDeployment
+                ? ShellLocalizer.Current.Format("Operator_CompanyGroup", response.HeadCompanyId)
+                : string.Empty;
 
         private void ApplySearch() => Rows = [.. _companies.Where(row => OperatorConsoleRules.Matches(row.Company, Search))];
     }

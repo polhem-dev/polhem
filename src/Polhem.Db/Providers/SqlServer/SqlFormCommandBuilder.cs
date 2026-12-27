@@ -9,10 +9,10 @@ namespace Polhem.Db.Providers.SqlServer
     /// <summary>
     /// SQL Server form-related SQL command builder, generating Select, Count, and Delete statements.
     /// </summary>
-    public sealed class SqlFormCommandBuilder : IFormCommandBuilder, IGrantedAccountJoins
+    public sealed class SqlFormCommandBuilder : IFormCommandBuilder, IGroupAccountJoins
     {
         private readonly IDefineAccess _defineAccess;
-        private bool _joinGrantedAccounts;
+        private GroupAccountJoin _groupAccounts;
 
         /// <summary>
         /// Initializes a new instance of <see cref="SqlFormCommandBuilder"/> using the specified form schema.
@@ -31,10 +31,10 @@ namespace Polhem.Db.Providers.SqlServer
         private FormSchema FormSchema { get; }
 
         /// <inheritdoc/>
-        bool IGrantedAccountJoins.JoinGrantedAccounts
+        GroupAccountJoin IGroupAccountJoins.GroupAccounts
         {
-            get => _joinGrantedAccounts;
-            set => _joinGrantedAccounts = value;
+            get => _groupAccounts;
+            set => _groupAccounts = value;
         }
 
         /// <summary>
@@ -45,7 +45,7 @@ namespace Polhem.Db.Providers.SqlServer
         public DbCommandSpec BuildSelect(string tableName, FormSelectQuery query)
         {
             ArgumentNullException.ThrowIfNull(query);
-            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLServer, _defineAccess) { JoinGrantedAccounts = _joinGrantedAccounts };
+            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLServer, _defineAccess) { GroupAccounts = _groupAccounts };
             return builder.Build(tableName, query.SelectFields, query.Filter, query.SortFields, query.Skip, query.Take);
         }
 
@@ -56,7 +56,7 @@ namespace Polhem.Db.Providers.SqlServer
         /// <param name="filter">The filter condition.</param>
         public DbCommandSpec BuildCount(string tableName, FilterNode? filter)
         {
-            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLServer, _defineAccess) { JoinGrantedAccounts = _joinGrantedAccounts };
+            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLServer, _defineAccess) { GroupAccounts = _groupAccounts };
             return builder.BuildCount(tableName, filter);
         }
 

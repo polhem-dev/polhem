@@ -12,10 +12,10 @@ namespace Polhem.Db.Providers.Sqlite
     /// <see cref="PostgreSql.PgFormCommandBuilder"/> for the SQLite provider; each method
     /// delegates to the dialect-agnostic cores in <see cref="Polhem.Db.Dml"/>.
     /// </summary>
-    public sealed class SqliteFormCommandBuilder : IFormCommandBuilder, IGrantedAccountJoins
+    public sealed class SqliteFormCommandBuilder : IFormCommandBuilder, IGroupAccountJoins
     {
         private readonly IDefineAccess _defineAccess;
-        private bool _joinGrantedAccounts;
+        private GroupAccountJoin _groupAccounts;
 
         /// <summary>
         /// Initializes a new instance of <see cref="SqliteFormCommandBuilder"/> using the specified form schema.
@@ -34,10 +34,10 @@ namespace Polhem.Db.Providers.Sqlite
         private FormSchema FormSchema { get; }
 
         /// <inheritdoc/>
-        bool IGrantedAccountJoins.JoinGrantedAccounts
+        GroupAccountJoin IGroupAccountJoins.GroupAccounts
         {
-            get => _joinGrantedAccounts;
-            set => _joinGrantedAccounts = value;
+            get => _groupAccounts;
+            set => _groupAccounts = value;
         }
 
         /// <summary>
@@ -48,7 +48,7 @@ namespace Polhem.Db.Providers.Sqlite
         public DbCommandSpec BuildSelect(string tableName, FormSelectQuery query)
         {
             ArgumentNullException.ThrowIfNull(query);
-            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLite, _defineAccess) { JoinGrantedAccounts = _joinGrantedAccounts };
+            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLite, _defineAccess) { GroupAccounts = _groupAccounts };
             return builder.Build(tableName, query.SelectFields, query.Filter, query.SortFields, query.Skip, query.Take);
         }
 
@@ -59,7 +59,7 @@ namespace Polhem.Db.Providers.Sqlite
         /// <param name="filter">The filter condition.</param>
         public DbCommandSpec BuildCount(string tableName, FilterNode? filter)
         {
-            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLite, _defineAccess) { JoinGrantedAccounts = _joinGrantedAccounts };
+            var builder = new SelectCommandBuilder(FormSchema, DatabaseType.SQLite, _defineAccess) { GroupAccounts = _groupAccounts };
             return builder.BuildCount(tableName, filter);
         }
 

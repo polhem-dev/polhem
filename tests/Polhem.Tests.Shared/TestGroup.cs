@@ -3,6 +3,7 @@ using Polhem.Business.Session;
 using Polhem.Db;
 using Polhem.Db.CacheNotify;
 using Polhem.Db.Manager;
+using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Settings;
 using Polhem.Definition.Storage;
@@ -21,15 +22,26 @@ namespace Polhem.Tests.Shared
         /// Builds the group settings a server would read from its <c>SystemSettings.xml</c>.
         /// </summary>
         /// <param name="headCompanyId">The head company.</param>
-        /// <param name="mode">Where the companies keep their data; <see cref="GroupDatabaseMode.None"/> is no group.</param>
-        public static GroupDeployment Deployment(string headCompanyId, GroupDatabaseMode mode)
+        /// <param name="isGroup">Whether the deployment is a group; <c>false</c> leaves the head company without effect.</param>
+        public static GroupDeployment Deployment(string headCompanyId, bool isGroup = true)
         {
             var settings = new SystemSettings();
-            settings.CommonConfiguration.IsGroupDeployment = mode != GroupDatabaseMode.None;
+            settings.CommonConfiguration.IsGroupDeployment = isGroup;
             settings.BackendConfiguration.HeadCompanyId = headCompanyId;
-            settings.BackendConfiguration.GroupDatabaseMode = mode;
             return new GroupDeployment(settings);
         }
+
+        /// <summary>
+        /// Waits until no other test, in this process or another, changes grants with a head company in the same database.
+        /// </summary>
+        /// <param name="headDatabase">The provider whose company database holds the head company.</param>
+        /// <returns>What to dispose when the test is over.</returns>
+        /// <remarks>
+        /// A deployment has one head company, whose row the changes of grants lock in turn. Tests bring one each, so two of them
+        /// lock different rows of <c>st_user</c>, and on SQL Server the login id check of each can then wait for the other's.
+        /// </remarks>
+        public static IDisposable HoldDatabase(DatabaseType headDatabase)
+            => CrossProcessLock.Acquire($"polhem-test-group-{headDatabase}.lock", TimeSpan.FromMinutes(2));
 
         /// <summary>
         /// Builds the service overrides that make the fixture's server run as a group: the group settings, the

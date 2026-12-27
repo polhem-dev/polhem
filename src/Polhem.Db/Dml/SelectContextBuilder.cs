@@ -36,7 +36,7 @@ namespace Polhem.Db.Dml
         /// <summary>
         /// Gets whether a join to the account table also reads the accounts granted to the main row's company.
         /// </summary>
-        internal bool JoinGrantedAccounts { get; init; }
+        internal GroupAccountJoin GroupAccounts { get; init; }
 
         /// <summary>
         /// Builds and returns the <see cref="SelectContext"/>.
@@ -152,7 +152,7 @@ namespace Polhem.Db.Dml
                 RightAlias = GetActiveTableAlias(),
                 RightField = SysFields.RowId,
                 MatchCompany = matchCompany,
-                MatchGrantedAccounts = JoinGrantedAccounts && matchCompany && StringUtilities.IsEquals(rightTable, AccountTable),
+                GroupAccounts = matchCompany && StringUtilities.IsEquals(rightTable, AccountTable) ? GroupAccounts : GroupAccountJoin.None,
             };
             context.Joins.Add(join);
             return join;

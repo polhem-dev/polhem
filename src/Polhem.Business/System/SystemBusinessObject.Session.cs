@@ -1,4 +1,7 @@
+using System.Data.Common;
+using System.Net.Sockets;
 using System.Security.Cryptography;
+using Microsoft.Extensions.Logging;
 using Polhem.Core;
 using Polhem.Core.Exceptions;
 using Polhem.Core.Security;
@@ -8,6 +11,7 @@ using Polhem.Definition.Logging;
 using Polhem.Definition.Settings;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Repository.Abstractions.System;
+using Polhem.Business.Permission;
 using Polhem.Business.Security;
 using Polhem.Business.Session;
 using Polhem.Definition.Identity;
@@ -28,8 +32,9 @@ namespace Polhem.Business.System
         /// </summary>
         /// <param name="args">The input arguments.</param>
         /// <remarks>
-        /// The account is looked up in the company database's <c>st_user</c>: an account the company owns, or a group
-        /// account with an enabled grant to it (ADR-071). A disabled account, a disabled grant, an unknown or disabled
+        /// The account is looked up in the company database's <c>st_user</c>, and when the company owns none with the login id,
+        /// among the accounts of the group's head company with an enabled grant to it, in that company's database (ADR-071).
+        /// A wrong password for the company's own account ends there. A disabled account, a disabled grant, an unknown or disabled
         /// company and a wrong password all fail with the same
         /// <see cref="PolhemMessages.LoginInvalidCredentials"/> message, so a caller learns neither which company ids
         /// exist nor which accounts a company has.
@@ -285,6 +290,7 @@ namespace Polhem.Business.System
                 SessionInfoService.Remove(accessToken);
                 return null;
             }
+            GroupAccounts.RepairProjection(Services, binding.Company, binding.Account);
             return (sessionInfo, binding);
         }
 
@@ -380,8 +386,8 @@ namespace Polhem.Business.System
         /// <param name="args">The login arguments.</param>
         /// <param name="company">The company the sign-in names; it exists and is enabled.</param>
         /// <returns>
-        /// The row id of the account in the company database's <c>st_user</c>, or <see cref="Guid.Empty"/> when
-        /// authentication failed.
+        /// The row id of the account in <c>st_user</c> of its owner's database, or <see cref="Guid.Empty"/> when authentication
+        /// failed.
         /// </returns>
         /// <remarks>
         /// The default implementation finds the account with
@@ -389,7 +395,7 @@ namespace Polhem.Business.System
         /// account granted to it) and verifies the password against the stored hash with
         /// <see cref="ICompanyUserRepository.VerifyPassword"/>. Override in subclasses that check the credential
         /// against something else (a directory service, an identity provider); the override still returns the row of
-        /// the company's <c>st_user</c> the person works as, because roles, record scope and the session seed all name
+        /// the account the person works as, because roles, record scope and the session seed all name
         /// the account by that row.
         /// <para>
         /// Whatever an override returns, <see cref="Login"/> then binds the session through
@@ -428,7 +434,7 @@ namespace Polhem.Business.System
             var repo = Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>();
             var account = StringUtilities.IsEmpty(args.UserId)
                 ? null
-                : repo.FindAccount(company.CompanyDatabaseId, company.CompanyId, args.UserId);
+                : FindSignInAccount(repo, company, args.UserId);
             // WARNING: as in `OperatorLogin`, the database may match an id the tracker counts as another one. Accepting
             // such a match would give each spelling its own failure count and defeat the lockout. The decoy
             // verification below then runs, as for an unknown account.
@@ -444,7 +450,8 @@ namespace Polhem.Business.System
                 : null;
             _isGrantLocked = isGranted && grantAttempt is null;
             var rowId = _isGrantLocked ? Guid.Empty : account?.RowId ?? Guid.Empty;
-            if (!repo.VerifyPassword(company.CompanyDatabaseId, rowId, args.Password ?? string.Empty, out string stamp))
+            string databaseId = account is null ? company.CompanyDatabaseId : GroupAccounts.DatabaseOf(Services, company, account.OwnerCompanyId);
+            if (!repo.VerifyPassword(databaseId, rowId, args.Password ?? string.Empty, out string stamp))
             {
                 grantAttempt?.RecordFailure();
                 return Guid.Empty;
@@ -452,6 +459,33 @@ namespace Polhem.Business.System
             grantAttempt?.Succeed();
             _verifiedAccount = (rowId, stamp);
             return rowId;
+        }
+
+        /// <summary>
+        /// Finds the account a login id names in a company, and none when the head company's database, which only granted
+        /// accounts need, does not answer.
+        /// </summary>
+        /// <remarks>
+        /// IMPORTANT: that database is asked only for an id the company does not own. An error to the caller would therefore tell
+        /// which ids the company owns, and the attempt would be neither counted nor audited. The answer still takes as long as the
+        /// connection attempt does, so its time can tell the two apart while the outage lasts.
+        /// </remarks>
+        private CompanyUserRow? FindSignInAccount(ICompanyUserRepository repository, CompanyInfo company, string userId)
+        {
+            try
+            {
+                return repository.FindAccount(company.CompanyDatabaseId, company.CompanyId, userId);
+            }
+            catch (Exception ex) when (ex is DbException or InvalidOperationException or TimeoutException or KeyNotFoundException
+                    or ArgumentException or SocketException
+                && Services.GetService<GroupDeployment>() is { IsGroup: true } group && !group.IsHeadCompany(company.CompanyId))
+            {
+                // This read needs the company's own database alone, so it throws when that one is the cause.
+                repository.GetUserId(company.CompanyDatabaseId, Guid.NewGuid());
+                Services.GetService<ILoggerFactory>()?.CreateLogger<SystemBusinessObject>().LogError(ex,
+                    "The accounts the head company granted to '{CompanyId}' could not be read, so none of them can sign in there.", company.CompanyId);
+                return null;
+            }
         }
 
         // The account and the password the default authentication verified. An override that checks another directory
@@ -463,7 +497,7 @@ namespace Polhem.Business.System
 
         /// <summary>
         /// Fills <see cref="SessionInfo.TimeZone"/> and <see cref="SessionInfo.Culture"/> from the account's
-        /// <c>st_user</c> row in the company database, falling back to
+        /// <c>st_user</c> row in its owner's database, falling back to
         /// <see cref="BackendConfiguration.DefaultTimeZone"/> and
         /// <see cref="CommonConfiguration.DefaultLanguage"/> respectively.
         /// </summary>
@@ -478,8 +512,8 @@ namespace Polhem.Business.System
         /// An unset or blank account value falls back to the deployment-wide default rather than failing the sign-in.
         /// A deployment that wants UTC sets <c>DefaultTimeZone</c> to an empty string.
         ///
-        /// The account row is the one the company database holds: the owner company's database, since a grant only
-        /// joins companies that share a database (ADR-071). Both values are read in a single query because both are
+        /// The account row is the one in the database of the company that owns the account, which for an account granted by
+        /// the group's head company can be another one than <paramref name="company"/>'s (ADR-071). Both values are read in a single query because both are
         /// needed on every sign-in and live in the same row.
         /// </remarks>
         protected virtual void ApplyUserLocale(SessionInfo sessionInfo, CompanyInfo company)
@@ -488,7 +522,7 @@ namespace Polhem.Business.System
             ArgumentNullException.ThrowIfNull(company);
 
             var repo = Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>();
-            var locale = repo.GetLocale(company.CompanyDatabaseId, sessionInfo.UserRowId);
+            var locale = repo.GetLocale(GroupAccounts.DatabaseOf(Services, company, sessionInfo.OwnerCompanyId), sessionInfo.UserRowId);
             var settings = DefineAccess.GetSystemSettings();
             sessionInfo.TimeZone = StringUtilities.IsNotEmpty(locale.TimeZone)
                 ? locale.TimeZone

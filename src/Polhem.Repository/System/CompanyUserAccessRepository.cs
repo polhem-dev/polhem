@@ -9,7 +9,8 @@ using Polhem.Repository.Abstractions.System;
 namespace Polhem.Repository.System
 {
     /// <summary>
-    /// Default <see cref="ICompanyUserAccessRepository"/> over <c>st_user_access</c> of a company database.
+    /// Default <see cref="ICompanyUserAccessRepository"/> over <c>st_user_access</c> of the head company's database and
+    /// the roles in the companies' own.
     /// </summary>
     internal sealed class CompanyUserAccessRepository : RepositoryBase, ICompanyUserAccessRepository
     {
@@ -28,7 +29,8 @@ namespace Polhem.Repository.System
         /// <param name="accessToken">The current request's access token.</param>
         /// <param name="progId">Unused on the framework axis; accepted for signature uniformity.</param>
         /// <remarks>
-        /// Declares no scope, like <see cref="CompanyUserRepository"/>: the caller names the company database.
+        /// Declares no scope, like <see cref="CompanyUserRepository"/>: the grants are always in the head company's database, and
+        /// the caller names the one of another company.
         /// </remarks>
         public CompanyUserAccessRepository(IRepositoryContext ctx, Guid accessToken, string progId)
             : base(ctx, accessToken, progId, null)
@@ -36,68 +38,100 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
-        public IReadOnlyList<CompanyGrantRow> ListGrants(string databaseId, Guid userRowId)
+        public IReadOnlyList<CompanyGrantRow> ListGrants(Guid userRowId)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
-            if (GroupAccountGrants.HeadCompanyOf(Context) is not { } headCompanyId || userRowId == Guid.Empty) { return []; }
+            if (userRowId == Guid.Empty || GroupAccountGrants.HeadOf(Context) is not { } head) { return []; }
 
-            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
+            var dbType = TypeOf(head.DatabaseId);
             string Q(string identifier) => dbType.QuoteIdentifier(identifier);
             string sql =
                 $"SELECT a.{Q(SysFields.CompanyId)}, a.{Q(EnabledColumn)} FROM {Q(AccessTable)} a " +
                 $"INNER JOIN {Q(UserTable)} u ON u.{Q(SysFields.RowId)} = a.{Q(UserRowIdColumn)} " +
                 $"WHERE a.{Q(UserRowIdColumn)} = {{0}} AND u.{Q(SysFields.CompanyId)} = {{1}} ORDER BY a.{Q(SysFields.CompanyId)}";
-            var table = CreateDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, userRowId, headCompanyId)).Table!;
+            var table = CreateDbAccess(head.DatabaseId).Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, userRowId, head.CompanyId)).Table!;
             return [.. table.Rows.Cast<DataRow>().Select(row => new CompanyGrantRow(ValueUtilities.CStr(row[0]).Trim(), ValueUtilities.CBool(row[1])))];
         }
 
         /// <inheritdoc/>
-        public CompanyGrantChange ChangeGrants(string databaseId, Guid userRowId,
-            IReadOnlyCollection<string> addedCompanyIds, IReadOnlyCollection<string> removedCompanyIds)
+        public CompanyGrantChange ChangeGrants(Guid userRowId,
+            IReadOnlyCollection<CompanyDatabase> addedCompanies, IReadOnlyCollection<CompanyDatabase> removedCompanies)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
-            ArgumentNullException.ThrowIfNull(addedCompanyIds);
-            ArgumentNullException.ThrowIfNull(removedCompanyIds);
-            string headCompanyId = RequireHeadCompany();
-            if (addedCompanyIds.Concat(removedCompanyIds).Any(id =>
-                    string.IsNullOrWhiteSpace(id) || string.Equals(id, headCompanyId, StringComparison.OrdinalIgnoreCase)))
+            ArgumentNullException.ThrowIfNull(addedCompanies);
+            ArgumentNullException.ThrowIfNull(removedCompanies);
+            var head = RequireHead();
+            if (addedCompanies.Concat(removedCompanies).Any(item => string.IsNullOrWhiteSpace(item.CompanyId)
+                    || string.IsNullOrWhiteSpace(item.DatabaseId)
+                    || string.Equals(item.CompanyId, head.CompanyId, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new ArgumentException("A grant names a company of the group other than the head company.", nameof(addedCompanyIds));
+                throw new ArgumentException("A grant names a company of the group other than the head company, and its database.", nameof(addedCompanies));
+            }
+            CompanyDatabase[] adding = [.. addedCompanies.DistinctBy(item => item.CompanyId, StringComparer.OrdinalIgnoreCase)];
+            CompanyDatabase[] removing = [.. removedCompanies.DistinctBy(item => item.CompanyId, StringComparer.OrdinalIgnoreCase)];
+            bool IsElsewhere(CompanyDatabase item) => !GroupAccountGrants.IsSameDatabase(item.DatabaseId, head.DatabaseId);
+
+            // IMPORTANT: the companies in other databases are prepared before the transaction starts. Holding the lock while
+            // another database is slow would block the head company's sign-ins, and nothing prepared gives a right.
+            var prepared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (adding.Any(IsElsewhere))
+            {
+                if (!PrepareElsewhere(head, userRowId, [.. adding.Where(IsElsewhere)], prepared, out var taken))
+                    return new CompanyGrantChange { AccountFound = taken.Count > 0, ConflictingCompanies = taken };
             }
 
-            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
-            long? lockRow = GroupAccountGrants.ReadLockRow(CreateDbAccess(databaseId), dbType, headCompanyId);
+            var dbType = TypeOf(head.DatabaseId);
+            long? lockRow = GroupAccountGrants.ReadLockRow(CreateDbAccess(head.DatabaseId), dbType, head.CompanyId);
 
-            using var connection = Context.ConnectionManager.CreateConnection(databaseId);
+            using var connection = Context.ConnectionManager.CreateConnection(head.DatabaseId);
             connection.Open();
             using var transaction = connection.BeginTransaction();
             var dbAccess = new DbAccess(connection, dbType);
             GroupAccountGrants.Lock(dbAccess, dbType, lockRow, transaction);
 
-            string? userId = ReadOwnedLoginId(dbAccess, dbType, headCompanyId, userRowId, transaction);
+            string? userId = ReadOwnedLoginId(dbAccess, dbType, head.CompanyId, userRowId, transaction);
             if (userId == null) { return new CompanyGrantChange(); }
 
             var granted = ReadGrantedCompanies(dbAccess, dbType, userRowId, transaction);
-            string[] added = [.. addedCompanyIds.Distinct(StringComparer.OrdinalIgnoreCase).Where(id => !granted.Contains(id))];
-            string[] conflicts = [.. added.Where(id =>
-                GroupAccountGrants.IsOwnedLoginId(dbAccess, dbType, id, userId, transaction)
-                || GroupAccountGrants.IsGrantedLoginId(dbAccess, dbType, id, userId, userRowId, transaction))];
+            CompanyDatabase[] added = [.. adding.Where(item => !granted.Contains(item.CompanyId))];
+            string[] conflicts = [.. added.Where(item =>
+                (!IsElsewhere(item) && GroupAccountGrants.IsOwnedLoginId(dbAccess, dbType, item.CompanyId, userId, transaction))
+                || GroupAccountGrants.IsGrantedLoginId(dbAccess, dbType, head.CompanyId, item.CompanyId, userId, userRowId, transaction))
+                .Select(item => item.CompanyId)];
             if (conflicts.Length > 0) { return new CompanyGrantChange { AccountFound = true, ConflictingCompanies = conflicts }; }
-
-            string[] removed = [.. removedCompanyIds.Distinct(StringComparer.OrdinalIgnoreCase)];
-            foreach (string companyId in removed)
+            if (added.Any(item => IsElsewhere(item) && !prepared.Contains(item.CompanyId)))
             {
-                DeleteRow(dbAccess, dbType, AccessTable, companyId, userRowId, transaction);
-                DeleteRow(dbAccess, dbType, UserRoleTable, companyId, userRowId, transaction);
+                // Another call deleted the grant after it was seen, and may have left roles that nobody cleared for this one.
+                throw new DBConcurrencyException("The grants of the account changed meanwhile; nothing was written.");
             }
-            foreach (string companyId in added)
+
+            foreach (var item in removing)
+            {
+                DeleteRow(dbAccess, dbType, AccessTable, item.CompanyId, userRowId, transaction);
+                if (!IsElsewhere(item)) { DeleteRow(dbAccess, dbType, UserRoleTable, item.CompanyId, userRowId, transaction); }
+            }
+            foreach (var item in added)
             {
                 // A role assignment left from before the grant would give the account rights nobody handed out now.
-                DeleteRow(dbAccess, dbType, UserRoleTable, companyId, userRowId, transaction);
-                InsertGrant(dbAccess, dbType, companyId, userRowId, transaction);
+                if (!IsElsewhere(item)) { DeleteRow(dbAccess, dbType, UserRoleTable, item.CompanyId, userRowId, transaction); }
+                InsertGrant(dbAccess, dbType, item.CompanyId, userRowId, transaction);
             }
             transaction.Commit();
-            return new CompanyGrantChange { AccountFound = true, Added = added, Removed = [.. removed.Where(granted.Contains)] };
+            return new CompanyGrantChange
+            {
+                AccountFound = true,
+                Added = [.. added.Select(item => item.CompanyId)],
+                Removed = [.. removing.Select(item => item.CompanyId).Where(granted.Contains)],
+                RolesToDelete = [.. removing.Where(IsElsewhere)],
+            };
+        }
+
+        /// <inheritdoc/>
+        public void DeleteRoles(CompanyDatabase company, Guid userRowId)
+        {
+            ArgumentNullException.ThrowIfNull(company);
+            var head = RequireHead();
+            if (string.Equals(company.CompanyId, head.CompanyId, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("The head company's own roles do not depend on a grant.", nameof(company));
+            DeleteRow(CreateDbAccess(company.DatabaseId), TypeOf(company.DatabaseId), UserRoleTable, company.CompanyId, userRowId, null);
         }
 
         /// <inheritdoc/>
@@ -105,21 +139,22 @@ namespace Polhem.Repository.System
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
             ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
-            if (GroupAccountGrants.HeadCompanyOf(Context) is not { } headCompanyId) { return []; }
+            if (GroupAccountGrants.HeadOf(Context) is not { } head) { return []; }
 
-            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
-            string Q(string identifier) => dbType.QuoteIdentifier(identifier);
+            var headType = TypeOf(head.DatabaseId);
+            string Q(string identifier) => headType.QuoteIdentifier(identifier);
             string sql =
                 $"SELECT u.{Q(SysFields.RowId)}, u.{Q(SysFields.CompanyId)}, u.{Q(SysFields.Id)}, u.{Q(SysFields.Name)}, " +
                 $"u.{Q(EnabledColumn)} AS {Q("account_enabled")}, a.{Q(EnabledColumn)} AS {Q("grant_enabled")} " +
                 $"FROM {Q(AccessTable)} a INNER JOIN {Q(UserTable)} u ON u.{Q(SysFields.RowId)} = a.{Q(UserRowIdColumn)} " +
                 $"WHERE a.{Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND u.{Q(SysFields.CompanyId)} = {{0}} " +
                 $"ORDER BY u.{Q(SysFields.Id)}";
-            var dbAccess = CreateDbAccess(databaseId, companyId);
-            var table = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, headCompanyId)).Table!;
+            var table = CreateDbAccess(head.DatabaseId, companyId)
+                .Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, head.CompanyId)).Table!;
             if (table.Rows.Count == 0) { return []; }
 
-            var roles = ReadRoleNames(dbAccess, dbType);
+            // The grants may be in another database than the roles, so the two are matched here.
+            var roles = ReadRoleNames(CreateDbAccess(databaseId, companyId), TypeOf(databaseId));
             var rows = new List<GroupAccountRow>(table.Rows.Count);
             foreach (DataRow row in table.Rows)
             {
@@ -135,46 +170,84 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
-        public bool SetGrantEnabled(string databaseId, string companyId, Guid userRowId, bool enabled)
+        public bool SetGrantEnabled(string companyId, Guid userRowId, bool enabled)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
             ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
-            RequireHeadCompany();
+            var head = RequireHead();
 
-            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
+            var dbType = TypeOf(head.DatabaseId);
             string Q(string identifier) => dbType.QuoteIdentifier(identifier);
             string sql = $"UPDATE {Q(AccessTable)} SET {Q(EnabledColumn)} = {{0}} " +
                          $"WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND {Q(UserRowIdColumn)} = {{1}}";
-            return CreateDbAccess(databaseId, companyId)
+            return CreateDbAccess(head.DatabaseId, companyId)
                 .Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, enabled, userRowId)).RowsAffected > 0;
         }
 
-        private string RequireHeadCompany()
-            => GroupAccountGrants.HeadCompanyOf(Context)
-               ?? throw new InvalidOperationException("This deployment is not a company group that keeps its companies in one database, so it has no account grants to change.");
+        /// <summary>
+        /// Readies the companies in other databases that have no grant yet: no account of theirs has the login id, no role is
+        /// left from an earlier grant, and the account's projection is there.
+        /// </summary>
+        /// <param name="head">The head company.</param>
+        /// <param name="userRowId">The account's row id.</param>
+        /// <param name="companies">The companies to add that are in other databases.</param>
+        /// <param name="prepared">Receives the companies made ready.</param>
+        /// <param name="conflicts">Receives the companies where the login id is taken.</param>
+        /// <returns><c>false</c> when the head company does not own the account or a login id is taken; nothing was written then.</returns>
+        private bool PrepareElsewhere(CompanyDatabase head, Guid userRowId, CompanyDatabase[] companies,
+            HashSet<string> prepared, out IReadOnlyList<string> conflicts)
+        {
+            conflicts = [];
+            var headAccess = CreateDbAccess(head.DatabaseId);
+            var headType = TypeOf(head.DatabaseId);
+            if (ReadOwnedLoginId(headAccess, headType, head.CompanyId, userRowId, null) is not { } userId) { return false; }
 
-        private static string? ReadOwnedLoginId(DbAccess dbAccess, DatabaseType dbType, string headCompanyId, Guid userRowId, DbTransaction transaction)
+            var granted = ReadGrantedCompanies(headAccess, headType, userRowId, null);
+            CompanyDatabase[] adding = [.. companies.Where(item => !granted.Contains(item.CompanyId))];
+            conflicts = [.. adding.Where(item => GroupAccountGrants.IsOwnedLoginId(
+                CreateDbAccess(item.DatabaseId), TypeOf(item.DatabaseId), item.CompanyId, userId, null)).Select(item => item.CompanyId)];
+            if (conflicts.Count > 0) { return false; }
+
+            var projection = new CompanyUserProjection(Context, AccessToken, ProgId);
+            foreach (var item in adding)
+            {
+                DeleteRoles(item, userRowId);
+                projection.Upsert(item.DatabaseId, userRowId);
+                prepared.Add(item.CompanyId);
+            }
+            return true;
+        }
+
+        private DatabaseType TypeOf(string databaseId) => Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
+
+        private CompanyDatabase RequireHead()
+            => GroupAccountGrants.HeadOf(Context)
+               ?? throw new InvalidOperationException("This deployment is not a company group with an enabled head company, so it has no account grants to change.");
+
+        private static DbCommandResult Execute(DbAccess dbAccess, DbCommandSpec command, DbTransaction? transaction)
+            => transaction is null ? dbAccess.Execute(command) : dbAccess.Execute(command, transaction);
+
+        private static string? ReadOwnedLoginId(DbAccess dbAccess, DatabaseType dbType, string headCompanyId, Guid userRowId, DbTransaction? transaction)
         {
             string Q(string identifier) => dbType.QuoteIdentifier(identifier);
-            var scalar = dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar,
+            var scalar = Execute(dbAccess, new DbCommandSpec(DbCommandKind.Scalar,
                 $"SELECT {Q(SysFields.Id)} FROM {Q(UserTable)} WHERE {Q(SysFields.RowId)} = {{0}} AND {Q(SysFields.CompanyId)} = {{1}} " +
                 $"AND {Q(ProtectedFields.Projection)} = {{2}}", userRowId, headCompanyId, false), transaction).Scalar;
             return scalar is null or DBNull ? null : ValueUtilities.CStr(scalar);
         }
 
-        private static HashSet<string> ReadGrantedCompanies(DbAccess dbAccess, DatabaseType dbType, Guid userRowId, DbTransaction transaction)
+        private static HashSet<string> ReadGrantedCompanies(DbAccess dbAccess, DatabaseType dbType, Guid userRowId, DbTransaction? transaction)
         {
             string Q(string identifier) => dbType.QuoteIdentifier(identifier);
-            var table = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable,
+            var table = Execute(dbAccess, new DbCommandSpec(DbCommandKind.DataTable,
                 $"SELECT {Q(SysFields.CompanyId)} FROM {Q(AccessTable)} WHERE {Q(UserRowIdColumn)} = {{0}}", userRowId), transaction).Table!;
             return new HashSet<string>(table.Rows.Cast<DataRow>().Select(row => ValueUtilities.CStr(row[0]).Trim()), StringComparer.OrdinalIgnoreCase);
         }
 
         // Both tables name the company and the account with the same columns.
-        private static void DeleteRow(DbAccess dbAccess, DatabaseType dbType, string table, string companyId, Guid userRowId, DbTransaction transaction)
+        private static void DeleteRow(DbAccess dbAccess, DatabaseType dbType, string table, string companyId, Guid userRowId, DbTransaction? transaction)
         {
             string Q(string identifier) => dbType.QuoteIdentifier(identifier);
-            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+            Execute(dbAccess, new DbCommandSpec(DbCommandKind.NonQuery,
                 $"DELETE FROM {Q(table)} WHERE {Q(SysFields.CompanyId)} = {{0}} AND {Q(UserRowIdColumn)} = {{1}}", companyId, userRowId), transaction);
         }
 
@@ -193,8 +266,7 @@ namespace Polhem.Repository.System
             string sql =
                 $"SELECT ur.{Q(UserRowIdColumn)}, ur.{Q(RoleIdColumn)}, r.{Q(SysFields.Name)} FROM {Q(UserRoleTable)} ur " +
                 $"LEFT JOIN {Q(RoleTable)} r ON r.{Q(SysFields.CompanyId)} = ur.{Q(SysFields.CompanyId)} AND r.{Q(SysFields.Id)} = ur.{Q(RoleIdColumn)} " +
-                $"WHERE ur.{Q(SysFields.CompanyId)} = {company} AND EXISTS (SELECT 1 FROM {Q(AccessTable)} a " +
-                $"WHERE a.{Q(UserRowIdColumn)} = ur.{Q(UserRowIdColumn)} AND a.{Q(SysFields.CompanyId)} = {company}) " +
+                $"WHERE ur.{Q(SysFields.CompanyId)} = {company} " +
                 $"ORDER BY ur.{Q(RoleIdColumn)}";
             var table = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!;
             return table.Rows.Cast<DataRow>().ToLookup(row => ValueUtilities.CGuid(row[0]), row =>

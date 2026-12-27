@@ -31,7 +31,7 @@
 - `ISessionRepository` -- persistence of the session seed: `GetSession`, `InsertSession`, `UpdateSession`,
   `DeleteSession`, `DeleteUserSessions`, `DeleteOperatorSessions`, `DeleteExpiredSessions`
 - `IDatabaseRepository` -- connection testing (`TestConnection`) and schema migration (`UpgradeTableSchema`)
-- `ICompanyUserRepository`, `ICompanyRepository`, `IDepartmentRepository`, `IEmployeeRepository`,
+- `ICompanyUserRepository`, `ICompanyUserAccessRepository`, `ICompanyUserProjection`, `ICompanyRepository`, `IDepartmentRepository`, `IEmployeeRepository`,
   `IRolePermissionRepository`, `IApiKeyRepository` -- the framework's user, company, organization, permission and
   API key tables
 - `IAdministratorSeedRepository` -- writes a new deployment's first administrator, company and access in one

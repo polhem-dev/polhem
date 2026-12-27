@@ -1,22 +1,19 @@
 using System.Data.Common;
 using Microsoft.Extensions.Hosting;
 using Polhem.Definition.Identity;
-using Polhem.Definition.Settings;
 using Polhem.Repository.Abstractions.Factories;
 using Polhem.Repository.Abstractions.System;
 
 namespace Polhem.Hosting.Database
 {
     /// <summary>
-    /// Hosted service that checks, at startup, that the settings of a group deployment match its companies: the head
-    /// company exists and is enabled, and the companies use the databases as
-    /// <see cref="BackendConfiguration.GroupDatabaseMode"/> says. Registered by <c>AddPolhemFramework</c> right after
+    /// Hosted service that checks, at startup, that the head company a group deployment names exists and is
+    /// enabled. Registered by <c>AddPolhemFramework</c> right after
     /// <see cref="DatabaseSettingsValidationService"/>.
     /// </summary>
     /// <remarks>
-    /// A mismatch stops the host with the reason, because running on would treat the wrong company as the head company or
-    /// look for the group's accounts in the wrong database. Disabled companies count towards the database layout as well,
-    /// since enabling one must not break it. A deployment that is not a group is not checked and reads no database here.
+    /// A mismatch stops the host with the reason, because running on would treat no company, or the wrong one, as the
+    /// head company. The companies may share databases or not, in any mix. A deployment that is not a group is not checked and reads no database here.
     /// </remarks>
     internal sealed class GroupDeploymentValidationService : IHostedService
     {
@@ -46,8 +43,6 @@ namespace Polhem.Hosting.Database
 
             if (_group.HeadCompanyId.Length == 0)
                 throw Refuse("BackendConfiguration.HeadCompanyId names no head company.");
-            if (_group.DatabaseMode is not (GroupDatabaseMode.Single or GroupDatabaseMode.Multiple))
-                throw Refuse("BackendConfiguration.GroupDatabaseMode is neither 'single' nor 'multiple'.");
 
             var companies = ReadCompanies();
             var head = companies.FirstOrDefault(company => _group.IsHeadCompany(company.CompanyId))
@@ -58,10 +53,6 @@ namespace Polhem.Hosting.Database
                     "enable the company in the operator console, and set it back to true.");
             }
 
-            if (_group.DatabaseMode == GroupDatabaseMode.Single)
-                RequireOneDatabase(companies, head);
-            else
-                RequireSeparateDatabases(companies);
             return Task.CompletedTask;
         }
 
@@ -80,30 +71,6 @@ namespace Polhem.Hosting.Database
                     Prefix + "its companies cannot be read. Check the common database and run 'db upgrade' if its tables are missing.", ex);
             }
         }
-
-        private static void RequireOneDatabase(IReadOnlyList<CompanySummary> companies, CompanySummary head)
-        {
-            var elsewhere = companies.FirstOrDefault(company => !SameDatabase(company, head));
-            if (elsewhere is not null)
-            {
-                throw Refuse($"GroupDatabaseMode is 'single' while the company '{elsewhere.CompanyId}' uses the database " +
-                    $"'{elsewhere.CompanyDatabaseId}' and the head company '{head.CompanyId}' uses '{head.CompanyDatabaseId}'.");
-            }
-        }
-
-        private static void RequireSeparateDatabases(IReadOnlyList<CompanySummary> companies)
-        {
-            var shared = companies.GroupBy(company => company.CompanyDatabaseId, StringComparer.OrdinalIgnoreCase)
-                .FirstOrDefault(sharing => sharing.Skip(1).Any());
-            if (shared is not null)
-            {
-                throw Refuse($"GroupDatabaseMode is 'multiple' while the companies " +
-                    $"{string.Join(", ", shared.Select(company => $"'{company.CompanyId}'"))} share the database '{shared.Key}'.");
-            }
-        }
-
-        private static bool SameDatabase(CompanySummary left, CompanySummary right)
-            => string.Equals(left.CompanyDatabaseId, right.CompanyDatabaseId, StringComparison.OrdinalIgnoreCase);
 
         private static InvalidOperationException Refuse(string reason) => new(Prefix + reason);
     }

@@ -4,7 +4,6 @@ using Polhem.Api.Server.UnitTests.Dispatch;
 using Polhem.Business.System;
 using Polhem.Definition;
 using Polhem.Definition.Identity;
-using Polhem.Definition.Settings;
 using Polhem.Tests.Shared;
 
 namespace Polhem.Api.Server.UnitTests.System
@@ -33,7 +32,6 @@ namespace Polhem.Api.Server.UnitTests.System
                     Companies = [new CompanySummary { CompanyId = "hq", CompanyName = "Head", CompanyDatabaseId = "main", Enabled = true, IsHeadCompany = true }],
                     IsGroupDeployment = true,
                     HeadCompanyId = "hq",
-                    GroupDatabaseMode = GroupDatabaseMode.Multiple,
                     AvailableDatabaseIds = ["east"],
                 };
             }
@@ -87,7 +85,6 @@ namespace Polhem.Api.Server.UnitTests.System
             Assert.True(Assert.Single(response.Companies!).IsHeadCompany);
             Assert.True(response.IsGroupDeployment);
             Assert.Equal("hq", response.HeadCompanyId);
-            Assert.Equal(GroupDatabaseMode.Multiple, response.GroupDatabaseMode);
             Assert.Equal("east", Assert.Single(response.AvailableDatabaseIds!));
         }
 

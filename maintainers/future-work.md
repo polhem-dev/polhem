@@ -418,26 +418,23 @@ claim with no mechanism behind it. The repositioning of the public documents alr
 
 **First step when it starts**: answer question 1 first, then write the plan.
 
-## Converting a company group between one database and several
+## Moving a company of a group to another database
 
-**Idea (2026-12-20, from [ADR-071](adr/adr-071-user-accounts-owned-by-a-company.md))**: a group whose companies share
-one company database keeps its accounts there; a group whose companies are spread over several keeps them in common
-and projects them. A group names its mode when it is created, and startup fails when the mode no longer matches where
-its companies are. Nothing converts a group when a company moves out to its own database or joins the shared one.
+**Idea (2026-12-20, from [ADR-071](adr/adr-071-user-accounts-owned-by-a-company.md))**: the companies of a group may share a
+database or not, in any mix, and the accounts and grants stay in the head company's database (decision 6). Moving another company
+therefore leaves them alone, but its own rows, and the projections its new database needs, still have to be moved by hand. Moving
+the head company takes the accounts and grants with it.
 
 **Questions to answer first**:
 
-1. Which rows move, and in which order, so that an interrupted conversion leaves sign-in working: the accounts, the
-   grants, the projections, and the references by row id that must keep their values.
-2. Whether the conversion runs offline, as a `db` command of the deployment tool, or while the host serves requests.
-3. How the deployment proves the result before switching the mode, since the startup check only compares the mode
-   with the database ids.
+1. Which rows move, and in which order, so that an interrupted move leaves sign-in working; the row ids must keep their values.
+2. Whether the move runs offline, as a `db` command of the deployment tool, or while the host serves requests.
+3. How the deployment proves the result before `company_database_id` of the company is changed.
 
-**What to wait for**: the group modes of ADR-071 implemented and used by a private deployment that actually needs to
-move a company.
+**What to wait for**: a private deployment that actually needs to move a company.
 
-**First step when it starts**: write down the conversion for the smallest case, one company leaving a shared database,
-and decide question 1.
+**First step when it starts**: write down the move for the smallest case, one company leaving a shared database, and decide
+question 1.
 
 ## Choosing the company from the web address
 

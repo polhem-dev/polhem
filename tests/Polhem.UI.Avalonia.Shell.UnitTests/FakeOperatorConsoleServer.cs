@@ -2,7 +2,6 @@ using Polhem.Api.Core.Messages.System;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Logging;
 using Polhem.Definition.Security;
-using Polhem.Definition.Settings;
 using Polhem.UI.Avalonia.Shell.Operators;
 using Polhem.UI.Core.Operators;
 
@@ -46,7 +45,6 @@ internal sealed class FakeOperatorConsoleServer : IOperatorConsoleServer
         ],
         IsGroupDeployment = true,
         HeadCompanyId = "hq",
-        GroupDatabaseMode = GroupDatabaseMode.Single,
         AvailableDatabaseIds = ["company01"],
     };
 

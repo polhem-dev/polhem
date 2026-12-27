@@ -7,8 +7,13 @@ namespace Polhem.Repository.Abstractions.System
     /// <remarks>
     /// IMPORTANT: a company database may hold several unrelated companies, so every read is confined to one
     /// company. The only accounts of another owner a company sees are the accounts of its group's head company granted to
-    /// it, and only in a group whose companies share one database: elsewhere the rows of <c>st_user_access</c> count for
-    /// nothing.
+    /// it. They and their grants are read from the head company's database, which may be another one than the company's; in a
+    /// deployment that is no group the rows of <c>st_user_access</c> count for nothing.
+    /// <para>
+    /// No method reads a projection, the copy of a head-company account in another database
+    /// (<see cref="ICompanyUserProjection"/>). A method that takes a row id and no company therefore needs the database of the
+    /// company that owns the account (<see cref="CompanyUserRow.OwnerCompanyId"/>); elsewhere it finds nothing.
+    /// </para>
     /// </remarks>
     public interface ICompanyUserRepository
     {
@@ -43,13 +48,13 @@ namespace Polhem.Repository.Abstractions.System
         /// <param name="companyId">The company being signed in to.</param>
         /// <param name="userId">The login id (<c>sys_id</c>).</param>
         /// <returns>
-        /// The account, or <c>null</c> when no account matches or when more than one does.
+        /// The account, or <c>null</c> when none matches.
         /// </returns>
         /// <remarks>
-        /// A login id names one account per owner company, so a company could see two accounts with the same id: its
-        /// own and a group account granted to it. Keeping login ids unique within one company is the task of the write
-        /// paths that create accounts and grants (<see cref="ICompanyUserAccessRepository.ChangeGrants"/>), not of an index;
-        /// when two accounts match anyway, the lookup answers none rather than picking one.
+        /// The company's own accounts are looked up first, and the head company's database is asked only when none matches.
+        /// Keeping login ids unique within one company is the task of the write paths that create accounts and grants
+        /// (<see cref="ICompanyUserAccessRepository.ChangeGrants"/>), not of an index. When a company has an account of its
+        /// own with the login id of one granted to it, only its own one is found, by row id as well.
         /// <para>
         /// A disabled account is returned with <see cref="CompanyUserRow.Enabled"/> false; the caller decides what a
         /// disabled account may still do.
@@ -71,7 +76,7 @@ namespace Polhem.Repository.Abstractions.System
         /// Verifies a password against an account's stored hash, and rehashes it when the stored hash is weaker than
         /// the current settings.
         /// </summary>
-        /// <param name="databaseId">The company database id.</param>
+        /// <param name="databaseId">The database of the company that owns the account.</param>
         /// <param name="userRowId">The account's row id; <see cref="Guid.Empty"/> stands for an unknown account.</param>
         /// <param name="password">The password to verify.</param>
         /// <param name="sessionStamp">
@@ -114,7 +119,7 @@ namespace Polhem.Repository.Abstractions.System
         /// <summary>
         /// Reads an account's time zone and culture.
         /// </summary>
-        /// <param name="databaseId">The company database id.</param>
+        /// <param name="databaseId">The database of the company that owns the account.</param>
         /// <param name="userRowId">The account's row id.</param>
         /// <returns>The values, empty where the account sets none or does not exist.</returns>
         UserLocale GetLocale(string databaseId, Guid userRowId);
@@ -122,7 +127,7 @@ namespace Polhem.Repository.Abstractions.System
         /// <summary>
         /// Reads an account's login id by row id, for showing a stored row id to a person.
         /// </summary>
-        /// <param name="databaseId">The company database id.</param>
+        /// <param name="databaseId">The database of the company that owns the account.</param>
         /// <param name="userRowId">The account's row id.</param>
         /// <returns>The login id, or an empty string when there is no such account.</returns>
         /// <remarks>

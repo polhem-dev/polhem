@@ -48,8 +48,6 @@ namespace Polhem.Repository.Abstractions.System
         /// </summary>
         /// <param name="record">The administrator and the company to write.</param>
         /// <param name="role">The role to give the administrator; it names the same company and account.</param>
-        /// <param name="requiresOwnDatabase">Whether to refuse a company database that another company uses, as a group in
-        /// <see cref="Polhem.Definition.Settings.GroupDatabaseMode.Multiple"/> mode requires.</param>
         /// <returns>What was done.</returns>
         /// <remarks>
         /// The company is written first, disabled, so that of several concurrent calls for one id only one goes on. The
@@ -62,14 +60,14 @@ namespace Polhem.Repository.Abstractions.System
         /// administrator, and it can then be enabled.
         /// </para>
         /// <para>
-        /// <see cref="SeedAdministrator"/> is not coordinated with this call: running at the same time, the two can put two
-        /// companies on one database, or take away a company the other relies on.
+        /// <see cref="SeedAdministrator"/> is not coordinated with this call: running at the same time, this call can
+        /// take away a company the other relies on.
         /// </para>
         /// <para>
         /// The company is announced on the cache-notify channel, so a server that has looked the id up and found nothing
         /// sees it once it polls.
         /// </para>
         /// </remarks>
-        CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role, bool requiresOwnDatabase);
+        CompanyAddOutcome AddCompany(AdministratorSeedRecord record, AdministratorRoleRecord role);
     }
 }

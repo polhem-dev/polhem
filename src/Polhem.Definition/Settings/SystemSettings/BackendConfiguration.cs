@@ -92,19 +92,6 @@ namespace Polhem.Definition.Settings
         public string HeadCompanyId { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets or sets whether the companies of the group share one company database or have one each. Required when
-        /// <see cref="CommonConfiguration.IsGroupDeployment"/> is <c>true</c>, and not used otherwise.
-        /// </summary>
-        /// <remarks>
-        /// It states how the deployment is meant to be laid out and moves no data. A host whose companies are stored
-        /// another way does not start.
-        /// </remarks>
-        [Category("Group")]
-        [Description("Whether the group's companies share one company database (single) or have one each (multiple); required for a group deployment and not used otherwise. Read when the host starts; a change takes effect after a restart.")]
-        [DefaultValue(GroupDatabaseMode.None)]
-        public GroupDatabaseMode GroupDatabaseMode { get; set; } = GroupDatabaseMode.None;
-
-        /// <summary>
         /// Object description.
         /// </summary>
         public override string ToString()

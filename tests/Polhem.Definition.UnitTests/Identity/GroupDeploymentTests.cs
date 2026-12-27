@@ -11,12 +11,11 @@ namespace Polhem.Definition.UnitTests.Identity
     /// </summary>
     public class GroupDeploymentTests
     {
-        private static SystemSettings Settings(bool isGroup, string headCompanyId = " HQ ", GroupDatabaseMode mode = GroupDatabaseMode.Single)
+        private static SystemSettings Settings(bool isGroup, string headCompanyId = " HQ ")
         {
             var settings = new SystemSettings();
             settings.CommonConfiguration.IsGroupDeployment = isGroup;
             settings.BackendConfiguration.HeadCompanyId = headCompanyId;
-            settings.BackendConfiguration.GroupDatabaseMode = mode;
             return settings;
         }
 
@@ -28,21 +27,19 @@ namespace Polhem.Definition.UnitTests.Identity
 
             Assert.True(group.IsGroup);
             Assert.Equal("hq", group.HeadCompanyId);
-            Assert.Equal(GroupDatabaseMode.Single, group.DatabaseMode);
             Assert.True(group.IsHeadCompany("hq"));
             Assert.True(group.IsHeadCompany("HQ"));
             Assert.False(group.IsHeadCompany("sub"));
         }
 
         [Fact]
-        [DisplayName("A deployment that is not a group ignores the head company and the database mode")]
+        [DisplayName("A deployment that is not a group ignores the head company")]
         public void Constructor_NotGroup_IgnoresGroupSettings()
         {
             var group = new GroupDeployment(Settings(isGroup: false));
 
             Assert.False(group.IsGroup);
             Assert.Empty(group.HeadCompanyId);
-            Assert.Equal(GroupDatabaseMode.None, group.DatabaseMode);
             Assert.False(group.IsHeadCompany("hq"));
         }
 
@@ -56,18 +53,14 @@ namespace Polhem.Definition.UnitTests.Identity
             Assert.False(group.IsHeadCompany(null));
         }
 
-        [Theory]
-        [InlineData(GroupDatabaseMode.Single, "single")]
-        [InlineData(GroupDatabaseMode.Multiple, "multiple")]
-        [DisplayName("The group settings survive the XML round trip, with the database mode in lower case")]
-        public void SystemSettings_GroupSettings_RoundTrip(GroupDatabaseMode mode, string written)
+        [Fact]
+        [DisplayName("The group settings survive the XML round trip")]
+        public void SystemSettings_GroupSettings_RoundTrip()
         {
-            string xml = XmlCodec.Serialize(Settings(isGroup: true, headCompanyId: "hq", mode));
+            string xml = XmlCodec.Serialize(Settings(isGroup: true, headCompanyId: "hq"));
 
-            Assert.Contains($"<GroupDatabaseMode>{written}</GroupDatabaseMode>", xml, StringComparison.Ordinal);
             var restored = new GroupDeployment(XmlCodec.Deserialize<SystemSettings>(xml)!);
             Assert.True(restored.IsHeadCompany("hq"));
-            Assert.Equal(mode, restored.DatabaseMode);
         }
 
         [Theory]
@@ -83,7 +76,6 @@ namespace Polhem.Definition.UnitTests.Identity
             var group = new GroupDeployment(XmlCodec.Deserialize<SystemSettings>(guide[start..end])!);
 
             Assert.True(group.IsHeadCompany("hq"));
-            Assert.Equal(GroupDatabaseMode.Single, group.DatabaseMode);
         }
 
         [Fact]
@@ -94,7 +86,6 @@ namespace Polhem.Definition.UnitTests.Identity
 
             Assert.DoesNotContain("IsGroupDeployment", xml, StringComparison.Ordinal);
             Assert.DoesNotContain("HeadCompanyId", xml, StringComparison.Ordinal);
-            Assert.DoesNotContain("GroupDatabaseMode", xml, StringComparison.Ordinal);
             Assert.False(new GroupDeployment(XmlCodec.Deserialize<SystemSettings>(xml)!).IsGroup);
         }
     }

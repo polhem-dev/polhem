@@ -27,11 +27,12 @@ namespace Polhem.Business.UnitTests.Permission
     /// account changes.
     /// </summary>
     /// <remarks>
-    /// Each test runs over companies of its own in the seed company's database: a head company, two others, and accounts
-    /// <c>alice</c> of the head company and <c>bob</c> of the first other one. The gate is <c>SQLServer</c>, which the
+    /// Each test runs over companies of its own: a head company, two others, and accounts <c>alice</c> of the head company and
+    /// <c>bob</c> of the first other one. Here all are in the seed company's database;
+    /// <see cref="GroupAccessAcrossDatabasesTests"/> runs the same tests with the first other company in another. The gate is <c>SQLServer</c>, which the
     /// fixture's common database is on.
     /// </remarks>
-    public sealed partial class GroupAccessTests : IClassFixture<PermittedSharedDbFixture>, IDisposable
+    public partial class GroupAccessTests : IClassFixture<PermittedSharedDbFixture>, IDisposable
     {
         private const string Password = "a new pass phrase";
         private static readonly string[] s_tables = ["st_user_access", "st_user_role", "st_role", "st_role_grant", "st_employee", "st_user"];
@@ -39,9 +40,14 @@ namespace Polhem.Business.UnitTests.Permission
         private readonly string _suffix = Guid.NewGuid().ToString("N")[..8];
         private readonly Guid _alice = Guid.NewGuid();
         private readonly Guid _bob = Guid.NewGuid();
-        private bool _created;
+        private IDisposable? _database;
 
         public GroupAccessTests(PermittedSharedDbFixture fx) { _fx = fx; }
+
+        /// <summary>Gets the database of the first other company; the head company and the second one are in the seed company's.</summary>
+        protected virtual string DatabaseOfA => TestUsers.DefaultDatabaseId;
+
+        private string DatabaseOf(string companyId) => companyId == A ? DatabaseOfA : TestUsers.DefaultDatabaseId;
 
         private string Head => "h" + _suffix;
         private string A => "a" + _suffix;
@@ -52,11 +58,11 @@ namespace Polhem.Business.UnitTests.Permission
 
         private void Arrange()
         {
-            _created = true;
+            _database = TestGroup.HoldDatabase(DatabaseType.SQLServer);
             foreach (string id in new[] { Head, A, B })
             {
                 Common("INSERT INTO st_company (sys_rowid, sys_id, sys_name, company_database_id, number_formats_xml, default_currency, cash_rounding_xml, allowed_currencies_xml, enabled, sys_insert_time) " +
-                    "VALUES ({0}, {1}, {2}, {3}, '', 'USD', '', '', 1, GETUTCDATE())", Guid.NewGuid(), id, "Company " + id[0], TestUsers.DefaultDatabaseId);
+                    "VALUES ({0}, {1}, {2}, {3}, '', 'USD', '', '', 1, GETUTCDATE())", Guid.NewGuid(), id, "Company " + id[0], DatabaseOf(id));
             }
             InsertUser(_alice, Head, "alice");
             InsertUser(_bob, A, "bob");
@@ -64,11 +70,22 @@ namespace Polhem.Business.UnitTests.Permission
 
         public void Dispose()
         {
-            if (!_created) { return; }
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+        protected virtual void Dispose(bool disposing)
+        {
+            if (_database is null) { return; }
+            using var held = _database;
             foreach (string id in new[] { Head, A, B })
             {
                 SessionRepository.DeleteCompanySessions(id, Sessions.RemoveByStorageKey);
-                foreach (string table in s_tables) { Company($"DELETE FROM {table} WHERE sys_company_id = {{0}}", id); }
+                foreach (string table in s_tables)
+                {
+                    foreach (string databaseId in new[] { TestUsers.DefaultDatabaseId, DatabaseOfA }.Distinct())
+                        In(databaseId, $"DELETE FROM {table} WHERE sys_company_id = {{0}}", id);
+                }
                 Common("DELETE FROM st_company WHERE sys_id = {0}", id);
                 _fx.GetRequiredService<ICompanyInfoService>().Remove(id);
                 _fx.GetRequiredService<IRolePermissionService>().Remove(id);
@@ -76,25 +93,28 @@ namespace Polhem.Business.UnitTests.Permission
         }
 
         private void InsertUser(Guid rowId, string companyId, string userId)
-            => Company("INSERT INTO st_user (sys_rowid, sys_company_id, sys_id, sys_name, password, email, note, time_zone, culture) " +
+            => In(DatabaseOf(companyId), "INSERT INTO st_user (sys_rowid, sys_company_id, sys_id, sys_name, password, email, note, time_zone, culture) " +
                 "VALUES ({0}, {1}, {2}, {3}, {4}, '', '', '', '')", rowId, companyId, userId, "Name of " + userId, PasswordHasher.HashPassword("the old one"));
 
         private void InsertRole(string companyId, string roleId, Guid userRowId)
         {
             Guid role = Guid.NewGuid();
-            Company("INSERT INTO st_role (sys_rowid, sys_company_id, sys_id, sys_name) VALUES ({0}, {1}, {2}, {3})", role, companyId, roleId, "Role " + roleId);
-            Company("INSERT INTO st_user_role (sys_rowid, sys_master_rowid, sys_company_id, user_rowid, role_id) VALUES ({0}, {1}, {2}, {3}, {4})",
+            In(DatabaseOf(companyId), "INSERT INTO st_role (sys_rowid, sys_company_id, sys_id, sys_name) VALUES ({0}, {1}, {2}, {3})", role, companyId, roleId, "Role " + roleId);
+            In(DatabaseOf(companyId), "INSERT INTO st_user_role (sys_rowid, sys_master_rowid, sys_company_id, user_rowid, role_id) VALUES ({0}, {1}, {2}, {3}, {4})",
                 Guid.NewGuid(), role, companyId, userRowId, roleId);
         }
 
-        private void Company(string sql, params object[] values)
-            => _fx.NewDbAccess(TestUsers.DefaultDatabaseId).Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, values));
+        // The head company's database, which holds its accounts and every grant.
+        private void Company(string sql, params object[] values) => In(TestUsers.DefaultDatabaseId, sql, values);
+
+        private void In(string databaseId, string sql, params object[] values)
+            => _fx.NewDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, values));
 
         private void Common(string sql, params object[] values)
             => _fx.NewDbAccess(DbCategoryIds.Common).Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, values));
 
         private int Count(string table, string companyId)
-            => ValueUtilities.CInt(_fx.NewDbAccess(TestUsers.DefaultDatabaseId).Execute(new DbCommandSpec(DbCommandKind.Scalar,
+            => ValueUtilities.CInt(_fx.NewDbAccess(table == "st_user_access" ? TestUsers.DefaultDatabaseId : DatabaseOf(companyId)).Execute(new DbCommandSpec(DbCommandKind.Scalar,
                 $"SELECT COUNT(*) FROM {table} WHERE sys_company_id = {{0}}", companyId)).Scalar!);
 
         /// <summary>A session of an account in a company, stored and cached, as a sign-in leaves it.</summary>
@@ -117,11 +137,11 @@ namespace Polhem.Business.UnitTests.Permission
 
         private bool IsLive(Guid token) => SessionRepository.GetSession(token) is not null || Sessions.Get(token) is not null;
 
-        private IBusinessObjectContext Context(GroupDatabaseMode mode, params (Type, object?)[] overrides)
-            => TestBusinessObjectContext.CreateWithOverrides(_fx, [.. TestGroup.Overrides(_fx, TestGroup.Deployment(Head, mode)), .. overrides]);
+        private IBusinessObjectContext Context(bool isGroup, params (Type, object?)[] overrides)
+            => TestBusinessObjectContext.CreateWithOverrides(_fx, [.. TestGroup.Overrides(_fx, TestGroup.Deployment(Head, isGroup)), .. overrides]);
 
-        private UserBusinessObject Bo(string companyId, Guid caller = default, GroupDatabaseMode mode = GroupDatabaseMode.Single, params (Type, object?)[] overrides)
-            => new(Context(mode, overrides), SignIn(companyId, caller == Guid.Empty ? Guid.NewGuid() : caller), SysProgIds.User);
+        private UserBusinessObject Bo(string companyId, Guid caller = default, bool isGroup = true, params (Type, object?)[] overrides)
+            => new(Context(isGroup, overrides), SignIn(companyId, caller == Guid.Empty ? Guid.NewGuid() : caller), SysProgIds.User);
 
         private void Grant(params string[] companyIds) => Set(Head, _alice, companyIds, []);
 
@@ -206,7 +226,7 @@ namespace Polhem.Business.UnitTests.Permission
             Grant(A, B);
             InsertRole(A, "acct", _alice);
             InsertRole(B, "acct", _alice);
-            Company("INSERT INTO st_employee (sys_rowid, sys_id, sys_name, dept_rowid, user_rowid, sys_company_id) VALUES ({0}, 'E1', 'Alice', {1}, {2}, {3})",
+            In(DatabaseOfA, "INSERT INTO st_employee (sys_rowid, sys_id, sys_name, dept_rowid, user_rowid, sys_company_id) VALUES ({0}, 'E1', 'Alice', {1}, {2}, {3})",
                 Guid.NewGuid(), Guid.Empty, _alice, A);
             Guid inHead = SignIn(Head, _alice), inA = SignIn(A, _alice, Head), inB = SignIn(B, _alice, Head), other = SignIn(A, _bob);
 
@@ -266,20 +286,18 @@ namespace Polhem.Business.UnitTests.Permission
             Assert.Equal(0, Count("st_user_access", A));
         }
 
-        [DbTheory(DatabaseType.SQLServer)]
-        [InlineData(GroupDatabaseMode.None, PolhemMessages.UserGrantsUnavailable)]
-        [InlineData(GroupDatabaseMode.Multiple, PolhemMessages.UserGrantsMultipleDatabases)]
-        [DisplayName("Outside a group that keeps its companies in one database every access action is refused with the reason and changes nothing")]
-        public void Actions_OutsideSingleDatabaseGroup_AreRefused(GroupDatabaseMode mode, string messageKey)
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Without a group every access action is refused with the reason and changes nothing")]
+        public void Actions_OutsideGroup_AreRefused()
         {
             Arrange();
             Grant(A);
             foreach (string companyId in new[] { Head, A })
-                Assert.All(Calls(Bo(companyId, mode: mode), _alice, B), call => Assert.Equal(messageKey, Refusal(call)));
+                Assert.All(Calls(Bo(companyId, isGroup: false), _alice, B), call => Assert.Equal(PolhemMessages.UserGrantsUnavailable, Refusal(call)));
 
             Assert.Equal((1, 0), (Count("st_user_access", A), Count("st_user_access", B)));
             Assert.True(Assert.Single(Bo(A).GetGroupAccounts(new GetGroupAccountsArgs()).Accounts).Enabled);
-            Assert.DoesNotContain("alice", Lookup(Bo(A, mode: mode), string.Empty, 1, 10).Ids);
+            Assert.DoesNotContain("alice", Lookup(Bo(A, isGroup: false), string.Empty, 1, 10).Ids);
         }
 
         private sealed class DenyAllAuthorization : ICompanyAuthorizationService
@@ -302,12 +320,12 @@ namespace Polhem.Business.UnitTests.Permission
             Arrange();
             Grant(A);
             var denied = (typeof(ICompanyAuthorizationService), (object?)new DenyAllAuthorization());
-            Assert.All(Calls(Bo(Head, default, GroupDatabaseMode.Single, denied), _alice, B)[..3], call => Assert.Throws<ForbiddenException>(call));
-            Assert.All(Calls(Bo(A, default, GroupDatabaseMode.Single, denied), _alice, B)[3..], call => Assert.Throws<ForbiddenException>(call));
+            Assert.All(Calls(Bo(Head, default, true, denied), _alice, B)[..3], call => Assert.Throws<ForbiddenException>(call));
+            Assert.All(Calls(Bo(A, default, true, denied), _alice, B)[3..], call => Assert.Throws<ForbiddenException>(call));
 
             var narrow = (typeof(IScopeResolver), (object?)new NothingInScope());
-            Assert.All(Calls(Bo(Head, default, GroupDatabaseMode.Single, narrow), _alice, B)[..3], call => Assert.Equal(PolhemMessages.UserNotMaintained, Refusal(call)));
-            var other = Bo(A, default, GroupDatabaseMode.Single, narrow);
+            Assert.All(Calls(Bo(Head, default, true, narrow), _alice, B)[..3], call => Assert.Equal(PolhemMessages.UserNotMaintained, Refusal(call)));
+            var other = Bo(A, default, true, narrow);
             Assert.Empty(other.GetGroupAccounts(new GetGroupAccountsArgs()).Accounts);
             Assert.Equal(PolhemMessages.UserGrantNotFound, Refusal(Calls(other, _alice, B)[4]));
             Assert.Empty(Lookup(other, "alice", 1, 10).Ids);
@@ -329,6 +347,11 @@ namespace Polhem.Business.UnitTests.Permission
             var row = dataSet.Tables[SysProgIds.User]!.Rows[0];
             row[SysFields.Id] = "Alice";
             row[SysFields.Name] = "Impostor";
+            Assert.Equal(PolhemMessages.UserIdDuplicated, Refusal(() => bo.Save(new SaveArgs { DataSet = dataSet })));
+
+            // The grant counts again once a disabled head company is enabled.
+            Common("UPDATE st_company SET enabled = 0 WHERE sys_id = {0}", Head);
+            _fx.GetRequiredService<ICompanyInfoService>().Remove(Head);
             Assert.Equal(PolhemMessages.UserIdDuplicated, Refusal(() => bo.Save(new SaveArgs { DataSet = dataSet })));
             Assert.Equal(1, Count("st_user", A));
         }
@@ -364,7 +387,7 @@ namespace Polhem.Business.UnitTests.Permission
             Arrange();
             Company("UPDATE st_user SET password = {0} WHERE sys_rowid = {1}", PasswordHasher.HashPassword(Password), _alice);
             Grant(A, B);
-            SystemBusinessObject System(Guid token) => new(Context(GroupDatabaseMode.Single), token, SysProgIds.System);
+            SystemBusinessObject System(Guid token) => new(Context(true), token, SysProgIds.System);
             Guid Login(string companyId) => System(Guid.Empty).Login(new LoginArgs { CompanyId = companyId, UserId = "alice", Password = Password }).AccessToken;
             Guid inHead = Login(Head), inA = Login(A), inB = Login(B);
 
@@ -394,7 +417,7 @@ namespace Polhem.Business.UnitTests.Permission
             Arrange();
             var writer = new RecordingAuditWriter();
             (Type, object?)[] overrides = [(typeof(IAuditLogWriter), writer), (typeof(AuditLogOptions), new AuditLogOptions { Enabled = true, ChangeEnabled = false })];
-            UserBusinessObject Audited(string companyId) => Bo(companyId, default, GroupDatabaseMode.Single, overrides);
+            UserBusinessObject Audited(string companyId) => Bo(companyId, default, true, overrides);
 
             Audited(Head).SetCompanyAccess(new SetCompanyAccessArgs { RowId = _alice, AddedCompanyIds = [A, B] });
             Audited(Head).SetCompanyAccess(new SetCompanyAccessArgs { RowId = _alice, AddedCompanyIds = [A], RemovedCompanyIds = [B] });

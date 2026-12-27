@@ -10,8 +10,8 @@ using Polhem.Repository.Abstractions.System;
 namespace Polhem.Repository.System
 {
     /// <summary>
-    /// Reads a company database's <c>st_user</c>, confined to one company and the group accounts granted to it
-    /// through <c>st_user_access</c>.
+    /// Reads the accounts of one company: its own from its database, and those of the group's head company granted to it from
+    /// the head company's.
     /// </summary>
     internal sealed class CompanyUserRepository : RepositoryBase, ICompanyUserRepository
     {
@@ -36,22 +36,12 @@ namespace Polhem.Repository.System
         /// <inheritdoc/>
         public IReadOnlyList<CompanyUserRow> ListAccessible(string databaseId, string companyId)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
-            ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
-
-            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
-            string Q(string identifier) => dbType.QuoteIdentifier(identifier);
-            string company = CommandTextVariable.CompanyId;
-
-            // WARNING: both branches name the current company. The grant branch must never match a grant to
-            // another company, or one customer of a shared database would list another's accounts.
-            // Without a group that honours grants only the owned accounts are read, whatever the table holds.
-            if (GroupAccountGrants.HeadCompanyOf(Context) is not { } headCompanyId) { return ListOwned(databaseId, companyId); }
-            string sql =
-                $"SELECT {Columns(Q, "u")} FROM {Q(UserTable)} u " +
-                $"WHERE u.{Q(SysFields.CompanyId)} = {company} OR {GrantedAccount(Q, 0)} " +
-                $"ORDER BY u.{Q(SysFields.Id)}, u.{Q(SysFields.CompanyId)}";
-            return Read(databaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable, sql, true, headCompanyId));
+            var owned = ListOwned(databaseId, companyId);
+            var userIds = new HashSet<string>(owned.Select(account => account.UserId), StringComparer.OrdinalIgnoreCase);
+            var granted = ReadGranted(companyId, null, null).Where(account => !userIds.Contains(account.UserId));
+            return [.. owned.Concat(granted)
+                .OrderBy(account => account.UserId, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(account => account.OwnerCompanyId, StringComparer.OrdinalIgnoreCase)];
         }
 
         /// <inheritdoc/>
@@ -60,14 +50,10 @@ namespace Polhem.Repository.System
             ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
             ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
 
-            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
+            var dbType = TypeOf(databaseId);
             string Q(string identifier) => dbType.QuoteIdentifier(identifier);
-
-            string sql =
-                $"SELECT {Columns(Q, "u")} FROM {Q(UserTable)} u " +
-                $"WHERE u.{Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} " +
-                $"ORDER BY u.{Q(SysFields.Id)}";
-            return Read(databaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable, sql));
+            return Read(databaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable,
+                $"SELECT {Columns(Q)} FROM {Q(UserTable)} u WHERE {Owned(Q, 0)} ORDER BY u.{Q(SysFields.Id)}", false));
         }
 
         /// <inheritdoc/>
@@ -131,8 +117,8 @@ namespace Polhem.Repository.System
 
             var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
             string sql = $"SELECT {dbType.QuoteIdentifier(ProtectedFields.Password)} FROM {dbType.QuoteIdentifier(UserTable)} " +
-                         $"WHERE {dbType.QuoteIdentifier(SysFields.RowId)} = {{0}}";
-            var scalar = CreateDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, userRowId)).Scalar;
+                         $"WHERE {dbType.QuoteIdentifier(SysFields.RowId)} = {{0}} AND {dbType.QuoteIdentifier(ProtectedFields.Projection)} = {{1}}";
+            var scalar = CreateDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, userRowId, false)).Scalar;
             return scalar is null or DBNull ? null : ValueUtilities.CStr(scalar);
         }
 
@@ -186,8 +172,9 @@ namespace Polhem.Repository.System
 
             var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
             string sql = $"SELECT {dbType.QuoteIdentifier("time_zone")}, {dbType.QuoteIdentifier("culture")} " +
-                         $"FROM {dbType.QuoteIdentifier(UserTable)} WHERE {dbType.QuoteIdentifier(SysFields.RowId)} = {{0}}";
-            var table = CreateDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, userRowId)).Table;
+                         $"FROM {dbType.QuoteIdentifier(UserTable)} WHERE {dbType.QuoteIdentifier(SysFields.RowId)} = {{0}} " +
+                         $"AND {dbType.QuoteIdentifier(ProtectedFields.Projection)} = {{1}}";
+            var table = CreateDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, userRowId, false)).Table;
             if (table == null || table.Rows.Count == 0) { return UserLocale.Empty; }
 
             // Null covers both "column never populated" and, on Oracle, a stored empty string. Both mean the same thing
@@ -207,8 +194,8 @@ namespace Polhem.Repository.System
 
             var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
             string sql = $"SELECT {dbType.QuoteIdentifier(SysFields.Id)} FROM {dbType.QuoteIdentifier(UserTable)} " +
-                         $"WHERE {dbType.QuoteIdentifier(SysFields.RowId)} = {{0}}";
-            var scalar = CreateDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, userRowId)).Scalar;
+                         $"WHERE {dbType.QuoteIdentifier(SysFields.RowId)} = {{0}} AND {dbType.QuoteIdentifier(ProtectedFields.Projection)} = {{1}}";
+            var scalar = CreateDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, userRowId, false)).Scalar;
             return scalar is null or DBNull ? string.Empty : ValueUtilities.CStr(scalar).Trim();
         }
 
@@ -223,43 +210,77 @@ namespace Polhem.Repository.System
             var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
             string password = dbType.QuoteIdentifier(ProtectedFields.Password);
             string sql = $"UPDATE {dbType.QuoteIdentifier(UserTable)} SET {password} = {{0}} " +
-                         $"WHERE {dbType.QuoteIdentifier(SysFields.RowId)} = {{1}} AND {password} = {{2}}";
+                         $"WHERE {dbType.QuoteIdentifier(SysFields.RowId)} = {{1}} AND {password} = {{2}} " +
+                         $"AND {dbType.QuoteIdentifier(ProtectedFields.Projection)} = {{3}}";
             return CreateDbAccess(databaseId)
-                .Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, newHash, userRowId, verifiedHash)).RowsAffected > 0;
+                .Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, newHash, userRowId, verifiedHash, false)).RowsAffected > 0;
         }
 
+        // IMPORTANT: the company's own account comes first, and the head company's database is asked only when there is none,
+        // so that a company goes on signing its own accounts in while that database is unavailable.
         private CompanyUserRow? FindOne(string databaseId, string companyId, string keyColumn, object key)
         {
-            var dbType = Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
+            var dbType = TypeOf(databaseId);
             string Q(string identifier) => dbType.QuoteIdentifier(identifier);
-            string company = CommandTextVariable.CompanyId;
+            var owned = Read(databaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable,
+                $"SELECT {Columns(Q)}, u.{Q(ProtectedFields.Password)} FROM {Q(UserTable)} u WHERE {Owned(Q, 0)} AND u.{Q(keyColumn)} = {{1}}",
+                false, key));
+            if (owned.Count > 0) { return owned.Count == 1 ? owned[0] : null; }
 
-            // WARNING: the same confinement as ListAccessible. Without the company condition on both branches, a
-            // customer of a shared database could sign in to another customer's company.
-            string? headCompanyId = GroupAccountGrants.HeadCompanyOf(Context);
-            string owned = $"u.{Q(SysFields.CompanyId)} = {company}";
-            string sql =
-                $"SELECT {Columns(Q, "u")}, u.{Q(ProtectedFields.Password)} FROM {Q(UserTable)} u " +
-                $"WHERE u.{Q(keyColumn)} = {{0}} AND ({(headCompanyId == null ? owned : $"{owned} OR {GrantedAccount(Q, 1)}")})";
-            object[] values = headCompanyId == null ? [key] : [key, true, headCompanyId];
-            var rows = Read(databaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable, sql, values));
-            // NOTE: the unique index covers only the owner company, so nothing in the database keeps an owned account and a
-            // granted one from sharing a login id; the writers check it (ADR-071). Two such rows written by other means
-            // match no account rather than either.
-            return rows.Count == 1 ? rows[0] : null;
+            var granted = ReadGranted(companyId, keyColumn, key);
+            // NOTE: no index keeps an owned account and a granted one from sharing a login id, and no lock spans two
+            // databases; the writers check it (ADR-071). When both exist all the same, the granted one does not get in,
+            // whichever way it is looked up.
+            return granted.Count == 1 && !OwnsUserId(databaseId, companyId, granted[0].UserId) ? granted[0] : null;
         }
 
-        // Matches an account of the head company with an enabled grant to the current company. Expects `true` and the head
-        // company as the parameters `firstParameter` and the one after it.
-        private static string GrantedAccount(Func<string, string> quote, int firstParameter)
-            => $"(u.{quote(SysFields.CompanyId)} = {{{firstParameter + 1}}} AND EXISTS (SELECT 1 FROM {quote(GroupAccountGrants.AccessTable)} a " +
-               $"WHERE a.{quote(GroupAccountGrants.UserRowIdColumn)} = u.{quote(SysFields.RowId)} " +
-               $"AND a.{quote(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND a.{quote(EnabledColumn)} = {{{firstParameter}}}))";
+        private bool OwnsUserId(string databaseId, string companyId, string userId)
+        {
+            var dbType = TypeOf(databaseId);
+            string Q(string identifier) => dbType.QuoteIdentifier(identifier);
+            return ValueUtilities.CInt(CreateDbAccess(databaseId, companyId).Execute(new DbCommandSpec(DbCommandKind.Scalar,
+                $"SELECT COUNT(*) FROM {Q(UserTable)} u WHERE {Owned(Q, 0)} AND LOWER(u.{Q(SysFields.Id)}) = LOWER({{1}})",
+                false, userId)).Scalar ?? 0) > 0;
+        }
 
-        private static string Columns(Func<string, string> quote, string alias)
+        /// <summary>
+        /// Reads the head company's accounts with an enabled grant to a company, from the head company's database.
+        /// </summary>
+        /// <param name="companyId">The company the grants open.</param>
+        /// <param name="keyColumn">The column that picks one account, whose password stamp is then read as well; <c>null</c> for all.</param>
+        /// <param name="key">The value of that column.</param>
+        /// <returns>The accounts; none for the head company itself or in a deployment that honours no grant.</returns>
+        private List<CompanyUserRow> ReadGranted(string companyId, string? keyColumn, object? key)
+        {
+            if (GroupAccountGrants.HeadOf(Context) is not { } head
+                || string.Equals(head.CompanyId, companyId, StringComparison.OrdinalIgnoreCase)) { return []; }
+
+            var dbType = TypeOf(head.DatabaseId);
+            string Q(string identifier) => dbType.QuoteIdentifier(identifier);
+            // WARNING: the grant must name the company asked about. Without that condition an account let into one company
+            // could sign in to every other one.
+            string sql =
+                $"SELECT {Columns(Q)}{(keyColumn is null ? string.Empty : $", u.{Q(ProtectedFields.Password)}")} FROM {Q(UserTable)} u " +
+                $"WHERE u.{Q(SysFields.CompanyId)} = {{0}} AND u.{Q(ProtectedFields.Projection)} = {{1}} " +
+                $"AND EXISTS (SELECT 1 FROM {Q(GroupAccountGrants.AccessTable)} a " +
+                $"WHERE a.{Q(GroupAccountGrants.UserRowIdColumn)} = u.{Q(SysFields.RowId)} " +
+                $"AND a.{Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND a.{Q(EnabledColumn)} = {{2}})" +
+                (keyColumn is null ? string.Empty : $" AND u.{Q(keyColumn)} = {{3}}");
+            object[] values = keyColumn is null ? [head.CompanyId, false, true] : [head.CompanyId, false, true, key!];
+            return Read(head.DatabaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable, sql, values));
+        }
+
+        private DatabaseType TypeOf(string databaseId) => Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
+
+        // WARNING: the company condition keeps the accounts of another company in the database out. A projection is a copy for
+        // showing names and must never pass for an account. Expects `false` as the parameter `firstParameter`.
+        private static string Owned(Func<string, string> quote, int firstParameter)
+            => $"u.{quote(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND u.{quote(ProtectedFields.Projection)} = {{{firstParameter}}}";
+
+        private static string Columns(Func<string, string> quote)
             => string.Join(", ",
                 new[] { SysFields.RowId, SysFields.CompanyId, SysFields.Id, SysFields.Name, EnabledColumn, ProtectedFields.Projection }
-                    .Select(column => $"{alias}.{quote(column)}"));
+                    .Select(column => $"u.{quote(column)}"));
 
         private List<CompanyUserRow> Read(string databaseId, string companyId, DbCommandSpec command)
         {

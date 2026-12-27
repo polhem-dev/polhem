@@ -48,8 +48,13 @@ namespace Polhem.Db.Dml
                 {
                     string companyColumn = QuoteIdentifier(SysFields.CompanyId);
                     string sameCompany = $"{join.RightAlias}.{companyColumn} = A.{companyColumn}";
-                    sb.Append(CultureInfo.InvariantCulture,
-                        $" AND {(join.MatchGrantedAccounts ? $"({sameCompany} OR {GrantExists(join.RightAlias, companyColumn)})" : sameCompany)}");
+                    string? groupAccount = join.GroupAccounts switch
+                    {
+                        GroupAccountJoin.Granted => GrantExists(join.RightAlias, companyColumn),
+                        GroupAccountJoin.Projected => IsProjection(join.RightAlias),
+                        _ => null,
+                    };
+                    sb.Append(CultureInfo.InvariantCulture, $" AND {(groupAccount is null ? sameCompany : $"({sameCompany} OR {groupAccount})")}");
                 }
             }
             return sb.ToString();
@@ -60,6 +65,10 @@ namespace Polhem.Db.Dml
             => $"EXISTS (SELECT 1 FROM {QuoteIdentifier("st_user_access")} acc_grant " +
                $"WHERE acc_grant.{QuoteIdentifier("user_rowid")} = {accountAlias}.{QuoteIdentifier(SysFields.RowId)} " +
                $"AND acc_grant.{companyColumn} = A.{companyColumn})";
+
+        // PostgreSQL alone has a boolean type that does not compare with a number.
+        private string IsProjection(string accountAlias)
+            => $"{accountAlias}.{QuoteIdentifier(ProtectedFields.Projection)} = {(_databaseType == DatabaseType.PostgreSQL ? "TRUE" : "1")}";
 
         private string QuoteIdentifier(string identifier)
         {

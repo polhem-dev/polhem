@@ -368,6 +368,68 @@ namespace Polhem.DbManager.UnitTests
             Assert.False(File.Exists(keyFile));
         }
 
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("rebuild-group-accounts writes the missing copies of granted accounts, goes on after a company that fails, and refuses without an enabled head company")]
+        public void Run_RebuildGroupAccounts_WritesMissingCopies()
+        {
+            var definePath = Path.Combine(_definePath, "Define");
+            Defaults.MaterializeTo(definePath);
+            SaveSqliteSettings(definePath, "east");
+            (int ExitCode, string Output) Tool(params string[] args)
+                => RunTool(_definePath, new Dictionary<string, string> { [DatabaseCommandLine.PasswordVariable] = "Start-Pass-1" }, [.. args, "--define", definePath]);
+            Assert.Equal(DatabaseCommandLine.Success, Tool("create").ExitCode);
+            Assert.Equal(DatabaseCommandLine.Success, Tool("upgrade").ExitCode);
+            foreach (var (company, database) in new[] { ("hq", "company"), ("far", "east"), ("gone", "east"), ("near", "company") })
+            {
+                var seeded = Tool("seed-admin", "--company", company, "--company-database", database);
+                Assert.True(seeded.ExitCode == DatabaseCommandLine.Success, seeded.Output);
+            }
+            Sql(definePath, "common", "UPDATE st_company SET company_database_id = 'missing' WHERE sys_id = 'gone'");
+            Sql(definePath, "company", "INSERT INTO st_user_access (sys_rowid, sys_company_id, user_rowid, enabled) " +
+                "SELECT sys_rowid, 'far', sys_rowid, 1 FROM st_user WHERE sys_company_id = 'hq'");
+
+            var alone = Tool("rebuild-group-accounts");
+            Assert.Equal(DatabaseCommandLine.Failure, alone.ExitCode);
+            Assert.Contains("not a company group", alone.Output, StringComparison.Ordinal);
+
+            var systemSettings = Path.Combine(definePath, "SystemSettings.xml");
+            var document = System.Xml.Linq.XDocument.Load(systemSettings);
+            document.Root!.Element("CommonConfiguration")!.SetElementValue("IsGroupDeployment", true);
+            document.Root!.Element("BackendConfiguration")!.SetElementValue("HeadCompanyId", "hq");
+            document.Save(systemSettings);
+
+            var first = Tool("rebuild-group-accounts");
+            Assert.Equal(DatabaseCommandLine.Failure, first.ExitCode);
+            Assert.Contains("far (database east): 1 written", first.Output, StringComparison.Ordinal);
+            Assert.Contains("gone (database missing): FAILED: ", first.Output, StringComparison.Ordinal);
+            Assert.Contains("near (database company): skipped", first.Output, StringComparison.Ordinal);
+            Assert.DoesNotContain("  hq ", first.Output, StringComparison.Ordinal);
+            Assert.Equal(1L, Sql(definePath, "east", "SELECT COUNT(*) FROM st_user WHERE sys_company_id = 'hq' AND is_projection = 1 AND password = ''"));
+
+            Sql(definePath, "common", "DELETE FROM st_company WHERE sys_id = 'gone'");
+            var second = Tool("rebuild-group-accounts");
+            Assert.True(second.ExitCode == DatabaseCommandLine.Success, second.Output);
+            Assert.Contains("far (database east): 0 written", second.Output, StringComparison.Ordinal);
+
+            // A database made from a copy of the head company's holds the accounts themselves until they are turned into copies.
+            Sql(definePath, "east", "UPDATE st_user SET is_projection = 0, password = 'hash' WHERE sys_company_id = 'hq'");
+            var split = Tool("rebuild-group-accounts");
+            Assert.Equal(DatabaseCommandLine.Failure, split.ExitCode);
+            Assert.Contains("turn the head company's accounts in it into copies first", split.Output, StringComparison.Ordinal);
+            Sql(definePath, "east", "UPDATE st_user SET is_projection = 1, password = '' WHERE sys_company_id = 'hq'");
+            Assert.Equal(DatabaseCommandLine.Success, Tool("rebuild-group-accounts").ExitCode);
+
+            Sql(definePath, "common", "UPDATE st_company SET company_database_id = '' WHERE sys_id = 'hq'");
+            var homeless = Tool("rebuild-group-accounts");
+            Assert.Equal(DatabaseCommandLine.Failure, homeless.ExitCode);
+            Assert.Contains("names no database", homeless.Output, StringComparison.Ordinal);
+
+            Sql(definePath, "common", "UPDATE st_company SET enabled = 0 WHERE sys_id = 'hq'");
+            var disabled = Tool("rebuild-group-accounts");
+            Assert.Equal(DatabaseCommandLine.Failure, disabled.ExitCode);
+            Assert.Contains("'hq'", disabled.Output, StringComparison.Ordinal);
+        }
+
         [Fact]
         [DisplayName("Passing both --master-key-file and --master-key-env is a usage error")]
         public void Run_BothMasterKeyOptions_IsUsageError()
@@ -397,17 +459,26 @@ namespace Polhem.DbManager.UnitTests
             Assert.Contains("Polhem:MasterKeySource", output, StringComparison.Ordinal);
         }
 
-        private static void SaveSqliteSettings(string definePath)
+        private static object? Sql(string definePath, string database, string sql)
+        {
+            using var connection = new SqliteConnection($"Data Source={DatabaseFile(definePath, database)};Pooling=False");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            return command.ExecuteScalar();
+        }
+
+        private static void SaveSqliteSettings(string definePath, params string[] otherCompanyDatabases)
         {
             var settings = new DatabaseSettings();
-            foreach (var category in new[] { DbCategoryIds.Common, DbCategoryIds.Company, DbCategoryIds.Log })
+            foreach (var id in new[] { DbCategoryIds.Common, DbCategoryIds.Company, DbCategoryIds.Log }.Concat(otherCompanyDatabases))
             {
                 settings.Items!.Add(new DatabaseItem
                 {
-                    Id = category,
-                    CategoryId = category,
+                    Id = id,
+                    CategoryId = otherCompanyDatabases.Contains(id) ? DbCategoryIds.Company : id,
                     DatabaseType = DatabaseType.SQLite,
-                    ConnectionString = $"Data Source={DatabaseFile(definePath, category)};Pooling=False",
+                    ConnectionString = $"Data Source={DatabaseFile(definePath, id)};Pooling=False",
                 });
             }
             File.WriteAllText(Path.Combine(definePath, "DatabaseSettings.xml"),

@@ -11,7 +11,6 @@ using Polhem.Definition;
 using Polhem.Definition.Database;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Security;
-using Polhem.Definition.Settings;
 using Polhem.Definition.Storage;
 using Polhem.Hosting.CacheNotify;
 using Polhem.ObjectCaching;
@@ -374,7 +373,7 @@ namespace Polhem.Hosting.UnitTests
                 var other = new OtherServer(_fx, _commonId);
                 Guid ended = StoreAndCache(other, account, CompanyId), kept = StoreAndCache(other, account, OtherCompany);
                 var bo = new UserBusinessObject(TestBusinessObjectContext.CreateWithOverrides(_fx,
-                    [.. TestGroup.Overrides(_fx, TestGroup.Deployment(head, GroupDatabaseMode.Single)), .. PermitAllPermissions.Overrides(_fx, SysProgIds.User)]),
+                    [.. TestGroup.Overrides(_fx, TestGroup.Deployment(head)), .. PermitAllPermissions.Overrides(_fx, SysProgIds.User)]),
                     caller, SysProgIds.User);
 
                 if (byHeadCompany) { bo.SetCompanyAccess(new SetCompanyAccessArgs { RowId = account, RemovedCompanyIds = [CompanyId] }); }

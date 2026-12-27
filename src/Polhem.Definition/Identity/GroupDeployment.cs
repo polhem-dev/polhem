@@ -3,8 +3,7 @@ using Polhem.Definition.Settings;
 namespace Polhem.Definition.Identity
 {
     /// <summary>
-    /// The company group a server was started with: whether there is one, its head company and how its companies are laid
-    /// out over the databases.
+    /// The company group a server was started with: whether there is one, and its head company.
     /// </summary>
     /// <remarks>
     /// Read from the system settings once and immutable, so every decision of a running server follows the settings its
@@ -23,7 +22,6 @@ namespace Polhem.Definition.Identity
             IsGroup = settings.CommonConfiguration.IsGroupDeployment;
             if (!IsGroup) { return; }
             HeadCompanyId = CompanyInfo.NormalizeId((settings.BackendConfiguration.HeadCompanyId ?? string.Empty).Trim());
-            DatabaseMode = settings.BackendConfiguration.GroupDatabaseMode;
         }
 
         /// <summary>
@@ -35,11 +33,6 @@ namespace Polhem.Definition.Identity
         /// Gets the head company's id in its stored form; empty when the deployment is not a group.
         /// </summary>
         public string HeadCompanyId { get; } = string.Empty;
-
-        /// <summary>
-        /// Gets the database layout; <see cref="GroupDatabaseMode.None"/> when the deployment is not a group.
-        /// </summary>
-        public GroupDatabaseMode DatabaseMode { get; }
 
         /// <summary>
         /// Gets whether a company is the group's head company; <c>false</c> for every company when there is no group.

@@ -30,6 +30,7 @@ used. Run `polhem-db --help` for the commands and their options.
 | `upgrade` | Builds or upgrades the tables registered in DbCategorySettings; `--table` limits it to named tables, `--dry-run` only lists the statements |
 | `add-company-column` | Adds the company column and company-led unique indexes to the company table schemas that lack them, which `upgrade` asks for before it runs; `--dry-run` only lists them |
 | `seed-admin` | Creates the first administrator, a company and the access between them |
+| `rebuild-group-accounts` | In a company group, writes the copies of the head company's accounts in the other companies' databases again, for instance after a database was moved or restored |
 | `operator add`, `operator disable`, `operator reset` | Creates, disables or gives a new password to a deployment operator account; the password comes from `POLHEM_OPERATOR_PASSWORD` or a prompt |
 
 The commands are those an application's server runs with `dotnet run -- db <command>`, described with their exit codes

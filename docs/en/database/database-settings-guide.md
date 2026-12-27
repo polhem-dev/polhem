@@ -500,29 +500,49 @@ a member of the group, and one of them is its head company:
   </CommonConfiguration>
   <BackendConfiguration>
     <HeadCompanyId>hq</HeadCompanyId>
-    <GroupDatabaseMode>single</GroupDatabaseMode>
   </BackendConfiguration>
 </SystemSettings>
 ```
 
 | Setting | Meaning |
 |---------|---------|
-| `IsGroupDeployment` | Whether the deployment is a group. `false` by default; the other two settings are then not used. |
+| `IsGroupDeployment` | Whether the deployment is a group. `false` by default; `HeadCompanyId` is then not used. |
 | `HeadCompanyId` | The id of the head company. |
-| `GroupDatabaseMode` | `single`: all companies share one company database. `multiple`: each company has a company database of its own. |
 
 The host of a group checks these settings against `st_company` when it starts. It stops, naming the reason, when the head
-company does not exist or is disabled, or when a company's `company_database_id` does not fit the mode. Disabled companies
-count as well. To set up a new group, create the head company with `db seed-admin` before the host starts for the first
+company does not exist or is disabled. To set up a new group, create the head company with `db seed-admin` before the host starts for the first
 time; the `db` commands themselves run without this check. When the head company itself is disabled, set `IsGroupDeployment` to
 `false`, start the host, enable the company in the operator console, and set it back to `true`.
 
-The settings take effect when the host restarts. The operator console shows them and cannot change them, offers a new
-company only the databases that fit the mode, and does not disable the head company.
+The settings take effect when the host restarts. The operator console shows them and cannot change them, and does not
+disable the head company.
 
-With `single`, the head company can let its accounts into the other companies
+The head company can let its accounts into the other companies
 ([Permission & Authorization Guide](../security/permission-authorization.md#let-the-head-companys-accounts-into-other-companies)).
-With `multiple` this is not available yet, and an account enters only the company that owns it.
+The companies may share a company database, have one each, or mix the two:
+
+| Data | Where it is |
+|------|-------------|
+| A head-company account, its password and its grants (`st_user`, `st_user_access`) | The head company's database only |
+| The account's roles and employee record in a company | That company's database |
+| A copy of the account's login id, name and enabled state (`st_user` with `is_projection` set) | Each other database with a company the account was let into |
+
+The copy exists so that a company's data can join the person's name inside its own database. It holds no password, and signing
+in, the grants and the roles never read it. It is written when the account is let in, when the head company changes the account,
+and at each sign-in there. Deleting the grant keeps it, because older data still names the person. When a copy cannot be written
+after a change of the account or a sign-in, the host logs an error and goes on: only the name shown is outdated. After a company moved to another database, or a database was
+restored from a backup, write the copies again with [`db rebuild-group-accounts`](#7-initializing-a-new-deployment); it never
+deletes one.
+
+A company that shared the head company's database and moves to one made from a copy of it takes the head company's accounts
+along, passwords included, and the command refuses to write over them. Turn them into copies first, **in the new database only**:
+for each `st_user` row whose `sys_company_id` is the head company, set `is_projection` to true and `password` to an empty string.
+
+A company's own accounts sign in while the head company's database is unavailable. An account that was let in cannot: the caller
+gets the answer for a wrong password, and the host logs the reason. What needs the accounts let in fails until the database is
+back: creating an account, whose login id cannot be checked, the account lookup of the employee form, and opening a role that
+lists one of them. Do not move the head company to another database
+without moving its rows of `st_user` and `st_user_access`.
 
 Server code reads the group from the injected `GroupDeployment`. A front end reads `SysInfo.IsGroupDeployment`, once
 `SystemApiConnector.InitializeAsync` has fetched the server's configuration, and
@@ -650,7 +670,8 @@ already exists is left as it is.
 | `db check` | Opens a connection to each `DatabaseItem` and reports `ok` or the engine's error. Nothing is created, except that SQLite creates an empty file when its connection string allows it. |
 | `db upgrade [--dry-run] [--allow-narrowing] [--full-compare] [--table <name>]...` | For each category in `DbCategorySettings`, builds or upgrades every table in every `DatabaseItem` whose `CategoryId` is that category. `--table` limits it to the named tables and can be repeated; a name no category registers is reported and fails the command. `--dry-run` prints the statements without running them; `--allow-narrowing` permits changes that shorten a column. A table whose upgrade record in `st_table_upgrade` says it already has its current definition is not compared with the database; `--full-compare` compares every table, which finds a change made to a table by hand. Each table's line says `unchanged (upgrade record)` when its record was trusted, and notes when the previous upgrade of the table failed or did not finish. |
 | `db add-company-column [--dry-run]` | Adds `sys_company_id` and company-led unique indexes to every table schema registered under the `company` category that lacks them, and saves the definitions. `--dry-run` lists them without saving. Run `db upgrade` afterwards to apply them to the databases. |
-| `db seed-admin --company <id> [options]` | Creates a company in the common database and its first user in the company's database, and gives the user the `Administrator` role in the company. The company id is up to 10 ASCII letters and digits and is stored in lowercase (`ACME` becomes `acme`); signing in to the company accepts it in any case. In a company group, the database has to fit the group's mode (§5.6). Options: `--user` (default `admin`), `--name`, `--company-name`, `--company-database`, `--currency` (default `USD`), `--no-admin-role`. |
+| `db seed-admin --company <id> [options]` | Creates a company in the common database and its first user in the company's database, and gives the user the `Administrator` role in the company. The company id is up to 10 ASCII letters and digits and is stored in lowercase (`ACME` becomes `acme`); signing in to the company accepts it in any case. Options: `--user` (default `admin`), `--name`, `--company-name`, `--company-database`, `--currency` (default `USD`), `--no-admin-role`. |
+| `db rebuild-group-accounts` | In a [company group](#56-a-company-group), writes the copies of the head company's accounts in the other companies' databases again and reports how many were written for each company. Companies that share the head company's database are skipped. Disabled companies are included. A company that fails does not stop the others, and the command then ends with a failure. It also fails when the deployment is no group or the head company is disabled. |
 | `db operator add --id <id> [--name <name>]`, `db operator disable --id <id>`, `db operator reset --id <id>` | Manages the deployment operator accounts in the common table `st_operator`, which sign in on the operator page and belong to no company ([Permission & Authorization, Part 3](../security/permission-authorization.md)). `add` creates an account, `disable` disables it and ends its sessions, and `reset` gives it a new password, ends its sessions and enables it again. The id is up to 20 characters. |
 
 **`db create` per engine.** The login in the connection string needs permission to create databases. When it has

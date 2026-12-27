@@ -31,7 +31,6 @@ namespace Polhem.Api.Core.UnitTests
                 ],
                 IsGroupDeployment = true,
                 HeadCompanyId = "hq",
-                GroupDatabaseMode = GroupDatabaseMode.Multiple,
                 AvailableDatabaseIds = ["east", "west"],
             };
 
@@ -40,7 +39,6 @@ namespace Polhem.Api.Core.UnitTests
             Assert.Equivalent(original.Companies, restored.Companies, strict: true);
             Assert.True(restored.IsGroupDeployment);
             Assert.Equal("hq", restored.HeadCompanyId);
-            Assert.Equal(GroupDatabaseMode.Multiple, restored.GroupDatabaseMode);
             Assert.Equal(["east", "west"], restored.AvailableDatabaseIds);
         }
 
