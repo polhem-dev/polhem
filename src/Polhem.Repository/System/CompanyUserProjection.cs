@@ -15,6 +15,7 @@ namespace Polhem.Repository.System
     {
         private const string UserTable = GroupAccountGrants.UserTable;
         private const string EnabledColumn = GroupAccountGrants.EnabledColumn;
+        private const int MaxAttempts = 3;
 
         /// <summary>
         /// Initializes a new <see cref="CompanyUserProjection"/>.
@@ -85,16 +86,17 @@ namespace Polhem.Repository.System
                 return false;
             }
 
-            try
+            for (int attempt = 1; ; attempt++)
             {
-                return WriteOne(databaseId, head, account, addMissing);
-            }
-            catch (DbException) when (addMissing)
-            {
-                // Another call may have added it first, such as the grant of the same account to a second company in the database.
-                // NOTE: read here and not in the filter, which runs before the failed transaction gives its locks back.
-                if (ReadStored(CreateDbAccess(databaseId), TypeOf(databaseId), null, userRowId).Count == 0) { throw; }
-                return WriteOne(databaseId, head, account, addMissing);
+                try
+                {
+                    return WriteOne(databaseId, head, account, addMissing);
+                }
+                catch (DbException) when (addMissing && attempt < MaxAttempts)
+                {
+                    // Another call may be adding the same row, such as the grant of the account to a second company in the
+                    // database. The next attempt finds it, or writes it when the two calls only got in each other's way.
+                }
             }
         }
 
@@ -195,12 +197,15 @@ namespace Polhem.Repository.System
             (string CompanyId, Guid ExceptRowId)? holder)
         {
             string Q(string identifier) => dbType.QuoteIdentifier(identifier);
-            string sql = $"UPDATE {Q(UserTable)} SET {Q(SysFields.Id)} = {{0}} WHERE {Q(ProtectedFields.Projection)} = {{1}} AND {Q(keyColumn)} = {{2}}";
-            string released = "~" + Guid.NewGuid().ToString("N")[..19];
-            dbAccess.Execute(holder is { } other
-                ? new DbCommandSpec(DbCommandKind.NonQuery, sql + $" AND {Q(SysFields.CompanyId)} = {{3}} AND {Q(SysFields.RowId)} <> {{4}}",
-                    released, true, key, other.CompanyId, other.ExceptRowId)
-                : new DbCommandSpec(DbCommandKind.NonQuery, sql, released, true, key), transaction);
+            string where = $"{Q(ProtectedFields.Projection)} = {{1}} AND {Q(keyColumn)} = {{2}}" +
+                (holder is null ? string.Empty : $" AND {Q(SysFields.CompanyId)} = {{3}} AND {Q(SysFields.RowId)} <> {{4}}");
+            object[] values = holder is { } other
+                ? ["~" + Guid.NewGuid().ToString("N")[..19], true, key, other.CompanyId, other.ExceptRowId]
+                : ["~" + Guid.NewGuid().ToString("N")[..19], true, key];
+            // NOTE: MySQL locks the gap an UPDATE without a match looked at, and two calls that then insert there deadlock.
+            string held = $"SELECT {Q(SysFields.Id)} FROM {Q(UserTable)} WHERE {Q(SysFields.Id)} <> {{0}} AND {where}";
+            if (dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, held, values), transaction).Table!.Rows.Count == 0) { return; }
+            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, $"UPDATE {Q(UserTable)} SET {Q(SysFields.Id)} = {{0}} WHERE {where}", values), transaction);
         }
 
         private DatabaseType TypeOf(string databaseId) => Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
