@@ -211,7 +211,7 @@ namespace Polhem.Business.Permission
         /// <remarks>
         /// A row's login id wins over its row id, since it is what the operator typed. A row without one, such as a
         /// stored row the save read back or a row from a caller that sends only the row id, is checked by the login id
-        /// its row id names.
+        /// its row id names, which must lead back to the same account.
         /// </remarks>
         private void CheckUsers(DataSet dataSet)
         {
@@ -225,13 +225,17 @@ namespace Polhem.Business.Permission
             {
                 var storedRowId = ValueUtilities.CGuid(row[UserRowIdField]);
                 string userId = hasUserId ? ValueUtilities.CStr(row[UserIdField]).Trim() : string.Empty;
-                if (userId.Length == 0) { userId = GetUserId(storedRowId); }
+                bool byRowId = userId.Length == 0;
+                if (byRowId) { userId = GetUserId(storedRowId); }
 
                 var userRowId = ResolveUserRowId(userId);
-                if (userRowId == Guid.Empty)
+                if (userRowId == Guid.Empty || (byRowId && userRowId != storedRowId))
                 {
+                    // IMPORTANT: the message repeats only what the caller sent. The login id read from a row id can belong to
+                    // an account of another company in the same database.
+                    string sent = byRowId && storedRowId != Guid.Empty ? storedRowId.ToString() : userId;
                     throw new UserMessageException(PolhemMessages.RoleUserUnknown,
-                        "'{0}' is not a user who can enter this company.", userId);
+                        "'{0}' is not a user who can enter this company.", sent);
                 }
                 if (!seen.Add(userRowId))
                 {

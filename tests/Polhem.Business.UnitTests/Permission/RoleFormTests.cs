@@ -34,8 +34,11 @@ namespace Polhem.Business.UnitTests.Permission
         private const string UserTable = "RoleUser";
         private const string GrantableModel = "PermGateModel";
         private const string KnownUser = "role_user";
+        private const string ForeignUser = "other_company_user";
         private const string CompanyDatabaseId = "company_roleform";
         private static readonly Guid s_knownUserRowId = Guid.NewGuid();
+        private static readonly Guid s_foreignUserRowId = Guid.NewGuid();
+        private static readonly Guid s_sameIdElsewhereRowId = Guid.NewGuid();
 
         private readonly PermittedSharedDbFixture _fx;
         private readonly DataFormRepository _repository;
@@ -82,8 +85,8 @@ namespace Polhem.Business.UnitTests.Permission
         }
 
         /// <summary>
-        /// Knows only <see cref="KnownUser"/>, an account of the test company in <see cref="CompanyDatabaseId"/>, whose
-        /// login id it matches whatever the casing.
+        /// Knows <see cref="KnownUser"/>, an account of the test company in <see cref="CompanyDatabaseId"/>, whose
+        /// login id it matches whatever the casing, and names the accounts of another company in the same database.
         /// </summary>
         private sealed class OneUserCompanyRepository : ICompanyUserRepository
         {
@@ -94,7 +97,10 @@ namespace Polhem.Business.UnitTests.Permission
             public CompanyUserRow? FindAccount(string databaseId, string companyId, Guid userRowId)
                 => databaseId == CompanyDatabaseId && companyId == CompanyId && userRowId == s_knownUserRowId ? s_known : null;
             public string GetUserId(string databaseId, Guid userRowId)
-                => databaseId == CompanyDatabaseId && userRowId == s_knownUserRowId ? KnownUser : string.Empty;
+                => databaseId != CompanyDatabaseId ? string.Empty
+                    : userRowId == s_knownUserRowId || userRowId == s_sameIdElsewhereRowId ? KnownUser
+                    : userRowId == s_foreignUserRowId ? ForeignUser
+                    : string.Empty;
             public IReadOnlyList<CompanyUserRow> ListAccessible(string databaseId, string companyId) => throw new NotSupportedException();
             public IReadOnlyList<CompanyUserRow> ListOwned(string databaseId, string companyId) => throw new NotSupportedException();
             public bool VerifyPassword(string databaseId, Guid userRowId, string password, out string sessionStamp) => throw new NotSupportedException();
@@ -449,12 +455,38 @@ namespace Polhem.Business.UnitTests.Permission
                 Assert.Equal(PolhemMessages.RoleUserUnknown, SaveFails(unknown).MessageKey);
 
                 var empty = NewRole(Guid.NewGuid(), $"R{RunId()}", s_readGrant, string.Empty);
-                Assert.Equal(PolhemMessages.RoleUserUnknown, SaveFails(empty).MessageKey);
+                var blank = SaveFails(empty);
+                Assert.Equal(PolhemMessages.RoleUserUnknown, blank.MessageKey);
+                Assert.Equal([string.Empty], blank.MessageArguments);
             }
             finally
             {
                 TryDelete(rowId);
             }
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("The row id of another company's account is refused without naming its login id")]
+        public void Save_RowIdOfAnotherCompanysAccount_DoesNotNameIt()
+        {
+            var dataSet = NewRole(Guid.NewGuid(), $"R{RunId()}", s_readGrant, string.Empty);
+            dataSet.Tables[UserTable]!.Rows[0]["user_rowid"] = s_foreignUserRowId;
+
+            var ex = SaveFails(dataSet);
+
+            Assert.Equal(PolhemMessages.RoleUserUnknown, ex.MessageKey);
+            Assert.DoesNotContain(ForeignUser, ex.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal([s_foreignUserRowId.ToString()], ex.MessageArguments);
+        }
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("The row id of another company's account is refused when an own account has the same login id")]
+        public void Save_RowIdOfSameLoginIdElsewhere_IsRefused()
+        {
+            var dataSet = NewRole(Guid.NewGuid(), $"R{RunId()}", s_readGrant, string.Empty);
+            dataSet.Tables[UserTable]!.Rows[0]["user_rowid"] = s_sameIdElsewhereRowId;
+
+            Assert.Equal(PolhemMessages.RoleUserUnknown, SaveFails(dataSet).MessageKey);
         }
 
         [DbFact(DatabaseType.SQLite)]
