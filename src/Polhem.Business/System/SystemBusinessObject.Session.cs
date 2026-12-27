@@ -466,7 +466,8 @@ namespace Polhem.Business.System
         /// </summary>
         /// <remarks>
         /// IMPORTANT: that database is asked only for an id the company does not own. An error to the caller would therefore tell
-        /// which ids the company owns, and the attempt would be neither counted nor audited.
+        /// which ids the company owns, and the attempt would be neither counted nor audited. The answer still takes as long as the
+        /// connection attempt does, so its time can tell the two apart while the outage lasts.
         /// </remarks>
         private CompanyUserRow? FindSignInAccount(ICompanyUserRepository repository, CompanyInfo company, string userId)
         {
@@ -474,7 +475,7 @@ namespace Polhem.Business.System
             {
                 return repository.FindAccount(company.CompanyDatabaseId, company.CompanyId, userId);
             }
-            catch (Exception ex) when (ex is DbException or InvalidOperationException or TimeoutException
+            catch (Exception ex) when (ex is DbException or InvalidOperationException or TimeoutException or KeyNotFoundException
                 && Services.GetService<GroupDeployment>() is { IsGroup: true } group && !group.IsHeadCompany(company.CompanyId))
             {
                 // This read needs the company's own database alone, so it throws when that one is the cause.

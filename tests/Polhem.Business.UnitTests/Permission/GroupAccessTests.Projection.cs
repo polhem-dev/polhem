@@ -174,15 +174,17 @@ namespace Polhem.Business.UnitTests.Permission
             Assert.Equal(0, lists);
         }
 
-        [DbFact(DatabaseType.SQLServer)]
+        [DbTheory(DatabaseType.SQLServer)]
+        [InlineData(typeof(TimeoutException))]
+        [InlineData(typeof(KeyNotFoundException))]
         [DisplayName("When the granted accounts cannot be read, an unknown login id is answered like a wrong password and counts as a failure")]
-        public void Login_GrantsUnreadable_LooksLikeAWrongPassword()
+        public void Login_GrantsUnreadable_LooksLikeAWrongPassword(Type failure)
         {
             Arrange();
             var audit = new RecordingAuditWriter();
             SystemBusinessObject BoWith(bool ownFails) => new(Context(true,
             [
-                .. Failing<ICompanyUserRepository>(inner => FailingUsers.Over(inner, ownFails)),
+                .. Failing<ICompanyUserRepository>(inner => FailingUsers.Over(inner, ownFails, failure)),
                 (typeof(ILoginAttemptTracker), new LoginAttemptTracker(2, TimeSpan.FromMinutes(5))),
                 (typeof(IAuditLogWriter), audit), (typeof(AuditLogOptions), new AuditLogOptions { Enabled = true }),
             ]), Guid.Empty, SysProgIds.System);
@@ -193,7 +195,7 @@ namespace Polhem.Business.UnitTests.Permission
             Assert.Equal(PolhemMessages.LoginAccountLocked, Refusal(() => SignInWith(bo, A, "wrong")));
             Assert.Equal(3, audit.Entries.Count);
 
-            Assert.Throws<TimeoutException>(() => SignInWith(BoWith(ownFails: true), A, "wrong"));
+            Assert.Throws(failure, () => { SignInWith(BoWith(ownFails: true), A, "wrong"); });
         }
 
         /// <summary>Accounts whose lookup by login id fails, as when a database does not answer.</summary>
@@ -201,19 +203,21 @@ namespace Polhem.Business.UnitTests.Permission
         {
             private ICompanyUserRepository _inner = null!;
             private bool _ownFails;
+            private Type _failure = null!;
 
-            internal static ICompanyUserRepository Over(ICompanyUserRepository inner, bool ownFails)
+            internal static ICompanyUserRepository Over(ICompanyUserRepository inner, bool ownFails, Type failure)
             {
                 var proxy = Create<ICompanyUserRepository, FailingUsers>();
                 ((FailingUsers)(object)proxy)._inner = inner;
                 ((FailingUsers)(object)proxy)._ownFails = ownFails;
+                ((FailingUsers)(object)proxy)._failure = failure;
                 return proxy;
             }
 
             protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
             {
                 if (targetMethod!.Name == nameof(ICompanyUserRepository.FindAccount)
-                    || (_ownFails && targetMethod.Name == nameof(ICompanyUserRepository.GetUserId))) { throw new TimeoutException("no answer"); }
+                    || (_ownFails && targetMethod.Name == nameof(ICompanyUserRepository.GetUserId))) { throw (Exception)Activator.CreateInstance(_failure, "no answer")!; }
                 return targetMethod.Invoke(_inner, args);
             }
         }

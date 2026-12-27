@@ -154,7 +154,7 @@ never who may enter. No form writes it.
   company owns no account with the login id. A company therefore signs its own people in while the head company's database is
   unavailable. A wrong password for its own account does not go on to a granted one. When the head company's database does not
   answer, an id the company does not own is refused like a wrong password, counted and audited; an error would tell which ids it
-  owns.
+  owns. The time of the answer still can, since only such an id waits for the connection to fail.
 - **Login ids across databases are checked, not locked.** Within one database the writers of accounts and grants run one after the
   other. Across two there is no such lock, so an account and a grant written at the same moment can leave one login id twice.
   The company's own account then wins and the granted one does not get in: failing closed on the grant costs one person a call to
