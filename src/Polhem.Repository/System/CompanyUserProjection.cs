@@ -86,11 +86,17 @@ namespace Polhem.Repository.System
                 return false;
             }
 
+            var dbType = TypeOf(databaseId);
             for (int attempt = 1; ; attempt++)
             {
+                // Read outside the `try`, so a database that does not answer fails at once instead of at every attempt.
+                var row = ReadStored(CreateDbAccess(databaseId), dbType, null, account.RowId).GetValueOrDefault(account.RowId);
+                if (row is null ? !addMissing : Matches(row, account, head.CompanyId)) { return false; }
+                if (row is not null) { RequireProjection(row, databaseId); }
                 try
                 {
-                    return WriteOne(databaseId, head, account, addMissing);
+                    WriteOne(databaseId, dbType, head.CompanyId, account, row is not null);
+                    return true;
                 }
                 catch (DbException) when (addMissing && attempt < MaxAttempts)
                 {
@@ -100,19 +106,13 @@ namespace Polhem.Repository.System
             }
         }
 
-        private bool WriteOne(string databaseId, CompanyDatabase head, HeadAccount account, bool addMissing)
+        private void WriteOne(string databaseId, DatabaseType dbType, string headCompanyId, HeadAccount account, bool exists)
         {
-            var dbType = TypeOf(databaseId);
-            var row = ReadStored(CreateDbAccess(databaseId), dbType, null, account.RowId).GetValueOrDefault(account.RowId);
-            if (row is null ? !addMissing : Matches(row, account, head.CompanyId)) { return false; }
-            if (row is not null) { RequireProjection(row, databaseId); }
-
             using var connection = Context.ConnectionManager.CreateConnection(databaseId);
             connection.Open();
             using var transaction = connection.BeginTransaction();
-            Write(new DbAccess(connection, dbType), dbType, transaction, head.CompanyId, account, row is not null);
+            Write(new DbAccess(connection, dbType), dbType, transaction, headCompanyId, account, exists);
             transaction.Commit();
-            return true;
         }
 
         private List<HeadAccount> ReadAccounts(CompanyDatabase head, Guid? userRowId)
@@ -166,7 +166,8 @@ namespace Polhem.Repository.System
             {
                 throw new InvalidOperationException(
                     $"The database '{databaseId}' holds an account of its own with the row id '{row.Account.RowId}' of an account of the " +
-                    "head company, so no projection is written over it. Check that the database is not the head company's under another id.");
+                    "head company, so no projection is written over it. Check that the database is not the head company's under another id. " +
+                    "If it was made from a copy of that database, turn the head company's accounts in it into copies first.");
             }
         }
 

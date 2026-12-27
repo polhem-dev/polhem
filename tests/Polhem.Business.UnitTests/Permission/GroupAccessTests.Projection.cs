@@ -177,6 +177,7 @@ namespace Polhem.Business.UnitTests.Permission
         [DbTheory(DatabaseType.SQLServer)]
         [InlineData(typeof(TimeoutException))]
         [InlineData(typeof(KeyNotFoundException))]
+        [InlineData(typeof(ArgumentException))]
         [DisplayName("When the granted accounts cannot be read, an unknown login id is answered like a wrong password and counts as a failure")]
         public void Login_GrantsUnreadable_LooksLikeAWrongPassword(Type failure)
         {

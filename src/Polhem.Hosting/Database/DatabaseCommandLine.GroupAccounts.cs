@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Net.Sockets;
 using Microsoft.Extensions.DependencyInjection;
 using Polhem.Definition.Identity;
 using Polhem.Repository.Abstractions.Factories;
@@ -27,6 +28,9 @@ namespace Polhem.Hosting.Database
                     $"The head company '{group.HeadCompanyId}' (BackendConfiguration.HeadCompanyId) does not exist or is disabled.");
             }
 
+            if (string.IsNullOrWhiteSpace(head.CompanyDatabaseId))
+                throw new InvalidOperationException($"The head company '{head.CompanyId}' names no database (st_company.company_database_id).");
+
             var projections = repositories.Create<ICompanyUserProjection>();
             int failed = 0;
             foreach (var company in companies.Where(company => !group.IsHeadCompany(company.CompanyId)))
@@ -42,7 +46,8 @@ namespace Polhem.Hosting.Database
                     {
                         status = $"{projections.Rebuild(new CompanyDatabase(company.CompanyId, company.CompanyDatabaseId))} written";
                     }
-                    catch (Exception ex) when (ex is DbException or InvalidOperationException or KeyNotFoundException or ArgumentException)
+                    catch (Exception ex) when (ex is DbException or InvalidOperationException or KeyNotFoundException
+                        or ArgumentException or TimeoutException or SocketException)
                     {
                         status = "FAILED: " + ex.Message;
                         failed++;

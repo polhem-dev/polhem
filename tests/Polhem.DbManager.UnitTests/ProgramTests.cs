@@ -411,6 +411,19 @@ namespace Polhem.DbManager.UnitTests
             Assert.True(second.ExitCode == DatabaseCommandLine.Success, second.Output);
             Assert.Contains("far (database east): 0 written", second.Output, StringComparison.Ordinal);
 
+            // A database made from a copy of the head company's holds the accounts themselves until they are turned into copies.
+            Sql(definePath, "east", "UPDATE st_user SET is_projection = 0, password = 'hash' WHERE sys_company_id = 'hq'");
+            var split = Tool("rebuild-group-accounts");
+            Assert.Equal(DatabaseCommandLine.Failure, split.ExitCode);
+            Assert.Contains("turn the head company's accounts in it into copies first", split.Output, StringComparison.Ordinal);
+            Sql(definePath, "east", "UPDATE st_user SET is_projection = 1, password = '' WHERE sys_company_id = 'hq'");
+            Assert.Equal(DatabaseCommandLine.Success, Tool("rebuild-group-accounts").ExitCode);
+
+            Sql(definePath, "common", "UPDATE st_company SET company_database_id = '' WHERE sys_id = 'hq'");
+            var homeless = Tool("rebuild-group-accounts");
+            Assert.Equal(DatabaseCommandLine.Failure, homeless.ExitCode);
+            Assert.Contains("names no database", homeless.Output, StringComparison.Ordinal);
+
             Sql(definePath, "common", "UPDATE st_company SET enabled = 0 WHERE sys_id = 'hq'");
             var disabled = Tool("rebuild-group-accounts");
             Assert.Equal(DatabaseCommandLine.Failure, disabled.ExitCode);

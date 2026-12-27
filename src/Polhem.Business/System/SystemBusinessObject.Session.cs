@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
 using Polhem.Core;
@@ -476,6 +477,7 @@ namespace Polhem.Business.System
                 return repository.FindAccount(company.CompanyDatabaseId, company.CompanyId, userId);
             }
             catch (Exception ex) when (ex is DbException or InvalidOperationException or TimeoutException or KeyNotFoundException
+                    or ArgumentException or SocketException
                 && Services.GetService<GroupDeployment>() is { IsGroup: true } group && !group.IsHeadCompany(company.CompanyId))
             {
                 // This read needs the company's own database alone, so it throws when that one is the cause.
