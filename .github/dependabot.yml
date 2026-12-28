@@ -1,0 +1,22 @@
+# Proposes updates of two of the organization's own packages, which DefineEditor references with an exact version. Nothing
+# merges by itself: they are 0.x packages, so a minor version may break. One pull request holds both, because
+# Polhem.Chat depends on a version of Polhem.Markdown.
+#
+# Polhem.JsonRpc.* is left out on purpose. Its version decides part of the framework's security behavior and is also
+# written in the templates and the documents, so moving it is a change made by hand (see PolhemJsonRpc.props).
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /tools/DefineEditor
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Taipei
+    allow:
+      - dependency-name: "Polhem.Chat*"
+      - dependency-name: "Polhem.Markdown*"
+    groups:
+      polhem:
+        patterns:
+          - "Polhem.*"
