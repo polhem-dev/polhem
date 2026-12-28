@@ -20,7 +20,8 @@ The `st_` prefix means "framework-owned table". It is **orthogonal to which data
 
 | Table | Purpose |
 |-------|---------|
-| `st_company` | Company list (per-tenant root). |
+| `st_company` | Company list; `tenant_id` names the tenant each belongs to. |
+| `st_tenant` | Tenants: the organizations the companies belong to, each with an optional head company ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) decision 5). |
 | `st_operator` | Operator accounts of the deployment, which belong to no company ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) decision 10). Unused until operator sign-in reads it. |
 | `st_session` | Session seeds, keyed by a hash of the access token (the token itself is not stored), with the account (`user_rowid`) and the company (`company_id`, `*` for an operator) of each. |
 | `st_api_key` | Issued API keys (`X-Api-Key`): application identity, stored as a hash. |

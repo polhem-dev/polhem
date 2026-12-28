@@ -1,4 +1,4 @@
-<!-- source: en/README.md blob: 7ee6c2d2c0a8265a4fc2776258a47d22d59b656c -->
+<!-- source: en/README.md blob: 050f5b23c3fbc679036c233b1878e199f713dff5 -->
 # Polhem 文件
 
 [English](../en/README.md)
@@ -77,7 +77,7 @@
 | [Wire 合約](../../wire-contracts/README.md) | 參考 | 由訊息型別產生的 TypeScript 合約 —— 非 .NET 用戶端據以實作的對象 |
 | [Wire Fixtures](../../wire-fixtures/README.md) | 參考 | 每個 wire 訊息的 golden body 樣本，供用戶端實作對照驗證 |
 | [DatabaseSettings 與 DbCategorySettings 指引](database/database-settings-guide.md) | 指引 | 兩個資料庫相關設定檔的結構、存取方式與運作流程 |
-| [部署情境](guides/deployment-scenarios.md) | 指引 | 各公司是否組成集團、是否共用公司資料庫：四種情境、如何選擇，以及各自的設定步驟 |
+| [部署情境](guides/deployment-scenarios.md) | 指引 | 部署服務誰的公司、各公司是否組成集團、是否共用公司資料庫：四種情境、如何選擇，以及各自的設定步驟 |
 | [資料庫 Schema 升級](database/database-schema-upgrade.md) | 指引 | 將定義變更同步到線上資料庫：diff → plan → execute 管線、ALTER vs 重建、乾跑 |
 | [平台支援](getting-started/platform-support.md) | 指引 | 支援的 head（桌面、瀏覽器、iOS、Android、Blazor Server）、可用的裁剪與 AOT 設定，以及瀏覽器或行動裝置 head 的檢查清單 |
 | [用 Excel 建模表單](guides/excel-form-modeling.md) | 指引 | 在 Excel 活頁簿描述表單，匯入成可執行表單的定義檔：活頁簿的結構、匯入時自動補上的慣例，以及會寫入哪些檔案 |

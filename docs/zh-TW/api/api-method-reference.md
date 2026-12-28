@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: 38859aca241f16814ffea2e184ac93810af7780c -->
+<!-- source: en/api/api-method-reference.md blob: 470817ed4dbb57ece47b929f6f716c98d5a5016d -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -34,19 +34,23 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 其他格式為何無法防護，見 `ApiReplayProtection` 的 XML doc。
 
 - `AddCompany`
+- `AddTenant`
 - `ChangeOperatorPassword`
 - `ChangePassword`
 - `CreateApiKey`
 - `Delete`
 - `ExecFunc`
 - `RenameCompany`
+- `RenameTenant`
 - `ResetUserPassword`
 - `Save`
 - `SetApiKeyEnabled`
 - `SetApiKeyExpiry`
 - `SetCompanyAccess`
 - `SetCompanyEnabled`
+- `SetCompanyTenant`
 - `SetGroupAccountEnabled`
+- `SetTenantHeadCompany`
 
 ### 命名慣例（Contract / Args / Result 可由 action 推導）
 
@@ -108,10 +112,15 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 | `ListApiKeys` | Encrypted | Authenticated | 列出已發放的金鑰（含已停用），回傳的摘要**不帶任何憑證素材** —— 儲存的雜湊絕不離開伺服端。把關同 `CreateApiKey`。 |
 | `SetApiKeyEnabled` | Encrypted | Authenticated | 啟用或停用金鑰。停用即撤銷路徑，**立即**在所有伺服器行程生效，不等快取過期。把關同 `CreateApiKey`。 |
 | `SetApiKeyExpiry` | Encrypted | Authenticated | 設定或清除金鑰的到期時間。與 `CreateApiKey` 不同，此處接受已過去的時間（退役既有金鑰的正當手段）。把關同 `CreateApiKey`。 |
-| `ListCompanies` | Encrypted | Authenticated | 列出所有公司（含停用的），以及集團設定（`IsGroupDeployment`、`HeadCompanyId`）與新公司可用的資料庫。只有維運帳號的 session 可以呼叫，公司的帳號一律不行。 |
-| `AddCompany` | Encrypted | Authenticated | 新增公司與它的第一位管理員，並給予 `Administrator` 角色。管理員寫入之前，公司會以停用狀態列出；寫入失敗時會移除公司，重做一次即可補完。伺服器在過程中停止時，公司會維持停用：請對它執行 `db seed-admin`，再啟用公司。密碼以雜湊儲存，不會出現在日誌或稽核紀錄。公司的幣別為 `USD`；要用其他幣別時，在主機上以 `db seed-admin --currency` 建立。把關同 `ListCompanies`。 |
+| `ListCompanies` | Encrypted | Authenticated | 列出所有公司（含停用的），各自所屬的租戶與是否為該租戶的總公司，以及 `IsMultiTenant` 與新公司可用的資料庫。只有維運帳號的 session 可以呼叫，公司的帳號一律不行。 |
+| `AddCompany` | Encrypted | Authenticated | 新增公司與它的第一位管理員，並給予 `Administrator` 角色。`IsMultiTenant` 時必須指定既有的租戶（`TenantId`）；否則歸入唯一的租戶。管理員寫入之前，公司會以停用狀態列出；寫入失敗時會移除公司，重做一次即可補完。伺服器在過程中停止時，公司會維持停用：請對它執行 `db seed-admin`，再啟用公司。密碼以雜湊儲存，不會出現在日誌或稽核紀錄。公司的幣別為 `USD`；要用其他幣別時，在主機上以 `db seed-admin --currency` 建立。把關同 `ListCompanies`。 |
 | `RenameCompany` | Encrypted | Authenticated | 變更公司名稱。代碼與資料庫不能變更。把關同 `ListCompanies`。 |
-| `SetCompanyEnabled` | Encrypted | Authenticated | 啟用或停用公司。停用後拒絕登入，並結束該公司的所有 session：本伺服器立即生效，其他伺服器在輪詢後生效。集團的總公司不能停用。把關同 `ListCompanies`。 |
+| `SetCompanyEnabled` | Encrypted | Authenticated | 啟用或停用公司。停用後拒絕登入，並結束該公司的所有 session：本伺服器立即生效，其他伺服器在輪詢後生效。停用集團的總公司，也會結束它的帳號在其他公司的 session。把關同 `ListCompanies`。 |
+| `ListTenants` | Encrypted | Authenticated | 列出租戶的名稱、總公司與公司數。把關同 `ListCompanies`。 |
+| `AddTenant` | Encrypted | Authenticated | 新增沒有公司的租戶。代號之後不能變更，租戶也不能刪除。未設定 `IsMultiTenant` 時拒絕。把關同 `ListCompanies`。 |
+| `RenameTenant` | Encrypted | Authenticated | 變更租戶名稱。把關同 `ListCompanies`。 |
+| `SetTenantHeadCompany` | Encrypted | Authenticated | 指定租戶的總公司；代號為空字串時清除。公司必須屬於該租戶。目前或新的總公司已授權帳號進入其他公司時拒絕（停用的授權也算），無法讀取它們的資料庫時也拒絕。把關同 `ListCompanies`。 |
+| `SetCompanyTenant` | Encrypted | Authenticated | 把公司移到另一個租戶。公司是所屬租戶的總公司，或有總公司的帳號獲准進入該公司時拒絕（停用的授權也算），無法讀取該總公司的資料庫時也拒絕。未設定 `IsMultiTenant` 時拒絕。把關同 `ListCompanies`。 |
 | `GetFormSchema` | Public | Authenticated | 以 XML 原樣回傳單一 `FormSchema` —— 不做在地化，也不套客製覆寫。 |
 | `GetFormLayout` | Public | Authenticated | 以 XML 原樣回傳 base 層的 `FormLayout`；未存檔時回空字串。 |
 | `GetDepartmentTree` | Public | Authenticated | 以 typed 物件（JSON / MessagePack）回傳當前公司的部門樹（per-company 組織階層）；session 沒有公司時為 `null`。 |

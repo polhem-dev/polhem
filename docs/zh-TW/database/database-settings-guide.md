@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: 7819cc61cfd8b6eeaf966881c5c628940615aa6a -->
+<!-- source: en/database/database-settings-guide.md blob: 1e066fce920e4b10b542104851ec4fa6b84c1732 -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -480,34 +480,46 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 
 設計理由見 [ADR-062](../../../maintainers/adr/adr-062-row-level-tenancy.md)。
 
-### 5.6 公司集團
+### 5.6 租戶與公司集團
 
-部署中的公司屬於同一個集團時，在 `SystemSettings.xml` 註明。這時部署中的每家公司都是集團成員，其中一家是總公司：
+每家公司都屬於一個**租戶**，也就是公司所屬的組織；租戶是 common 資料庫中 `st_tenant` 的一筆資料，由 `st_company.tenant_id` 指定。
+一家公司的帳號只能進入同一個租戶的其他公司，而且這個租戶必須有**總公司**（`st_tenant.head_company_id`）。這樣的租戶就是**公司集團**。
+沒有總公司的租戶，只代表這些公司屬於同一個組織；租戶空白或不存在的公司則是獨立公司。
+
+`SystemSettings.xml` 的一個設定說明這是哪一種部署。部署服務多個客戶時才需要設定：
 
 ```xml
 <SystemSettings>
   <CommonConfiguration>
-    <IsGroupDeployment>true</IsGroupDeployment>
+    <IsMultiTenant>true</IsMultiTenant>
   </CommonConfiguration>
-  <BackendConfiguration>
-    <HeadCompanyId>hq</HeadCompanyId>
-  </BackendConfiguration>
 </SystemSettings>
 ```
 
-| 設定 | 意義 |
-|------|------|
-| `IsGroupDeployment` | 部署是否為集團。預設 `false`，這時不使用 `HeadCompanyId`。 |
-| `HeadCompanyId` | 總公司的代號。 |
+| | `IsMultiTenant` 為 `false`（預設） | `IsMultiTenant` 為 `true` |
+|---|---|---|
+| 適用 | 一個組織為自己的公司執行 Polhem | 一個部署服務多個客戶 |
+| 租戶 | 一個，代號 `default`，由框架建立 | 每個客戶一個，由維運人員先建立 |
+| 新增公司 | 歸入這個租戶 | 必須指定既有的租戶 |
+| `db upgrade` 遇到沒有租戶的公司 | 歸入這個租戶 | 各自建立一個租戶，代號與名稱和公司相同 |
+| `st_tenant` 有多個租戶 | 主機說明原因並拒絕啟動 | 正常情況 |
 
-集團的主機啟動時，會拿這些設定與 `st_company` 核對。總公司不存在或已停用時，主機會說明原因並停止啟動。
-建立新集團時，請在主機第一次啟動之前，先以 `db seed-admin` 建立總公司；
-`db` 指令本身不受這項檢查限制。總公司本身被停用時，先把 `IsGroupDeployment` 改為 `false` 啟動主機，在維運主控台啟用該公司，再改回 `true`。
+這個設定只能在檔案中修改，主機重新啟動後生效。它只決定租戶如何管理，不決定誰能進入哪家公司；後者完全依租戶判斷。
 
-設定在主機重新啟動後生效。維運主控台會顯示這些設定但不能修改，也不能停用總公司。
+> **升級已經服務多個客戶的部署：** 執行 `db upgrade` **之前**，先把 `IsMultiTenant` 設為 `true`，否則所有公司會歸入同一個租戶。
+> 若已經發生，請改為 `true` 並重新啟動，再把每個客戶的公司移到各自的租戶。
+
+**指定總公司。** 使用 `db seed-admin --head-company`（[§7](#7-初始化新部署)），對已存在的公司也適用；或以維運人員的身分呼叫
+`SetTenantHeadCompany`（見[API 方法參考](../api/api-method-reference.md)）。變更不需要重新啟動，其他伺服器在輪詢後生效。
+
+**不能變更的項目。** 租戶的代號不能變更，租戶也不能刪除。只要授權還在（停用的也算），以下兩種變更都會被拒絕：把租戶的總公司換成別家或清空，
+以及把授權所進入的公司移到另一個租戶。請先刪除授權。無法讀取總公司的資料庫時，變更同樣會被拒絕。總公司本身要移到另一個租戶，
+必須先讓原租戶改用別的總公司或沒有總公司。
+
+**停用總公司**會結束它的帳號在其他公司的 session，重新啟用之前也不再讓這些帳號進入。其他公司自己的帳號不受影響。
 
 總公司可以讓它的帳號進入其他公司（見[權限與授權指南](../security/permission-authorization.md#讓總公司的帳號進入其他公司)）。
-各公司可以共用一個公司資料庫、各有自己的資料庫，或兩者混用：
+集團的公司可以共用一個公司資料庫、各有自己的資料庫，或兩者混用：
 
 | 資料 | 存放位置 |
 |------|----------|
@@ -529,9 +541,9 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 以及開啟列有這類帳號的角色。
 把總公司移到另一個資料庫時，必須一併搬移它在 `st_user` 與 `st_user_access` 的資料。
 
-伺服端程式從注入的 `GroupDeployment` 讀取集團資訊。前端讀取 `SysInfo.IsGroupDeployment`（由 `SystemApiConnector.InitializeAsync`
-取得伺服器設定後才有值）與 `CompanyInfo.IsHeadCompany`，
-它們只決定畫面顯示什麼；伺服端不會採信這兩個值。
+前端讀取 `CompanyInfo.IsInGroup` 與 `CompanyInfo.IsHeadCompany`（登入後取得），以及 `SysInfo.IsMultiTenant`（由
+`SystemApiConnector.InitializeAsync` 取得伺服器設定後才有值）。它們只決定畫面顯示什麼；伺服端不會採信這些值，每次檢查時都從 common
+資料庫讀取租戶與它的總公司。
 
 設計理由見 [ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 2、5、6。
 
@@ -654,8 +666,8 @@ dotnet run -- db seed-admin --company ACME
 | `db check` | 逐一連線每個 `DatabaseItem`，回報 `ok` 或資料庫引擎的錯誤。不會建立任何東西；只有 SQLite 在連線字串允許時會建立空白檔案。 |
 | `db upgrade [--dry-run] [--allow-narrowing] [--full-compare] [--table <名稱>]...` | 對 `DbCategorySettings` 的每個分類，在每個 `CategoryId` 為該分類的 `DatabaseItem` 中建立或升級每張表。`--table` 只處理指定的資料表，可重複；沒有任何分類登記的名稱會被列出，指令以失敗結束。`--dry-run` 只列出陳述式、不執行；`--allow-narrowing` 允許縮短欄位的變更。`st_table_upgrade` 的升級紀錄顯示已是目前定義的資料表，不再和資料庫比對；`--full-compare` 會比對每一張表，找得出手動對資料表做的變更。依紀錄判定沒有變更的表，該行顯示 `unchanged (upgrade record)`；上一次升級失敗或沒有完成時，該行也會註明。 |
 | `db add-company-column [--dry-run]` | 對登記在 `company` 分類下、缺少 `sys_company_id` 的每個 table schema，加上這一欄與以它為首欄的唯一索引，並存回定義。`--dry-run` 只列出、不存檔。之後執行 `db upgrade` 套用到資料庫。 |
-| `db seed-admin --company <id> [選項]` | 在 common 資料庫建立一家公司，在該公司的資料庫建立它的第一位使用者，並在該公司給這位使用者 `Administrator` 角色。公司代號最多 10 個 ASCII 英文字母或數字，一律以小寫儲存（`ACME` 會存成 `acme`）；登入該公司時大小寫皆可。選項：`--user`（預設 `admin`）、`--name`、`--company-name`、`--company-database`、`--currency`（預設 `USD`）、`--no-admin-role`。 |
-| `db rebuild-group-accounts` | 在[公司集團](#56-公司集團)中，重新寫入其他公司資料庫裡總公司帳號的副本，並列出每家公司寫入的筆數。與總公司共用資料庫的公司會略過。已停用的公司也包含在內。某家公司失敗時，其他公司仍會繼續，指令最後以失敗結束。部署不是集團或總公司已停用時，指令會失敗。 |
+| `db seed-admin --company <id> [選項]` | 在 common 資料庫建立一家公司，在該公司的資料庫建立它的第一位使用者，並在該公司給這位使用者 `Administrator` 角色。公司代號最多 10 個 ASCII 英文字母或數字，一律以小寫儲存（`ACME` 會存成 `acme`）；登入該公司時大小寫皆可。選項：`--user`（預設 `admin`）、`--name`、`--company-name`、`--company-database`、`--currency`（預設 `USD`）、`--no-admin-role`、`--head-company`（讓公司成為所屬租戶的總公司），以及 `IsMultiTenant` 時使用的 `--tenant`（新公司必填；租戶不存在時會建立）與 `--tenant-name`。見 [§5.6](#56-租戶與公司集團)。 |
+| `db rebuild-group-accounts` | 對每個是[公司集團](#56-租戶與公司集團)的租戶，重新寫入其他公司資料庫裡總公司帳號的副本，並列出每家公司寫入的筆數。與總公司共用資料庫的公司會略過。已停用的公司也包含在內。某家公司失敗時，其他公司仍會繼續，指令最後以失敗結束。沒有任何租戶有總公司，或某家總公司已停用時，指令也會失敗。 |
 | `db operator add --id <id> [--name <name>]`、`db operator disable --id <id>`、`db operator reset --id <id>` | 管理 common 資料表 `st_operator` 中的部署維運帳號；這類帳號在維運登入頁登入，不屬於任何公司（[權限與授權指南第三部分](../security/permission-authorization.md)）。`add` 建立帳號，`disable` 停用帳號並結束它的 session，`reset` 設定新密碼、結束它的 session 並重新啟用帳號。帳號最多 20 個字元。 |
 
 **各引擎的 `db create`。** 連線字串中的登入帳號需要建立資料庫的權限；沒有的話，請 DBA 建好資料庫後直接執行
@@ -677,6 +689,9 @@ ALTER DATABASE [company] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;
 
 **`db upgrade`** 需要每個有資料表的分類都有對應的 `DatabaseItem`。`CategoryId` 空白的資料庫項目，視為屬於其
 `Id` 所指的分類。
+
+資料表升級之後，`db upgrade` 會為每家沒有租戶的公司補上租戶（[§5.6](#56-租戶與公司集團)），並逐一輸出。使用 `--table` 時，只有指名的
+資料表包含 `st_company` 或 `st_tenant` 才會執行。
 
 `db upgrade` 在變更任何東西之前，會先檢查部署是否已準備好讓多家公司共用資料庫（§5.5）；沒準備好時就停下，並列出要修正的項目：
 

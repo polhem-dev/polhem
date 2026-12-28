@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: b1aaee412e1c220ad19e11e064b0630261768f1d -->
+<!-- source: en/security/permission-authorization.md blob: 5cee86e9acee3e459bd50772269365c267904df3 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -187,7 +187,7 @@ session 會記住登入時使用的是哪一組密碼。登入進行到一半時
 
 ### 讓總公司的帳號進入其他公司
 
-在[公司集團](../database/database-settings-guide.md#56-公司集團)中，由總公司決定它的帳號可以進入哪些公司。
+在[公司集團](../database/database-settings-guide.md#56-租戶與公司集團)中，由總公司決定它的帳號可以進入同一個租戶的哪些公司。
 總公司的 `User` 表單清單對擁有 `Update` 的使用者顯示**可進入的公司**，開啟列出各公司的對話框：勾選代表讓該帳號進入；取消勾選會先詢問，
 再刪除授權、移除該帳號在那家公司的角色，並結束它在那裡的 session。員工資料保留。
 
@@ -203,8 +203,9 @@ session 會記住登入時使用的是哪一組密碼。登入進行到一半時
 - 只有總公司能新增或刪除授權，而且只限它擁有的帳號。
 - 一家公司自己的帳號與可以進入的帳號，不能有相同的登入代號。新增授權與建立帳號時都會檢查。
 - 停用帳號、重設或變更密碼，會結束它在所有可進入公司的 session。
-- 不是集團時，這些 action 會被拒絕，`st_user_access` 中留下的授權也不會讓任何人進入。
-- 登入時與 session 期間，帳號與授權一律讀取總公司的資料庫，不讀其他資料庫中的副本（見[資料庫設定指南 §5.6](../database/database-settings-guide.md#56-公司集團)）。
+- 不是集團時，這些 action 會被拒絕，`st_user_access` 中留下的授權也不會讓任何人進入。其他租戶的公司一律無法進入：對它們的授權會被拒絕，
+  以其他方式寫入的也不會生效。總公司停用時，同樣不會讓任何人進入。
+- 登入時與 session 期間，帳號與授權一律讀取總公司的資料庫，不讀其他資料庫中的副本（見[資料庫設定指南 §5.6](../database/database-settings-guide.md#56-租戶與公司集團)）。
 - 公司在不同資料庫時，若同一時間在某家公司建立帳號、又授權同代號的帳號進入，可能出現相同的登入代號。這時登入的是該公司自己的帳號，
   被授權的帳號無法登入。
 - 公司在不同資料庫時，角色在授權刪除之後另外移除。移除失敗時，總公司會看到指出該公司的錯誤；帳號仍然無法再進入，而且下次讓它進入之前會先移除這些角色。
@@ -416,7 +417,7 @@ UserContext.SignOut();                                // 讓 circuit 的 client 
 | `ReadDbAnomalyLog` | `AuditLogBusinessObject.GetDbAnomalyLog` —— 資料庫異常日誌（`st_log_anomaly_db`），不帶公司、記錄所有租戶的資料庫 id 與 SQL 命令樣板 |
 | `ReadCrossCompanyLog` | `AuditLogBusinessObject.GetCrossCompanyLoginLog`、`GetCrossCompanyApiAnomalyLog`、`GetAuditCompanies` —— 所有公司的登入日誌與 API 異常日誌，以及供篩選用的公司清單。資料異動與資料檢視日誌含有公司自己的業務資料，沒有對應的跨公司查詢，所以維運人員無法讀取。API 異常含例外的訊息，可能引用失敗的那次呼叫裡的值 |
 | `ManageOperator` | `SystemBusinessObject.AddOperator`、`DisableOperator`、`ResetOperatorPassword` —— 建立、停用與重設維運帳號，只能在行程內呼叫 |
-| `ManageCompany` | `SystemBusinessObject.ListCompanies`、`AddCompany`、`RenameCompany`、`SetCompanyEnabled` —— 列出公司、新增公司及其第一位管理員、改名，以及啟用／停用。停用公司會拒絕它的登入，並結束它的所有 session。即使 host 換掉 `IDeploymentAuthorizationService`，這些方法仍只接受維運人員的 session |
+| `ManageCompany` | `SystemBusinessObject.ListCompanies`、`AddCompany`、`RenameCompany`、`SetCompanyEnabled`、`ListTenants`、`AddTenant`、`RenameTenant`、`SetTenantHeadCompany`、`SetCompanyTenant` —— 列出公司、新增公司及其第一位管理員、改名，以及啟用／停用；並管理[租戶](../database/database-settings-guide.md#56-租戶與公司集團)、租戶的總公司，以及公司屬於哪個租戶。停用公司會拒絕它的登入，並結束它的所有 session。即使 host 換掉 `IDeploymentAuthorizationService`，這些方法仍只接受維運人員的 session |
 | `ManageDefinition` | `SystemBusinessObject.SaveDefine`、`GetCustomizePluginSettings`、`SaveCustomizePluginSettings`，以及用 `GetDefine` 讀取不提供給 client 的型別（例如伺服器設定與權限模型） —— 只能在行程內呼叫；`GetDefine` 例外，client 繪製畫面所需的型別提供給所有已登入的呼叫者 |
 | `ManageDatabase` | `SystemBusinessObject.ExecFunc` 的系統函式 `UpgradeTableSchema` 與 `TestConnection` —— 只能在行程內呼叫 |
 

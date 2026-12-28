@@ -9,7 +9,7 @@ rect.up{fill:#EFEFEF;stroke:#5E5E5E;stroke-dasharray:4 3}rect.co{fill:#FFFFFF;st
 .a{stroke:#5E5E5E;stroke-width:1.2;fill:none}.j{stroke:#5E5E5E;stroke-width:1.2;fill:none;stroke-dasharray:4 3}</style></defs>
 <rect width="900" height="736" fill="#FFFFFF"/>
 <g text-anchor="middle" dominant-baseline="central">
-<text class="h n" x="230" y="28">Group, one shared database (self-hosted)</text><text class="s ns" x="230" y="48">Accounts and grants are in one database; no copies</text>
+<text class="h n" x="230" y="28">Group, one shared database</text><text class="s ns" x="230" y="48">Accounts and grants are in one database; no copies</text>
 <rect class="db" x="30" y="68" width="400" height="356" rx="12"/><text class="s d" x="230" y="86">Shared company database</text>
 <rect class="u" x="50" y="112" width="170" height="56" rx="8"/>
 <text class="h g" x="135" y="131">User 1</text><text class="s gs" x="135" y="151">hq account, password</text>
@@ -24,7 +24,7 @@ rect.up{fill:#EFEFEF;stroke:#5E5E5E;stroke-dasharray:4 3}rect.co{fill:#FFFFFF;st
 <path class="a" d="M105 168 V296" marker-end="url(#m)"/>
 <path class="a" d="M280 168 L232 296" marker-end="url(#m)"/>
 <path class="a" d="M355 168 V296" marker-end="url(#m)"/>
-<text class="h n" x="670" y="28">Group, a database each (self-hosted)</text><text class="s ns" x="670" y="48">Accounts and grants at the head company, copies elsewhere</text>
+<text class="h n" x="670" y="28">Group, a database each</text><text class="s ns" x="670" y="48">Accounts and grants at the head company, copies elsewhere</text>
 <rect class="db" x="470" y="68" width="400" height="108" rx="12"/><text class="s d" x="670" y="86">Company database of the head company hq</text>
 <rect class="co" x="484" y="102" width="88" height="56" rx="8"/>
 <text class="h n" x="528" y="130">Head co. hq</text>

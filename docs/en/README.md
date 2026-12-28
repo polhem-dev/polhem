@@ -77,7 +77,7 @@ How to actually do a thing.
 | [Wire Contract](../../wire-contracts/README.md) | Reference | The TypeScript contract generated from the message types — what a non-.NET client codes against |
 | [Wire Fixtures](../../wire-fixtures/README.md) | Reference | Golden body samples for every wire message, to check a client implementation against |
 | [DatabaseSettings & DbCategorySettings Guide](database/database-settings-guide.md) | Guide | Structure, access patterns and runtime behaviour of the two database-related settings files |
-| [Deployment Scenarios](guides/deployment-scenarios.md) | Guide | Whether your companies form a group and whether they share a company database: the four scenarios, how to choose, and the steps to set up each |
+| [Deployment Scenarios](guides/deployment-scenarios.md) | Guide | Whose companies the deployment serves, whether they form a group and whether they share a company database: the four scenarios, how to choose, and the steps to set up each |
 | [Database Schema Upgrade](database/database-schema-upgrade.md) | Guide | Synchronising definition changes to a live database: the diff → plan → execute pipeline, ALTER vs rebuild, dry runs |
 | [Platform Support](getting-started/platform-support.md) | Guide | The supported heads (desktop, browser, iOS, Android, Blazor Server), the trim and AOT configurations that work, and the checklist for a browser or mobile head |
 | [Modeling Forms in Excel](guides/excel-form-modeling.md) | Guide | Describing a form in an Excel workbook and importing it as the definition files of a runnable form: the workbook, the conventions the import fills in, and what it writes |

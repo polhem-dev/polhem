@@ -15,11 +15,13 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 詳細內容與遷移步驟：[docs/zh-TW/changelogs/1.18.0.md](docs/zh-TW/changelogs/1.18.0.md)
 
 - **破壞性：** 介面 `ISysInfoConfiguration`、`ICompanyRepository`、`ISessionRepository` 與 `IAdministratorSeedRepository` 新增成員。
-- **破壞性（wire）：** `CompanyInfo` 多帶 `IsHeadCompany`，並新增公司頁的訊息。
+- **破壞性：** 每家公司都屬於一個租戶（`st_tenant`）；啟動新版本之前請先執行 `db upgrade`，部署服務多個客戶時要先設定 `IsMultiTenant`。
+- **破壞性（wire）：** `CompanyInfo` 多帶 `IsInGroup` 與 `IsHeadCompany`，並新增公司與租戶的訊息。
 - **破壞性：** `st_user_access` 的授權只在公司集團中對總公司的帳號有效，而且任何表單都不能寫入。
 - Avalonia 與 Blazor 殼層的維運主控台新增公司頁，登入後先顯示這一頁，可列出、新增、改名、停用與啟用公司。
-- 部署可以設定為有總公司的公司集團，主機啟動時會核對集團設定與各公司是否相符。
-- 集團的總公司可以讓它的帳號進入其他公司；其他公司在專屬頁面列出這些帳號，並可停用；各公司不必共用資料庫。
+- 一個部署可以服務多個客戶，各為獨立的租戶；有總公司的租戶就是公司集團，維運人員以 API 管理租戶。
+- 集團的總公司可以讓它的帳號進入同租戶的其他公司；其他公司在專屬頁面列出這些帳號，並可停用；各公司不必共用資料庫。
+- SQL Server 的升級可以縮短索引使用中的欄位，或變更它的型別。
 
 ## [1.17.0] - 2026-12-24
 

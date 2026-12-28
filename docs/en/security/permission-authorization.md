@@ -201,7 +201,7 @@ password or its hash.
 
 ### Let the head company's accounts into other companies
 
-In a [company group](../database/database-settings-guide.md#56-a-company-group), the head company decides which other companies its accounts may enter. The list of the `User` form has **Company access** there, for
+In a [company group](../database/database-settings-guide.md#56-tenants-and-company-groups), the head company decides which other companies of its tenant its accounts may enter. The list of the `User` form has **Company access** there, for
 a user with `Update`. It opens a dialog of the companies: ticking one lets the account in, and clearing one, after a question,
 deletes the grant, removes the account's roles in that company and ends its sessions there. The employee record stays.
 
@@ -220,9 +220,10 @@ The server enforces this in the actions `GetCompanyAccess`, `SetCompanyAccess`, 
 - A company's own accounts and the accounts let in cannot share a login id. It is checked when a grant is added and when an
   account is created.
 - Disabling an account, and resetting or changing its password, ends its sessions in every company it was let into.
-- Without a group the actions are refused, and a grant left in `st_user_access` lets nobody in.
+- Without a group the actions are refused, and a grant left in `st_user_access` lets nobody in. Nothing reaches a company of another
+  tenant: a grant for one is refused, and lets nobody in when it was written some other way. A disabled head company lets nobody in either.
 - The account and its grants are read from the head company's database at sign-in and while the session lasts, never from the copy
-  another database holds ([Database Settings §5.6](../database/database-settings-guide.md#56-a-company-group)).
+  another database holds ([Database Settings §5.6](../database/database-settings-guide.md#56-tenants-and-company-groups)).
 - In different databases, an account created in a company and a grant added at the same moment can end up with the same login id.
   The company's own account then signs in, and the one let in does not.
 - In different databases the roles are removed after the grant, in a step of its own. When that fails, the head company sees an
@@ -443,7 +444,7 @@ Operator accounts are created, disabled and given a new password only on the hos
 | `ReadDbAnomalyLog` | `AuditLogBusinessObject.GetDbAnomalyLog` — the database anomaly log (`st_log_anomaly_db`), which carries no company and records every tenant's database ids and SQL command templates |
 | `ReadCrossCompanyLog` | `AuditLogBusinessObject.GetCrossCompanyLoginLog`, `GetCrossCompanyApiAnomalyLog`, `GetAuditCompanies` — the sign-in log and the API anomaly log of every company, and the list of companies to filter them by. The change and access logs hold a company's own data and have no such query, so an operator cannot read them. An API anomaly includes the message of the exception, which can quote a value from the call that failed |
 | `ManageOperator` | `SystemBusinessObject.AddOperator`, `DisableOperator`, `ResetOperatorPassword` — creating, disabling and resetting operator accounts, in process only |
-| `ManageCompany` | `SystemBusinessObject.ListCompanies`, `AddCompany`, `RenameCompany`, `SetCompanyEnabled` — listing the companies, adding one with its first administrator, renaming, and enabling or disabling. Disabling a company refuses its sign-in and ends all of its sessions. These methods accept only an operator's session, also when the host replaces `IDeploymentAuthorizationService` |
+| `ManageCompany` | `SystemBusinessObject.ListCompanies`, `AddCompany`, `RenameCompany`, `SetCompanyEnabled`, `ListTenants`, `AddTenant`, `RenameTenant`, `SetTenantHeadCompany`, `SetCompanyTenant` — listing the companies, adding one with its first administrator, renaming, and enabling or disabling; and managing the [tenants](../database/database-settings-guide.md#56-tenants-and-company-groups), their head companies and which tenant a company belongs to. Disabling a company refuses its sign-in and ends all of its sessions. These methods accept only an operator's session, also when the host replaces `IDeploymentAuthorizationService` |
 | `ManageDefinition` | `SystemBusinessObject.SaveDefine`, `GetCustomizePluginSettings`, `SaveCustomizePluginSettings`, and `GetDefine` for the types no client is served, such as the server settings and the permission models — in process only, except that `GetDefine` serves the types a client renders from to every signed-in caller |
 | `ManageDatabase` | the system functions `UpgradeTableSchema` and `TestConnection` of `SystemBusinessObject.ExecFunc` — in process only |
 

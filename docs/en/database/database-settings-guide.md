@@ -488,38 +488,53 @@ company of their database when only one company points at it (§7).
 
 The reasons are in [ADR-062](../../../maintainers/adr/adr-062-row-level-tenancy.md).
 
-### 5.6 A Company Group
+### 5.6 Tenants and Company Groups
 
-A deployment whose companies belong to one group says so in `SystemSettings.xml`. Every company of the deployment is then
-a member of the group, and one of them is its head company:
+Every company belongs to a **tenant**, a row of `st_tenant` in the common database: the organization the company is part of.
+`st_company.tenant_id` names it. Accounts of one company can be let into another only within one tenant, and only when the
+tenant has a **head company** (`st_tenant.head_company_id`). Such a tenant is a **company group**. A tenant without a head
+company is just companies that belong together, and a company whose tenant is empty or does not exist stands alone.
+
+One setting in `SystemSettings.xml` says what kind of deployment this is. Set it when the deployment serves several customers:
 
 ```xml
 <SystemSettings>
   <CommonConfiguration>
-    <IsGroupDeployment>true</IsGroupDeployment>
+    <IsMultiTenant>true</IsMultiTenant>
   </CommonConfiguration>
-  <BackendConfiguration>
-    <HeadCompanyId>hq</HeadCompanyId>
-  </BackendConfiguration>
 </SystemSettings>
 ```
 
-| Setting | Meaning |
-|---------|---------|
-| `IsGroupDeployment` | Whether the deployment is a group. `false` by default; `HeadCompanyId` is then not used. |
-| `HeadCompanyId` | The id of the head company. |
+| | `IsMultiTenant` is `false` (default) | `IsMultiTenant` is `true` |
+|---|---|---|
+| For | One organization that runs Polhem for its own companies | One deployment that serves several customers |
+| Tenants | One, `default`, which the framework creates | One for each customer, which an operator adds first |
+| A new company | Joins that tenant | Must name an existing tenant |
+| `db upgrade`, for a company without a tenant | Gives it that tenant | Gives it a tenant of its own, with the id and name of the company |
+| Several tenants in `st_tenant` | The host does not start and says why | Expected |
 
-The host of a group checks these settings against `st_company` when it starts. It stops, naming the reason, when the head
-company does not exist or is disabled. To set up a new group, create the head company with `db seed-admin` before the host starts for the first
-time; the `db` commands themselves run without this check. When the head company itself is disabled, set `IsGroupDeployment` to
-`false`, start the host, enable the company in the operator console, and set it back to `true`.
+The setting is changed in the file only and takes effect when the host restarts. It decides how tenants are managed, never who
+may enter a company: that follows from the tenants alone.
 
-The settings take effect when the host restarts. The operator console shows them and cannot change them, and does not
-disable the head company.
+> **Upgrading a deployment that already serves several customers:** set `IsMultiTenant` to `true` **before** running
+> `db upgrade`. Otherwise all companies are put into one tenant. When that has happened, set it to `true`, restart, and move each
+> customer's companies to a tenant of its own.
+
+**Naming the head company.** Use `db seed-admin --head-company` ([§7](#7-initializing-a-new-deployment)), which also works for a
+company that exists already, or call `SetTenantHeadCompany` as a deployment operator
+([API Method Reference](../api/api-method-reference.md)). The change applies without a restart, on other servers once they poll.
+
+**What cannot be changed.** A tenant's id cannot be changed and a tenant cannot be deleted. While a grant exists, a disabled one
+included, two changes are refused: another head company, or none, for the tenant; and another tenant for the company the
+grant is for. Delete the grants first. The change is also refused while the database of the head company cannot be read. The head
+company itself cannot move to another tenant until its tenant has a different head company or none.
+
+**Disabling the head company** ends the sessions its accounts have in the other companies and lets none of them in again until it is
+enabled. The other companies' own accounts are not affected.
 
 The head company can let its accounts into the other companies
 ([Permission & Authorization Guide](../security/permission-authorization.md#let-the-head-companys-accounts-into-other-companies)).
-The companies may share a company database, have one each, or mix the two:
+The companies of a group may share a company database, have one each, or mix the two:
 
 | Data | Where it is |
 |------|-------------|
@@ -544,9 +559,9 @@ back: creating an account, whose login id cannot be checked, the account lookup 
 lists one of them. Do not move the head company to another database
 without moving its rows of `st_user` and `st_user_access`.
 
-Server code reads the group from the injected `GroupDeployment`. A front end reads `SysInfo.IsGroupDeployment`, once
-`SystemApiConnector.InitializeAsync` has fetched the server's configuration, and
-`CompanyInfo.IsHeadCompany`, which decide only what it shows; the server never trusts them.
+A front end reads `CompanyInfo.IsInGroup` and `CompanyInfo.IsHeadCompany`, which it has after the sign-in, and
+`SysInfo.IsMultiTenant`, once `SystemApiConnector.InitializeAsync` has fetched the server's configuration. They decide only what it
+shows; the server never trusts them, and reads the tenant and its head company from the common database at each check.
 
 The reasons are in [ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md), decisions 2, 5 and 6.
 
@@ -670,8 +685,8 @@ already exists is left as it is.
 | `db check` | Opens a connection to each `DatabaseItem` and reports `ok` or the engine's error. Nothing is created, except that SQLite creates an empty file when its connection string allows it. |
 | `db upgrade [--dry-run] [--allow-narrowing] [--full-compare] [--table <name>]...` | For each category in `DbCategorySettings`, builds or upgrades every table in every `DatabaseItem` whose `CategoryId` is that category. `--table` limits it to the named tables and can be repeated; a name no category registers is reported and fails the command. `--dry-run` prints the statements without running them; `--allow-narrowing` permits changes that shorten a column. A table whose upgrade record in `st_table_upgrade` says it already has its current definition is not compared with the database; `--full-compare` compares every table, which finds a change made to a table by hand. Each table's line says `unchanged (upgrade record)` when its record was trusted, and notes when the previous upgrade of the table failed or did not finish. |
 | `db add-company-column [--dry-run]` | Adds `sys_company_id` and company-led unique indexes to every table schema registered under the `company` category that lacks them, and saves the definitions. `--dry-run` lists them without saving. Run `db upgrade` afterwards to apply them to the databases. |
-| `db seed-admin --company <id> [options]` | Creates a company in the common database and its first user in the company's database, and gives the user the `Administrator` role in the company. The company id is up to 10 ASCII letters and digits and is stored in lowercase (`ACME` becomes `acme`); signing in to the company accepts it in any case. Options: `--user` (default `admin`), `--name`, `--company-name`, `--company-database`, `--currency` (default `USD`), `--no-admin-role`. |
-| `db rebuild-group-accounts` | In a [company group](#56-a-company-group), writes the copies of the head company's accounts in the other companies' databases again and reports how many were written for each company. Companies that share the head company's database are skipped. Disabled companies are included. A company that fails does not stop the others, and the command then ends with a failure. It also fails when the deployment is no group or the head company is disabled. |
+| `db seed-admin --company <id> [options]` | Creates a company in the common database and its first user in the company's database, and gives the user the `Administrator` role in the company. The company id is up to 10 ASCII letters and digits and is stored in lowercase (`ACME` becomes `acme`); signing in to the company accepts it in any case. Options: `--user` (default `admin`), `--name`, `--company-name`, `--company-database`, `--currency` (default `USD`), `--no-admin-role`, `--head-company` (makes the company the head company of its tenant), and with `IsMultiTenant` `--tenant` (required for a new company; the tenant is created when it does not exist) and `--tenant-name`. See [§5.6](#56-tenants-and-company-groups). |
+| `db rebuild-group-accounts` | For each tenant that is a [company group](#56-tenants-and-company-groups), writes the copies of the head company's accounts in the other companies' databases again and reports how many were written for each company. Companies that share the head company's database are skipped. Disabled companies are included. A company that fails does not stop the others, and the command then ends with a failure. It also fails when no tenant has a head company, or a head company is disabled. |
 | `db operator add --id <id> [--name <name>]`, `db operator disable --id <id>`, `db operator reset --id <id>` | Manages the deployment operator accounts in the common table `st_operator`, which sign in on the operator page and belong to no company ([Permission & Authorization, Part 3](../security/permission-authorization.md)). `add` creates an account, `disable` disables it and ends its sessions, and `reset` gives it a new password, ends its sessions and enables it again. The id is up to 20 characters. |
 
 **`db create` per engine.** The login in the connection string needs permission to create databases. When it has
@@ -695,6 +710,9 @@ ALTER DATABASE [company] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;
 
 **`db upgrade`** needs a `DatabaseItem` for every category that has tables. A database item with an empty
 `CategoryId` counts as belonging to the category its `Id` names.
+
+After the tables, it gives every company without a tenant one ([§5.6](#56-tenants-and-company-groups)) and prints each. With
+`--table`, it does so only when `st_company` or `st_tenant` is among the named tables.
 
 Before it changes anything, `db upgrade` checks that the deployment is ready for companies sharing a database (§5.5),
 and stops with the list of what to fix when it is not:
