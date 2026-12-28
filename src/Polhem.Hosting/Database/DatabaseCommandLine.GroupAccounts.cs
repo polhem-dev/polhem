@@ -14,29 +14,42 @@ namespace Polhem.Hosting.Database
         private static int RunRebuildGroupAccounts(IServiceProvider services, string[] options, TextWriter output)
         {
             RejectUnknown(options);
-            var group = services.GetRequiredService<GroupDeployment>();
-            if (!group.IsGroup)
-                throw new InvalidOperationException("The deployment is not a company group (CommonConfiguration.IsGroupDeployment).");
-
             var repositories = services.GetRequiredService<IRepositoryFactory>();
             var companies = repositories.Create<ICompanyRepository>().GetCompanySummaries();
+            var tenants = repositories.Create<ITenantRepository>().GetTenants().Where(tenant => tenant.HeadCompanyId.Length > 0).ToList();
             // Without this check a rebuild would write nothing and look like a success.
-            var head = companies.FirstOrDefault(company => group.IsHeadCompany(company.CompanyId));
-            if (head is not { Enabled: true })
-            {
-                throw new InvalidOperationException(
-                    $"The head company '{group.HeadCompanyId}' (BackendConfiguration.HeadCompanyId) does not exist or is disabled.");
-            }
+            if (tenants.Count == 0)
+                throw new InvalidOperationException("No tenant has a head company (st_tenant.head_company_id), so there are no copies to write.");
 
-            if (string.IsNullOrWhiteSpace(head.CompanyDatabaseId))
-                throw new InvalidOperationException($"The head company '{head.CompanyId}' names no database (st_company.company_database_id).");
+            int failed = tenants.Sum(tenant => RebuildTenant(repositories, tenant,
+                [.. companies.Where(company => string.Equals(company.TenantId, tenant.TenantId, StringComparison.OrdinalIgnoreCase))], output));
+            output.WriteLine(failed == 0 ? DoneText : $"{failed} company(s) failed.");
+            return failed == 0 ? Success : Failure;
+        }
+
+        // A tenant whose head company cannot be used is reported and counted, and the others are still rebuilt.
+        private static int RebuildTenant(IRepositoryFactory repositories, TenantSummary tenant, CompanySummary[] companies, TextWriter output)
+        {
+            var head = Array.Find(companies, company => company.IsHeadCompany);
+            string? refused = head switch
+            {
+                null or { Enabled: false } => $"the head company '{tenant.HeadCompanyId}' does not exist in the tenant or is disabled",
+                { CompanyDatabaseId: var id } when string.IsNullOrWhiteSpace(id) =>
+                    $"the head company '{head.CompanyId}' names no database (st_company.company_database_id)",
+                _ => null,
+            };
+            if (refused is not null)
+            {
+                output.WriteLine($"  tenant {tenant.TenantId}: FAILED: {refused}");
+                return 1;
+            }
 
             var projections = repositories.Create<ICompanyUserProjection>();
             int failed = 0;
-            foreach (var company in companies.Where(company => !group.IsHeadCompany(company.CompanyId)))
+            foreach (var company in companies.Where(company => !company.IsHeadCompany))
             {
                 string status;
-                if (string.Equals(company.CompanyDatabaseId, head.CompanyDatabaseId, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(company.CompanyDatabaseId, head!.CompanyDatabaseId, StringComparison.OrdinalIgnoreCase))
                 {
                     status = "skipped (shares the head company's database)";
                 }
@@ -56,9 +69,7 @@ namespace Polhem.Hosting.Database
                 output.WriteLine($"  {company.CompanyId} (database {company.CompanyDatabaseId}): {status}");
                 output.Flush();
             }
-
-            output.WriteLine(failed == 0 ? DoneText : $"{failed} company(s) failed.");
-            return failed == 0 ? Success : Failure;
+            return failed;
         }
     }
 }

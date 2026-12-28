@@ -15,6 +15,9 @@ namespace Polhem.Repository.Abstractions.System
         /// No company has the id, but the company database holds accounts under it that are not the new administrator's.
         /// Nothing is kept, because the new company would take those accounts over.
         /// </summary>
-        DatabaseHoldsAccounts = 2
+        DatabaseHoldsAccounts = 2,
+
+        /// <summary>The tenant the company was to belong to does not exist; nothing was written.</summary>
+        TenantNotFound = 3
     }
 }

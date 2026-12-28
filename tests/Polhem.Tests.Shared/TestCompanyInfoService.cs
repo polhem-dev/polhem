@@ -3,15 +3,22 @@ using Polhem.Definition.Identity;
 namespace Polhem.Tests.Shared
 {
     /// <summary>
-    /// An <see cref="ICompanyInfoService"/> over a fixed list of enabled companies and their databases.
+    /// An <see cref="ICompanyInfoService"/> over a fixed list of enabled companies of one group.
     /// </summary>
-    /// <param name="companies">The company ids and the id of the database each uses.</param>
-    public sealed class TestCompanyInfoService(params (string CompanyId, string DatabaseId)[] companies) : ICompanyInfoService
+    /// <param name="headDatabaseId">The database of the group's head company.</param>
+    /// <param name="companyIds">The companies, the head company first.</param>
+    public sealed class TestCompanyInfoService(string headDatabaseId, params string[] companyIds) : ICompanyInfoService
     {
         /// <inheritdoc/>
         public CompanyInfo? Get(string companyId)
-            => companies.Where(item => string.Equals(item.CompanyId, companyId, StringComparison.OrdinalIgnoreCase))
-                .Select(item => new CompanyInfo { CompanyId = item.CompanyId, CompanyDatabaseId = item.DatabaseId })
+            => companyIds.Where(id => string.Equals(id, companyId, StringComparison.OrdinalIgnoreCase))
+                .Select(id => new CompanyInfo
+                {
+                    CompanyId = id,
+                    IsInGroup = true,
+                    IsHeadCompany = id == companyIds[0],
+                    HeadCompanyDatabaseId = headDatabaseId,
+                })
                 .FirstOrDefault();
 
         /// <inheritdoc/>

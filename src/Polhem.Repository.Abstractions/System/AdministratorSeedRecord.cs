@@ -27,6 +27,11 @@ namespace Polhem.Repository.Abstractions.System
         /// <summary>Gets the database item the company's data lives in.</summary>
         public required string CompanyDatabaseId { get; init; }
 
+        /// <summary>
+        /// Gets the tenant a new company belongs to; blank leaves it independent of every other company.
+        /// </summary>
+        public string TenantId { get; init; } = string.Empty;
+
         /// <summary>Gets the company's default currency code.</summary>
         public required string DefaultCurrency { get; init; }
     }

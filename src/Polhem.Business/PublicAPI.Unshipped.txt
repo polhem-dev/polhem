@@ -45,10 +45,22 @@ Polhem.Business.System.AddCompanyArgs.CompanyId.get -> string!
 Polhem.Business.System.AddCompanyArgs.CompanyId.set -> void
 Polhem.Business.System.AddCompanyArgs.CompanyName.get -> string!
 Polhem.Business.System.AddCompanyArgs.CompanyName.set -> void
+Polhem.Business.System.AddCompanyArgs.TenantId.get -> string!
+Polhem.Business.System.AddCompanyArgs.TenantId.set -> void
 Polhem.Business.System.AddCompanyResult
 Polhem.Business.System.AddCompanyResult.AddCompanyResult() -> void
 Polhem.Business.System.AddCompanyResult.CompanyId.get -> string!
 Polhem.Business.System.AddCompanyResult.CompanyId.set -> void
+Polhem.Business.System.AddTenantArgs
+Polhem.Business.System.AddTenantArgs.AddTenantArgs() -> void
+Polhem.Business.System.AddTenantArgs.TenantId.get -> string!
+Polhem.Business.System.AddTenantArgs.TenantId.set -> void
+Polhem.Business.System.AddTenantArgs.TenantName.get -> string!
+Polhem.Business.System.AddTenantArgs.TenantName.set -> void
+Polhem.Business.System.AddTenantResult
+Polhem.Business.System.AddTenantResult.AddTenantResult() -> void
+Polhem.Business.System.AddTenantResult.TenantId.get -> string!
+Polhem.Business.System.AddTenantResult.TenantId.set -> void
 Polhem.Business.System.ListCompaniesArgs
 Polhem.Business.System.ListCompaniesArgs.ListCompaniesArgs() -> void
 Polhem.Business.System.ListCompaniesResult
@@ -56,11 +68,17 @@ Polhem.Business.System.ListCompaniesResult.AvailableDatabaseIds.get -> string![]
 Polhem.Business.System.ListCompaniesResult.AvailableDatabaseIds.set -> void
 Polhem.Business.System.ListCompaniesResult.Companies.get -> System.Collections.Generic.List<Polhem.Definition.Identity.CompanySummary!>!
 Polhem.Business.System.ListCompaniesResult.Companies.set -> void
-Polhem.Business.System.ListCompaniesResult.HeadCompanyId.get -> string!
-Polhem.Business.System.ListCompaniesResult.HeadCompanyId.set -> void
-Polhem.Business.System.ListCompaniesResult.IsGroupDeployment.get -> bool
-Polhem.Business.System.ListCompaniesResult.IsGroupDeployment.set -> void
+Polhem.Business.System.ListCompaniesResult.IsMultiTenant.get -> bool
+Polhem.Business.System.ListCompaniesResult.IsMultiTenant.set -> void
 Polhem.Business.System.ListCompaniesResult.ListCompaniesResult() -> void
+Polhem.Business.System.ListTenantsArgs
+Polhem.Business.System.ListTenantsArgs.ListTenantsArgs() -> void
+Polhem.Business.System.ListTenantsResult
+Polhem.Business.System.ListTenantsResult.IsMultiTenant.get -> bool
+Polhem.Business.System.ListTenantsResult.IsMultiTenant.set -> void
+Polhem.Business.System.ListTenantsResult.ListTenantsResult() -> void
+Polhem.Business.System.ListTenantsResult.Tenants.get -> System.Collections.Generic.List<Polhem.Definition.Identity.TenantSummary!>!
+Polhem.Business.System.ListTenantsResult.Tenants.set -> void
 Polhem.Business.System.RenameCompanyArgs
 Polhem.Business.System.RenameCompanyArgs.CompanyId.get -> string!
 Polhem.Business.System.RenameCompanyArgs.CompanyId.set -> void
@@ -69,6 +87,14 @@ Polhem.Business.System.RenameCompanyArgs.CompanyName.set -> void
 Polhem.Business.System.RenameCompanyArgs.RenameCompanyArgs() -> void
 Polhem.Business.System.RenameCompanyResult
 Polhem.Business.System.RenameCompanyResult.RenameCompanyResult() -> void
+Polhem.Business.System.RenameTenantArgs
+Polhem.Business.System.RenameTenantArgs.RenameTenantArgs() -> void
+Polhem.Business.System.RenameTenantArgs.TenantId.get -> string!
+Polhem.Business.System.RenameTenantArgs.TenantId.set -> void
+Polhem.Business.System.RenameTenantArgs.TenantName.get -> string!
+Polhem.Business.System.RenameTenantArgs.TenantName.set -> void
+Polhem.Business.System.RenameTenantResult
+Polhem.Business.System.RenameTenantResult.RenameTenantResult() -> void
 Polhem.Business.System.SetCompanyEnabledArgs
 Polhem.Business.System.SetCompanyEnabledArgs.CompanyId.get -> string!
 Polhem.Business.System.SetCompanyEnabledArgs.CompanyId.set -> void
@@ -77,12 +103,33 @@ Polhem.Business.System.SetCompanyEnabledArgs.Enabled.set -> void
 Polhem.Business.System.SetCompanyEnabledArgs.SetCompanyEnabledArgs() -> void
 Polhem.Business.System.SetCompanyEnabledResult
 Polhem.Business.System.SetCompanyEnabledResult.SetCompanyEnabledResult() -> void
+Polhem.Business.System.SetCompanyTenantArgs
+Polhem.Business.System.SetCompanyTenantArgs.CompanyId.get -> string!
+Polhem.Business.System.SetCompanyTenantArgs.CompanyId.set -> void
+Polhem.Business.System.SetCompanyTenantArgs.SetCompanyTenantArgs() -> void
+Polhem.Business.System.SetCompanyTenantArgs.TenantId.get -> string!
+Polhem.Business.System.SetCompanyTenantArgs.TenantId.set -> void
+Polhem.Business.System.SetCompanyTenantResult
+Polhem.Business.System.SetCompanyTenantResult.SetCompanyTenantResult() -> void
+Polhem.Business.System.SetTenantHeadCompanyArgs
+Polhem.Business.System.SetTenantHeadCompanyArgs.HeadCompanyId.get -> string!
+Polhem.Business.System.SetTenantHeadCompanyArgs.HeadCompanyId.set -> void
+Polhem.Business.System.SetTenantHeadCompanyArgs.SetTenantHeadCompanyArgs() -> void
+Polhem.Business.System.SetTenantHeadCompanyArgs.TenantId.get -> string!
+Polhem.Business.System.SetTenantHeadCompanyArgs.TenantId.set -> void
+Polhem.Business.System.SetTenantHeadCompanyResult
+Polhem.Business.System.SetTenantHeadCompanyResult.SetTenantHeadCompanyResult() -> void
 override Polhem.Business.Permission.UserBusinessObject.ResolveRelationRow(System.Guid rowId, System.Collections.Generic.IEnumerable<string!>! fieldNames) -> System.Data.DataRow?
 virtual Polhem.Business.Permission.UserBusinessObject.GetCompanyAccess(Polhem.Business.Form.GetCompanyAccessArgs! args) -> Polhem.Business.Form.GetCompanyAccessResult!
 virtual Polhem.Business.Permission.UserBusinessObject.GetGroupAccounts(Polhem.Business.Form.GetGroupAccountsArgs! args) -> Polhem.Business.Form.GetGroupAccountsResult!
 virtual Polhem.Business.Permission.UserBusinessObject.SetCompanyAccess(Polhem.Business.Form.SetCompanyAccessArgs! args) -> Polhem.Business.Form.SetCompanyAccessResult!
 virtual Polhem.Business.Permission.UserBusinessObject.SetGroupAccountEnabled(Polhem.Business.Form.SetGroupAccountEnabledArgs! args) -> Polhem.Business.Form.SetGroupAccountEnabledResult!
 virtual Polhem.Business.System.SystemBusinessObject.AddCompany(Polhem.Business.System.AddCompanyArgs! args) -> Polhem.Business.System.AddCompanyResult!
+virtual Polhem.Business.System.SystemBusinessObject.AddTenant(Polhem.Business.System.AddTenantArgs! args) -> Polhem.Business.System.AddTenantResult!
 virtual Polhem.Business.System.SystemBusinessObject.ListCompanies(Polhem.Business.System.ListCompaniesArgs! args) -> Polhem.Business.System.ListCompaniesResult!
+virtual Polhem.Business.System.SystemBusinessObject.ListTenants(Polhem.Business.System.ListTenantsArgs! args) -> Polhem.Business.System.ListTenantsResult!
 virtual Polhem.Business.System.SystemBusinessObject.RenameCompany(Polhem.Business.System.RenameCompanyArgs! args) -> Polhem.Business.System.RenameCompanyResult!
+virtual Polhem.Business.System.SystemBusinessObject.RenameTenant(Polhem.Business.System.RenameTenantArgs! args) -> Polhem.Business.System.RenameTenantResult!
 virtual Polhem.Business.System.SystemBusinessObject.SetCompanyEnabled(Polhem.Business.System.SetCompanyEnabledArgs! args) -> Polhem.Business.System.SetCompanyEnabledResult!
+virtual Polhem.Business.System.SystemBusinessObject.SetCompanyTenant(Polhem.Business.System.SetCompanyTenantArgs! args) -> Polhem.Business.System.SetCompanyTenantResult!
+virtual Polhem.Business.System.SystemBusinessObject.SetTenantHeadCompany(Polhem.Business.System.SetTenantHeadCompanyArgs! args) -> Polhem.Business.System.SetTenantHeadCompanyResult!

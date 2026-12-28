@@ -22,6 +22,11 @@ namespace Polhem.Hosting.Database
         public IReadOnlyList<CompanyRowAssignment> CompanyAssignments { get; init; } = [];
 
         /// <summary>
+        /// Gets the companies that belonged to no tenant and were given one, or would be in a dry run.
+        /// </summary>
+        public IReadOnlyList<CompanyTenantAssignment> TenantAssignments { get; init; } = [];
+
+        /// <summary>
         /// Gets whether every table succeeded and no category was left out.
         /// </summary>
         public bool Succeeded => Problems.Count == 0 && Tables.All(t => t.Outcome != TableUpgradeOutcome.Failed);

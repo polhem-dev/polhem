@@ -34,7 +34,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Fact]
-        [DisplayName("The company list shows database and status, marks the head company, and offers no disable for it")]
+        [DisplayName("The company list shows database and status, marks the head company, and offers to disable each enabled one")]
         public void Companies_ListsAndSearches()
         {
             var cut = RenderCompanies();
@@ -44,7 +44,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             Assert.Contains("company01", cut.FindAll(RowSelector)[0].TextContent, StringComparison.Ordinal);
             Assert.Single(cut.FindAll(".polhem-operator__head"));
             Assert.NotNull(CompanyButton(cut, "hq", "polhem-operator__rename"));
-            Assert.Null(CompanyButton(cut, "hq", "polhem-operator__toggle"));
+            Assert.Equal("Disable", CompanyButton(cut, "hq", "polhem-operator__toggle")!.TextContent.Trim());
             Assert.Equal("Disable", CompanyButton(cut, "a", "polhem-operator__toggle")!.TextContent.Trim());
             Assert.Equal("Enable", CompanyButton(cut, "b", "polhem-operator__toggle")!.TextContent.Trim());
 
@@ -54,12 +54,14 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Theory]
-        [InlineData(true, "Company group: head company hq")]
-        [InlineData(false, null)]
-        [DisplayName("The group line names the head company, and a deployment that is no group has none")]
-        public void Companies_GroupLine_FollowsSettings(bool isGroup, string? expected)
+        [InlineData(true, false, "Company group: head company hq")]
+        [InlineData(false, false, null)]
+        [InlineData(true, true, null)]
+        [DisplayName("The group line names the head company of the one organization, and is absent without one and with several tenants")]
+        public void Companies_GroupLine_FollowsHeadCompany(bool hasHead, bool isMultiTenant, string? expected)
         {
-            _backend.IsGroupDeployment = isGroup;
+            _backend.Companies[0].IsHeadCompany = hasHead;
+            _backend.IsMultiTenant = isMultiTenant;
 
             var cut = RenderCompanies();
 
@@ -200,7 +202,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             await cut.InvokeAsync(() => cut.FindComponent<CompactViewportObserver>().Instance.CompactChanged.InvokeAsync(true));
 
             Assert.Equal(3, cut.FindAll(".polhem-operator-card .polhem-operator__rename").Count);
-            Assert.Equal(2, cut.FindAll(".polhem-operator-card .polhem-operator__toggle").Count);
+            Assert.Equal(3, cut.FindAll(".polhem-operator-card .polhem-operator__toggle").Count);
         }
     }
 }

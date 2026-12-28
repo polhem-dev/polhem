@@ -6,10 +6,10 @@ namespace Polhem.Repository.Abstractions.System
     /// </summary>
     /// <remarks>
     /// Every grant is in the head company's database, next to the accounts it is about, also one to a company whose data is in
-    /// another database; the roles are in the company's own. The head company is taken from the deployment's settings
-    /// (<see cref="Polhem.Definition.Identity.GroupDeployment"/>) and never from the caller. Outside a group, or while the head
-    /// company is disabled, a read answers nothing, whatever the table holds, and a write throws
-    /// <see cref="InvalidOperationException"/>.
+    /// another database; the roles are in the company's own. Which company is the head company is read from the tenant
+    /// (<c>st_tenant.head_company_id</c>) each time; one that a caller names is checked against it. For a company that is in no
+    /// group, or while the head company is disabled, a read answers nothing, whatever the table holds, and changing a grant
+    /// throws <see cref="InvalidOperationException"/>.
     /// <para>
     /// IMPORTANT: this repository does not know who is asking. The caller checks that the session is in the head company
     /// before it changes grants, and in the company itself before it turns one of them on or off.
@@ -20,15 +20,20 @@ namespace Polhem.Repository.Abstractions.System
         /// <summary>
         /// Lists the companies a head-company account was granted access to, those that disabled the grant included.
         /// </summary>
+        /// <param name="headCompanyId">The head company that owns the account.</param>
         /// <param name="userRowId">The account's row id.</param>
-        /// <returns>The grants ordered by company id; empty when the head company does not own the account.</returns>
-        IReadOnlyList<CompanyGrantRow> ListGrants(Guid userRowId);
+        /// <returns>
+        /// The grants ordered by company id; empty when the company leads no group or does not own the account. A grant that
+        /// names a company of another tenant is listed as well, so that it can be removed; it opens nothing.
+        /// </returns>
+        IReadOnlyList<CompanyGrantRow> ListGrants(string headCompanyId, Guid userRowId);
 
         /// <summary>
         /// Adds and deletes grants of a head-company account. The grants are stored together or not at all.
         /// </summary>
+        /// <param name="headCompanyId">The head company that owns the account.</param>
         /// <param name="userRowId">The account's row id.</param>
-        /// <param name="addedCompanies">The companies to let the account into.</param>
+        /// <param name="addedCompanies">The companies to let the account into; each must be in the head company's tenant.</param>
         /// <param name="removedCompanies">The companies to shut the account out of.</param>
         /// <returns>What was written, or why nothing was.</returns>
         /// <remarks>
@@ -46,8 +51,12 @@ namespace Polhem.Repository.Abstractions.System
         /// takes, so the two cannot pass each other. An account created in another database can; the company's own account
         /// then wins (<see cref="ICompanyUserRepository.FindAccount(string, string, string)"/>).
         /// </para>
+        /// <para>
+        /// When the tenant changes while new grants are being stored, they are deleted again
+        /// (<see cref="CompanyGrantChange.TakenBack"/>); the deleted grants of the call stay deleted.
+        /// </para>
         /// </remarks>
-        CompanyGrantChange ChangeGrants(Guid userRowId,
+        CompanyGrantChange ChangeGrants(string headCompanyId, Guid userRowId,
             IReadOnlyCollection<CompanyDatabase> addedCompanies, IReadOnlyCollection<CompanyDatabase> removedCompanies);
 
         /// <summary>

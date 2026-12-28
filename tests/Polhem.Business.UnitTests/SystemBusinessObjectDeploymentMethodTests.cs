@@ -187,6 +187,11 @@ namespace Polhem.Business.UnitTests
             () => bo.AddCompany(new AddCompanyArgs { CompanyId = "never", AdministratorPassword = "a long password" }),
             () => bo.RenameCompany(new RenameCompanyArgs { CompanyId = "never", CompanyName = "x" }),
             () => bo.SetCompanyEnabled(new SetCompanyEnabledArgs { CompanyId = "never" }),
+            () => bo.ListTenants(new ListTenantsArgs()),
+            () => bo.AddTenant(new AddTenantArgs { TenantId = "never", TenantName = "x" }),
+            () => bo.RenameTenant(new RenameTenantArgs { TenantId = "never", TenantName = "x" }),
+            () => bo.SetTenantHeadCompany(new SetTenantHeadCompanyArgs { TenantId = "never" }),
+            () => bo.SetCompanyTenant(new SetCompanyTenantArgs { CompanyId = "never", TenantId = "never" }),
         ];
 
         [Theory]

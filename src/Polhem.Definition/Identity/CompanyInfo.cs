@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Polhem.Core;
 using Polhem.Definition.Settings;
 using Polhem.Definition.Numbers;
@@ -94,14 +95,32 @@ namespace Polhem.Definition.Identity
         public string CompanyDatabaseId { get; init; } = string.Empty;
 
         /// <summary>
-        /// Gets whether this is the head company of a group deployment.
+        /// Gets whether the company belongs to a group: its tenant has a head company (<c>st_tenant.head_company_id</c>).
         /// </summary>
         /// <remarks>
-        /// Derived from the system settings when the company is loaded (<see cref="GroupDeployment.IsHeadCompany"/>) and
-        /// not stored; always <c>false</c> when the deployment is not a group. A client uses it to decide what to show;
-        /// what the company may do is checked on the server.
+        /// Derived when the company is loaded, and still <c>true</c> while the head company is disabled. A client uses it to
+        /// decide what to show; what the company may do is checked on the server.
+        /// </remarks>
+        public bool IsInGroup { get; init; }
+
+        /// <summary>
+        /// Gets whether this is the head company of its tenant.
+        /// </summary>
+        /// <remarks>
+        /// Derived when the company is loaded; <c>false</c> when <see cref="IsInGroup"/> is. A client uses it to decide what
+        /// to show; what the company may do is checked on the server.
         /// </remarks>
         public bool IsHeadCompany { get; init; }
+
+        /// <summary>
+        /// Gets the database item of the group's head company, enabled or not; empty when <see cref="IsInGroup"/> is
+        /// <c>false</c>.
+        /// </summary>
+        /// <remarks>
+        /// For the server alone, which needs it to show the names of the head company's accounts; it is not sent to a client.
+        /// </remarks>
+        [JsonIgnore]
+        public string HeadCompanyDatabaseId { get; init; } = string.Empty;
 
         /// <summary>
         /// Gets the tenant customization code for this company.

@@ -74,15 +74,15 @@ namespace Polhem.Api.Client.UnitTests.Connectors
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        [DisplayName("The client takes over from the server whether the deployment is a company group")]
-        public void AdoptServerConfiguration_GroupDeployment_IsAdopted(bool isGroup)
+        [DisplayName("The client takes over from the server whether the deployment serves several tenants")]
+        public void AdoptServerConfiguration_MultiTenant_IsAdopted(bool isMultiTenant)
         {
             var configuration = ServerConfiguration("aes-cbc-hmac");
-            configuration.IsGroupDeployment = isGroup;
+            configuration.IsMultiTenant = isMultiTenant;
 
             var adopted = SystemApiConnector.AdoptServerConfiguration(configuration, clientIsDebugMode: false, s_clientNamespaces);
 
-            Assert.Equal(isGroup, adopted.IsGroupDeployment);
+            Assert.Equal(isMultiTenant, adopted.IsMultiTenant);
         }
     }
 }

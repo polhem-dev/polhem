@@ -43,12 +43,17 @@ public class CompaniesViewModelTests
     }
 
     [Fact]
-    [DisplayName("The group line follows the group settings and is empty without a group")]
-    public async Task GroupText_FollowsSettings()
+    [DisplayName("The group line names the head company of the one organization, and is empty without one and with several tenants")]
+    public async Task GroupText_FollowsHeadCompany()
     {
         Assert.Equal(ShellLocalizer.Current.Format("Operator_CompanyGroup", "hq"), (await CreateAsync()).GroupText);
 
-        _server.Companies.IsGroupDeployment = false;
+        // The console has no page for several tenants yet, and one line cannot name all their head companies.
+        _server.Companies.IsMultiTenant = true;
+        Assert.Empty((await CreateAsync()).GroupText);
+
+        _server.Companies.IsMultiTenant = false;
+        _server.Companies.Companies[0].IsHeadCompany = false;
         Assert.Empty((await CreateAsync()).GroupText);
     }
 
@@ -57,8 +62,6 @@ public class CompaniesViewModelTests
     public async Task Toggle_DisableAsks_EnableDoesNot()
     {
         var vm = await CreateAsync();
-        Assert.False(vm.Rows[0].CanToggle);
-
         await vm.ToggleCommand.ExecuteAsync(vm.Rows[1]);
         await Assert.IsType<ConfirmToggleViewModel>(vm.Dialog).CancelCommand.ExecuteAsync(null);
         Assert.Empty(_server.CompanyToggles);

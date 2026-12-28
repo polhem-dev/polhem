@@ -16,11 +16,13 @@ it affects and how to migrate. The format follows [Keep a Changelog](https://kee
 Details and migration steps: [docs/en/changelogs/1.18.0.md](docs/en/changelogs/1.18.0.md)
 
 - **Breaking:** The interfaces `ISysInfoConfiguration`, `ICompanyRepository`, `ISessionRepository` and `IAdministratorSeedRepository` gain members.
-- **Breaking (wire):** `CompanyInfo` carries `IsHeadCompany`, and the wire gains the messages of the company page.
+- **Breaking:** Every company belongs to a tenant (`st_tenant`); run `db upgrade` before starting the new version, and set `IsMultiTenant` first when the deployment serves several customers.
+- **Breaking (wire):** `CompanyInfo` carries `IsInGroup` and `IsHeadCompany`, and the wire gains the messages of companies and tenants.
 - **Breaking:** Grants in `st_user_access` count only in a company group, for accounts of its head company, and no form may write them.
 - The operator console of the Avalonia and Blazor shells opens on a company page that lists, adds, renames, disables and enables companies.
-- A deployment can be set up as a company group with a head company, and its host checks the group settings against the companies at startup.
-- The head company of a group lets its accounts into the other companies, which list them on a page of their own and can disable them; the companies may share a database or not.
+- One deployment can serve several customers as separate tenants, and a tenant with a head company is a company group; operators manage tenants through the API.
+- The head company of a group lets its accounts into the other companies of its tenant, which list them on a page of their own and can disable them; the companies may share a database or not.
+- An upgrade on SQL Server can shorten or retype a column that an index uses.
 
 ## [1.17.0] - 2026-12-24
 

@@ -35,22 +35,25 @@ namespace Polhem.Northwind.Backend.UnitTests
         }
 
         [Fact]
-        [DisplayName("The demo's settings make northwind the head company of a group")]
-        public void Settings_NameTheHeadCompany()
+        [DisplayName("The seeded database makes northwind the head company of a group, and an application learns it by signing in")]
+        public void Seed_NamesTheHeadCompany()
         {
-            var group = _services.GetRequiredService<GroupDeployment>();
+            var companies = _services.GetRequiredService<ICompanyInfoService>();
 
-            Assert.True(group.IsGroup);
-            Assert.True(group.IsHeadCompany(Head));
+            var head = companies.Get(Head)!;
+            Assert.Equal((true, true), (head.IsInGroup, head.IsHeadCompany));
+            var subsidiary = companies.Get(Subsidiary)!;
+            Assert.Equal((true, false), (subsidiary.IsInGroup, subsidiary.IsHeadCompany));
         }
 
         [Fact]
-        [DisplayName("The group check of a starting host accepts the seeded database")]
+        [DisplayName("The tenant check of a starting host accepts the seeded database")]
         public async Task StartupCheck_SeededDatabase_Passes()
         {
-            var check = _services.GetServices<IHostedService>().Single(s => s.GetType().Name == "GroupDeploymentValidationService");
+            var check = _services.GetServices<IHostedService>().Single(s => s.GetType().Name == "TenancyValidationService");
 
             Assert.Null(await Record.ExceptionAsync(() => check.StartAsync(CancellationToken.None)));
+            Assert.Equal(1, ValueUtilities.CInt(_demo.Scalar("SELECT COUNT(*) FROM st_tenant") ?? 0));
         }
 
         [Theory]
@@ -135,6 +138,8 @@ namespace Polhem.Northwind.Backend.UnitTests
             _demo.Execute("DROP INDEX fk_ft_order_sys_insert_user_rowid");
             _demo.Execute("ALTER TABLE ft_order DROP COLUMN sys_insert_user_rowid");
             _demo.Execute("DELETE FROM st_table_upgrade");
+            _demo.Execute("DROP TABLE st_tenant");
+            _demo.Execute("ALTER TABLE st_company DROP COLUMN tenant_id");
             // Rows from before the company column existed carry an empty one.
             foreach (string table in new[] { "ft_customer", "ft_order", "ft_order_detail", "st_role", "st_role_grant" })
                 _demo.Execute($"UPDATE {table} SET sys_company_id = ''");

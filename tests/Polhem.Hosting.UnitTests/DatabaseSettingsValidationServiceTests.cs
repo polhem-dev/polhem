@@ -54,7 +54,7 @@ namespace Polhem.Hosting.UnitTests
                 var hosted = services.Where(d => d.ServiceType == typeof(IHostedService)).ToList();
 
                 Assert.Equal(typeof(DatabaseSettingsValidationService), hosted[0].ImplementationType);
-                Assert.Equal(typeof(GroupDeploymentValidationService), hosted[1].ImplementationType);
+                Assert.Equal(typeof(TenancyValidationService), hosted[1].ImplementationType);
             }
             finally
             {

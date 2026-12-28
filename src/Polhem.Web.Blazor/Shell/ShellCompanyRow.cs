@@ -14,9 +14,6 @@ namespace Polhem.Web.Blazor.Shell
 
         internal CompanySummary Company { get; }
 
-        /// <summary>Gets whether the company can be enabled or disabled; the head company of a group stays enabled.</summary>
-        internal bool CanToggle => !Company.IsHeadCompany;
-
         internal string StatusText
             => PolhemShellText.Get(Company.Enabled ? PolhemShellText.OperatorKeyEnabled : PolhemShellText.OperatorKeyDisabled);
 

@@ -27,19 +27,40 @@ Polhem.Api.Contracts.System.IAddCompanyRequest.AdministratorPassword.get -> stri
 Polhem.Api.Contracts.System.IAddCompanyRequest.CompanyDatabaseId.get -> string!
 Polhem.Api.Contracts.System.IAddCompanyRequest.CompanyId.get -> string!
 Polhem.Api.Contracts.System.IAddCompanyRequest.CompanyName.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.TenantId.get -> string!
 Polhem.Api.Contracts.System.IAddCompanyResponse
 Polhem.Api.Contracts.System.IAddCompanyResponse.CompanyId.get -> string!
+Polhem.Api.Contracts.System.IAddTenantRequest
+Polhem.Api.Contracts.System.IAddTenantRequest.TenantId.get -> string!
+Polhem.Api.Contracts.System.IAddTenantRequest.TenantName.get -> string!
+Polhem.Api.Contracts.System.IAddTenantResponse
+Polhem.Api.Contracts.System.IAddTenantResponse.TenantId.get -> string!
 Polhem.Api.Contracts.System.IListCompaniesRequest
 Polhem.Api.Contracts.System.IListCompaniesResponse
 Polhem.Api.Contracts.System.IListCompaniesResponse.AvailableDatabaseIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Polhem.Api.Contracts.System.IListCompaniesResponse.Companies.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanySummary!>!
-Polhem.Api.Contracts.System.IListCompaniesResponse.HeadCompanyId.get -> string!
-Polhem.Api.Contracts.System.IListCompaniesResponse.IsGroupDeployment.get -> bool
+Polhem.Api.Contracts.System.IListCompaniesResponse.IsMultiTenant.get -> bool
+Polhem.Api.Contracts.System.IListTenantsRequest
+Polhem.Api.Contracts.System.IListTenantsResponse
+Polhem.Api.Contracts.System.IListTenantsResponse.IsMultiTenant.get -> bool
+Polhem.Api.Contracts.System.IListTenantsResponse.Tenants.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.TenantSummary!>!
 Polhem.Api.Contracts.System.IRenameCompanyRequest
 Polhem.Api.Contracts.System.IRenameCompanyRequest.CompanyId.get -> string!
 Polhem.Api.Contracts.System.IRenameCompanyRequest.CompanyName.get -> string!
 Polhem.Api.Contracts.System.IRenameCompanyResponse
+Polhem.Api.Contracts.System.IRenameTenantRequest
+Polhem.Api.Contracts.System.IRenameTenantRequest.TenantId.get -> string!
+Polhem.Api.Contracts.System.IRenameTenantRequest.TenantName.get -> string!
+Polhem.Api.Contracts.System.IRenameTenantResponse
 Polhem.Api.Contracts.System.ISetCompanyEnabledRequest
 Polhem.Api.Contracts.System.ISetCompanyEnabledRequest.CompanyId.get -> string!
 Polhem.Api.Contracts.System.ISetCompanyEnabledRequest.Enabled.get -> bool
 Polhem.Api.Contracts.System.ISetCompanyEnabledResponse
+Polhem.Api.Contracts.System.ISetCompanyTenantRequest
+Polhem.Api.Contracts.System.ISetCompanyTenantRequest.CompanyId.get -> string!
+Polhem.Api.Contracts.System.ISetCompanyTenantRequest.TenantId.get -> string!
+Polhem.Api.Contracts.System.ISetCompanyTenantResponse
+Polhem.Api.Contracts.System.ISetTenantHeadCompanyRequest
+Polhem.Api.Contracts.System.ISetTenantHeadCompanyRequest.HeadCompanyId.get -> string!
+Polhem.Api.Contracts.System.ISetTenantHeadCompanyRequest.TenantId.get -> string!
+Polhem.Api.Contracts.System.ISetTenantHeadCompanyResponse

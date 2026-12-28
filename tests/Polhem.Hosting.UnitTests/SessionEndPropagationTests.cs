@@ -360,6 +360,10 @@ namespace Polhem.Hosting.UnitTests
             void Run(DbAccess dbAccess, string sql, params object[] values) => dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, values));
             Run(_fx.NewDbAccess(_commonId), "INSERT INTO st_company (sys_rowid, sys_id, sys_name, company_database_id, number_formats_xml, default_currency, cash_rounding_xml, allowed_currencies_xml, enabled, sys_insert_time) " +
                 "VALUES ({0}, {1}, {1}, {2}, '', 'USD', '', '', 1, GETUTCDATE())", Guid.NewGuid(), head, databaseId);
+            // The seed company joins the tenant, which only one test at a time can have it do.
+            using var held = TestGroup.HoldDatabase(DatabaseType.SQLServer);
+            TestGroup.Form(_fx.NewDbAccess(_commonId), head, head, head, CompanyId);
+            _fx.GetRequiredService<ICompanyInfoService>().Remove(CompanyId);
             Run(company, "INSERT INTO st_user (sys_rowid, sys_company_id, sys_id, sys_name, password, email, note, time_zone, culture) VALUES ({0}, {1}, {1}, {1}, '', '', '', '', '')", account, head);
             Run(company, "INSERT INTO st_user_access (sys_rowid, sys_company_id, user_rowid, enabled) VALUES ({0}, {1}, {2}, 1)", Guid.NewGuid(), CompanyId, account);
             Guid caller = Guid.NewGuid();
@@ -373,7 +377,7 @@ namespace Polhem.Hosting.UnitTests
                 var other = new OtherServer(_fx, _commonId);
                 Guid ended = StoreAndCache(other, account, CompanyId), kept = StoreAndCache(other, account, OtherCompany);
                 var bo = new UserBusinessObject(TestBusinessObjectContext.CreateWithOverrides(_fx,
-                    [.. TestGroup.Overrides(_fx, TestGroup.Deployment(head)), .. PermitAllPermissions.Overrides(_fx, SysProgIds.User)]),
+                    PermitAllPermissions.Overrides(_fx, SysProgIds.User)),
                     caller, SysProgIds.User);
 
                 if (byHeadCompany) { bo.SetCompanyAccess(new SetCompanyAccessArgs { RowId = account, RemovedCompanyIds = [CompanyId] }); }
@@ -390,7 +394,9 @@ namespace Polhem.Hosting.UnitTests
                 LocalSessions.Remove(caller);
                 Run(company, "DELETE FROM st_user_access WHERE user_rowid = {0}", account);
                 Run(company, "DELETE FROM st_user WHERE sys_rowid = {0}", account);
+                TestGroup.Dissolve(_fx.NewDbAccess(_commonId), head);
                 Run(_fx.NewDbAccess(_commonId), "DELETE FROM st_company WHERE sys_id = {0}", head);
+                _fx.GetRequiredService<ICompanyInfoService>().Remove(CompanyId);
                 _fx.GetRequiredService<ICompanyInfoService>().Remove(head);
             }
         }

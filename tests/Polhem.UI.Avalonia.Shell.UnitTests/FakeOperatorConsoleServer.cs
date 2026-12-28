@@ -43,8 +43,6 @@ internal sealed class FakeOperatorConsoleServer : IOperatorConsoleServer
             new CompanySummary { CompanyId = "a", CompanyName = "Subsidiary A", CompanyDatabaseId = "company01", Enabled = true },
             new CompanySummary { CompanyId = "b", CompanyName = "Subsidiary B", CompanyDatabaseId = "company01" },
         ],
-        IsGroupDeployment = true,
-        HeadCompanyId = "hq",
         AvailableDatabaseIds = ["company01"],
     };
 

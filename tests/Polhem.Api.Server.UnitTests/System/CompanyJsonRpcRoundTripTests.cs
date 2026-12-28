@@ -30,8 +30,7 @@ namespace Polhem.Api.Server.UnitTests.System
                 return new ListCompaniesResult
                 {
                     Companies = [new CompanySummary { CompanyId = "hq", CompanyName = "Head", CompanyDatabaseId = "main", Enabled = true, IsHeadCompany = true }],
-                    IsGroupDeployment = true,
-                    HeadCompanyId = "hq",
+                    IsMultiTenant = true,
                     AvailableDatabaseIds = ["east"],
                 };
             }
@@ -53,6 +52,87 @@ namespace Polhem.Api.Server.UnitTests.System
                 Received = args;
                 return new SetCompanyEnabledResult();
             }
+        }
+
+        private sealed class RecordingTenants(IBusinessObjectContext ctx, Guid accessToken)
+            : SystemBusinessObject(ctx, accessToken, SysProgIds.System, isLocalCall: true)
+        {
+            public List<object> Received { get; } = [];
+
+            public override ListTenantsResult ListTenants(ListTenantsArgs args)
+            {
+                Received.Add(args);
+                return new ListTenantsResult
+                {
+                    Tenants = [new TenantSummary { TenantId = "acme", TenantName = "Acme", HeadCompanyId = "hq", CompanyCount = 2 }],
+                    IsMultiTenant = true,
+                };
+            }
+
+            public override AddTenantResult AddTenant(AddTenantArgs args)
+            {
+                Received.Add(args);
+                return new AddTenantResult { TenantId = args.TenantId };
+            }
+
+            public override RenameTenantResult RenameTenant(RenameTenantArgs args)
+            {
+                Received.Add(args);
+                return new RenameTenantResult();
+            }
+
+            public override SetTenantHeadCompanyResult SetTenantHeadCompany(SetTenantHeadCompanyArgs args)
+            {
+                Received.Add(args);
+                return new SetTenantHeadCompanyResult();
+            }
+
+            public override SetCompanyTenantResult SetCompanyTenant(SetCompanyTenantArgs args)
+            {
+                Received.Add(args);
+                return new SetCompanyTenantResult();
+            }
+        }
+
+        [Fact]
+        [DisplayName("The tenant methods pass their arguments through and return the tenants")]
+        public async Task TenantMethods_ThroughJsonRpc_PassArguments()
+        {
+            var accessToken = TestSessionFactory.CreateAccessToken(_fx);
+            var system = new RecordingTenants(TestBusinessObjectContext.Create(_fx), accessToken);
+            async Task<T> Call<T>(string action, object request)
+            {
+                var dispatcher = new TestDispatcher(_fx.Provider, new FixedFactory(system)) { AccessToken = accessToken, IsLocalCall = true };
+                var response = await dispatcher.ExecuteAsync(new TestRpcRequest
+                {
+                    Method = $"{SysProgIds.System}.{action}",
+                    Params = new TestPayload { Value = request },
+                    Id = Guid.NewGuid().ToString(),
+                });
+                Assert.Null(response.Error);
+                return Assert.IsType<T>(response.Result!.Value);
+            }
+
+            var list = await Call<ListTenantsResponse>(SystemActions.ListTenants, new ListTenantsRequest());
+            var added = await Call<AddTenantResponse>(SystemActions.AddTenant, new AddTenantRequest { TenantId = "acme", TenantName = "Acme" });
+            await Call<RenameTenantResponse>(SystemActions.RenameTenant, new RenameTenantRequest { TenantId = "acme", TenantName = "B" });
+            await Call<SetTenantHeadCompanyResponse>(SystemActions.SetTenantHeadCompany, new SetTenantHeadCompanyRequest { TenantId = "acme", HeadCompanyId = "hq" });
+            await Call<SetCompanyTenantResponse>(SystemActions.SetCompanyTenant, new SetCompanyTenantRequest { CompanyId = "sub", TenantId = "acme" });
+
+            var tenant = Assert.Single(list.Tenants!);
+            Assert.Equal(("acme", "Acme", "hq", 2), (tenant.TenantId, tenant.TenantName, tenant.HeadCompanyId, tenant.CompanyCount));
+            Assert.True(list.IsMultiTenant);
+            Assert.Equal("acme", added.TenantId);
+            Assert.Equal(
+                [("acme", "Acme"), ("acme", "B"), ("acme", "hq"), ("sub", "acme")],
+                system.Received.Skip(1).Select(args => args switch
+                {
+                    AddTenantArgs add => (add.TenantId, add.TenantName),
+                    RenameTenantArgs rename => (rename.TenantId, rename.TenantName),
+                    SetTenantHeadCompanyArgs head => (head.TenantId, head.HeadCompanyId),
+                    SetCompanyTenantArgs move => (move.CompanyId, move.TenantId),
+                    _ => throw new InvalidOperationException(args.GetType().Name),
+                }));
         }
 
         private sealed class FixedFactory(object businessObject) : IBusinessObjectFactory
@@ -77,14 +157,13 @@ namespace Polhem.Api.Server.UnitTests.System
         }
 
         [Fact]
-        [DisplayName("System.ListCompanies returns the companies, the group settings and the free databases")]
+        [DisplayName("System.ListCompanies returns the companies, whether there are several tenants, and the free databases")]
         public async Task ListCompanies_ThroughJsonRpc_ReturnsEverything()
         {
             var (_, response) = await CallAsync<ListCompaniesArgs, ListCompaniesResponse>(SystemActions.ListCompanies, new ListCompaniesRequest());
 
             Assert.True(Assert.Single(response.Companies!).IsHeadCompany);
-            Assert.True(response.IsGroupDeployment);
-            Assert.Equal("hq", response.HeadCompanyId);
+            Assert.True(response.IsMultiTenant);
             Assert.Equal("east", Assert.Single(response.AvailableDatabaseIds!));
         }
 

@@ -23,10 +23,9 @@ namespace Polhem.UI.Core.Accounts
         public static bool IsPage(string? progId) => string.Equals(progId, PageId, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Returns whether the user's menu has the page.</summary>
-        /// <param name="isGroupDeployment">Whether the companies of the deployment form a group.</param>
         /// <param name="context">The user's context, or <c>null</c>.</param>
-        public static bool IsOffered(bool isGroupDeployment, IUserContext? context)
-            => isGroupDeployment && context?.Company is { IsHeadCompany: false } && Can(context, PermissionActions.Read);
+        public static bool IsOffered(IUserContext? context)
+            => context?.Company is { IsInGroup: true, IsHeadCompany: false } && Can(context, PermissionActions.Read);
 
         /// <summary>Returns whether the user may turn an account's access on or off.</summary>
         /// <param name="context">The user's context, or <c>null</c>.</param>

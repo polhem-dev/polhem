@@ -249,10 +249,10 @@ namespace Polhem.Repository.System
         /// <param name="companyId">The company the grants open.</param>
         /// <param name="keyColumn">The column that picks one account, whose password stamp is then read as well; <c>null</c> for all.</param>
         /// <param name="key">The value of that column.</param>
-        /// <returns>The accounts; none for the head company itself or in a deployment that honours no grant.</returns>
+        /// <returns>The accounts; none for the head company itself or a company that is in no group.</returns>
         private List<CompanyUserRow> ReadGranted(string companyId, string? keyColumn, object? key)
         {
-            if (GroupAccountGrants.HeadOf(Context) is not { } head
+            if (GroupAccountGrants.HeadOf(Context, companyId) is not { } head
                 || string.Equals(head.CompanyId, companyId, StringComparison.OrdinalIgnoreCase)) { return []; }
 
             var dbType = TypeOf(head.DatabaseId);

@@ -24,31 +24,28 @@ namespace Polhem.Repository.UnitTests
 
         public CompanyManagementRepositoryTests(SharedDbFixture fx) { _fx = fx; }
 
-        private Polhem.Repository.IRepositoryContext Context(DatabaseType databaseType, string headCompanyId = "")
-        {
-            var settings = new SystemSettings();
-            settings.CommonConfiguration.IsGroupDeployment = headCompanyId.Length > 0;
-            settings.BackendConfiguration.HeadCompanyId = headCompanyId;
-            return TestRepositoryContext.Create(
+        private Polhem.Repository.IRepositoryContext Context(DatabaseType databaseType)
+            => TestRepositoryContext.Create(
                 _fx.GetRequiredService<IDbConnectionManager>(),
                 dbAccessFactory: _fx.GetRequiredService<IDbAccessFactory>(),
                 router: new ProviderScopedRouter(databaseType),
-                cacheNotify: new CacheNotifyService(),
-                services: new TestOverrideServiceProvider(EmptyServiceProvider.Instance, (typeof(GroupDeployment), new GroupDeployment(settings))));
-        }
+                cacheNotify: new CacheNotifyService());
 
-        private CompanyRepository Companies(DatabaseType databaseType, string headCompanyId = "")
-            => new(Context(databaseType, headCompanyId), Guid.Empty, string.Empty);
+        private CompanyRepository Companies(DatabaseType databaseType) => new(Context(databaseType), Guid.Empty, string.Empty);
 
-        private AdministratorSeedRepository Seeds(DatabaseType databaseType, string headCompanyId = "")
-            => new(Context(databaseType, headCompanyId), Guid.Empty, string.Empty);
+        private AdministratorSeedRepository Seeds(DatabaseType databaseType) => new(Context(databaseType), Guid.Empty, string.Empty);
+
+
+
+        private DbAccess Common(DatabaseType databaseType)
+            => new(TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Common), _fx.GetRequiredService<IDbConnectionManager>());
 
         private static string NewCompanyId() => "t" + Guid.NewGuid().ToString("N")[..8];
 
         private static string CompanyDatabase(DatabaseType databaseType)
             => TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Company);
 
-        private static AdministratorSeedRecord Record(DatabaseType databaseType, string companyId, string userId = "admin", string hash = "hash", string? databaseId = null) => new()
+        private static AdministratorSeedRecord Record(DatabaseType databaseType, string companyId, string userId = "admin", string hash = "hash", string? databaseId = null, string tenantId = "") => new()
         {
             CompanyId = companyId,
             CompanyName = "Test company",
@@ -57,6 +54,7 @@ namespace Polhem.Repository.UnitTests
             UserId = userId,
             UserName = "Administrator",
             PasswordHash = hash,
+            TenantId = tenantId,
         };
 
         private static AdministratorRoleRecord Role(DatabaseType databaseType, string companyId, string userId = "admin") => new()
@@ -98,6 +96,7 @@ namespace Polhem.Repository.UnitTests
             foreach (var table in new[] { "st_role_grant", "st_user_role", "st_role", "st_user" })
                 NonQuery(CompanyDatabase(databaseType), $"DELETE FROM {table} WHERE sys_company_id = {{0}}", companyId);
             NonQuery(TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Common), "DELETE FROM st_company WHERE sys_id = {0}", companyId);
+            TestGroup.Dissolve(Common(databaseType), companyId);
         }
 
         private void NonQuery(string databaseId, string sql, params object[] values)
@@ -108,10 +107,12 @@ namespace Polhem.Repository.UnitTests
         {
             string id = NewCompanyId();
             string key = $"CompanyInfo:{id}";
-            var companies = Companies(databaseType, headCompanyId: id);
+            var companies = Companies(databaseType);
             try
             {
-                Assert.Equal(CompanyAddOutcome.Added, Seeds(databaseType).AddCompany(Record(databaseType, id), Role(databaseType, id)));
+                Assert.Equal(CompanyAddOutcome.TenantNotFound, Seeds(databaseType).AddCompany(Record(databaseType, id, tenantId: id), Role(databaseType, id)));
+                TestGroup.Form(Common(databaseType), id, headCompanyId: id);
+                Assert.Equal(CompanyAddOutcome.Added, Seeds(databaseType).AddCompany(Record(databaseType, id, tenantId: id), Role(databaseType, id)));
 
                 Assert.Equal(1, Version(databaseType, key));
                 Assert.Equal(1, CompanyRows(databaseType, "st_user", id));
@@ -122,8 +123,8 @@ namespace Polhem.Repository.UnitTests
                 Assert.Equal(CompanyDatabase(databaseType), added.CompanyDatabaseId);
                 Assert.True(added.Enabled);
                 Assert.True(added.IsHeadCompany);
-                Assert.True(companies.GetById(id)!.IsHeadCompany);
-                Assert.False(Companies(databaseType, headCompanyId: "another").GetById(id)!.IsHeadCompany);
+                Assert.Equal(id, added.TenantId);
+                Assert.True(companies.GetById(id) is { IsHeadCompany: true, IsInGroup: true });
 
                 Assert.True(companies.SetName(id.ToUpperInvariant(), "Renamed"));
                 Assert.Equal("Renamed", companies.GetById(id)!.CompanyName);
@@ -221,11 +222,12 @@ namespace Polhem.Repository.UnitTests
             using var held = TestGroup.HoldDatabase(HeadType);
             string head = NewCompanyId(), id = NewCompanyId();
             Guid account = Guid.NewGuid();
-            var seeds = Seeds(HeadType, head);
-            var record = Record(HeadType, id, userId: "Boss", databaseId: CompanyDatabase(companyType));
+            var seeds = Seeds(HeadType);
+            var record = Record(HeadType, id, userId: "Boss", databaseId: CompanyDatabase(companyType), tenantId: head);
             try
             {
-                seeds.SeedAdministrator(Record(HeadType, head));
+                TestGroup.Form(Common(HeadType), head, headCompanyId: head);
+                seeds.SeedAdministrator(Record(HeadType, head, tenantId: head));
                 NonQuery(CompanyDatabase(HeadType), "INSERT INTO st_user (sys_rowid, sys_company_id, sys_id, sys_name) VALUES ({0}, {1}, 'boss', 'Boss')", account, head);
                 NonQuery(CompanyDatabase(HeadType), "INSERT INTO st_user_access (sys_rowid, sys_company_id, user_rowid) VALUES ({0}, {1}, {2})", Guid.NewGuid(), id, account);
 

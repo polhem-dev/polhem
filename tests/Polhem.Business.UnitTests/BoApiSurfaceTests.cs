@@ -80,6 +80,8 @@ namespace Polhem.Business.UnitTests
             // LocalOnly: managing operator accounts is a deployment-time operation, run by the host's `db operator` command.
             // A remote caller, even a signed-in operator, must not be able to create or re-enable an operator.
             new ApiSurfaceEntry("SystemBusinessObject", "AddOperator",            ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated),
+            // The tenant actions are for deployment operators only, like the company actions.
+            new ApiSurfaceEntry("SystemBusinessObject", "AddTenant",             ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             // Encrypted: an operator changes only their own password, and the method refuses any session that is not an operator's.
             new ApiSurfaceEntry("SystemBusinessObject", "ChangeOperatorPassword", ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             // Encoded: a WebAssembly client has no session key, so HTTPS protects the passwords, as at sign-in. The connector still encrypts when it can.
@@ -104,12 +106,14 @@ namespace Polhem.Business.UnitTests
             // must be a deployment operator, and local calls pass through to keep the bootstrap. `ListApiKeys` returns no hashes.
             new ApiSurfaceEntry("SystemBusinessObject", "ListApiKeys",           ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated),
             new ApiSurfaceEntry("SystemBusinessObject", "ListCompanies",         ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated),
+            new ApiSurfaceEntry("SystemBusinessObject", "ListTenants",           ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated),
             new ApiSurfaceEntry("SystemBusinessObject", "Login",                  ApiProtectionLevel.Public,  ApiAccessRequirement.Anonymous),
             new ApiSurfaceEntry("SystemBusinessObject", "Logout",                 ApiProtectionLevel.Public,  ApiAccessRequirement.Authenticated),
             // Public + Anonymous like `Login`: signing in needs no session. It reads only `st_operator`, never a company's accounts.
             new ApiSurfaceEntry("SystemBusinessObject", "OperatorLogin",          ApiProtectionLevel.Public,  ApiAccessRequirement.Anonymous),
             new ApiSurfaceEntry("SystemBusinessObject", "Ping",                   ApiProtectionLevel.Public,  ApiAccessRequirement.Anonymous),
             new ApiSurfaceEntry("SystemBusinessObject", "RenameCompany",         ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
+            new ApiSurfaceEntry("SystemBusinessObject", "RenameTenant",          ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             new ApiSurfaceEntry("SystemBusinessObject", "ResetOperatorPassword",  ApiProtectionLevel.LocalOnly, ApiAccessRequirement.Authenticated),
             // LocalOnly for `SaveCustomizePluginSettings` and `SaveDefine`: writing definitions is a deployment-time operation. `SaveDefine` used to block only SystemSettings / DatabaseSettings,
             // so any authenticated account could overwrite the other definition types (including PermissionModels, DbCategorySettings and FormSchema).
@@ -118,6 +122,8 @@ namespace Polhem.Business.UnitTests
             new ApiSurfaceEntry("SystemBusinessObject", "SetApiKeyEnabled",      ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             new ApiSurfaceEntry("SystemBusinessObject", "SetApiKeyExpiry",       ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
             new ApiSurfaceEntry("SystemBusinessObject", "SetCompanyEnabled",     ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
+            new ApiSurfaceEntry("SystemBusinessObject", "SetCompanyTenant",      ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
+            new ApiSurfaceEntry("SystemBusinessObject", "SetTenantHeadCompany",  ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated, ApiReplayProtection.UniqueSequence),
 
             // Account maintenance: UserBusinessObject, the reserved `User` form.
             // Encoded for the reason `ChangePassword` gives. It needs the form's `Update` permission and an account the caller's company owns.

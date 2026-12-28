@@ -1,3 +1,4 @@
+using Polhem.Definition.Database;
 using Polhem.Core;
 using Polhem.Db.Ddl;
 using Polhem.Db.Manager;
@@ -223,6 +224,8 @@ namespace Polhem.Db.Schema
                         dropIndexStmts.AddRange(stmts);
                         break;
                     case RenameFieldChange _:
+                        alterColumnStmts.AddRange(stmts);
+                        break;
                     case AlterFieldChange _:
                         alterColumnStmts.AddRange(stmts);
                         break;
@@ -237,6 +240,11 @@ namespace Polhem.Db.Schema
                 }
             }
 
+            // In the stage of the columns, so that the indexes come back when a change fails.
+            var blocking = GetBlockingIndexes(diff);
+            alterColumnStmts.InsertRange(0, blocking.SelectMany(index => _alterBuilder.GetStatements(tableName, new DropIndexChange(index.Real))));
+            alterColumnStmts.AddRange(blocking.SelectMany(index => _alterBuilder.GetStatements(tableName, new AddIndexChange(index.Defined))));
+
             var stages = new List<UpgradeStage>();
             if (dropIndexStmts.Count > 0) stages.Add(new UpgradeStage(UpgradeStageKind.DropIndexes, dropIndexStmts));
             if (alterColumnStmts.Count > 0) stages.Add(new UpgradeStage(UpgradeStageKind.AlterColumns, alterColumnStmts));
@@ -246,6 +254,34 @@ namespace Polhem.Db.Schema
             AppendDescriptionSyncStage(stages, diff);
 
             return new UpgradePlan(UpgradeExecutionMode.Alter, stages, warnings) { DefineTable = diff.DefineTable };
+        }
+
+        /// <summary>
+        /// Gets the indexes the database would refuse to alter their columns under.
+        /// </summary>
+        /// <remarks>
+        /// Only an index the definition declares can be created again as it was. Another one stays, and the statement then fails
+        /// with the name of the index, so a person decides about it. The primary key is matched as <see cref="TableSchemaComparer"/>
+        /// matches it, since its name can be one the database made up.
+        /// </remarks>
+        private List<(DbTableIndex Real, DbTableIndex Defined)> GetBlockingIndexes(TableSchemaDiff diff)
+        {
+            var alters = diff.Changes.OfType<AlterFieldChange>().ToList();
+            if (_alterBuilder is not IIndexAwareAlterBuilder aware || alters.Count == 0) return [];
+            var dropped = diff.Changes.OfType<DropIndexChange>().Select(change => change.Index.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var blocking = new List<(DbTableIndex Real, DbTableIndex Defined)>();
+            foreach (var defined in diff.DefineTable.Indexes!)
+            {
+                string name = StringUtilities.Format(defined.Name, diff.DefineTable.TableName);
+                var real = diff.RealTable!.Indexes!.FirstOrDefault(index => defined.PrimaryKey ? index.PrimaryKey : StringUtilities.IsEquals(index.Name, name));
+                if (real is null || dropped.Contains(real.Name)) continue;
+                if (alters.Exists(alter => aware.IsBlockedByIndex(alter, real)
+                    && defined.IndexFields!.Any(field => StringUtilities.IsEquals(field.FieldName, alter.NewField.FieldName))))
+                {
+                    blocking.Add((real, defined));
+                }
+            }
+            return blocking;
         }
 
         /// <summary>

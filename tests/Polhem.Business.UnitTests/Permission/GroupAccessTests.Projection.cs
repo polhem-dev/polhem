@@ -41,7 +41,7 @@ namespace Polhem.Business.UnitTests.Permission
 
         private void SaveName(string name, params (Type, object?)[] overrides)
         {
-            var bo = Bo(Head, default, true, overrides);
+            var bo = Bo(Head, default, overrides);
             var dataSet = bo.GetData(new GetDataArgs { RowId = _alice }).DataSet!;
             dataSet.AcceptChanges();
             dataSet.Tables[SysProgIds.User]!.Rows[0][SysFields.Name] = name;
@@ -75,7 +75,7 @@ namespace Polhem.Business.UnitTests.Permission
             Company("UPDATE st_user SET time_zone = 'Asia/Taipei', culture = 'zh-TW' WHERE sys_rowid = {0}", _alice);
             Grant(A);
             DamageCopy();
-            var bo = new SystemBusinessObject(Context(true), Guid.Empty, SysProgIds.System);
+            var bo = new SystemBusinessObject(Context(), Guid.Empty, SysProgIds.System);
 
             Assert.Equal(PolhemMessages.LoginInvalidCredentials, Refusal(() => SignInWith(bo, A, "copy password")));
             Assert.Equal(PolhemMessages.LoginInvalidCredentials, Refusal(() =>
@@ -98,7 +98,7 @@ namespace Polhem.Business.UnitTests.Permission
             Grant(A);
             InsertRole(A, "acct", _alice);
             DamageCopy();
-            var role = new RoleBusinessObject(Context(true), SignIn(A, Guid.NewGuid()), SysProgIds.Role);
+            var role = new RoleBusinessObject(Context(), SignIn(A, Guid.NewGuid()), SysProgIds.Role);
             var rowId = ValueUtilities.CGuid(role.GetList(new GetListArgs { SelectFields = SysFields.RowId }).Table!.Rows[0][SysFields.RowId]);
 
             var dataSet = role.GetData(new GetDataArgs { RowId = rowId }).DataSet!;
@@ -121,7 +121,7 @@ namespace Polhem.Business.UnitTests.Permission
             var overrides = Failing<ICompanyUserProjection>(_ => throw new InvalidOperationException("no copy"));
 
             SaveName("New name", overrides);
-            var token = SignInWith(new SystemBusinessObject(Context(true, overrides), Guid.Empty, SysProgIds.System), A, Password);
+            var token = SignInWith(new SystemBusinessObject(Context(overrides), Guid.Empty, SysProgIds.System), A, Password);
 
             Assert.True(IsLive(token));
             Assert.Equal("New name", ValueUtilities.CStr(_fx.NewDbAccess(TestUsers.DefaultDatabaseId).Execute(
@@ -136,7 +136,7 @@ namespace Polhem.Business.UnitTests.Permission
             Grant(A, B);
             InsertRole(A, "acct", _alice);
             Guid inA = SignIn(A, _alice, Head);
-            var bo = Bo(Head, default, true, Failing<ICompanyUserAccessRepository>(inner => new KeepsRoles(inner)));
+            var bo = Bo(Head, default, Failing<ICompanyUserAccessRepository>(inner => new KeepsRoles(inner)));
             void Remove() => bo.SetCompanyAccess(new SetCompanyAccessArgs { RowId = _alice, RemovedCompanyIds = [A, B] });
 
             if (IsApart) { Assert.Equal(PolhemMessages.UserGrantRolesLeft, Refusal(Remove)); }
@@ -158,7 +158,7 @@ namespace Polhem.Business.UnitTests.Permission
             Grant(A);
             int lists = 0;
             var overrides = Failing<ICompanyUserAccessRepository>(inner => { lists++; return inner; });
-            var bo = Bo(Head, default, true, overrides);
+            var bo = Bo(Head, default, overrides);
             var dataSet = bo.GetData(new GetDataArgs { RowId = _alice }).DataSet!;
             var table = dataSet.Tables[SysProgIds.User]!;
             for (int i = 0; i < 20; i++)
@@ -183,7 +183,7 @@ namespace Polhem.Business.UnitTests.Permission
         {
             Arrange();
             var audit = new RecordingAuditWriter();
-            SystemBusinessObject BoWith(bool ownFails) => new(Context(true,
+            SystemBusinessObject BoWith(bool ownFails) => new(Context(
             [
                 .. Failing<ICompanyUserRepository>(inner => FailingUsers.Over(inner, ownFails, failure)),
                 (typeof(ILoginAttemptTracker), new LoginAttemptTracker(2, TimeSpan.FromMinutes(5))),
@@ -224,8 +224,7 @@ namespace Polhem.Business.UnitTests.Permission
         }
 
         private (Type, object?)[] Failing<TRepository>(Func<TRepository, TRepository> replace) where TRepository : class
-            => [(typeof(IRepositoryFactory), new ReplacingFactory<TRepository>((IRepositoryFactory)TestGroup.Overrides(_fx, TestGroup.Deployment(Head))
-                .Single(item => item.ServiceType == typeof(IRepositoryFactory)).Instance!, replace))];
+            => [(typeof(IRepositoryFactory), new ReplacingFactory<TRepository>(_fx.GetRequiredService<IRepositoryFactory>(), replace))];
 
         private sealed class ReplacingFactory<TRepository>(IRepositoryFactory inner, Func<TRepository, TRepository> replace) : IRepositoryFactory
             where TRepository : class
@@ -242,10 +241,10 @@ namespace Polhem.Business.UnitTests.Permission
 
         private sealed class KeepsRoles(ICompanyUserAccessRepository inner) : ICompanyUserAccessRepository
         {
-            public IReadOnlyList<CompanyGrantRow> ListGrants(Guid userRowId) => inner.ListGrants(userRowId);
+            public IReadOnlyList<CompanyGrantRow> ListGrants(string headCompanyId, Guid userRowId) => inner.ListGrants(headCompanyId, userRowId);
 
-            public CompanyGrantChange ChangeGrants(Guid userRowId, IReadOnlyCollection<CompanyDatabase> addedCompanies,
-                IReadOnlyCollection<CompanyDatabase> removedCompanies) => inner.ChangeGrants(userRowId, addedCompanies, removedCompanies);
+            public CompanyGrantChange ChangeGrants(string headCompanyId, Guid userRowId, IReadOnlyCollection<CompanyDatabase> addedCompanies,
+                IReadOnlyCollection<CompanyDatabase> removedCompanies) => inner.ChangeGrants(headCompanyId, userRowId, addedCompanies, removedCompanies);
 
             public void DeleteRoles(CompanyDatabase company, Guid userRowId) => throw new InvalidOperationException("no roles deleted");
 

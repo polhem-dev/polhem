@@ -58,14 +58,16 @@ in `st_user_access`, whose `sys_company_id` is the granted company; the granted 
 enter and manages the person's roles and employee data there. For the two single-company scenarios the grant table is
 empty.
 
-Only the **head company** of the group grants, and only the accounts it owns. A deployment holds at most one group: all
-of its companies are members, and the host's settings name the head company (decision 5). Without a group there are no
-grants, which keeps a customer in a shared database from granting itself another customer's users.
+Only the **head company** of the group grants, only the accounts it owns, and only into companies of its own tenant. A group is a
+tenant that has a head company (decision 5), and a deployment holds as many as it has such tenants. Without a head company there are
+no grants, which keeps a customer in a shared database from granting itself another customer's users.
 
 Whoever owns an account can set its password. If a subsidiary's account could be granted to the head company, the
 subsidiary's administrator could reset that password and enter the head company as that person. So accounts that work in
 several companies belong to the head company, which decides where they may enter. The granted company can disable a grant
 and enable it again, and assigns the person's roles, but cannot add a grant or change the account.
+
+*(Revised 2026-12-28: a deployment was to hold at most one group, named by the host's settings.)*
 
 *(Revised 2026-12-25: any two companies with the same `group_id` on `st_company` were to be able to grant accounts to
 each other. The column is dropped; it never existed in a release.)*
@@ -102,37 +104,48 @@ for the company, prefilled with the last company used, and a single-company depl
 company. The lockout tracker keys on the company and the login id together, so two companies' accounts with the same
 id do not lock each other out.
 
-### 5. Groups are for self-hosted and private deployments only
+### 5. A company belongs to a tenant, and a tenant with a head company is a group
 
-A shared public-cloud deployment supports the two single-company scenarios only. The group scenarios are for
-self-hosted deployments and for a cloud environment dedicated to one customer. Customers of a shared deployment are
-unrelated and never share accounts.
+A **tenant** is the organization a company belongs to. `st_tenant` in common holds the tenants, and `st_company.tenant_id` names a
+company's. `st_tenant.head_company_id` names the head company, or is empty when the tenant is no group. The tenant is the boundary that
+nothing crosses: grants, sign-ins through a grant, the list of companies a head company sees, the lookup of accounts let in, the
+projections and their rebuild all stay within one.
 
-Two settings in the host's `SystemSettings.xml` describe the group:
+| `CommonConfiguration.IsMultiTenant` | Deployment | Tenants |
+|---|---|---|
+| `false`, the default | Self-hosted, for one organization | One, created by the framework and shown on no screen |
+| `true` | Hosted, for several customers | One for each customer, managed by an operator |
 
-| Setting | Meaning |
-|---------|---------|
-| `CommonConfiguration.IsGroupDeployment` | Whether the deployment is a group; off by default |
-| `BackendConfiguration.HeadCompanyId` | The head company |
+- **The setting decides how tenants are managed, never who may enter.** `SysInfo.IsMultiTenant` is for display. Every permission check reads
+  the tenant and the head company from common at that moment, not from a setting and not from the cached `CompanyInfo`, so a change takes
+  effect on every server without a restart. `CompanyInfo.IsInGroup` and `IsHeadCompany` tell a front end what to show.
+- **An empty tenant opens nothing.** A company whose tenant is empty or does not exist stands alone, and two such companies share
+  nothing. A head company that is not itself in the tenant counts as none.
+- **A change that would strand grants is refused.** While a grant of the head company exists, a disabled one included, its tenant cannot name
+  another head company, and the company it opens cannot move to another tenant. Otherwise a grant nobody can see would come back to life when
+  the change is undone. The new head company is asked as well, for the same reason. When the database of a head company cannot
+  be read, the change is refused, since going on would only guess. The grants are counted before the transaction, so that a
+  database that does not answer blocks no sign-in, and again under the lock on the tenant's row. Storing a grant ends with waiting for that
+  lock and asking for the head company again: either the change saw the grant, or the grant is taken back. When a
+  grant is left behind all the same, the head company still sees it by the company's id and can delete it.
+- **A disabled head company lets no granted account in** (decision 6), and disabling it ends those accounts' sessions in the other companies.
+- **Only an operator manages tenants.** A tenant's id does not change and a tenant is not deleted, so that no company is left
+  pointing at one that is gone.
+- **An upgrade gives each company a tenant.** With one organization all go into the only tenant. With several customers each company gets a
+  tenant of its own, with its id and name, because putting two into one is what an operator must decide. A tenant of that id that
+  already has a company or a head company is not joined; the upgrade reports it.
+- **A host for one organization does not start with several tenants**, since no screen would show them. When the
+  tenants cannot be read it logs a warning and starts: the check guards the setting, and what keeps tenants apart does not depend on it.
 
-While the first is off the other is not used, grants cannot be written, and every account enters only its owner
-company, so none of the group code runs on a shared deployment.
+`GroupAccessTests` and `GroupAccessAcrossDatabasesTests` repeat the cases with a company of another tenant, in the same database and in another;
+`TenantManagementTests` and `CompanyUserAccessRepositoryTests` pin the refusals, and `TenancyValidationServiceTests` the start.
 
-A group's host checks the settings against the companies at startup and does not start, naming the reason, when the head
-company does not exist or is disabled. `GroupDeploymentValidationService` does this, and
-`GroupDeploymentValidationServiceTests` pins it. Running on would treat the wrong company as the head company, or none.
+*(Revised 2026-12-28: groups were for self-hosted and private deployments only. `CommonConfiguration.IsGroupDeployment` and
+`BackendConfiguration.HeadCompanyId` were to describe the one group of a deployment, and its host was to stop when the head company
+did not exist or was disabled. A hosted deployment could then not offer a group to any of its customers. The settings never existed in a
+release.)*
 
-The settings are changed in the configuration file only. The operator console shows them and cannot change them, since a
-change needs the companies to fit and takes effect with a restart. The head company cannot be disabled
-in the console, because the host would then not start again.
-
-Whether the deployment is a group, and whether a company is its head company (`CompanyInfo.IsHeadCompany`), reach the front
-end for display only. The server decides from its own settings.
-
-*(Revised 2026-12-25: the settings are named, and group settings on a deployment that is no group are ignored rather than
-refused.)*
-
-*(Revised 2026-12-27: a third setting, `GroupDatabaseMode`, was to say whether the companies share one database. Decision 6 no
+*(Revised 2026-12-27: a further setting, `GroupDatabaseMode`, was to say whether the companies share one database. Decision 6 no
 longer needs it: where each company's data is, `st_company` says already. The setting never existed in a release.)*
 
 ### 6. The head company's database keeps the accounts and grants, and other databases get projections
@@ -167,7 +180,9 @@ never who may enter. No form writes it.
   last two cases a failure is logged and the operation stands. The command `db rebuild-group-accounts`
   writes all of them again. It is no part of `db upgrade`: it repairs data after a database was moved or restored, and needs the
   head company's database, whose outage must not fail the upgrade of the others.
-- **Deleting a grant keeps the projection**, since older data still names the person.
+- **Deleting a grant keeps the projection**, since older data still names the person. For the same reason a company that moved to another
+  tenant goes on showing the names its own rows refer to, and a projection is not checked against the tenant when a form shows a
+  name. It gives a name for a row id the company already stores, and lets nobody in.
 - **A disabled head company lets no granted account in**, because its accounts are then read by nobody.
 
 `CompanyUserAccessRepositoryTests` runs its cases with the head company in the same database and in another on every provider, and
@@ -381,10 +396,12 @@ A person with a local password would hold a separate password for each company o
 An empty value is the NOT NULL default, so a missed assignment would make an account valid in every company. `*` would
 cross into other customers of a shared database, need a special case in every filter, and escape the unique index.
 
-### A tenant level above the company
+### No tenant level above the company
 
-It adds a level to the whole architecture, while a deployment that holds at most one group (decision 2) already is that
-boundary.
+Up to 2026-12-28 this ADR refused a tenant, because a deployment that holds at most one group already is that boundary. It is
+not when one deployment serves several customers and one of them has several companies: either that customer got a
+deployment of its own, or its head company would have been everyone's. The level is thin: one table and one column in common. No company table,
+session or form carries a tenant, since a session belongs to one company and the company says which tenant it is in.
 
 ### Move every user out of common and keep no identity there
 

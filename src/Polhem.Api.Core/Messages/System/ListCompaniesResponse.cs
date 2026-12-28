@@ -14,14 +14,9 @@ namespace Polhem.Api.Core.Messages.System
         public List<CompanySummary> Companies { get; set; } = [];
 
         /// <summary>
-        /// Gets or sets whether the deployment is a company group.
+        /// Gets or sets whether the deployment serves several tenants.
         /// </summary>
-        public bool IsGroupDeployment { get; set; }
-
-        /// <summary>
-        /// Gets or sets the head company's id; empty when the deployment is not a group.
-        /// </summary>
-        public string HeadCompanyId { get; set; } = string.Empty;
+        public bool IsMultiTenant { get; set; }
 
         /// <summary>
         /// Gets or sets the company databases a new company may use.

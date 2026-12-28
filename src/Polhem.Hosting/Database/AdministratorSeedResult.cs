@@ -17,6 +17,16 @@ namespace Polhem.Hosting.Database
         public bool CompanyCreated { get; init; }
 
         /// <summary>
+        /// Gets the tenant the company belongs to.
+        /// </summary>
+        public string TenantId { get; init; } = string.Empty;
+
+        /// <summary>
+        /// Gets whether the tenant was created.
+        /// </summary>
+        public bool TenantCreated { get; init; }
+
+        /// <summary>
         /// Gets the id of the database item the company's data lives in.
         /// </summary>
         public string CompanyDatabaseId { get; init; } = string.Empty;

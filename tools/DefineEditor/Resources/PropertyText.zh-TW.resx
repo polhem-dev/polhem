@@ -21,7 +21,6 @@
   <data name="PropCategory_Connection" xml:space="preserve"><value>連線</value></data>
   <data name="PropCategory_Data" xml:space="preserve"><value>資料</value></data>
   <data name="PropCategory_Define" xml:space="preserve"><value>定義</value></data>
-  <data name="PropCategory_Group" xml:space="preserve"><value>公司集團</value></data>
   <data name="PropCategory_Layout" xml:space="preserve"><value>版面</value></data>
   <data name="PropCategory_Localization" xml:space="preserve"><value>在地化</value></data>
   <data name="PropCategory_Logging" xml:space="preserve"><value>日誌</value></data>
@@ -32,6 +31,7 @@
   <data name="PropCategory_Service" xml:space="preserve"><value>服務</value></data>
   <data name="PropCategory_Session" xml:space="preserve"><value>工作階段</value></data>
   <data name="PropCategory_SessionCleanup" xml:space="preserve"><value>工作階段清理</value></data>
+  <data name="PropCategory_Tenancy" xml:space="preserve"><value>租戶</value></data>
   <data name="PropCategory_Validators" xml:space="preserve"><value>驗證器</value></data>
 
   <data name="PropDesc_AllowedCurrencyItem_Code" xml:space="preserve"><value>公司可使用之幣別的 ISO 4217 三碼代碼。</value><comment>ISO 4217 alpha-3 code of a currency the company may use.</comment></data>
@@ -179,13 +179,12 @@
   <data name="PropDesc_BackendComponents_RepositoryFactory" xml:space="preserve"><value>儲存庫工廠型別，決定每個儲存庫如何建立。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>Repository factory type, defines how every repository is created. Read when the host starts; a change takes effect after a restart.</comment></data>
   <data name="PropDesc_BackendConfiguration_SessionCleanupOptions" xml:space="preserve"><value>過期工作階段的清理設定。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>Expired session cleanup settings. Read when the host starts; a change takes effect after a restart.</comment></data>
   <data name="PropDesc_BackendConfiguration_DefaultTimeZone" xml:space="preserve"><value>使用者沒有自己的時區時套用的 IANA 時區代碼。空白表示 UTC。</value><comment>IANA time zone id applied when a user has no time zone of their own. Empty means UTC.</comment></data>
-  <data name="PropDesc_BackendConfiguration_HeadCompanyId" xml:space="preserve"><value>集團總公司的代碼；集團部署必填，其他部署不使用。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>Id of the group's head company; required for a group deployment and not used otherwise. Read when the host starts; a change takes effect after a restart.</comment></data>
   <data name="PropDesc_CacheNotifyOptions_Enabled" xml:space="preserve"><value>是否啟用快取通知輪詢。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>Whether the cache-notify poller is enabled. Read when the host starts; a change takes effect after a restart.</comment></data>
   <data name="PropDesc_CacheNotifyOptions_IntervalSeconds" xml:space="preserve"><value>輪詢間隔（秒）。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>Polling interval in seconds. Read when the host starts; a change takes effect after a restart.</comment></data>
   <data name="PropDesc_CacheNotifyOptions_MarginSeconds" xml:space="preserve"><value>增量讀取重疊區間的安全邊際（秒）。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>Safety margin in seconds for the incremental read overlap window. Read when the host starts; a change takes effect after a restart.</comment></data>
   <data name="PropDesc_CacheNotifyOptions_DatabaseId" xml:space="preserve"><value>要輪詢其通知資料表的資料庫代碼。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>Database identifier whose notification table is polled. Read when the host starts; a change takes effect after a restart.</comment></data>
   <data name="PropDesc_CommonConfiguration_Version" xml:space="preserve"><value>系統主版本。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>System major version. Read when the host starts; a change takes effect after a restart.</comment></data>
-  <data name="PropDesc_CommonConfiguration_IsGroupDeployment" xml:space="preserve"><value>此部署是否為由總公司帶領的集團。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>Whether the deployment is a company group led by a head company. Read when the host starts; a change takes effect after a restart.</comment></data>
+  <data name="PropDesc_CommonConfiguration_IsMultiTenant" xml:space="preserve"><value>此部署是否服務多個租戶，每個租戶各有自己的公司。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>Whether the deployment serves several tenants, each with companies of its own. Read when the host starts; a change takes effect after a restart.</comment></data>
   <data name="PropDesc_CommonConfiguration_IsDebugMode" xml:space="preserve"><value>是否啟用偵錯模式。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>Indicates whether debug mode is enabled. Read when the host starts; a change takes effect after a restart.</comment></data>
   <data name="PropDesc_CommonConfiguration_DefaultLanguage" xml:space="preserve"><value>預設的 BCP-47 文化特性：沒有設定文化特性之使用者所用的文化特性，也是最後的語言後援（例如 zh-TW、en-US）。</value><comment>Default BCP-47 culture: the culture of users without one, and the last language fall-back (e.g. zh-TW, en-US).</comment></data>
   <data name="PropDesc_CommonConfiguration_AllowedTypeNamespaces" xml:space="preserve"><value>JSON-RPC 資料傳輸允許的型別命名空間清單，以 '|' 分隔。主機啟動時讀取，變更後要重新啟動主機才生效。</value><comment>List of allowed type namespaces for JSON-RPC data transfer, separated by '|'. Read when the host starts; a change takes effect after a restart.</comment></data>

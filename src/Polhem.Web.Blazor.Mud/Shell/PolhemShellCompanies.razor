@@ -19,10 +19,7 @@
 <ShellCompanyList Page="this">
     <Actions Context="row">
         <MudButton Class="polhem-operator__rename" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => OpenRename(row)">@PolhemShellText.Get(PolhemShellText.OperatorCompanyRename)</MudButton>
-        @if (row.CanToggle)
-        {
-            <MudButton Class="polhem-operator__toggle" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => ToggleAsync(row)">@row.ToggleText</MudButton>
-        }
+        <MudButton Class="polhem-operator__toggle" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => ToggleAsync(row)">@row.ToggleText</MudButton>
     </Actions>
 </ShellCompanyList>
 @if (Disabling is { } disabling)

@@ -156,6 +156,33 @@ public static partial class NorthwindSchemaSeeder
             true));
     }
 
+    /// <summary>
+    /// Puts the demo companies into the deployment's only tenant and names the head company there, which makes them a group.
+    /// </summary>
+    /// <remarks>
+    /// A tenant <c>db upgrade</c> added is taken as it is, and what an operator changed stays: only a company without a
+    /// tenant and a tenant without a head company are filled in. A northwind.db from before there were tenants gets them here.
+    /// </remarks>
+    private static void SeedTenant(DbAccess dbAccess)
+    {
+        if (Count(dbAccess, "SELECT COUNT(*) FROM st_tenant") == 0)
+        {
+            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                "INSERT INTO st_tenant (sys_rowid, sys_id, sys_name, head_company_id, sys_insert_time) VALUES ({0}, {1}, {2}, {3}, {4})",
+                Guid.NewGuid(), "default", "Default", string.Empty, DateTime.UtcNow));
+        }
+        foreach (var company in s_companies)
+        {
+            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                "UPDATE st_company SET tenant_id = (SELECT MIN(sys_id) FROM st_tenant) WHERE sys_id = {0} AND tenant_id = ''",
+                company.Id));
+        }
+        dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+            "UPDATE st_tenant SET head_company_id = {0} WHERE head_company_id = '' " +
+            "AND sys_id = (SELECT tenant_id FROM st_company WHERE sys_id = {0})",
+            NorthwindCredentials.CompanyId));
+    }
+
     // The company that owns a seeded account; `companyId` for a login id the seeder does not write.
     private static string OwnerCompanyId(string userId, string companyId)
         => s_accounts.FirstOrDefault(account => account.UserId == userId)?.CompanyId ?? companyId;

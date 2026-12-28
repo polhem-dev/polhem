@@ -34,14 +34,14 @@ namespace Polhem.UI.Core.UnitTests.Accounts
         [InlineData(true, false, PermissionActions.None, false)]
         [DisplayName("The page is offered in another company of a group to a user who may read accounts")]
         public void IsOffered_FollowsCompanyAndPermission(bool isGroup, bool isHead, PermissionActions? granted, bool expected)
-            => Assert.Equal(expected, GroupAccountRules.IsOffered(isGroup, new Context(new CompanyInfo { IsHeadCompany = isHead }, granted)));
+            => Assert.Equal(expected, GroupAccountRules.IsOffered(new Context(new CompanyInfo { IsInGroup = isGroup, IsHeadCompany = isHead }, granted)));
 
         [Fact]
         [DisplayName("The page is not offered before a company is entered")]
         public void IsOffered_NoCompany_False()
         {
-            Assert.False(GroupAccountRules.IsOffered(true, new Context(null, null)));
-            Assert.False(GroupAccountRules.IsOffered(true, null));
+            Assert.False(GroupAccountRules.IsOffered(new Context(null, null)));
+            Assert.False(GroupAccountRules.IsOffered(null));
         }
 
         [Fact]

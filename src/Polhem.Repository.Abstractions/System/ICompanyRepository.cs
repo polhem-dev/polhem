@@ -37,6 +37,15 @@ namespace Polhem.Repository.Abstractions.System
         IReadOnlyList<CompanySummary> GetCompanySummaries();
 
         /// <summary>
+        /// Returns the companies of the tenant a company belongs to, itself and the disabled ones included, ordered by id.
+        /// </summary>
+        /// <param name="companyId">The company.</param>
+        /// <returns>
+        /// The company alone when it has no tenant or its tenant does not exist; nothing when the company does not exist.
+        /// </returns>
+        IReadOnlyList<CompanySummary> GetTenantCompanies(string companyId);
+
+        /// <summary>
         /// Changes a company's name and announces the change to the other servers.
         /// </summary>
         /// <param name="companyId">The company id.</param>

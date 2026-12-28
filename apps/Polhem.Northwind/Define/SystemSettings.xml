@@ -3,9 +3,9 @@
   <CommonConfiguration>
     <Version>1.0.0</Version>
     <IsDebugMode>true</IsDebugMode>
-    <!-- The companies form one group: the head company named in HeadCompanyId below can let its accounts into the
-         others. The seeder creates both companies before the host checks this. -->
-    <IsGroupDeployment>true</IsGroupDeployment>
+    <!-- One organization runs this deployment, so it has one tenant (st_tenant), which no screen shows. The seeder
+         names its head company, whose accounts can be let into the organization's other companies. -->
+    <IsMultiTenant>false</IsMultiTenant>
     <AllowedTypeNamespaces></AllowedTypeNamespaces>
     <ApiPayloadOptions>
       <Compressor>gzip</Compressor>
@@ -34,7 +34,6 @@
       <AccessEnabled>false</AccessEnabled>
       <AnomalyEnabled>false</AnomalyEnabled>
     </AuditLogOptions>
-    <HeadCompanyId>northwind</HeadCompanyId>
   </BackendConfiguration>
   <FrontendConfiguration />
   <WebsiteConfiguration />

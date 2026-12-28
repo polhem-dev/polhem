@@ -5,6 +5,7 @@
 		<DbField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" />
 		<DbField FieldName="sys_id" Caption="Company Id" DbType="String" Length="10" />
 		<DbField FieldName="sys_name" Caption="Company Name" DbType="String" Length="50" />
+		<DbField FieldName="tenant_id" Caption="Tenant Id" DbType="String" Length="10" />
 		<DbField FieldName="company_database_id" Caption="Company Database Id" DbType="String" Length="50" />
 		<DbField FieldName="customize_id" Caption="Customize Id" DbType="String" Length="50" />
 		<DbField FieldName="number_formats_xml" Caption="Number Formats" DbType="Text" />

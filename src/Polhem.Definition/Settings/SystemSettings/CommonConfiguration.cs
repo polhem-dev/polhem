@@ -29,18 +29,23 @@ namespace Polhem.Definition.Settings
         public bool IsDebugMode { get; set; } = false;
 
         /// <summary>
-        /// Gets or sets whether the deployment is a company group: all of its companies belong to one group, led by the
-        /// head company <see cref="BackendConfiguration.HeadCompanyId"/> names.
+        /// Gets or sets whether the deployment serves several tenants, each a customer with companies of its own.
         /// </summary>
         /// <remarks>
-        /// The default is <c>false</c>, and the companies are then independent of each other. A client receives this value
-        /// before anyone signs in, so it says only whether there is a group; the head company
-        /// stays on the server. A group deployment without an existing, enabled head company does not start.
+        /// The default is <c>false</c>: the deployment serves one organization, and every company belongs to the same tenant.
+        /// The host does not start when it finds more than one tenant then. When it is <c>true</c>, an operator adds the tenants
+        /// and says which one a new company belongs to. Accounts can be granted between two companies only when they belong
+        /// to the same tenant and it has a head company, whichever value this has. A client receives the value before anyone
+        /// signs in.
+        /// <para>
+        /// Set it before the first upgrade to a version with tenants: <c>db upgrade</c> puts every existing company in one
+        /// tenant when it is <c>false</c>, and each in a tenant of its own when it is <c>true</c>.
+        /// </para>
         /// </remarks>
-        [Category("Group")]
-        [Description("Whether the deployment is a company group led by a head company. Read when the host starts; a change takes effect after a restart.")]
+        [Category("Tenancy")]
+        [Description("Whether the deployment serves several tenants, each with companies of its own. Read when the host starts; a change takes effect after a restart.")]
         [DefaultValue(false)]
-        public bool IsGroupDeployment { get; set; } = false;
+        public bool IsMultiTenant { get; set; } = false;
 
         /// <summary>
         /// Gets or sets the deployment's default language (a BCP-47 culture such as <c>zh-TW</c> or

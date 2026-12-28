@@ -30,17 +30,17 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
-        public bool Upsert(string databaseId, Guid userRowId) => WriteOne(databaseId, userRowId, addMissing: true);
+        public bool Upsert(CompanyDatabase company, Guid userRowId) => WriteOne(company, userRowId, addMissing: true);
 
         /// <inheritdoc/>
-        public bool Refresh(string databaseId, Guid userRowId) => WriteOne(databaseId, userRowId, addMissing: false);
+        public bool Refresh(CompanyDatabase company, Guid userRowId) => WriteOne(company, userRowId, addMissing: false);
 
         /// <inheritdoc/>
         public int Rebuild(CompanyDatabase company)
         {
             ArgumentNullException.ThrowIfNull(company);
             ArgumentException.ThrowIfNullOrWhiteSpace(company.DatabaseId);
-            if (GroupAccountGrants.HeadOf(Context) is not { } head || GroupAccountGrants.IsSameDatabase(head.DatabaseId, company.DatabaseId)) { return 0; }
+            if (GroupAccountGrants.HeadOf(Context, company.CompanyId) is not { } head || GroupAccountGrants.IsSameDatabase(head.DatabaseId, company.DatabaseId)) { return 0; }
 
             var accounts = ReadAccounts(head, null).ToDictionary(account => account.RowId);
             var granted = ReadGranted(head, company.CompanyId);
@@ -76,10 +76,12 @@ namespace Polhem.Repository.System
             return written;
         }
 
-        private bool WriteOne(string databaseId, Guid userRowId, bool addMissing)
+        private bool WriteOne(CompanyDatabase company, Guid userRowId, bool addMissing)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
-            if (userRowId == Guid.Empty || GroupAccountGrants.HeadOf(Context) is not { } head
+            ArgumentNullException.ThrowIfNull(company);
+            ArgumentException.ThrowIfNullOrWhiteSpace(company.DatabaseId);
+            string databaseId = company.DatabaseId;
+            if (userRowId == Guid.Empty || GroupAccountGrants.HeadOf(Context, company.CompanyId) is not { } head
                 || GroupAccountGrants.IsSameDatabase(head.DatabaseId, databaseId)
                 || ReadAccounts(head, userRowId).SingleOrDefault() is not { } account)
             {

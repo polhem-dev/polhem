@@ -107,6 +107,7 @@ export interface AddCompanyRequest {
   companyId?: string;
   companyName?: string;
   parameters?: Parameter[];
+  tenantId?: string;
 }
 
 export interface AddCompanyResponse {
@@ -123,6 +124,17 @@ export interface AddOperatorRequest {
 
 export interface AddOperatorResponse {
   parameters?: Parameter[];
+}
+
+export interface AddTenantRequest {
+  parameters?: Parameter[];
+  tenantId?: string;
+  tenantName?: string;
+}
+
+export interface AddTenantResponse {
+  parameters?: Parameter[];
+  tenantId?: string;
 }
 
 export interface AllowedCurrencyItem {
@@ -184,6 +196,7 @@ export interface CompanyInfo {
   customizeId?: string;
   defaultCurrency?: string;
   isHeadCompany?: boolean;
+  isInGroup?: boolean;
   numberFormats?: NumberFormatItem[];
 }
 
@@ -198,6 +211,7 @@ export interface CompanySummary {
   companyName?: string;
   enabled?: boolean;
   isHeadCompany?: boolean;
+  tenantId?: string;
 }
 
 export interface CreateApiKeyRequest {
@@ -598,9 +612,18 @@ export interface ListCompaniesRequest {
 export interface ListCompaniesResponse {
   availableDatabaseIds?: string[];
   companies?: CompanySummary[];
-  headCompanyId?: string;
-  isGroupDeployment?: boolean;
+  isMultiTenant?: boolean;
   parameters?: Parameter[];
+}
+
+export interface ListTenantsRequest {
+  parameters?: Parameter[];
+}
+
+export interface ListTenantsResponse {
+  isMultiTenant?: boolean;
+  parameters?: Parameter[];
+  tenants?: TenantSummary[];
 }
 
 export interface LoginRequest {
@@ -707,6 +730,16 @@ export interface RenameCompanyRequest {
 }
 
 export interface RenameCompanyResponse {
+  parameters?: Parameter[];
+}
+
+export interface RenameTenantRequest {
+  parameters?: Parameter[];
+  tenantId?: string;
+  tenantName?: string;
+}
+
+export interface RenameTenantResponse {
   parameters?: Parameter[];
 }
 
@@ -821,6 +854,16 @@ export interface SetCompanyEnabledResponse {
   parameters?: Parameter[];
 }
 
+export interface SetCompanyTenantRequest {
+  companyId?: string;
+  parameters?: Parameter[];
+  tenantId?: string;
+}
+
+export interface SetCompanyTenantResponse {
+  parameters?: Parameter[];
+}
+
 export interface SetDefaultUserQueryRequest {
   parameters?: Parameter[];
   rowId?: string;
@@ -841,7 +884,24 @@ export interface SetGroupAccountEnabledResponse {
   parameters?: Parameter[];
 }
 
+export interface SetTenantHeadCompanyRequest {
+  headCompanyId?: string;
+  parameters?: Parameter[];
+  tenantId?: string;
+}
+
+export interface SetTenantHeadCompanyResponse {
+  parameters?: Parameter[];
+}
+
 export interface SortField {
   direction?: SortDirection;
   fieldName?: string;
+}
+
+export interface TenantSummary {
+  companyCount?: number;
+  headCompanyId?: string;
+  tenantId?: string;
+  tenantName?: string;
 }

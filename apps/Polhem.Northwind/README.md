@@ -270,7 +270,7 @@ All three databases point at the same `northwind.db` file, and both companies sh
 
 ### A company group
 
-`SystemSettings.xml` makes the deployment a group whose head company is `northwind`. The seeder also creates the subsidiary `nwasia` (Northwind Asia), with a few master records, employees and orders of its own:
+The seeder makes `northwind` the head company of the deployment's only tenant, which makes its companies a group. It also creates the subsidiary `nwasia` (Northwind Asia), with a few master records, employees and orders of its own:
 
 | Account | Belongs to | `northwind` | `nwasia` |
 |---|---|---|---|
@@ -280,7 +280,7 @@ All three databases point at the same `northwind.db` file, and both companies sh
 
 To see it, sign in to `northwind` as `demo` and look at the orders, then sign out, change the company to `nwasia` and sign in with the same account and password: the lists show the subsidiary's data only. The **Created By** column of the order list names the account that added each order, the head company's accounts included. `sys_insert_user_rowid` holds it: `OrderBO` writes it when an order is added and keeps it afterwards.
 
-An existing `northwind.db` gets the subsidiary, the grants and the new column at the next start; its orders from before have no recorded creator and show it blank. A grant or a role removed from a seeded account comes back at the next start. How to set up a group of your own, and the other arrangements, are in [Deployment Scenarios](../../docs/en/guides/deployment-scenarios.md).
+An existing `northwind.db` gets the tenant, the subsidiary, the grants and the new column at the next start; its orders from before have no recorded creator and show it blank. A grant or a role removed from a seeded account comes back at the next start. How to set up a group of your own, and the other arrangements, are in [Deployment Scenarios](../../docs/en/guides/deployment-scenarios.md).
 
 ### Sign-in names the company
 

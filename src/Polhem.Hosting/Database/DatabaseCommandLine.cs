@@ -15,7 +15,7 @@ namespace Polhem.Hosting.Database
     /// <c>db add-company-column</c> and <c>db seed-admin</c>, backed by <see cref="IDatabaseInitializer"/>, and
     /// <c>db operator</c>, which manages the deployment operator accounts through the local-only methods of
     /// <see cref="ISystemBusinessObject"/>. <c>db rebuild-group-accounts</c> writes the copies of the head company's accounts in
-    /// the other databases of a company group again.
+    /// the other databases of each company group again.
     /// </summary>
     /// <remarks>
     /// A host calls <see cref="TryRun(IServiceProvider, string[])"/> after building its service
@@ -63,15 +63,21 @@ namespace Polhem.Hosting.Database
             "                                Add the company column and company-led unique indexes to the table\n" +
             "                                schemas registered under the company category that lack them.\n" +
             "  db seed-admin --company <id> [--company-name <name>] [--company-database <id>]\n" +
+            "                [--tenant <id>] [--tenant-name <name>] [--head-company]\n" +
             "                [--user <id>] [--name <name>] [--currency <code>]\n" +
             "                [--no-admin-role]\n" +
             "                                Create a company and its first administrator account,\n" +
             "                                and give the administrator the Administrator role, holding every action\n" +
             "                                of every permission model. Running it again adds the grants of forms\n" +
             "                                registered since; --no-admin-role leaves roles alone.\n" +
+            "                                --tenant names the tenant of the company and creates it when missing;\n" +
+            "                                it is required for a new company when CommonConfiguration.IsMultiTenant\n" +
+            "                                is true, and not allowed when it is false. --head-company makes the company the head company of\n" +
+            "                                its tenant.\n" +
             "                                The password is read from " + PasswordVariable + " or prompted for.\n" +
-            "  db rebuild-group-accounts     In a company group, write the copies of the head company's accounts in\n" +
-            "                                the other companies' databases again, for instance after a database\n" +
+            "  db rebuild-group-accounts     For each tenant with a head company, write the copies of that company's\n" +
+            "                                accounts in the databases of the tenant's other companies again, for\n" +
+            "                                instance after a database\n" +
             "                                was moved or restored.\n" +
             "  db operator add --id <id> [--name <name>]\n" +
             "  db operator disable --id <id>\n" +
@@ -241,6 +247,11 @@ namespace Polhem.Hosting.Database
                 TableNames = tableNames,
             });
 
+            foreach (var assignment in report.TenantAssignments)
+            {
+                output.WriteLine($"  {assignment.DatabaseId}: company '{assignment.CompanyId}' " +
+                    $"{(dryRun ? "would be given" : "given")} tenant '{assignment.TenantId}'");
+            }
             foreach (var assignment in report.CompanyAssignments)
             {
                 output.WriteLine($"  {assignment.DatabaseId}.{assignment.TableName}: {assignment.Rows} rows " +
@@ -312,12 +323,15 @@ namespace Polhem.Hosting.Database
             var seed = new AdministratorSeed
             {
                 AdministratorRole = !TakeFlag(ref options, "--no-admin-role"),
+                IsHeadCompany = TakeFlag(ref options, "--head-company"),
             };
             seed.UserId = TakeValue(ref options, "--user") ?? seed.UserId;
             seed.UserName = TakeValue(ref options, "--name") ?? string.Empty;
             seed.CompanyId = TakeValue(ref options, "--company") ?? string.Empty;
             seed.CompanyName = TakeValue(ref options, "--company-name") ?? string.Empty;
             seed.CompanyDatabaseId = TakeValue(ref options, "--company-database") ?? string.Empty;
+            seed.TenantId = TakeValue(ref options, "--tenant") ?? string.Empty;
+            seed.TenantName = TakeValue(ref options, "--tenant-name") ?? string.Empty;
             seed.DefaultCurrency = TakeValue(ref options, "--currency") ?? seed.DefaultCurrency;
             RejectUnknown(options);
             if (string.IsNullOrWhiteSpace(seed.CompanyId))
@@ -326,11 +340,15 @@ namespace Polhem.Hosting.Database
             seed.Password = ReadPassword(output, readSecret, getEnvironmentVariable, PasswordVariable, "Administrator password: ");
 
             var result = services.GetRequiredService<IDatabaseInitializer>().SeedAdministrator(seed);
+            if (seed.TenantId.Length > 0)
+                output.WriteLine($"  tenant {result.TenantId}: " + (result.TenantCreated ? CreatedText : "exists"));
             output.WriteLine($"  user {seed.UserId}: " + (result.UserCreated
                 ? CreatedText
                 : "exists, left unchanged (the password was not applied)"));
             output.WriteLine($"  company {seed.CompanyId} (database {result.CompanyDatabaseId}): " +
                              (result.CompanyCreated ? CreatedText : "exists, left unchanged"));
+            if (seed.IsHeadCompany)
+                output.WriteLine($"  company {seed.CompanyId}: head company of its tenant");
             if (seed.AdministratorRole)
             {
                 output.WriteLine($"  role {AdministratorSeed.AdministratorRoleId}: " +

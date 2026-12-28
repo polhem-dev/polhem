@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Polhem.Core;
+using Polhem.Core.Data;
 using Polhem.Db.Ddl;
 using Polhem.Db.Schema;
 using Polhem.Db.Schema.Changes;
@@ -13,7 +14,7 @@ namespace Polhem.Db.Providers.SqlServer
     /// Supports <see cref="AddFieldChange"/>, <see cref="AlterFieldChange"/>,
     /// <see cref="AddIndexChange"/>, and <see cref="DropIndexChange"/> (including primary keys).
     /// </summary>
-    public sealed class SqlTableAlterCommandBuilder : ITableAlterCommandBuilder
+    public sealed class SqlTableAlterCommandBuilder : ITableAlterCommandBuilder, IIndexAwareAlterBuilder
     {
         /// <inheritdoc />
         public ChangeExecutionKind GetExecutionKind(ITableChange change)
@@ -22,6 +23,20 @@ namespace Polhem.Db.Providers.SqlServer
         /// <inheritdoc />
         public bool IsNarrowingChange(ITableChange change)
             => AlterCompatibilityRules.IsNarrowingChange(change);
+
+        /// <inheritdoc />
+        bool IIndexAwareAlterBuilder.IsBlockedByIndex(AlterFieldChange change, DbTableIndex index)
+        {
+            ArgumentNullException.ThrowIfNull(change);
+            ArgumentNullException.ThrowIfNull(index);
+            // SQL Server alters an indexed column only to make a variable-length one longer, and none of a primary key.
+            bool onlyLonger = !index.PrimaryKey
+                && change.NewField.DbType is (FieldDbType.String or FieldDbType.Binary)
+                && change.OldField.DbType == change.NewField.DbType
+                && change.OldField.AllowNull == change.NewField.AllowNull
+                && !AlterCompatibilityRules.IsNarrowing(change.OldField, change.NewField);
+            return HasColumnSpecChanged(change.OldField, change.NewField) && !onlyLonger;
+        }
 
         /// <inheritdoc />
         public IReadOnlyList<string> GetStatements(string tableName, ITableChange change)

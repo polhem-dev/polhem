@@ -1,4 +1,4 @@
-<!-- source: en/guides/deployment-scenarios.md blob: 66fc83b1741871eaba3f5151a5bf143ed7caa9df -->
+<!-- source: en/guides/deployment-scenarios.md blob: 551f7a6466ae0d13408fb73f6218a6ed06e77833 -->
 # 部署情境：公司、資料庫與帳號
 
 [English](../../en/guides/deployment-scenarios.md) · [← 文件索引](../README.md)
@@ -39,14 +39,14 @@
 
 ## 2. 如何選擇
 
-**是否為集團？** 這項設定的範圍是整個部署：部署中的每家公司都是集團成員，其中一家是總公司。
+**這些公司屬於誰？** 每家公司都屬於一個**租戶**，租戶之間完全不互通。請先以設定 `IsMultiTenant` 決定這一點：
 
-| 部署方式 | 集團 | 非集團 |
-|----------|------|--------|
-| 自架：組織為自己的公司執行 Polhem | 可以 | 可以 |
-| 代管：一個部署服務多個客戶 | 不可以 | 可以 |
+| 部署方式 | `IsMultiTenant` | 租戶 |
+|----------|-----------------|------|
+| 自架：組織為自己的公司執行 Polhem | `false`（預設） | 一個，畫面上不會出現 |
+| 代管：服務多個客戶 | `true` | 每個客戶一個 |
 
-部署若服務互不相關的客戶，不要開啟這項設定，否則其中一個客戶會成為其他所有客戶的總公司。需要集團的客戶，請給它獨立的部署。
+**是否為集團？** 有總公司的租戶就是集團。代管的部署由各客戶自行決定：有些租戶是集團，有些不是。
 
 總公司的人員要到其他公司工作時，選擇集團。各公司都只有自己的使用者時，即使同屬一個業主，也不需要集團。
 
@@ -75,15 +75,17 @@
 ## 4. 集團共用一個資料庫
 
 1. 設定資料庫，`company` 類別只有一個 `DatabaseItem`，這裡的代號是 `company`。
-2. 開啟集團並指定總公司：見[這兩項設定](../database/database-settings-guide.md#56-公司集團)。
-3. **在主機第一次啟動之前**建立資料表與公司。總公司不存在時，主機會拒絕啟動。
+2. 部署服務多個客戶時，設定 `IsMultiTenant`：見[租戶與公司集團](../database/database-settings-guide.md#56-租戶與公司集團)。
+3. 建立資料表與公司，並以 `--head-company` 指定總公司：
 
    ```bash
    dotnet run -- db create
    dotnet run -- db upgrade
-   dotnet run -- db seed-admin --company hq --company-database company
+   dotnet run -- db seed-admin --company hq --company-database company --head-company
    dotnet run -- db seed-admin --company a --company-database company
    ```
+
+   `IsMultiTenant` 為 `true` 時，每次都要加上客戶的租戶，例如 `--tenant acme`；租戶不存在時會建立。
 
 4. 啟動主機。登入 `hq`，開啟 `User` 表單，用**可進入的公司**讓帳號進入另一家公司。
 5. 以 `a` 自己的管理員登入 `a`，在 `Role` 表單指派角色給這些帳號。指派之前，它們可以登入但不能做任何事。
@@ -102,7 +104,7 @@
 ```bash
 dotnet run -- db create
 dotnet run -- db upgrade
-dotnet run -- db seed-admin --company hq --company-database company_hq
+dotnet run -- db seed-admin --company hq --company-database company_hq --head-company
 dotnet run -- db seed-admin --company a --company-database company_a
 ```
 
@@ -112,11 +114,11 @@ dotnet run -- db seed-admin --company a --company-database company_a
 - 把公司搬到另一個資料庫，或從備份還原資料庫之後，執行 `db rebuild-group-accounts`。
 - 總公司的資料庫必須保持可用：無法使用時，總公司允許進入其他公司的帳號不能登入。
 
-各資料庫存放什麼，以及把公司搬出共用資料庫之前要做什麼，見[公司集團](../database/database-settings-guide.md#56-公司集團)。
+各資料庫存放什麼，以及把公司搬出共用資料庫之前要做什麼，見[租戶與公司集團](../database/database-settings-guide.md#56-租戶與公司集團)。
 
 ## 6. 單一公司使用專屬資料庫
 
-不要設定集團；部署預設不是集團。
+不要指定總公司；公司預設不屬於任何集團。
 
 ```bash
 dotnet run -- db create
@@ -126,20 +128,23 @@ dotnet run -- db seed-admin --company acme
 
 `company` 類別只有一個 `DatabaseItem` 時，可以省略 `--company-database`。帳號在該公司的 `User` 表單新增。
 
-要再加入一家互不相關、有自己資料庫的公司，先新增 `DatabaseItem`，執行 `db create` 與 `db upgrade`，再執行帶
-`--company-database` 的 `db seed-admin`。
+要讓同一個部署再服務另一家互不相關的公司，先把 `IsMultiTenant` 設為 `true`，與[第 7 節](#7-互不相關的公司共用資料庫)相同。接著新增
+`DatabaseItem`，執行 `db create` 與 `db upgrade`，再執行帶 `--company-database` 與 `--tenant` 的 `db seed-admin`。原本的公司留在租戶
+`default`，維運人員可以為它改名。
 
 ## 7. 互不相關的公司共用資料庫
 
-不要設定集團，並為各公司指定同一個 `--company-database`：
+把 `IsMultiTenant` 設為 `true`，並為各公司指定同一個 `--company-database` 與各自的租戶：
 
 ```bash
 dotnet run -- db create
 dotnet run -- db upgrade
-dotnet run -- db seed-admin --company x --company-database company
-dotnet run -- db seed-admin --company y --company-database company
+dotnet run -- db seed-admin --company x --company-database company --tenant x
+dotnet run -- db seed-admin --company y --company-database company --tenant y
 ```
 
+- 客戶之間以租戶區隔：一個租戶的帳號永遠不能進入另一個租戶的公司。有多家公司的客戶，把公司放在同一個租戶；這個租戶可以是集團，
+  做法與[第 4 節](#4-集團共用一個資料庫)相同。
 - 兩家公司都可以有使用者 `admin`：使用者代號只在公司內唯一。
 - `company` 表單的每張資料表都需要公司欄位，手寫的 SQL 也必須指定公司。見
   [多家公司共用公司資料庫](../database/database-settings-guide.md#55-多家公司共用公司資料庫)。

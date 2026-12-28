@@ -13,9 +13,6 @@ namespace Polhem.UI.Avalonia.Shell.Operators
         /// <summary>Gets whether the company is disabled.</summary>
         public bool IsDisabled => !Company.Enabled;
 
-        /// <summary>Gets whether the company can be enabled or disabled; the head company of a group stays enabled.</summary>
-        public bool CanToggle => !Company.IsHeadCompany;
-
         /// <summary>Gets whether the company is enabled, as text.</summary>
         public string StatusText { get; } = ShellLocalizer.Current[company.Enabled ? "Operator_KeyEnabled" : "Operator_KeyDisabled"];
 

@@ -50,6 +50,13 @@ namespace Polhem.Repository.UnitTests
                 DatabaseType = _dbType,
                 ConnectionString = $"Data Source={Path.Combine(_definePath, "company.db")};Pooling=False",
             });
+            settings.Items.Add(new DatabaseItem
+            {
+                Id = DbCategoryIds.Common,
+                CategoryId = DbCategoryIds.Common,
+                DatabaseType = _dbType,
+                ConnectionString = $"Data Source={Path.Combine(_definePath, "common.db")};Pooling=False",
+            });
             access.SaveDatabaseSettings(settings);
             _connectionManager = new DbConnectionManagerService(new DefineAccessDatabaseSettingsProvider(access));
 
@@ -57,13 +64,30 @@ namespace Polhem.Repository.UnitTests
             builder.Execute(DbCategoryIds.Company, "st_user");
             builder.Execute(DbCategoryIds.Company, "st_user_access");
 
+            var common = new TableSchemaBuilder(DbCategoryIds.Common, access, _connectionManager);
+            common.Execute(DbCategoryIds.Common, "st_company");
+            common.Execute(DbCategoryIds.Common, "st_tenant");
+            StoreGroup();
+
             _repository = NewRepository();
         }
 
-        private CompanyUserRepository NewRepository(bool isGroup = true)
+        private CompanyUserRepository NewRepository()
             => new(TestRepositoryContext.Create(_connectionManager, services: new TestOverrideServiceProvider(
-                TestRepositoryContext.CreateServices(), (typeof(GroupDeployment), TestGroup.Deployment(Hq, isGroup)),
-                (typeof(ICompanyInfoService), new TestCompanyInfoService((Hq, DatabaseId))))), Guid.Empty, string.Empty);
+                TestRepositoryContext.CreateServices(), (typeof(ICompanyInfoService), new TestCompanyInfoService(DatabaseId, Hq, BranchA, BranchB)))), Guid.Empty, string.Empty);
+
+        private DbAccess Common => new(DbCategoryIds.Common, _connectionManager);
+
+        private void StoreGroup()
+        {
+            foreach (string companyId in new[] { Hq, BranchA, BranchB, CustomerX, CustomerY })
+            {
+                Common.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                    "INSERT INTO st_company (sys_rowid, sys_id, sys_name, company_database_id, enabled) VALUES ({0}, {1}, {1}, {2}, 1)",
+                    Guid.NewGuid(), companyId, DatabaseId));
+            }
+            TestGroup.Form(Common, Hq, Hq, Hq, BranchA, BranchB);
+        }
 
         public void Dispose()
         {
@@ -115,12 +139,13 @@ namespace Polhem.Repository.UnitTests
         }
 
         [DbFact(DatabaseType.SQLite)]
-        [DisplayName("A stored grant admits nobody in a deployment that is not a group")]
+        [DisplayName("A stored grant admits nobody between companies without a tenant")]
         public void Grant_OutsideGroup_IsIgnored()
         {
             var shared = InsertUser(Hq, "alice", "Alice");
             InsertAccess(BranchA, shared, enabled: true);
-            var repository = NewRepository(isGroup: false);
+            TestGroup.Dissolve(Common, Hq);
+            var repository = _repository;
 
             Assert.Empty(repository.ListAccessible(DatabaseId, BranchA));
             Assert.Null(repository.FindAccount(DatabaseId, BranchA, "alice"));

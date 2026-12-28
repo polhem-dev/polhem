@@ -25,7 +25,10 @@ namespace Polhem.Repository.System
     internal sealed class CompanyRepository : RepositoryBase, ICompanyRepository
     {
         private const string TableName = "st_company";
-        private const string DatabaseIdColumn = "company_database_id";
+        private const string DatabaseIdColumn = GroupAccountGrants.DatabaseIdColumn;
+        private const string TenantTable = GroupAccountGrants.TenantTable;
+        private const string TenantIdColumn = GroupAccountGrants.TenantIdColumn;
+        private const string HeadCompanyIdColumn = GroupAccountGrants.HeadCompanyIdColumn;
         private const string EnabledColumn = "enabled";
 
         /// <summary>
@@ -58,7 +61,8 @@ namespace Polhem.Repository.System
             string colAllowCur = dbType.QuoteIdentifier("allowed_currencies_xml");
             string colEnabled = dbType.QuoteIdentifier(EnabledColumn);
 
-            string sql = $"SELECT {colId}, {colName}, {colDbId}, {colCustId}, {colNumFmt}, {colDefCur}, {colCashRnd}, {colAllowCur} \n" +
+            string sql = $"SELECT {colId}, {colName}, {colDbId}, {colCustId}, {colNumFmt}, {colDefCur}, {colCashRnd}, {colAllowCur}, " +
+                         $"{dbType.QuoteIdentifier(TenantIdColumn)} \n" +
                          $"FROM {tbl} \n" +
                          $"WHERE {colId} = {{0}} AND {colEnabled} = {{1}}";
             var command = new DbCommandSpec(DbCommandKind.DataTable, sql, CompanyInfo.NormalizeId(companyId), true);
@@ -81,12 +85,15 @@ namespace Polhem.Repository.System
                 ? []
                 : XmlCodec.Deserialize<CompanyAllowedCurrencies>(allowedCurrenciesXml) ?? [];
             string storedId = ValueUtilities.CStr(row["sys_id"]);
+            var head = GroupAccountGrants.ReadHeadOfTenant(dbAccess, ValueUtilities.CStr(row[TenantIdColumn]).Trim())?.Company;
             return new CompanyInfo
             {
                 CompanyId = storedId,
                 CompanyName = ValueUtilities.CStr(row["sys_name"]),
                 CompanyDatabaseId = ValueUtilities.CStr(row["company_database_id"]),
-                IsHeadCompany = IsHeadCompany(storedId),
+                IsInGroup = head is not null,
+                IsHeadCompany = StringUtilities.IsEquals(head?.CompanyId, storedId.Trim()),
+                HeadCompanyDatabaseId = head?.DatabaseId ?? string.Empty,
                 CustomizeId = ValueUtilities.CStr(row["customize_id"]),
                 NumberFormats = numberFormats,
                 DefaultCurrency = ValueUtilities.CStr(row["default_currency"]),
@@ -129,9 +136,11 @@ namespace Polhem.Repository.System
         {
             var dbType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
             string sql = $"SELECT {dbType.QuoteIdentifier(SysFields.Id)}, {dbType.QuoteIdentifier(SysFields.Name)}, " +
-                         $"{dbType.QuoteIdentifier(DatabaseIdColumn)}, {dbType.QuoteIdentifier(EnabledColumn)} " +
+                         $"{dbType.QuoteIdentifier(DatabaseIdColumn)}, {dbType.QuoteIdentifier(EnabledColumn)}, " +
+                         $"{dbType.QuoteIdentifier(TenantIdColumn)} " +
                          $"FROM {dbType.QuoteIdentifier(TableName)}";
             var table = CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!;
+            var heads = ReadHeadCompanies(dbType);
             return [.. table.Rows.Cast<global::System.Data.DataRow>()
                 .Select(row => new CompanySummary
                 {
@@ -139,9 +148,32 @@ namespace Polhem.Repository.System
                     CompanyName = ValueUtilities.CStr(row[1]),
                     CompanyDatabaseId = ValueUtilities.CStr(row[2]),
                     Enabled = ValueUtilities.CBool(row[3]),
-                    IsHeadCompany = IsHeadCompany(ValueUtilities.CStr(row[0])),
+                    TenantId = ValueUtilities.CStr(row[4]).Trim(),
+                    IsHeadCompany = heads.TryGetValue(ValueUtilities.CStr(row[4]).Trim(), out string? headId)
+                        && StringUtilities.IsEquals(headId, ValueUtilities.CStr(row[0]).Trim()),
                 })
                 .OrderBy(company => company.CompanyId, StringComparer.OrdinalIgnoreCase)];
+        }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<CompanySummary> GetTenantCompanies(string companyId)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
+            var companies = GetCompanySummaries();
+            if (companies.FirstOrDefault(company => StringUtilities.IsEquals(company.CompanyId, companyId)) is not { } own) { return []; }
+            // WARNING: two companies without a tenant, or with one that does not exist, have nothing in common.
+            bool hasTenant = own.TenantId.Length > 0
+                && ReadHeadCompanies(Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType).ContainsKey(own.TenantId);
+            return hasTenant ? [.. companies.Where(company => StringUtilities.IsEquals(company.TenantId, own.TenantId))] : [own];
+        }
+
+        // Read on its own and not joined to the companies, for the reason the lists are sorted here: no index, one table.
+        private Dictionary<string, string> ReadHeadCompanies(Polhem.Definition.Database.DatabaseType dbType)
+        {
+            string sql = $"SELECT {dbType.QuoteIdentifier(SysFields.Id)}, {dbType.QuoteIdentifier(HeadCompanyIdColumn)} FROM {dbType.QuoteIdentifier(TenantTable)}";
+            return CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!.Rows.Cast<global::System.Data.DataRow>()
+                .Where(row => !string.IsNullOrWhiteSpace(ValueUtilities.CStr(row[0])))
+                .ToDictionary(row => ValueUtilities.CStr(row[0]).Trim(), row => ValueUtilities.CStr(row[1]).Trim(), StringComparer.OrdinalIgnoreCase);
         }
 
         /// <inheritdoc/>
@@ -187,8 +219,5 @@ namespace Polhem.Repository.System
         /// other servers; <c>CompanyChangePropagationTests</c> covers the pair.
         /// </remarks>
         internal static string NotifyKey(string companyId) => $"{nameof(CompanyInfo)}:{companyId}";
-
-        private bool IsHeadCompany(string companyId)
-            => Context.Services.GetService(typeof(GroupDeployment)) is GroupDeployment group && group.IsHeadCompany(companyId);
     }
 }

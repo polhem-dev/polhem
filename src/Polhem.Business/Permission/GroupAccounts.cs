@@ -29,7 +29,7 @@ namespace Polhem.Business.Permission
         /// <param name="databaseId">The company database id.</param>
         /// <param name="companyId">The company.</param>
         internal static IReadOnlyList<GroupAccountRow> List(IServiceProvider services, string databaseId, string companyId)
-            => services.GetService<GroupDeployment>() is { IsGroup: true } group && !group.IsHeadCompany(companyId)
+            => services.GetService<ICompanyInfoService>()?.Get(companyId) is { IsInGroup: true, IsHeadCompany: false }
                 ? Repository(services).ListGroupAccounts(databaseId, companyId)
                 : [];
 
@@ -45,14 +45,13 @@ namespace Polhem.Business.Permission
         /// a sign-in to one granted later reads the account as it is now.
         /// <para>
         /// Only accounts of the head company have grants, so for any other owner the head company's database is not asked: a
-        /// company maintains its own accounts also while that one is unavailable.
+        /// company maintains its own accounts also while that one is unavailable. The repository decides which it is and not the
+        /// cached company, which on another server can still say that the group does not exist.
         /// </para>
         /// </remarks>
         internal static IReadOnlyList<string> CompaniesOf(IServiceProvider services, Guid userRowId, string ownerCompanyId, params string[] companyIds)
         {
-            var granted = OwnsGrants(services, ownerCompanyId)
-                ? Repository(services).ListGrants(userRowId).Select(grant => grant.CompanyId)
-                : [];
+            var granted = Repository(services).ListGrants(ownerCompanyId, userRowId).Select(grant => grant.CompanyId);
             return [.. companyIds.Prepend(ownerCompanyId).Concat(granted).Distinct(StringComparer.OrdinalIgnoreCase)];
         }
 
@@ -85,20 +84,21 @@ namespace Polhem.Business.Permission
         /// </remarks>
         internal static void SyncProjections(IServiceProvider services, CompanyInfo company, Guid userRowId)
         {
-            if (!OwnsGrants(services, company.CompanyId)) { return; }
+            if (!company.IsHeadCompany) { return; }
             Guard(services, userRowId, company.CompanyDatabaseId, () =>
             {
                 var factory = services.GetRequiredService<IRepositoryFactory>();
                 var projection = factory.Create<ICompanyUserProjection>();
-                var granted = Repository(services).ListGrants(userRowId).Select(grant => grant.CompanyId).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                var databases = factory.Create<ICompanyRepository>().GetCompanySummaries()
+                var granted = Repository(services).ListGrants(company.CompanyId, userRowId).Select(grant => grant.CompanyId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var databases = factory.Create<ICompanyRepository>().GetTenantCompanies(company.CompanyId)
                     .Where(item => !string.Equals(item.CompanyDatabaseId, company.CompanyDatabaseId, StringComparison.OrdinalIgnoreCase))
                     .GroupBy(item => item.CompanyDatabaseId, StringComparer.OrdinalIgnoreCase);
                 foreach (var database in databases)
                 {
-                    bool isGranted = database.Any(item => granted.Contains(item.CompanyId));
+                    var grantedIn = database.FirstOrDefault(item => granted.Contains(item.CompanyId));
+                    var target = new CompanyDatabase((grantedIn ?? database.First()).CompanyId, database.Key);
                     Guard(services, userRowId, database.Key,
-                        () => _ = isGranted ? projection.Upsert(database.Key, userRowId) : projection.Refresh(database.Key, userRowId));
+                        () => _ = grantedIn is not null ? projection.Upsert(target, userRowId) : projection.Refresh(target, userRowId));
                 }
             });
         }
@@ -114,7 +114,7 @@ namespace Polhem.Business.Permission
         {
             if (string.Equals(account.OwnerCompanyId, company.CompanyId, StringComparison.OrdinalIgnoreCase)) { return; }
             Guard(services, account.RowId, company.CompanyDatabaseId, () => services.GetRequiredService<IRepositoryFactory>()
-                .Create<ICompanyUserProjection>().Upsert(company.CompanyDatabaseId, account.RowId));
+                .Create<ICompanyUserProjection>().Upsert(new CompanyDatabase(company.CompanyId, company.CompanyDatabaseId), account.RowId));
         }
 
         private static void Guard(IServiceProvider services, Guid userRowId, string databaseId, Action write)
@@ -133,10 +133,6 @@ namespace Polhem.Business.Permission
                     userRowId, databaseId);
             }
         }
-
-        // The repository answers the same; asking first saves an ordinary deployment the round trip.
-        private static bool OwnsGrants(IServiceProvider services, string companyId)
-            => services.GetService<GroupDeployment>() is { IsGroup: true } group && group.IsHeadCompany(companyId);
 
         private static ICompanyUserAccessRepository Repository(IServiceProvider services)
             => services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserAccessRepository>();

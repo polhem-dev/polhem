@@ -249,7 +249,7 @@ manifest 已開 dev 明文 HTTP。在 **iOS 模擬器**則用 `http://localhost:
 
 ### 公司集團
 
-`SystemSettings.xml` 把這個部署設為集團，總公司是 `northwind`。seeder 另外建立子公司 `nwasia`（Northwind Asia），它有自己的少量主檔、員工與訂單：
+seeder 把 `northwind` 設為部署中唯一租戶的總公司，因此其中的公司是一個集團。它另外建立子公司 `nwasia`（Northwind Asia），它有自己的少量主檔、員工與訂單：
 
 | 帳號 | 所屬公司 | `northwind` | `nwasia` |
 |---|---|---|---|
@@ -259,7 +259,7 @@ manifest 已開 dev 明文 HTTP。在 **iOS 模擬器**則用 `http://localhost:
 
 要看效果，先以 `demo` 登入 `northwind` 看訂單，再登出、把公司改成 `nwasia`，用同樣的帳號密碼登入：清單只顯示子公司的資料。訂單清單的**建立者**欄顯示新增每張訂單的帳號，總公司的帳號也看得到。這個值存在 `sys_insert_user_rowid`：`OrderBO` 在新增訂單時寫入，之後保持不變。
 
-既有的 `northwind.db` 會在下次啟動時補上子公司、授權與新欄位；之前的訂單沒有記錄建立者，顯示為空白。從種子帳號移除的授權或角色，會在下次啟動時補回。如何設定自己的集團，以及其他配置方式，見[部署情境](../../docs/zh-TW/guides/deployment-scenarios.md)。
+既有的 `northwind.db` 會在下次啟動時補上租戶、子公司、授權與新欄位；之前的訂單沒有記錄建立者，顯示為空白。從種子帳號移除的授權或角色，會在下次啟動時補回。如何設定自己的集團，以及其他配置方式，見[部署情境](../../docs/zh-TW/guides/deployment-scenarios.md)。
 
 ### 登入時指定公司
 

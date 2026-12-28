@@ -26,19 +26,17 @@ namespace Polhem.Api.Core.UnitTests
             {
                 Companies =
                 [
-                    new CompanySummary { CompanyId = "hq", CompanyName = "總公司", CompanyDatabaseId = "main", Enabled = true, IsHeadCompany = true },
+                    new CompanySummary { CompanyId = "hq", CompanyName = "總公司", CompanyDatabaseId = "main", Enabled = true, IsHeadCompany = true, TenantId = "acme" },
                     new CompanySummary { CompanyId = "sub" },
                 ],
-                IsGroupDeployment = true,
-                HeadCompanyId = "hq",
+                IsMultiTenant = true,
                 AvailableDatabaseIds = ["east", "west"],
             };
 
             var restored = MessagePackCodec.Deserialize<ListCompaniesResponse>(MessagePackCodec.Serialize(original))!;
 
             Assert.Equivalent(original.Companies, restored.Companies, strict: true);
-            Assert.True(restored.IsGroupDeployment);
-            Assert.Equal("hq", restored.HeadCompanyId);
+            Assert.True(restored.IsMultiTenant);
             Assert.Equal(["east", "west"], restored.AvailableDatabaseIds);
         }
 

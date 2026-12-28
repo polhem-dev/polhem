@@ -207,7 +207,7 @@ namespace Polhem.Api.Client.Connectors
             {
                 Version = serverConfiguration.Version,
                 IsDebugMode = clientIsDebugMode,
-                IsGroupDeployment = serverConfiguration.IsGroupDeployment,
+                IsMultiTenant = serverConfiguration.IsMultiTenant,
                 DefaultLanguage = serverConfiguration.DefaultLanguage,
                 AllowedTypeNamespaces = string.Join('|', clientTypeNamespaces),
                 ApiPayloadOptions = payloadOptions,

@@ -100,8 +100,8 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         }
 
         private static string DescribeGroup(ListCompaniesResponse response)
-            => response.IsGroupDeployment
-                ? ShellLocalizer.Current.Format("Operator_CompanyGroup", response.HeadCompanyId)
+            => !response.IsMultiTenant && response.Companies?.FirstOrDefault(company => company.IsHeadCompany) is { } head
+                ? ShellLocalizer.Current.Format("Operator_CompanyGroup", head.CompanyId)
                 : string.Empty;
 
         private void ApplySearch() => Rows = [.. _companies.Where(row => OperatorConsoleRules.Matches(row.Company, Search))];

@@ -42,6 +42,24 @@ namespace Polhem.Hosting.Database
         public string CompanyDatabaseId { get; set; } = string.Empty;
 
         /// <summary>
+        /// Gets or sets the tenant the company belongs to, which is added when it does not exist. Required for a new company
+        /// when the deployment serves several tenants (<see cref="Polhem.Definition.Settings.CommonConfiguration.IsMultiTenant"/>), and to be left
+        /// empty when it serves one organization.
+        /// </summary>
+        public string TenantId { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the name of a tenant that is added; empty means the tenant id.
+        /// </summary>
+        public string TenantName { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets whether the company becomes the head company of its tenant, whose accounts can be let into the tenant's
+        /// other companies. The seed is refused when the tenant already has another one.
+        /// </summary>
+        public bool IsHeadCompany { get; set; }
+
+        /// <summary>
         /// Gets or sets the company's default currency code.
         /// </summary>
         public string DefaultCurrency { get; set; } = CompanySetup.DefaultCurrency;

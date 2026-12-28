@@ -266,6 +266,10 @@ Stage 4: CreateIndexes      Create new indexes; recreate ones dropped in Stage 1
 Stage 5: SyncDescriptions   Sync extended properties (MS_Description)
 ```
 
+> SQL Server refuses to change the type, length or nullability of a column an index uses, except to lengthen it. There, Stage 2
+> drops the indexes the definition declares over such a column, changes it and creates them again, in one transaction. An index
+> only the database has is left alone, so the change fails and names it: drop it by hand and upgrade again.
+
 > Stage 5 (`SyncDescriptions`) is produced by the dialect's `IDescriptionSyncCommandBuilder`
 > (`sp_addextendedproperty` on SQL Server, `COMMENT ON` on PostgreSQL / Oracle, an inline
 > `COMMENT` clause on MySQL). A dialect that cannot store descriptions supplies no builder and

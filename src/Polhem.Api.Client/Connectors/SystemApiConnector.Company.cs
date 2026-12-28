@@ -11,8 +11,7 @@ namespace Polhem.Api.Client.Connectors
     public partial class SystemApiConnector
     {
         /// <summary>
-        /// Asynchronously lists the companies, enabled and disabled alike, with the group settings and the databases a new
-        /// company may use.
+        /// Asynchronously lists the companies, enabled and disabled alike, with the databases a new company may use.
         /// </summary>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         public virtual async Task<ListCompaniesResponse> ListCompaniesAsync(CancellationToken cancellationToken = default)
@@ -55,8 +54,8 @@ namespace Polhem.Api.Client.Connectors
         /// <param name="enabled">Whether users can sign in to the company from now on.</param>
         /// <param name="cancellationToken">A token that cancels the call.</param>
         /// <remarks>
-        /// IMPORTANT: disabling signs every user of the company out, on every server. The head company of a group cannot be
-        /// disabled.
+        /// IMPORTANT: disabling signs every user of the company out, on every server. Disabling the head company of a group also signs
+        /// its accounts out of the companies they were granted to.
         /// </remarks>
         public virtual async Task<SetCompanyEnabledResponse> SetCompanyEnabledAsync(string companyId, bool enabled,
             CancellationToken cancellationToken = default)

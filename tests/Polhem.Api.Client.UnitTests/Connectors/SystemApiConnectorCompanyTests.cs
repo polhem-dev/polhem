@@ -59,6 +59,37 @@ namespace Polhem.Api.Client.UnitTests.Connectors
             Assert.Equal("Subsidiary", sent.CompanyName);
         }
 
+        [Fact]
+        [DisplayName("The tenant calls send their method with the ids and names they are given")]
+        public async Task TenantCalls_SendArguments()
+        {
+            var (list, listed) = Create(new ListTenantsResponse { Tenants = [new() { TenantId = "acme" }], IsMultiTenant = true });
+            var response = await list.ListTenantsAsync();
+            Assert.Equal(MethodOf(SystemActions.ListTenants), listed.LastCall!.Method);
+            Assert.Equal("acme", Assert.Single(response.Tenants).TenantId);
+            Assert.True(response.IsMultiTenant);
+
+            var (add, added) = Create(new AddTenantResponse { TenantId = "acme" });
+            Assert.Equal("acme", (await add.AddTenantAsync("ACME", "Acme")).TenantId);
+            Assert.Equal(MethodOf(SystemActions.AddTenant), added.LastCall!.Method);
+            Assert.Equal(("ACME", "Acme"), (added.LastCall!.SentValue<AddTenantRequest>().TenantId, added.LastCall!.SentValue<AddTenantRequest>().TenantName));
+
+            var (rename, renamed) = Create(new RenameTenantResponse());
+            await rename.RenameTenantAsync("acme", "Acme Group");
+            Assert.Equal(MethodOf(SystemActions.RenameTenant), renamed.LastCall!.Method);
+            Assert.Equal(("acme", "Acme Group"), (renamed.LastCall!.SentValue<RenameTenantRequest>().TenantId, renamed.LastCall!.SentValue<RenameTenantRequest>().TenantName));
+
+            var (head, headed) = Create(new SetTenantHeadCompanyResponse());
+            await head.SetTenantHeadCompanyAsync("acme", "hq");
+            Assert.Equal(MethodOf(SystemActions.SetTenantHeadCompany), headed.LastCall!.Method);
+            Assert.Equal(("acme", "hq"), (headed.LastCall!.SentValue<SetTenantHeadCompanyRequest>().TenantId, headed.LastCall!.SentValue<SetTenantHeadCompanyRequest>().HeadCompanyId));
+
+            var (move, moved) = Create(new SetCompanyTenantResponse());
+            await move.SetCompanyTenantAsync("sub", "acme");
+            Assert.Equal(MethodOf(SystemActions.SetCompanyTenant), moved.LastCall!.Method);
+            Assert.Equal(("sub", "acme"), (moved.LastCall!.SentValue<SetCompanyTenantRequest>().CompanyId, moved.LastCall!.SentValue<SetCompanyTenantRequest>().TenantId));
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]

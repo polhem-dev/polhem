@@ -22,8 +22,9 @@ namespace Polhem.Business.Permission
     /// </summary>
     /// <remarks>
     /// IMPORTANT: who may do what follows from the company of the session and never from an argument. The head company adds
-    /// and deletes grants of the accounts it owns; any other company turns the grants to itself on and off. Whether a
-    /// company is the head company comes from the injected <see cref="GroupDeployment"/>.
+    /// and deletes grants of the accounts it owns; any other company of its tenant turns the grants to itself on and off.
+    /// Which company is the head company follows from the tenant (<see cref="CompanyInfo.IsHeadCompany"/>), and the
+    /// repository checks it again.
     /// </remarks>
     public partial class UserBusinessObject
     {
@@ -36,7 +37,8 @@ namespace Polhem.Business.Permission
         /// <remarks>
         /// For a session in the head company only. Needs the <c>Update</c> permission on the form, and the account must be in
         /// the caller's record scope for it. It returns the enabled companies, and a disabled one while the account still has
-        /// a grant to it, so that the grant can be deleted. Nothing else about a company is returned, not even the roles the
+        /// a grant to it, so that the grant can be deleted. A grant to a company that is no longer in the tenant is returned for the
+        /// same reason, with the id for a name. Nothing else about a company is returned, not even the roles the
         /// account holds there.
         /// </remarks>
         /// <exception cref="ForbiddenException">Thrown when the caller may not update accounts.</exception>
@@ -53,13 +55,17 @@ namespace Polhem.Business.Permission
             var company = RequireHeadCompany();
             var account = RequireMaintainedInScope(company, args.RowId);
 
-            var grants = Grants.ListGrants(account.RowId)
+            var grants = Grants.ListGrants(company.CompanyId, account.RowId)
                 .ToDictionary(grant => grant.CompanyId, StringComparer.OrdinalIgnoreCase);
-            var companies = GroupCompanies()
+            var group = GroupCompanies(company);
+            // Only the id: the company is another tenant's by now, and the account does not get in.
+            var outside = grants.Values.Where(grant => !group.Any(item => string.Equals(item.CompanyId, grant.CompanyId, StringComparison.OrdinalIgnoreCase)))
+                .Select(grant => new AccountCompanyAccess { CompanyId = grant.CompanyId, CompanyName = grant.CompanyId, Granted = true });
+            var companies = group
                 .Where(item => item.Enabled || grants.ContainsKey(item.CompanyId))
                 .Select(item =>
                 {
-                    bool isHead = Group.IsHeadCompany(item.CompanyId);
+                    bool isHead = item.IsHeadCompany;
                     var grant = grants.GetValueOrDefault(item.CompanyId);
                     return new AccountCompanyAccess
                     {
@@ -71,7 +77,7 @@ namespace Polhem.Business.Permission
                     };
                 })
                 .OrderByDescending(item => item.IsHeadCompany);
-            return new GetCompanyAccessResult { Companies = [.. companies] };
+            return new GetCompanyAccessResult { Companies = [.. companies, .. outside] };
         }
 
         /// <summary>
@@ -100,7 +106,8 @@ namespace Polhem.Business.Permission
         /// <exception cref="UserMessageException">
         /// Thrown when the deployment supports no grants, the caller is not in the head company, the head company does not
         /// maintain the account, a company to add does not exist or is disabled, a company to add already has an account with
-        /// the same login id, or the account was shut out of a company whose roles could not be deleted.
+        /// the same login id, the account was shut out of a company whose roles could not be deleted, or the group changed while
+        /// the account was being let in.
         /// </exception>
         [ApiAccessControl(ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated,
             ReplayProtection = ApiReplayProtection.UniqueSequence)]
@@ -115,8 +122,18 @@ namespace Polhem.Business.Permission
             string[] added = NormalizeIds(args.AddedCompanyIds);
             string[] removed = NormalizeIds(args.RemovedCompanyIds);
             // A disabled company takes no new grant and can still lose one.
-            var others = GroupCompanies().Where(item => !Group.IsHeadCompany(item.CompanyId))
+            var others = GroupCompanies(company).Where(item => !item.IsHeadCompany)
                 .ToDictionary(item => item.CompanyId, StringComparer.OrdinalIgnoreCase);
+            // So can one that left the tenant, or no longer exists.
+            string[] outside = [.. removed.Where(id => !others.ContainsKey(id))];
+            if (outside.Length > 0)
+            {
+                var granted = Grants.ListGrants(company.CompanyId, account.RowId).Select(grant => grant.CompanyId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var stored = Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyRepository>().GetCompanySummaries()
+                    .ToDictionary(item => item.CompanyId, StringComparer.OrdinalIgnoreCase);
+                foreach (string id in outside.Where(granted.Contains))
+                    others[id] = stored.GetValueOrDefault(id) ?? new CompanySummary { CompanyId = id, CompanyDatabaseId = company.CompanyDatabaseId };
+            }
             string? refused = added.FirstOrDefault(id => others.GetValueOrDefault(id) is not { Enabled: true } || removed.Contains(id, StringComparer.OrdinalIgnoreCase))
                 ?? removed.FirstOrDefault(id => !others.ContainsKey(id));
             if (refused is not null)
@@ -126,7 +143,7 @@ namespace Polhem.Business.Permission
             }
 
             CompanyDatabase[] WithDatabase(string[] ids) => [.. ids.Select(id => new CompanyDatabase(id, others[id].CompanyDatabaseId))];
-            var change = Grants.ChangeGrants(account.RowId, WithDatabase(added), WithDatabase(removed));
+            var change = Grants.ChangeGrants(company.CompanyId, account.RowId, WithDatabase(added), WithDatabase(removed));
             if (!change.AccountFound) { throw NotMaintained(); }
             if (change.ConflictingCompanies.Count > 0)
             {
@@ -138,11 +155,18 @@ namespace Polhem.Business.Permission
             foreach (string companyId in change.Added) { AuditAccess(UserActions.SetCompanyAccess, account, SysFields.CompanyId, string.Empty, companyId); }
             foreach (string companyId in change.Removed) { AuditAccess(UserActions.SetCompanyAccess, account, SysFields.CompanyId, companyId, string.Empty); }
             var logger = Services.GetService<ILogger<UserBusinessObject>>();
-            foreach (string companyId in change.Added.Concat(removed))
+            foreach (string companyId in change.Added.Concat(change.TakenBack).Concat(removed))
                 PermissionFormSupport.InvalidatePermissions(Services, AccessToken, companyId, logger);
-            foreach (string companyId in removed)
+            foreach (string companyId in removed.Concat(change.TakenBack))
                 EndSessionsIn(companyId, account.RowId);
             DeleteRolesOf(account, change.RolesToDelete, logger);
+            // Last, so that everything the deleted grants call for has happened.
+            if (change.TakenBack.Count > 0)
+            {
+                throw new UserMessageException(PolhemMessages.UserGrantTakenBack,
+                    "The account was not let into the company '{0}', because the group changed meanwhile or could not be asked. Reload and try again.",
+                    string.Join(", ", change.TakenBack));
+            }
             return new SetCompanyAccessResult();
         }
 
@@ -323,9 +347,14 @@ namespace Polhem.Business.Permission
         // The accounts granted to the caller's company that a lookup may offer.
         private IReadOnlyList<CompanyUserRow> PickableGroupAccounts()
         {
-            if (Group is not { IsGroup: true } || GetLookupFilter() is not null) { return []; }
+            string? companyId = CompanyScope.CompanyId;
+            if (string.IsNullOrEmpty(companyId)
+                || Services.GetService<ICompanyInfoService>()?.Get(companyId) is not { IsInGroup: true, IsHeadCompany: false } company
+                || GetLookupFilter() is not null)
+            {
+                return [];
+            }
             if (LookupAppliesRecordScope && ResolveScopeFilter(PermissionActions.Read) is not null) { return []; }
-            var company = RequireCompany();
             return [.. Grants.ListGroupAccounts(company.CompanyDatabaseId, company.CompanyId).Where(row => row.GrantEnabled).Select(row => row.Account)];
         }
 
@@ -363,9 +392,9 @@ namespace Polhem.Business.Permission
 
         private CompanyInfo RequireHeadCompany()
         {
-            RequireGrants();
             var company = RequireCompany();
-            return Group.IsHeadCompany(company.CompanyId)
+            RequireGrants(company);
+            return company.IsHeadCompany
                 ? company
                 : throw new UserMessageException(PolhemMessages.UserGrantsHeadOnly,
                     "Only the head company decides which companies an account may enter.");
@@ -373,26 +402,26 @@ namespace Polhem.Business.Permission
 
         private CompanyInfo RequireOtherCompany()
         {
-            RequireGrants();
             var company = RequireCompany();
-            return Group.IsHeadCompany(company.CompanyId)
+            RequireGrants(company);
+            return company.IsHeadCompany
                 ? throw new UserMessageException(PolhemMessages.UserGrantsNotForHead,
                     "The head company uses its own accounts; none are granted to it.")
                 : company;
         }
 
-        private void RequireGrants()
+        private static void RequireGrants(CompanyInfo company)
         {
-            if (!Group.IsGroup)
+            if (!company.IsInGroup)
             {
                 throw new UserMessageException(PolhemMessages.UserGrantsUnavailable,
                     "Accounts can be let into other companies only in a company group.");
             }
         }
 
-        // Every company of the deployment belongs to its one group, whichever database it is in.
-        private IReadOnlyList<CompanySummary> GroupCompanies()
-            => Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyRepository>().GetCompanySummaries();
+        // The group is the tenant: the companies of any other must not show here, not even by name.
+        private IReadOnlyList<CompanySummary> GroupCompanies(CompanyInfo company)
+            => Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyRepository>().GetTenantCompanies(company.CompanyId);
 
         private void AuditAccess(string action, CompanyUserRow account, string fieldName, object before, object after)
         {
@@ -402,8 +431,6 @@ namespace Polhem.Business.Permission
                 AuditDiffGram.ForFieldUpdate(AccessTable, rowKey, fieldName, before, after, [(SysFields.Id, account.UserId)]),
                 MasterTableNameOf(DefineAccess.GetFormSchema(ProgId)), ProgId + "." + action));
         }
-
-        private GroupDeployment Group => Services.GetRequiredService<GroupDeployment>();
 
         private ICompanyUserAccessRepository Grants
             => Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserAccessRepository>();

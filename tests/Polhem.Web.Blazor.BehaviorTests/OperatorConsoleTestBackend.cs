@@ -30,8 +30,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
                 .On<ListCompaniesRequest>($"{SysProgIds.System}.{SystemActions.ListCompanies}", _ => new ListCompaniesResponse
                 {
                     Companies = [.. Companies],
-                    IsGroupDeployment = IsGroupDeployment,
-                    HeadCompanyId = IsGroupDeployment ? "hq" : string.Empty,
+                    IsMultiTenant = IsMultiTenant,
                     AvailableDatabaseIds = [.. AvailableDatabaseIds],
                 })
                 .On<AddCompanyRequest>($"{SysProgIds.System}.{SystemActions.AddCompany}", request =>
@@ -105,8 +104,8 @@ namespace Polhem.Web.Blazor.BehaviorTests
             new() { CompanyId = "b", CompanyName = "Subsidiary B", CompanyDatabaseId = "company01" },
         ];
 
-        /// <summary>Gets or sets whether the deployment is a company group.</summary>
-        public bool IsGroupDeployment { get; set; } = true;
+        /// <summary>Gets or sets whether the deployment serves several tenants.</summary>
+        public bool IsMultiTenant { get; set; }
 
         /// <summary>Gets the databases a new company can use.</summary>
         public List<string> AvailableDatabaseIds { get; } = ["company01"];

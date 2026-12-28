@@ -73,8 +73,8 @@ public static class NorthwindCredentials
     public const string SubsidiaryDisplayName = "Asia Demo User";
 
     /// <summary>
-    /// The head company of the demo's group, and the company the sign-in screens offer. <c>Define/SystemSettings.xml</c>
-    /// names it in <c>HeadCompanyId</c>. Company-scoped forms (<c>CategoryId="company"</c>) resolve their database
+    /// The head company of the demo's group, and the company the sign-in screens offer. The seeder names
+    /// it in <c>st_tenant.head_company_id</c>. Company-scoped forms (<c>CategoryId="company"</c>) resolve their database
     /// through the company the session signed in to.
     /// </summary>
     public const string CompanyId = "northwind";

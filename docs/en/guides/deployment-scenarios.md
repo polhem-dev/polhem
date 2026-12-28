@@ -40,16 +40,16 @@ This page covers accounts that sign in with a password kept by Polhem.
 
 ## 2. Choosing One
 
-**Is it a group?** The setting covers the whole deployment: every company in it is a member of the group, and there is
-one head company.
+**Whose companies are they?** Every company belongs to a **tenant**, and nothing crosses from one tenant to another. Decide this
+first, with the setting `IsMultiTenant`:
 
-| Deployment | Group | No group |
-|------------|-------|----------|
-| Self-hosted: an organization runs Polhem for its own companies | Yes | Yes |
-| Hosted for several customers in one deployment | No | Yes |
+| Deployment | `IsMultiTenant` | Tenants |
+|------------|-----------------|---------|
+| Self-hosted: an organization runs Polhem for its own companies | `false`, the default | One, which you never see |
+| Hosted for several customers | `true` | One for each customer |
 
-Do not turn the setting on in a deployment that serves unrelated customers: one customer would become the head company of
-all the others. A customer that needs a group gets a deployment of its own.
+**Is it a group?** A tenant is a group when it has a head company. In a hosted deployment each customer decides alone: some
+tenants are groups, others are not.
 
 Choose a group when people of the head company work in the other companies. When every company only has users of
 its own, no group is needed, even if one owner holds them all.
@@ -80,17 +80,18 @@ from `POLHEM_ADMIN_PASSWORD`. Later companies can also be added in the operator 
 ## 4. A Group in One Shared Database
 
 1. Define the databases, with one `DatabaseItem` for the `company` category, here `company`.
-2. Turn the group on and name the head company:
-   [the two settings](../database/database-settings-guide.md#56-a-company-group).
-3. Create the tables and the companies **before the host first starts**. A host whose head company does not exist
-   refuses to start.
+2. When the deployment serves several customers, set `IsMultiTenant`:
+   [Tenants and Company Groups](../database/database-settings-guide.md#56-tenants-and-company-groups).
+3. Create the tables and the companies, and name the head company with `--head-company`:
 
    ```bash
    dotnet run -- db create
    dotnet run -- db upgrade
-   dotnet run -- db seed-admin --company hq --company-database company
+   dotnet run -- db seed-admin --company hq --company-database company --head-company
    dotnet run -- db seed-admin --company a --company-database company
    ```
+
+   With `IsMultiTenant`, add the customer's tenant to each, for example `--tenant acme`. It is created when it does not exist.
 
 4. Start the host. Sign in to `hq`, open the `User` form and let accounts into the other company with **Company access**.
 5. Sign in to `a` with its own administrator and give those accounts roles on the `Role` form. Until then they can
@@ -114,7 +115,7 @@ for each company:
 ```bash
 dotnet run -- db create
 dotnet run -- db upgrade
-dotnet run -- db seed-admin --company hq --company-database company_hq
+dotnet run -- db seed-admin --company hq --company-database company_hq --head-company
 dotnet run -- db seed-admin --company a --company-database company_a
 ```
 
@@ -126,11 +127,11 @@ What differs afterwards:
 - Keep the head company's database available: accounts it let into other companies cannot sign in without it.
 
 What each database holds, and what to do before moving a company out of a shared database, is in
-[A Company Group](../database/database-settings-guide.md#56-a-company-group).
+[Tenants and Company Groups](../database/database-settings-guide.md#56-tenants-and-company-groups).
 
 ## 6. A Single Company with Its Own Database
 
-Leave the group settings out; a deployment is no group by default.
+Name no head company; a company is in no group by default.
 
 ```bash
 dotnet run -- db create
@@ -141,20 +142,24 @@ dotnet run -- db seed-admin --company acme
 With one `DatabaseItem` in the `company` category, `--company-database` can be omitted. Accounts are added on the `User`
 form of the company.
 
-To add another unrelated company with a database of its own, add a `DatabaseItem`, run `db create` and
-`db upgrade`, and then `db seed-admin` with `--company-database`.
+To serve another, unrelated company from the same deployment, set `IsMultiTenant` to `true` first, as
+[section 7](#7-unrelated-companies-sharing-a-database) does. Then add a `DatabaseItem`, run `db create` and
+`db upgrade`, and then `db seed-admin` with `--company-database` and `--tenant`. The first company stays in the tenant `default`,
+which an operator can rename.
 
 ## 7. Unrelated Companies Sharing a Database
 
-Leave the group settings out, and give the companies the same `--company-database`:
+Set `IsMultiTenant` to `true`, and give the companies the same `--company-database` and a tenant each:
 
 ```bash
 dotnet run -- db create
 dotnet run -- db upgrade
-dotnet run -- db seed-admin --company x --company-database company
-dotnet run -- db seed-admin --company y --company-database company
+dotnet run -- db seed-admin --company x --company-database company --tenant x
+dotnet run -- db seed-admin --company y --company-database company --tenant y
 ```
 
+- The tenants keep the customers apart: an account of one can never be let into a company of another. A customer with several
+  companies has them in one tenant, which can be a group as in [section 4](#4-a-group-in-one-shared-database).
 - Both companies may have a user `admin`: a user id is unique within its company.
 - Every table of a `company` form needs the company column, and hand-written SQL must name the company. See
   [Companies Sharing a Company Database](../database/database-settings-guide.md#55-companies-sharing-a-company-database).

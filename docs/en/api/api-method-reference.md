@@ -37,19 +37,23 @@ client built on it cannot call these methods while the frame is on. In-process c
 The XML doc on `ApiReplayProtection` explains why the other formats cannot be protected.
 
 - `AddCompany`
+- `AddTenant`
 - `ChangeOperatorPassword`
 - `ChangePassword`
 - `CreateApiKey`
 - `Delete`
 - `ExecFunc`
 - `RenameCompany`
+- `RenameTenant`
 - `ResetUserPassword`
 - `Save`
 - `SetApiKeyEnabled`
 - `SetApiKeyExpiry`
 - `SetCompanyAccess`
 - `SetCompanyEnabled`
+- `SetCompanyTenant`
 - `SetGroupAccountEnabled`
+- `SetTenantHeadCompany`
 
 ### Naming convention (Contract / Args / Result derivable from action)
 
@@ -117,10 +121,15 @@ Singleton system-level BO, accessed as `System.<action>` over the wire.
 | `ListApiKeys` | Encrypted | Authenticated | Lists the issued API keys, enabled and disabled alike, as summaries carrying **no credential material** — the stored hash never leaves the server. Same gate as `CreateApiKey`. |
 | `SetApiKeyEnabled` | Encrypted | Authenticated | Enables or disables an issued key. Disabling is the revocation path and takes effect **immediately** across every server process, not when a cache lapses. Same gate as `CreateApiKey`. |
 | `SetApiKeyExpiry` | Encrypted | Authenticated | Sets or clears a key's expiry. A past time is accepted here (retiring a live key), unlike on `CreateApiKey`. Same gate as `CreateApiKey`. |
-| `ListCompanies` | Encrypted | Authenticated | Lists every company, disabled ones included, with the group settings (`IsGroupDeployment`, `HeadCompanyId`) and the databases a new company may use. Only a deployment operator's session may call it; an account of a company never can. |
-| `AddCompany` | Encrypted | Authenticated | Adds a company with its first administrator, who gets the `Administrator` role. The company is listed as disabled until its administrator is written, and is removed again when that fails, so repeating the call completes the setup. When the server stops in between, the company stays disabled: run `db seed-admin` for it, then enable it. The password is stored hashed and appears in no log or audit entry. The company gets the currency `USD`; use `db seed-admin --currency` on the host for another. Same gate as `ListCompanies`. |
+| `ListCompanies` | Encrypted | Authenticated | Lists every company, disabled ones included, each with its tenant and whether it is that tenant's head company, with `IsMultiTenant` and the databases a new company may use. Only a deployment operator's session may call it; an account of a company never can. |
+| `AddCompany` | Encrypted | Authenticated | Adds a company with its first administrator, who gets the `Administrator` role. With `IsMultiTenant` it must name an existing tenant (`TenantId`); otherwise the company joins the only one. The company is listed as disabled until its administrator is written, and is removed again when that fails, so repeating the call completes the setup. When the server stops in between, the company stays disabled: run `db seed-admin` for it, then enable it. The password is stored hashed and appears in no log or audit entry. The company gets the currency `USD`; use `db seed-admin --currency` on the host for another. Same gate as `ListCompanies`. |
 | `RenameCompany` | Encrypted | Authenticated | Changes a company's name. Its id and database cannot be changed. Same gate as `ListCompanies`. |
-| `SetCompanyEnabled` | Encrypted | Authenticated | Enables or disables a company. Disabling refuses sign-in and ends every session of the company: at once on this server, on the others once they poll. The head company of a group cannot be disabled. Same gate as `ListCompanies`. |
+| `SetCompanyEnabled` | Encrypted | Authenticated | Enables or disables a company. Disabling refuses sign-in and ends every session of the company: at once on this server, on the others once they poll. Disabling the head company of a group also ends the sessions of its accounts in the other companies. Same gate as `ListCompanies`. |
+| `ListTenants` | Encrypted | Authenticated | Lists the tenants with their name, head company and number of companies. Same gate as `ListCompanies`. |
+| `AddTenant` | Encrypted | Authenticated | Adds a tenant without companies. Its id cannot be changed afterwards, and it cannot be deleted. Refused unless `IsMultiTenant` is set. Same gate as `ListCompanies`. |
+| `RenameTenant` | Encrypted | Authenticated | Changes a tenant's name. Same gate as `ListCompanies`. |
+| `SetTenantHeadCompany` | Encrypted | Authenticated | Names the head company of a tenant, or none with an empty id. The company must belong to the tenant. Refused while the present or the new head company has granted an account to another company, disabled grants included, and while their database cannot be read. Same gate as `ListCompanies`. |
+| `SetCompanyTenant` | Encrypted | Authenticated | Moves a company to another tenant. Refused for the head company of its tenant, while an account of a head company is granted to the company, disabled grants included, and while that head company's database cannot be read. Refused unless `IsMultiTenant` is set. Same gate as `ListCompanies`. |
 | `GetFormSchema` | Public | Authenticated | Returns one `FormSchema` as XML, as stored — no localization, no customization overlay. |
 | `GetFormLayout` | Public | Authenticated | Returns the base-layer `FormLayout` as XML, as stored; an empty string when none is stored. |
 | `GetDepartmentTree` | Public | Authenticated | Returns the current company's department tree (per-company org hierarchy) as a typed object (JSON / MessagePack); `null` when the session has no company. |

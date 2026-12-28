@@ -194,6 +194,17 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
+        public int DeleteGrantedSessions(string companyId, string ownerCompanyId, Action<Guid> ended)
+        {
+            ArgumentNullException.ThrowIfNull(ended);
+            ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(ownerCompanyId);
+            // A seed that cannot be read is ended as well: no session can be rebuilt from it.
+            return EndSessions("company_id = {0}", [CompanyInfo.NormalizeId(companyId)],
+                seed => seed is null || string.Equals(seed.OwnerCompanyId, ownerCompanyId, StringComparison.OrdinalIgnoreCase), ended);
+        }
+
+        /// <inheritdoc/>
         public int DeleteOperatorSessions(Guid operatorRowId, string endedStamp, Action<Guid> ended)
         {
             ArgumentNullException.ThrowIfNull(ended);

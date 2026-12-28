@@ -1,4 +1,4 @@
-<!-- source: en/reference/framework-reserved-names.md blob: 250a754ee3f08f7b107f572d23b7f4e617287514 -->
+<!-- source: en/reference/framework-reserved-names.md blob: f039e9a4046f18a42bc6826774d0d7788b8d1bb4 -->
 # 框架保留命名
 
 [English](../../en/reference/framework-reserved-names.md) · [← 文件索引](../README.md)
@@ -21,7 +21,8 @@
 
 | 表名 | 用途 |
 |------|------|
-| `st_company` | 公司清單（per-tenant 根目錄）。 |
+| `st_company` | 公司清單；`tenant_id` 指定各公司所屬的租戶。 |
+| `st_tenant` | 租戶：公司所屬的組織，各自可以有一家總公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 5）。 |
 | `st_operator` | 部署的維運帳號，不屬於任何公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 10）。維運登入改讀它之前尚未使用。 |
 | `st_session` | Session 種子，以 access token 的雜湊為鍵（token 本身不存放），並記錄每個 session 的帳號（`user_rowid`）與公司（`company_id`，維運人員為 `*`）。 |
 | `st_api_key` | 已發放的 API 金鑰（`X-Api-Key`）：應用識別，以雜湊存放。 |

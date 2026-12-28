@@ -10,7 +10,6 @@ using Polhem.Definition.Database;
 using Polhem.Definition.Filters;
 using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
-using Polhem.Definition.Settings;
 using Polhem.Definition.Storage;
 using Polhem.Repository.Abstractions.System;
 using Polhem.Repository.Form;
@@ -55,6 +54,9 @@ namespace Polhem.Repository.UnitTests
             LeftoverRolesAreDeleted,
             OwnAccountWins,
             HeadDatabaseUnavailable,
+            OtherTenantIsApart,
+            TenantChangeNeedsNoGrants,
+            DisabledHeadLetsNobodyIn,
         }
 
         /// <summary>The cases that need companies in different databases.</summary>
@@ -125,6 +127,8 @@ namespace Polhem.Repository.UnitTests
             using var held = TestGroup.HoldDatabase(DatabaseType.SQLServer);
             try
             {
+                group.Store();
+                other.Store();
                 Guid alice = group.InsertUser(group.Head, "alice"), elsewhere = other.InsertUser(other.Head, "alice");
                 // The grant makes a query that joins the two tables read the locked account whichever table it starts from.
                 other.InsertGrant(group.A, elsewhere);
@@ -136,7 +140,7 @@ namespace Polhem.Repository.UnitTests
                     using var transaction = connection.BeginTransaction();
                     new DbAccess(connection, DatabaseType.SQLServer).Execute(new DbCommandSpec(DbCommandKind.NonQuery,
                         "UPDATE st_user SET enabled = enabled WHERE sys_rowid = {0}", elsewhere), transaction);
-                    changing = Task.Run(() => group.Repository().ChangeGrants(alice, [group.In(group.A)], []));
+                    changing = Task.Run(() => group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []));
                     finished = await Task.WhenAny(changing, Task.Delay(TimeSpan.FromSeconds(10))) == changing;
                 }
 
@@ -150,12 +154,85 @@ namespace Polhem.Repository.UnitTests
             }
         }
 
+        // PostgreSQL, because its readers do not wait for the lock: the grant is stored before the change of the tenant commits.
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("A grant stored while the tenant loses its head company is taken back")]
+        public async Task ChangeGrants_TenantChangesMeanwhile_TakesGrantBack()
+        {
+            Group group = new(_fx, DatabaseType.PostgreSQL, DatabaseLayout.Shared);
+            using var held = TestGroup.HoldDatabase(DatabaseType.PostgreSQL);
+            try
+            {
+                group.Store();
+                Guid alice = group.InsertUser(group.Head, "alice");
+                group.InsertGrant(group.B, alice);
+                Task<CompanyGrantChange> changing;
+                using (var connection = group.OpenCommon())
+                {
+                    using var transaction = connection.BeginTransaction();
+                    new DbAccess(connection, DatabaseType.PostgreSQL).Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                        "UPDATE \"st_tenant\" SET \"head_company_id\" = {0} WHERE \"sys_id\" = {1}", string.Empty, group.Head), transaction);
+                    changing = Task.Run(() => group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], [group.In(group.B)]));
+                    string? Granted() => group.Repository().ListGrants(group.Head, alice).Single().CompanyId;
+                    for (int i = 0; i < 100 && Granted() != group.A; i++) { await Task.Delay(100); }
+                    Assert.Equal(group.A, Granted());
+                    Assert.False(changing.IsCompleted);
+                    await transaction.CommitAsync();
+                }
+
+                var change = await changing;
+                Assert.Equal([group.A], change.TakenBack);
+                Assert.Equal([group.B], change.Removed);
+                Assert.Empty(change.Added);
+                group.Dissolve();
+                group.Form();
+                Assert.Empty(group.Repository().ListGrants(group.Head, alice));
+            }
+            finally
+            {
+                group.Delete();
+            }
+        }
+
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("A grant stored after the change of a tenant counted them, and before it got the tenant's lock, refuses the change")]
+        public async Task SetHeadCompany_GrantStoredMeanwhile_IsRefused()
+        {
+            Group group = new(_fx, DatabaseType.PostgreSQL, DatabaseLayout.Shared);
+            using var held = TestGroup.HoldDatabase(DatabaseType.PostgreSQL);
+            try
+            {
+                group.Store();
+                Guid alice = group.InsertUser(group.Head, "alice");
+                Task<TenantChangeOutcome> changing;
+                using (var connection = group.OpenCommon())
+                {
+                    using var transaction = connection.BeginTransaction();
+                    new DbAccess(connection, DatabaseType.PostgreSQL).Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                        "UPDATE \"st_tenant\" SET \"sys_name\" = \"sys_name\" WHERE \"sys_id\" = {0}", group.Head), transaction);
+                    changing = Task.Run(() => group.Tenants().SetHeadCompany(group.Head, string.Empty));
+                    // Time for the first count. A slower machine only makes that count refuse the change instead.
+                    await Task.Delay(TimeSpan.FromSeconds(1));
+                    Assert.False(changing.IsCompleted);
+                    group.InsertGrant(group.A, alice);
+                    await transaction.CommitAsync();
+                }
+
+                Assert.Equal(TenantChangeOutcome.GrantsExist, await changing);
+            }
+            finally
+            {
+                group.Delete();
+            }
+        }
+
         private void Run(DatabaseType databaseType, Case testCase, DatabaseLayout layout)
         {
             var group = new Group(_fx, databaseType, layout);
             using var held = TestGroup.HoldDatabase(group.HeadType);
             try
             {
+                group.Store();
                 switch (testCase)
                 {
                     case Case.AddListAndRemove: AddListAndRemove(group); break;
@@ -177,6 +254,9 @@ namespace Polhem.Repository.UnitTests
                     case Case.LeftoverRolesAreDeleted: LeftoverRolesAreDeleted(group); break;
                     case Case.OwnAccountWins: OwnAccountWins(group); break;
                     case Case.HeadDatabaseUnavailable: HeadDatabaseUnavailable(group); break;
+                    case Case.OtherTenantIsApart: OtherTenantIsApart(group); break;
+                    case Case.TenantChangeNeedsNoGrants: TenantChangeNeedsNoGrants(group); break;
+                    case Case.DisabledHeadLetsNobodyIn: DisabledHeadLetsNobodyIn(group); break;
                     default: throw new ArgumentOutOfRangeException(nameof(testCase));
                 }
             }
@@ -190,17 +270,17 @@ namespace Polhem.Repository.UnitTests
         {
             Guid alice = group.InsertUser(group.Head, "alice");
 
-            var added = group.Repository().ChangeGrants(alice, [group.In(group.A), group.In(group.B)], []);
+            var added = group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A), group.In(group.B)], []);
             Assert.True(added.AccountFound);
             Assert.Equal([group.A, group.B], added.Added.Order());
-            Assert.Equal([group.A, group.B], group.Repository().ListGrants(alice).Where(g => g.Enabled).Select(g => g.CompanyId).Order());
+            Assert.Equal([group.A, group.B], group.Repository().ListGrants(group.Head, alice).Where(g => g.Enabled).Select(g => g.CompanyId).Order());
             Assert.Equal("alice", Assert.Single(group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A)).Account.UserId);
             Assert.NotNull(group.Users().FindAccount(group.DatabaseOf(group.A), group.A, "alice"));
 
-            var removed = group.Repository().ChangeGrants(alice, [], [group.In(group.A)]);
+            var removed = group.Repository().ChangeGrants(group.Head, alice, [], [group.In(group.A)]);
             Assert.Equal([group.A], removed.Removed);
-            Assert.Empty(group.Repository().ChangeGrants(alice, [], [group.In(group.A)]).Removed);
-            Assert.Equal(group.B, Assert.Single(group.Repository().ListGrants(alice)).CompanyId);
+            Assert.Empty(group.Repository().ChangeGrants(group.Head, alice, [], [group.In(group.A)]).Removed);
+            Assert.Equal(group.B, Assert.Single(group.Repository().ListGrants(group.Head, alice)).CompanyId);
             Assert.Empty(group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A));
             Assert.Null(group.Users().FindAccount(group.DatabaseOf(group.A), group.A, "alice"));
         }
@@ -209,7 +289,7 @@ namespace Polhem.Repository.UnitTests
         {
             Guid alice = group.InsertUser(group.Head, "alice");
             group.InsertRole(group.A, "stale", alice);
-            group.Repository().ChangeGrants(alice, [group.In(group.A), group.In(group.B)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A), group.In(group.B)], []);
             Assert.Empty(Assert.Single(group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A)).RoleNames);
 
             group.InsertRole(group.A, "acct", alice);
@@ -217,7 +297,7 @@ namespace Polhem.Repository.UnitTests
             group.InsertRole(group.Head, "acct", alice);
             Assert.Equal(["Role acct"], Assert.Single(group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A)).RoleNames);
 
-            var change = group.Repository().ChangeGrants(alice, [], [group.In(group.A)]);
+            var change = group.Repository().ChangeGrants(group.Head, alice, [], [group.In(group.A)]);
 
             // Roles in another database are the caller's to delete, once the sessions there have ended.
             Assert.Equal(group.IsApart ? [group.A] : [], change.RolesToDelete.Select(item => item.CompanyId));
@@ -233,14 +313,14 @@ namespace Polhem.Repository.UnitTests
         {
             Guid alice = group.InsertUser(group.Head, "alice");
             Assert.False(group.Repository().SetGrantEnabled(group.A, alice, false));
-            group.Repository().ChangeGrants(alice, [group.In(group.A), group.In(group.B)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A), group.In(group.B)], []);
             group.InsertRole(group.A, "acct", alice);
 
             Assert.True(group.Repository().SetGrantEnabled(group.A, alice, false));
             Assert.Null(group.Users().FindAccount(group.DatabaseOf(group.A), group.A, "alice"));
             Assert.NotNull(group.Users().FindAccount(group.DatabaseOf(group.B), group.B, "alice"));
 
-            Assert.Empty(group.Repository().ChangeGrants(alice, [group.In(group.A)], []).Added);
+            Assert.Empty(group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []).Added);
             var row = Assert.Single(group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A));
             Assert.False(row.GrantEnabled);
             Assert.Equal(["Role acct"], row.RoleNames);
@@ -256,10 +336,10 @@ namespace Polhem.Repository.UnitTests
             Guid copy = group.InsertUser(group.Head, "copy", projection: true);
 
             foreach (Guid rowId in new[] { bob, copy, Guid.NewGuid() })
-                Assert.False(group.Repository().ChangeGrants(rowId, [group.In(group.B)], []).AccountFound);
+                Assert.False(group.Repository().ChangeGrants(group.Head, rowId, [group.In(group.B)], []).AccountFound);
 
             Assert.Equal(0, group.Count("st_user_access", group.B));
-            Assert.Throws<ArgumentException>(() => group.Repository().ChangeGrants(bob, [group.In(group.Head)], []));
+            Assert.Throws<ArgumentException>(() => group.Repository().ChangeGrants(group.Head, bob, [group.In(group.Head)], []));
         }
 
         private static void LoginIdTakenByOwned(Group group)
@@ -267,7 +347,7 @@ namespace Polhem.Repository.UnitTests
             Guid alice = group.InsertUser(group.Head, "alice");
             group.InsertUser(group.A, "ALICE");
 
-            Assert.Equal([group.A], group.Repository().ChangeGrants(alice, [group.In(group.A)], []).ConflictingCompanies);
+            Assert.Equal([group.A], group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []).ConflictingCompanies);
             Assert.Equal(0, group.Count("st_user_access", group.A));
         }
 
@@ -277,19 +357,19 @@ namespace Polhem.Repository.UnitTests
             // differ in case in.
             if (group.ComparesIgnoringCase) { return; }
             Guid alice = group.InsertUser(group.Head, "alice"), upper = group.InsertUser(group.Head, "ALICE");
-            group.Repository().ChangeGrants(alice, [group.In(group.A)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
 
-            Assert.Equal([group.A], group.Repository().ChangeGrants(upper, [group.In(group.A)], []).ConflictingCompanies);
+            Assert.Equal([group.A], group.Repository().ChangeGrants(group.Head, upper, [group.In(group.A)], []).ConflictingCompanies);
             Assert.Equal(1, group.Count("st_user_access", group.A));
         }
 
         private static void ConflictChangesNothing(Group group)
         {
             Guid alice = group.InsertUser(group.Head, "alice");
-            group.Repository().ChangeGrants(alice, [group.In(group.B)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.B)], []);
             group.InsertUser(group.A, "alice");
 
-            var change = group.Repository().ChangeGrants(alice, [group.In(group.A)], [group.In(group.B)]);
+            var change = group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], [group.In(group.B)]);
 
             Assert.Equal([group.A], change.ConflictingCompanies);
             Assert.Empty(change.Removed);
@@ -299,7 +379,7 @@ namespace Polhem.Repository.UnitTests
         private static void NewAccountTakesGrantedLoginId(Group group)
         {
             Guid alice = group.InsertUser(group.Head, "alice");
-            group.Repository().ChangeGrants(alice, [group.In(group.A)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
             group.Repository().SetGrantEnabled(group.A, alice, false);
 
             var ex = Assert.Throws<UserMessageException>(() => group.SaveNewAccount(group.A, "Alice"));
@@ -321,7 +401,7 @@ namespace Polhem.Repository.UnitTests
                 using var start = new Barrier(2);
                 bool granted = false, created = false;
                 Parallel.Invoke(
-                    () => { start.SignalAndWait(); granted = group.Repository().ChangeGrants(rowId, [group.In(group.A)], []).Added.Count == 1; },
+                    () => { start.SignalAndWait(); granted = group.Repository().ChangeGrants(group.Head, rowId, [group.In(group.A)], []).Added.Count == 1; },
                     () =>
                     {
                         start.SignalAndWait();
@@ -336,7 +416,7 @@ namespace Polhem.Repository.UnitTests
         private static void EmployeeNamesGrantedAccount(Group group)
         {
             Guid alice = group.InsertUser(group.Head, "alice"), carol = group.InsertUser(group.Head, "carol");
-            group.Repository().ChangeGrants(alice, [group.In(group.A)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
             Guid linked = group.InsertEmployee(group.A, alice), foreign = group.InsertEmployee(group.A, carol);
             Guid ownBob = group.InsertEmployee(group.A, group.InsertUser(group.A, "bob"));
 
@@ -349,7 +429,7 @@ namespace Polhem.Repository.UnitTests
             Assert.Equal("alice", group.LinkedLoginId(linked));
 
             // Without a grant the projection is still there to name the person.
-            group.Repository().ChangeGrants(alice, [], [group.In(group.A)]);
+            group.Repository().ChangeGrants(group.Head, alice, [], [group.In(group.A)]);
             Assert.Null(group.Users().FindAccount(group.DatabaseOf(group.A), group.A, "alice"));
             Assert.Equal(group.IsApart ? "alice" : string.Empty, group.LinkedLoginId(linked));
         }
@@ -357,21 +437,23 @@ namespace Polhem.Repository.UnitTests
         private static void OutsideGroup(Group group)
         {
             Guid alice = group.InsertUser(group.Head, "alice");
-            group.Repository().ChangeGrants(alice, [group.In(group.A)], []);
-            var repository = group.Repository(isGroup: false);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
+            group.Dissolve();
+            var repository = group.Repository();
 
-            Assert.Empty(repository.ListGrants(alice));
+            Assert.Empty(repository.ListGrants(group.Head, alice));
             Assert.Empty(repository.ListGroupAccounts(group.DatabaseOf(group.A), group.A));
-            Assert.Throws<InvalidOperationException>(() => repository.ChangeGrants(alice, [group.In(group.B)], [group.In(group.A)]));
+            Assert.Throws<InvalidOperationException>(() => repository.ChangeGrants(group.Head, alice, [group.In(group.B)], [group.In(group.A)]));
             Assert.Throws<InvalidOperationException>(() => repository.SetGrantEnabled(group.A, alice, false));
             Assert.Equal(0, group.Count("st_user_access", group.B));
-            Assert.True(Assert.Single(group.Repository().ListGrants(alice)).Enabled);
+            group.Form();
+            Assert.True(Assert.Single(group.Repository().ListGrants(group.Head, alice)).Enabled);
         }
 
         private static void ProjectionIsNoAccount(Group group)
         {
             Guid alice = group.InsertUser(group.Head, "alice");
-            group.Repository().ChangeGrants(alice, [group.In(group.A)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
             string databaseId = group.DatabaseOf(group.A);
             Assert.Equal(("alice", true, true), group.Projection(alice));
 
@@ -390,8 +472,8 @@ namespace Polhem.Repository.UnitTests
             Assert.Equal("alice", Assert.Single(group.Repository().ListGroupAccounts(databaseId, group.A)).Account.UserId);
 
             // The projection of an account without a grant lets nobody in.
-            group.Repository().ChangeGrants(alice, [], [group.In(group.A)]);
-            group.Projections().Upsert(databaseId, alice);
+            group.Repository().ChangeGrants(group.Head, alice, [], [group.In(group.A)]);
+            group.Projections().Upsert(group.In(group.A), alice);
             Assert.Null(users.FindAccount(databaseId, group.A, "alice"));
             Assert.Null(users.FindAccount(databaseId, group.A, alice));
         }
@@ -400,22 +482,22 @@ namespace Polhem.Repository.UnitTests
         {
             Guid alice = group.InsertUser(group.Head, "alice"), carol = group.InsertUser(group.Head, "carol");
             string databaseId = group.DatabaseOf(group.A);
-            group.Repository().ChangeGrants(alice, [group.In(group.A), group.In(group.B)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A), group.In(group.B)], []);
             var projections = group.Projections();
 
-            Assert.False(projections.Upsert(databaseId, alice));
-            Assert.False(projections.Upsert(group.DatabaseOf(group.B), alice));
-            Assert.False(projections.Refresh(databaseId, carol));
+            Assert.False(projections.Upsert(group.In(group.A), alice));
+            Assert.False(projections.Upsert(group.In(group.B), alice));
+            Assert.False(projections.Refresh(group.In(group.A), carol));
             Assert.Null(group.Projection(carol));
 
             group.UpdateIn(group.Head, alice, (SysFields.Name, "Alice Renamed"), ("enabled", false));
-            Assert.True(projections.Refresh(databaseId, alice));
+            Assert.True(projections.Refresh(group.In(group.A), alice));
             Assert.Equal(("Alice Renamed", false, true), group.Projection(alice));
 
             // An account of the company itself with the same row id is never turned into a copy.
             Guid own = group.InsertUser(group.A, "own");
             group.InsertUser(group.Head, "twin", rowId: own);
-            Assert.Throws<InvalidOperationException>(() => projections.Upsert(databaseId, own));
+            Assert.Throws<InvalidOperationException>(() => projections.Upsert(group.In(group.A), own));
             Assert.Equal(("own", true, false), group.Projection(own));
 
             // Grants of one account to companies in one database at the same time write one copy. The shared in-memory SQLite
@@ -425,7 +507,7 @@ namespace Polhem.Repository.UnitTests
                 for (int round = 0; round < 5; round++)
                 {
                     Guid dora = group.InsertUser(group.Head, "dora" + round);
-                    Parallel.For(0, 4, _ => group.Projections().Upsert(databaseId, dora));
+                    Parallel.For(0, 4, _ => group.Projections().Upsert(group.In(group.A), dora));
                     Assert.Equal(("dora" + round, true, true), group.Projection(dora));
                 }
             }
@@ -442,9 +524,9 @@ namespace Polhem.Repository.UnitTests
             group.InsertUser(group.Head, "erin");
             Guid gone = group.InsertUser(group.Head, "gone"), own = group.InsertUser(group.A, "own");
             foreach (Guid rowId in new[] { alice, bella, carol, dora, gone })
-                group.Repository().ChangeGrants(rowId, [group.In(group.A)], []);
+                group.Repository().ChangeGrants(group.Head, rowId, [group.In(group.A)], []);
             group.Repository().SetGrantEnabled(group.A, carol, false);
-            group.Repository().ChangeGrants(dora, [], [group.In(group.A)]);
+            group.Repository().ChangeGrants(group.Head, dora, [], [group.In(group.A)]);
 
             // Two copies hold each other's login id, one is missing, one is outdated without a grant, and the last one's
             // account is gone while another account has taken its login id.
@@ -455,7 +537,7 @@ namespace Polhem.Repository.UnitTests
             group.UpdateIn(group.A, dora, (SysFields.Name, "Outdated"));
             group.DeleteIn(group.Head, gone);
             Guid heir = group.InsertUser(group.Head, "gone");
-            group.Repository().ChangeGrants(heir, [group.In(group.A)], []);
+            group.Repository().ChangeGrants(group.Head, heir, [group.In(group.A)], []);
             group.DeleteIn(group.A, heir);
 
             Assert.Equal(5, group.Projections().Rebuild(group.In(group.A)));
@@ -477,7 +559,7 @@ namespace Polhem.Repository.UnitTests
         private static void FormsRefuseProjections(Group group)
         {
             Guid alice = group.InsertUser(group.Head, "alice");
-            group.Repository().ChangeGrants(alice, [group.In(group.A)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
             var form = group.Form(SysProgIds.User, group.A);
 
             Assert.Empty(form.GetList("sys_id", null, null).Table!.Rows);
@@ -501,38 +583,38 @@ namespace Polhem.Repository.UnitTests
             }
 
             // The company's database does not answer.
-            Assert.NotNull(Record.Exception(() => group.Repository().ChangeGrants(alice,
+            Assert.NotNull(Record.Exception(() => group.Repository().ChangeGrants(group.Head, alice,
                 [group.In(group.B), new CompanyDatabase(group.A, "no_such_database")], [])));
             AssertNothingGranted();
 
             // The roles are cleared and then the projection cannot be written.
             group.InsertRole(group.A, "stale", alice);
             group.InsertUser(group.A, "blocker", rowId: alice);
-            Assert.Throws<InvalidOperationException>(() => group.Repository().ChangeGrants(alice, [group.In(group.B), group.In(group.A)], []));
+            Assert.Throws<InvalidOperationException>(() => group.Repository().ChangeGrants(group.Head, alice, [group.In(group.B), group.In(group.A)], []));
             AssertNothingGranted();
 
             // The next attempt finds nothing in its way.
             group.DeleteIn(group.A, alice);
-            Assert.Equal(2, group.Repository().ChangeGrants(alice, [group.In(group.B), group.In(group.A)], []).Added.Count);
+            Assert.Equal(2, group.Repository().ChangeGrants(group.Head, alice, [group.In(group.B), group.In(group.A)], []).Added.Count);
             Assert.Equal(0, group.Count("st_user_role", group.A));
         }
 
         private static void LeftoverRolesAreDeleted(Group group)
         {
             Guid alice = group.InsertUser(group.Head, "alice");
-            group.Repository().ChangeGrants(alice, [group.In(group.A)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
             group.InsertRole(group.A, "acct", alice);
 
             // The caller deletes the grant and then fails to delete the roles.
-            group.Repository().ChangeGrants(alice, [], [group.In(group.A)]);
+            group.Repository().ChangeGrants(group.Head, alice, [], [group.In(group.A)]);
             Assert.Equal(1, group.Count("st_user_role", group.A));
             Assert.Null(group.Users().FindAccount(group.DatabaseOf(group.A), group.A, "alice"));
 
-            var again = group.Repository().ChangeGrants(alice, [], [group.In(group.A)]);
+            var again = group.Repository().ChangeGrants(group.Head, alice, [], [group.In(group.A)]);
             Assert.Empty(again.Removed);
             Assert.Equal(group.A, Assert.Single(again.RolesToDelete).CompanyId);
 
-            group.Repository().ChangeGrants(alice, [group.In(group.A)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
             Assert.Empty(Assert.Single(group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A)).RoleNames);
             Assert.Throws<ArgumentException>(() => group.Repository().DeleteRoles(group.In(group.Head), alice));
         }
@@ -540,7 +622,7 @@ namespace Polhem.Repository.UnitTests
         private static void OwnAccountWins(Group group)
         {
             Guid alice = group.InsertUser(group.Head, "alice");
-            group.Repository().ChangeGrants(alice, [group.In(group.A)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
             Guid own = group.InsertUser(group.A, "Alice");
             string databaseId = group.DatabaseOf(group.A);
 
@@ -553,14 +635,101 @@ namespace Polhem.Repository.UnitTests
         private static void HeadDatabaseUnavailable(Group group)
         {
             Guid alice = group.InsertUser(group.Head, "alice"), bob = group.InsertUser(group.A, "bob");
-            group.Repository().ChangeGrants(alice, [group.In(group.A)], []);
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
             string databaseId = group.DatabaseOf(group.A);
-            var users = group.Users(headDatabaseId: "no_such_database");
+            group.SetHeadDatabase("no_such_database");
+            var users = group.Users();
 
             Assert.Equal(bob, users.FindAccount(databaseId, group.A, "bob")?.RowId);
             Assert.Equal(bob, users.FindAccount(databaseId, group.A, bob)?.RowId);
             Assert.False(users.VerifyPassword(databaseId, bob, "wrong", out _));
             Assert.NotNull(Record.Exception(() => users.FindAccount(databaseId, group.A, "alice")));
+        }
+
+        // The grants stay stored while the company is moved without the check, which is what a tenant row edited by hand leaves.
+        private static void OtherTenantIsApart(Group group)
+        {
+            Guid alice = group.InsertUser(group.Head, "alice");
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
+            string databaseId = group.DatabaseOf(group.A);
+            Assert.Equal(alice, group.Users().FindAccount(databaseId, group.A, "alice")?.RowId);
+
+            // A tenant of its own, one that does not exist, and none.
+            group.AddOtherTenant();
+            foreach (string tenantId in new[] { group.OtherTenant, "nosuch", string.Empty })
+            {
+                group.Move(group.A, tenantId);
+
+                Assert.Null(group.Users().FindAccount(databaseId, group.A, "alice"));
+                Assert.Null(group.Users().FindAccount(databaseId, group.A, alice));
+                Assert.Empty(group.Users().ListAccessible(databaseId, group.A));
+                Assert.Empty(group.Repository().ListGroupAccounts(databaseId, group.A));
+                Assert.NotNull(Record.Exception(() => group.Repository().SetGrantEnabled(group.A, alice, true)));
+                Assert.NotNull(Record.Exception(() => group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A), group.In(group.B)], [])));
+                Assert.Equal(0, group.Count("st_user_access", group.B));
+            }
+
+            // The head company without a tenant leads nobody, whatever the tenant row says.
+            group.Move(group.A, string.Empty);
+            group.Move(group.Head, string.Empty);
+            Assert.Null(group.Users().FindAccount(databaseId, group.A, "alice"));
+            Assert.Equal(alice, group.Users().FindAccount(group.DatabaseOf(group.Head), group.Head, "alice")?.RowId);
+        }
+
+        private static void TenantChangeNeedsNoGrants(Group group)
+        {
+            Guid alice = group.InsertUser(group.Head, "alice");
+            var tenants = group.Tenants();
+            Assert.True(tenants.AddTenant(group.OtherTenant, "Other"));
+            Assert.False(tenants.AddTenant(group.OtherTenant, "Again"));
+            Assert.Equal(TenantChangeOutcome.TenantNotFound, tenants.SetCompanyTenant(group.A, "nosuch"));
+            Assert.Equal(TenantChangeOutcome.CompanyNotFound, tenants.SetCompanyTenant("nosuch", group.OtherTenant));
+            Assert.Equal(TenantChangeOutcome.CompanyIsHead, tenants.SetCompanyTenant(group.Head, group.OtherTenant));
+
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
+            foreach (bool enabled in new[] { true, false })
+            {
+                group.Repository().SetGrantEnabled(group.A, alice, enabled);
+                Assert.Equal(TenantChangeOutcome.GrantsExist, tenants.SetCompanyTenant(group.A, group.OtherTenant));
+                Assert.Equal(TenantChangeOutcome.GrantsExist, tenants.SetHeadCompany(group.Head, string.Empty));
+                Assert.Equal(TenantChangeOutcome.GrantsExist, tenants.SetHeadCompany(group.Head, group.B));
+            }
+
+            // A company nobody was let into can move, and then cannot lead the tenant it left.
+            Assert.Equal(TenantChangeOutcome.Changed, tenants.SetCompanyTenant(group.B, group.OtherTenant));
+            Assert.Equal(TenantChangeOutcome.CompanyNotInTenant, tenants.SetHeadCompany(group.Head, group.B));
+
+            // Without an answer about the grants nothing changes, and the company's own database is not asked.
+            group.Repository().ChangeGrants(group.Head, alice, [], [group.In(group.A)]);
+            group.SetHeadDatabase("no_such_database");
+            Assert.Equal(TenantChangeOutcome.HeadCompanyUnavailable, tenants.SetCompanyTenant(group.A, group.OtherTenant));
+            Assert.Equal(TenantChangeOutcome.HeadCompanyUnavailable, tenants.SetHeadCompany(group.Head, string.Empty));
+            var before = Assert.Single(tenants.GetTenants(), tenant => tenant.TenantId == group.Head);
+            Assert.Equal((group.Head, 2), (before.HeadCompanyId, before.CompanyCount));
+
+            group.SetHeadDatabase(group.DatabaseOf(group.Head));
+            Assert.Equal(TenantChangeOutcome.Changed, tenants.SetCompanyTenant(group.A, group.OtherTenant));
+            Assert.Equal(TenantChangeOutcome.Changed, tenants.SetHeadCompany(group.Head, string.Empty));
+            Assert.Equal(TenantChangeOutcome.Changed, tenants.SetCompanyTenant(group.Head, group.OtherTenant));
+            Assert.Equal(TenantChangeOutcome.Changed, tenants.SetHeadCompany(group.OtherTenant, group.A));
+            var after = Assert.Single(tenants.GetTenants(), tenant => tenant.TenantId == group.OtherTenant);
+            Assert.Equal((group.A, 3), (after.HeadCompanyId, after.CompanyCount));
+        }
+
+        private static void DisabledHeadLetsNobodyIn(Group group)
+        {
+            Guid alice = group.InsertUser(group.Head, "alice"), bob = group.InsertUser(group.A, "bob");
+            group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []);
+            string databaseId = group.DatabaseOf(group.A);
+
+            group.SetHeadEnabled(false);
+            Assert.Null(group.Users().FindAccount(databaseId, group.A, "alice"));
+            Assert.Equal(bob, group.Users().FindAccount(databaseId, group.A, "bob")?.RowId);
+            // The login id stays taken, because the grant counts again once the head company is enabled.
+            Assert.NotNull(Record.Exception(() => group.SaveNewAccount(group.A, "alice")));
+
+            group.SetHeadEnabled(true);
+            Assert.Equal(alice, group.Users().FindAccount(databaseId, group.A, "alice")?.RowId);
         }
 
         /// <summary>A head company, <c>a</c> in the database the layout says, and <c>b</c> next to the head company.</summary>
@@ -578,22 +747,76 @@ namespace Polhem.Repository.UnitTests
             public string Head => "h" + _suffix;
             public string A => "a" + _suffix;
             public string B => "b" + _suffix;
+            public string OtherTenant => "o" + _suffix;
             public bool ComparesIgnoringCase => HeadType is DatabaseType.SQLServer or DatabaseType.MySQL or DatabaseType.SQLite;
 
-            private IRepositoryContext Context(bool isGroup = true, string? headDatabaseId = null)
+            private DatabaseType CommonType => databaseType;
+            private DbAccess Common => fx.NewDbAccess(TestDbConventions.GetDatabaseId(CommonType, DbCategoryIds.Common));
+
+            public global::System.Data.Common.DbConnection OpenCommon()
+            {
+                var connection = fx.GetRequiredService<IDbConnectionManager>().CreateConnection(TestDbConventions.GetDatabaseId(CommonType, DbCategoryIds.Common));
+                connection.Open();
+                return connection;
+            }
+
+            /// <summary>Stores the companies as one tenant led by <c>h</c>.</summary>
+            public void Store()
+            {
+                foreach (string companyId in new[] { Head, A, B }) { InsertCompany(companyId); }
+                TestGroup.Form(Common, Head, Head, Head, A, B);
+            }
+
+            /// <summary>Leaves the companies without a tenant.</summary>
+            public void Dissolve() => TestGroup.Dissolve(Common, Head);
+
+            /// <summary>Forms the tenant again after <see cref="Dissolve"/>.</summary>
+            public void Form() => TestGroup.Form(Common, Head, Head, Head, A, B);
+
+            /// <summary>Moves a company to another tenant, or to none, without the check of the grants.</summary>
+            public void Move(string companyId, string tenantId) => TestGroup.Move(Common, companyId, tenantId);
+
+            /// <summary>Adds a tenant without a head company.</summary>
+            public void AddOtherTenant() => TestGroup.Form(Common, OtherTenant, string.Empty);
+
+            /// <summary>Names another database for the head company.</summary>
+            public void SetHeadDatabase(string databaseId) => SetHead("company_database_id", databaseId);
+
+            public void SetHeadEnabled(bool enabled) => SetHead("enabled", enabled);
+
+            private void SetHead(string column, object value)
+            {
+                string Q(string identifier) => CommonType.QuoteIdentifier(identifier);
+                Common.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                    $"UPDATE {Q("st_company")} SET {Q(column)} = {{0}} WHERE {Q("sys_id")} = {{1}}", value, Head));
+            }
+
+            private void InsertCompany(string companyId)
+            {
+                string Q(string identifier) => CommonType.QuoteIdentifier(identifier);
+                string[] columns = [SysFields.RowId, SysFields.Id, SysFields.Name, "company_database_id", "number_formats_xml", "default_currency",
+                    "cash_rounding_xml", "allowed_currencies_xml", "enabled"];
+                Common.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                    $"INSERT INTO {Q("st_company")} ({string.Join(", ", columns.Select(Q))}) VALUES ({{0}}, {{1}}, {{2}}, {{3}}, {{4}}, {{5}}, {{6}}, {{7}}, {{8}})",
+                    Guid.NewGuid(), companyId, companyId, DatabaseOf(companyId), string.Empty, "USD", string.Empty, string.Empty, true));
+            }
+
+            private IRepositoryContext Context()
                 => TestRepositoryContext.Create(
                     fx.GetRequiredService<IDbConnectionManager>(),
                     defineAccess: fx.GetRequiredService<IDefineAccess>(),
                     dbAccessFactory: fx.GetRequiredService<IDbAccessFactory>(),
+                    router: new ProviderScopedRouter(CommonType),
                     services: new TestOverrideServiceProvider(TestRepositoryContext.CreateServices(),
-                        (typeof(GroupDeployment), TestGroup.Deployment(Head, isGroup)),
-                        (typeof(ICompanyInfoService), new TestCompanyInfoService((Head, headDatabaseId ?? DatabaseOf(Head))))));
+                        (typeof(ICompanyInfoService), new TestCompanyInfoService(DatabaseOf(Head), Head, A, B))));
 
-            public CompanyUserAccessRepository Repository(bool isGroup = true) => new(Context(isGroup), Guid.Empty, string.Empty);
+            public CompanyUserAccessRepository Repository() => new(Context(), Guid.Empty, string.Empty);
 
-            public CompanyUserRepository Users(string? headDatabaseId = null) => new(Context(headDatabaseId: headDatabaseId), Guid.Empty, string.Empty);
+            public CompanyUserRepository Users() => new(Context(), Guid.Empty, string.Empty);
 
             public CompanyUserProjection Projections() => new(Context(), Guid.Empty, string.Empty);
+
+            public TenantRepository Tenants() => new(Context(), Guid.Empty, string.Empty);
 
             public DataFormRepository Form(string progId, string companyId)
                 => new(Context(), progId, fx.GetRequiredService<IDefineAccess>().GetFormSchema(progId), DatabaseOf(companyId), companyId);
@@ -687,6 +910,11 @@ namespace Polhem.Repository.UnitTests
 
             public void Delete()
             {
+                Dissolve();
+                TestGroup.Dissolve(Common, OtherTenant);
+                string C(string identifier) => CommonType.QuoteIdentifier(identifier);
+                Common.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                    $"DELETE FROM {C("st_company")} WHERE {C(SysFields.Id)} IN ({{0}}, {{1}}, {{2}})", Head, A, B));
                 foreach (string holder in new[] { Head, A })
                 {
                     string Q(string identifier) => TypeOf(holder).QuoteIdentifier(identifier);
