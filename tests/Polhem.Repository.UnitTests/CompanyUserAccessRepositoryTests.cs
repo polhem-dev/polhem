@@ -154,6 +154,105 @@ namespace Polhem.Repository.UnitTests
             }
         }
 
+        [DbTheory(DatabaseType.SQLServer)]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("A grant can be deleted while a list of grants waits for it, and the list then goes on without it")]
+        public Task GrantList_GrantDeletedMeanwhile_DoesNotDeadlock(bool ofAccount)
+            => RunListDuringDelete("st_user_access", "enabled = 0", (group, alice) => ofAccount
+                ? [.. group.Repository().ListGrants(group.Head, alice).Select(grant => grant.CompanyId)]
+                : [.. group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A).Select(row => row.Account.UserId)]);
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A role can be deleted while the list of group accounts waits for its name, and the list then shows the role id")]
+        public Task ListGroupAccounts_RoleDeletedMeanwhile_DoesNotDeadlock()
+            => RunListDuringDelete("st_role", "sys_name = 'x'",
+                (group, _) => [.. Assert.Single(group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A)).RoleNames], "acct");
+
+        // The writer changes the row of company `a` first and deletes it once the list waits; an update that changes nothing does not
+        // make every reader wait. The updated column is in no index, so a
+        // list that reads an index and then the row has locked the row's key in the index by then, and the delete needs that key.
+        private async Task RunListDuringDelete(string table, string assignment, Func<Group, Guid, string[]> list, params string[] expected)
+        {
+            Group group = new(_fx, DatabaseType.SQLServer, DatabaseLayout.Shared);
+            using var held = TestGroup.HoldDatabase(DatabaseType.SQLServer);
+            try
+            {
+                group.Store();
+                Guid alice = group.InsertUser(group.Head, "alice");
+                group.InsertGrant(group.A, alice);
+                group.InsertRole(group.A, "acct", alice);
+                // SQL Server scans a table with few rows whatever the query says, and a scan locks no index.
+                group.InsertManyRoles(group.B);
+                using var connection = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection(group.DatabaseOf(group.A));
+                await connection.OpenAsync();
+                using var transaction = connection.BeginTransaction();
+                var writer = new DbAccess(connection, DatabaseType.SQLServer);
+
+                writer.Execute(new DbCommandSpec(DbCommandKind.NonQuery, $"UPDATE {table} SET {assignment} WHERE sys_company_id = {{0}}", group.A), transaction);
+                var reading = Task.Run(() => list(group, alice));
+                Assert.True(SpinWait.SpinUntil(() => IsWaitedFor(writer, transaction, table), TimeSpan.FromSeconds(15)), "The list never waited for the row.");
+                writer.Execute(new DbCommandSpec(DbCommandKind.NonQuery, $"DELETE FROM {table} WHERE sys_company_id = {{0}}", group.A), transaction);
+                await transaction.CommitAsync();
+
+                Assert.Equal(expected, await reading.WaitAsync(TimeSpan.FromSeconds(30)));
+            }
+            finally
+            {
+                group.Delete();
+            }
+        }
+
+        private static bool IsWaitedFor(DbAccess writer, global::System.Data.Common.DbTransaction transaction, string table)
+            => ValueUtilities.CInt(writer.Execute(new DbCommandSpec(DbCommandKind.Scalar,
+                "SELECT COUNT(*) FROM sys.dm_exec_requests r CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) t " +
+                "WHERE r.blocking_session_id = @@SPID AND t.text LIKE {0}", $"%{table}%"), transaction).Scalar!) > 0;
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("Group accounts are ordered by login id without regard to case, also when one statement cannot name them all")]
+        public void ListGroupAccounts_MoreThanOneStatement_OrderedByLoginId()
+        {
+            Group group = new(_fx, DatabaseType.SQLite, DatabaseLayout.Shared);
+            using var held = TestGroup.HoldDatabase(DatabaseType.SQLite);
+            try
+            {
+                group.Store();
+                string[] expected = [.. Enumerable.Range(0, 501).Select(n => (n % 2 == 0 ? "u" : "U") + n.ToString("D3", global::System.Globalization.CultureInfo.InvariantCulture))];
+                foreach (string userId in expected.Reverse()) { group.InsertGrant(group.A, group.InsertUser(group.Head, userId)); }
+
+                Assert.Equal(expected, group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A).Select(row => row.Account.UserId));
+            }
+            finally
+            {
+                group.Delete();
+            }
+        }
+
+        // PostgreSQL, because it tells two role ids apart by case.
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("Each group account shows the name of its own role when two role ids differ only by case")]
+        public void ListGroupAccounts_RoleIdsDifferByCase_ShowsOwnRole()
+        {
+            Group group = new(_fx, DatabaseType.PostgreSQL, DatabaseLayout.Shared);
+            using var held = TestGroup.HoldDatabase(DatabaseType.PostgreSQL);
+            try
+            {
+                group.Store();
+                Guid alice = group.InsertUser(group.Head, "alice"), bob = group.InsertUser(group.Head, "bob");
+                group.InsertGrant(group.A, alice);
+                group.InsertGrant(group.A, bob);
+                group.InsertRole(group.A, "acct", alice);
+                group.InsertRole(group.A, "ACCT", bob);
+
+                Assert.Equal(["Role acct", "Role ACCT"],
+                    group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A).Select(row => Assert.Single(row.RoleNames)));
+            }
+            finally
+            {
+                group.Delete();
+            }
+        }
+
         // PostgreSQL, because its readers do not wait for the lock: the grant is stored before the change of the tenant commits.
         [DbFact(DatabaseType.PostgreSQL)]
         [DisplayName("A grant stored while the tenant loses its head company is taken back")]
@@ -855,6 +954,12 @@ namespace Polhem.Repository.UnitTests
                 Guid role = Insert("st_role", companyId, Guid.NewGuid(), (SysFields.Id, roleId), (SysFields.Name, "Role " + roleId));
                 Insert("st_user_role", companyId, Guid.NewGuid(), (SysFields.MasterRowId, role), ("user_rowid", userRowId), ("role_id", roleId));
             }
+
+            /// <summary>Stores enough roles for SQL Server to look a role up through an index.</summary>
+            public void InsertManyRoles(string companyId)
+                => Execute(companyId, "INSERT INTO st_role (sys_rowid, sys_company_id, sys_id, sys_name) " +
+                    "SELECT NEWID(), {0}, n, n FROM (SELECT TOP 5000 ROW_NUMBER() OVER (ORDER BY a.object_id) AS n " +
+                    "FROM sys.all_columns a CROSS JOIN sys.all_columns b) numbers", companyId);
 
             private Guid Insert(string table, string companyId, Guid rowId, params (string Column, object Value)[] values)
             {
