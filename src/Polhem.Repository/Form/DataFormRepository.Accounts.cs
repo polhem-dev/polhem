@@ -35,7 +35,7 @@ namespace Polhem.Repository.Form
         private Action<DbTransaction>? BuildLoginIdCheck(DbAccess dbAccess, FormTable masterTable, DataSet dataSet)
         {
             if (!IsCompanyForm || !StringUtilities.IsEquals(DbTableNameOf(masterTable), GroupAccountGrants.UserTable)) { return null; }
-            if (GroupAccountGrants.HeadForUniqueness(Context) is not { } head
+            if (GroupAccountGrants.HeadForUniqueness(Context, CompanyId) is not { } head
                 || string.Equals(head.CompanyId, CompanyId, StringComparison.OrdinalIgnoreCase)
                 || dataSet.Tables[masterTable.TableName] is not { } table || !table.Columns.Contains(SysFields.Id))
             {

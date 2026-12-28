@@ -21,6 +21,12 @@ namespace Polhem.Api.Contracts.System
         string CompanyDatabaseId { get; }
 
         /// <summary>
+        /// Gets the tenant the company is to belong to, an existing one. Blank in a deployment that serves one
+        /// organization, where every company belongs to the same tenant.
+        /// </summary>
+        string TenantId { get; }
+
+        /// <summary>
         /// Gets the login id of the company's first administrator.
         /// </summary>
         string AdministratorId { get; }

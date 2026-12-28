@@ -45,6 +45,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
                             {
                                 CompanyId = request.CompanyId,
                                 CompanyName = request.CompanyId == OtherCompany ? "Globex" : "Acme Corp",
+                                IsInGroup = IsInGroup,
                                 IsHeadCompany = IsHeadCompany,
                             },
                         }
@@ -68,15 +69,6 @@ namespace Polhem.Web.Blazor.BehaviorTests
                     PasswordChanges.Add(request.NewPassword);
                     return new ChangePasswordResponse();
                 })
-                .On<GetCommonConfigurationRequest>($"{SysProgIds.System}.{SystemActions.GetCommonConfiguration}", _ =>
-                {
-                    ConfigurationReads++;
-                    if (ConfigurationFailure is not null) throw new UserMessageException(ConfigurationFailure);
-                    return new GetCommonConfigurationResponse
-                    {
-                        CommonConfiguration = XmlCodec.Serialize(new CommonConfiguration { IsGroupDeployment = IsGroupDeployment }),
-                    };
-                })
                 .On<GetDefineRequest>($"{SysProgIds.System}.{SystemActions.GetDefine}",
                     _ => MenuFailure is not null
                         ? throw new UserMessageException(MenuFailure)
@@ -89,17 +81,11 @@ namespace Polhem.Web.Blazor.BehaviorTests
         /// <summary>The password the backend accepts as the current one when a user changes it.</summary>
         public const string CurrentPassword = "secret";
 
-        /// <summary>Gets or sets whether the server's companies form a group.</summary>
-        public bool IsGroupDeployment { get; set; }
+        /// <summary>Gets or sets whether the company signed in to belongs to a group.</summary>
+        public bool IsInGroup { get; set; }
 
         /// <summary>Gets or sets whether the company signed in to is the head company.</summary>
         public bool IsHeadCompany { get; set; }
-
-        /// <summary>Gets or sets the message the server refuses to give its configuration with, or <c>null</c>.</summary>
-        public string? ConfigurationFailure { get; set; }
-
-        /// <summary>Gets how often the server was asked for its configuration.</summary>
-        public int ConfigurationReads { get; private set; }
 
         /// <summary>Gets the passwords users changed theirs to, in order.</summary>
         public List<string> PasswordChanges { get; } = [];

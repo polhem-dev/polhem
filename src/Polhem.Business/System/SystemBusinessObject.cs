@@ -63,10 +63,10 @@ namespace Polhem.Business.System
             string xml = commonConfiguration.ToXml();
             // The settings file may have been edited since the host started. The client is told what the server runs with.
             // The cached settings are shared, so the correction goes on a copy.
-            if (Services.GetService<GroupDeployment>() is { } group && group.IsGroup != commonConfiguration.IsGroupDeployment)
+            if (Services.GetService<DeploymentTenancy>() is { } tenancy && tenancy.IsMultiTenant != commonConfiguration.IsMultiTenant)
             {
                 var running = XmlCodec.Deserialize<CommonConfiguration>(xml)!;
-                running.IsGroupDeployment = group.IsGroup;
+                running.IsMultiTenant = tenancy.IsMultiTenant;
                 xml = running.ToXml();
             }
             return new GetCommonConfigurationResult() { CommonConfiguration = xml };

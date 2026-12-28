@@ -112,13 +112,13 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Theory]
-        [InlineData(true, false, true, 1)]
-        [InlineData(false, false, false, 1)]
-        [InlineData(true, true, false, 0)]
-        [DisplayName("The menu has the group accounts page after the account form when the server says its companies form a group, except in the head company")]
-        public void Menu_GroupAccounts_FollowsServer(bool isGroup, bool isHead, bool expected, int reads)
+        [InlineData(true, false, true)]
+        [InlineData(false, false, false)]
+        [InlineData(true, true, false)]
+        [DisplayName("The menu has the group accounts page after the account form when the company belongs to a group, except in the head company")]
+        public void Menu_GroupAccounts_FollowsCompany(bool isGroup, bool isHead, bool expected)
         {
-            _backend.IsGroupDeployment = isGroup;
+            _backend.IsInGroup = isGroup;
             _backend.IsHeadCompany = isHead;
             _backend.Menu = new MenuSettings();
             _backend.Menu.Items!.Add(new MenuEntry("user", SysProgIds.User, "Users"));
@@ -129,22 +129,6 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
             string[] links = [.. cut.FindAll(LinkSelector).Select(link => link.GetAttribute("href")!)];
             Assert.Equal(expected ? ["form/User", "form/User-GroupAccounts", "form/Role"] : ["form/User", "form/Role"], links);
-            Assert.Equal(reads, _backend.ConfigurationReads);
-        }
-
-        [Fact]
-        [DisplayName("The menu stays when the server does not say whether its companies form a group")]
-        public void Menu_ConfigurationFails_KeepsForms()
-        {
-            _backend.ConfigurationFailure = "Not now.";
-            _backend.Menu = new MenuSettings();
-            _backend.Menu.Items!.Add(new MenuEntry("user", SysProgIds.User, "Users"));
-            var cut = RenderLayout();
-
-            SignInToMenu(cut);
-
-            Assert.Equal(["form/User"], cut.FindAll(LinkSelector).Select(link => link.GetAttribute("href")));
-            Assert.Equal(1, _backend.ConfigurationReads);
         }
 
         [Fact]

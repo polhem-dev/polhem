@@ -24,52 +24,139 @@ namespace Polhem.Repository.System
         internal const string UserRowIdColumn = "user_rowid";
         internal const string EnabledColumn = "enabled";
 
-        /// <summary>
-        /// Gets the head company whose accounts may be granted to other companies, or <c>null</c> when this deployment
-        /// honours no grant.
-        /// </summary>
-        /// <param name="ctx">The repository context.</param>
-        /// <remarks>
-        /// WARNING: a missing <see cref="GroupDeployment"/> counts as no group. Honouring grants without it would let a row
-        /// left in the table open a company of a deployment that is not a group.
-        /// </remarks>
-        internal static string? HeadCompanyOf(IRepositoryContext ctx)
-            => ctx.Services.GetService(typeof(GroupDeployment)) is GroupDeployment { IsGroup: true } group
-               && group.HeadCompanyId.Length > 0
-                ? group.HeadCompanyId
-                : null;
+        internal const string CompanyTable = "st_company";
+        internal const string TenantTable = "st_tenant";
+        internal const string TenantIdColumn = "tenant_id";
+        internal const string HeadCompanyIdColumn = "head_company_id";
+        internal const string DatabaseIdColumn = "company_database_id";
 
         /// <summary>
-        /// Gets the head company with the database that holds its accounts and the grants, or <c>null</c> when this deployment
-        /// honours no grant, which includes a head company that is disabled.
+        /// Gets the head company whose accounts may enter a company, with the database that holds those accounts and the
+        /// grants, or <c>null</c> when no grant to the company counts: its tenant has no head company, or that one is disabled.
         /// </summary>
         /// <param name="ctx">The repository context.</param>
-        internal static CompanyDatabase? HeadOf(IRepositoryContext ctx)
-            => HeadCompanyOf(ctx) is { } headCompanyId
-               && (ctx.Services.GetService(typeof(ICompanyInfoService)) as ICompanyInfoService)?.Get(headCompanyId) is { } company
-               && StringUtilities.IsNotEmpty(company.CompanyDatabaseId)
-                ? new CompanyDatabase(headCompanyId, company.CompanyDatabaseId)
-                : null;
+        /// <param name="companyId">The company; for the head company itself the answer is that company.</param>
+        /// <remarks>
+        /// WARNING: this is what keeps the tenants apart. It is read from the database every time and not from the company cache,
+        /// so a sign-in on one server sees at once that another one moved the company to a different tenant. A company without
+        /// a tenant, or with one that does not exist, has no head company, and a head company that is not in the tenant itself
+        /// counts as none.
+        /// </remarks>
+        internal static CompanyDatabase? HeadOf(IRepositoryContext ctx, string companyId)
+            => ReadHead(ctx, companyId) is { Enabled: true } head ? head.Company : null;
 
         /// <summary>
         /// Gets the head company like <see cref="HeadOf"/>, also while it is disabled.
         /// </summary>
         /// <param name="ctx">The repository context.</param>
+        /// <param name="companyId">The company.</param>
         /// <remarks>
         /// For the writers that keep login ids unique: the grants of a disabled head company count again once it is enabled, so
         /// an account must not take the login id of one meanwhile.
         /// </remarks>
-        internal static CompanyDatabase? HeadForUniqueness(IRepositoryContext ctx)
+        internal static CompanyDatabase? HeadForUniqueness(IRepositoryContext ctx, string companyId) => ReadHead(ctx, companyId)?.Company;
+
+        /// <summary>
+        /// Gets the head company of a tenant, enabled or not, for a company that is not stored yet.
+        /// </summary>
+        /// <param name="ctx">The repository context.</param>
+        /// <param name="tenantId">The tenant; blank for a company that will have none.</param>
+        internal static CompanyDatabase? HeadOfTenant(IRepositoryContext ctx, string tenantId)
         {
-            if (HeadOf(ctx) is { } enabled) { return enabled; }
-            if (HeadCompanyOf(ctx) is not { } headCompanyId) { return null; }
-            var dbAccess = ctx.DbAccessFactory.Create(ctx.Router.Resolve(DbScope.Common, SessionCompanyScope.None));
-            string Q(string identifier) => dbAccess.DatabaseType.QuoteIdentifier(identifier);
-            var scalar = dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar,
-                $"SELECT {Q("company_database_id")} FROM {Q("st_company")} WHERE {Q(SysFields.Id)} = {{0}}", headCompanyId)).Scalar;
-            string databaseId = scalar is null or DBNull ? string.Empty : ValueUtilities.CStr(scalar).Trim();
-            return databaseId.Length > 0 ? new CompanyDatabase(headCompanyId, databaseId) : null;
+            if (string.IsNullOrWhiteSpace(tenantId)) { return null; }
+            return ReadHeadOfTenant(CommonAccess(ctx), tenantId)?.Company;
         }
+
+        /// <summary>
+        /// Gets the database of a company's head company as the company cache has it, or an empty string when the company is in
+        /// no group.
+        /// </summary>
+        /// <param name="ctx">The repository context.</param>
+        /// <param name="companyId">The company.</param>
+        /// <remarks>
+        /// WARNING: for showing names only. The cache of another server can be out of date, so nothing that lets anyone in may
+        /// go by it.
+        /// </remarks>
+        internal static string CachedHeadDatabaseOf(IRepositoryContext ctx, string companyId)
+            => (ctx.Services.GetService(typeof(ICompanyInfoService)) as ICompanyInfoService)?.Get(companyId)?.HeadCompanyDatabaseId ?? string.Empty;
+
+        private static (CompanyDatabase Company, bool Enabled)? ReadHead(IRepositoryContext ctx, string companyId)
+        {
+            var dbAccess = CommonAccess(ctx);
+            return ReadHeadOfTenant(dbAccess, ReadTenantId(dbAccess, companyId));
+        }
+
+        private static string ReadTenantId(DbAccess dbAccess, string companyId)
+        {
+            string Q(string identifier) => dbAccess.DatabaseType.QuoteIdentifier(identifier);
+            return Column(dbAccess, null, $"SELECT {Q(TenantIdColumn)} FROM {Q(CompanyTable)} WHERE {Q(SysFields.Id)} = {{0}}", CompanyInfo.NormalizeId(companyId))
+                .Select(value => ValueUtilities.CStr(value).Trim()).FirstOrDefault(string.Empty);
+        }
+
+        /// <summary>
+        /// Reads the head company of a tenant and whether it is enabled; <c>null</c> when it has none, or one outside the tenant or
+        /// without a database.
+        /// </summary>
+        /// <param name="dbAccess">The access to the common database.</param>
+        /// <param name="tenantId">The tenant; blank gives <c>null</c>, so a row with a blank id does not join the companies without a tenant.</param>
+        /// <remarks>
+        /// IMPORTANT: one row per statement and no join. A join can hold the company's row on SQL Server while it waits for the
+        /// tenant's, and a company that changes its tenant locks the two the other way round.
+        /// </remarks>
+        internal static (CompanyDatabase Company, bool Enabled)? ReadHeadOfTenant(DbAccess dbAccess, string tenantId)
+        {
+            if (string.IsNullOrWhiteSpace(tenantId)) { return null; }
+            string Q(string identifier) => dbAccess.DatabaseType.QuoteIdentifier(identifier);
+            string headCompanyId = Column(dbAccess, null, $"SELECT {Q(HeadCompanyIdColumn)} FROM {Q(TenantTable)} WHERE {Q(SysFields.Id)} = {{0}}", tenantId)
+                .Select(value => ValueUtilities.CStr(value).Trim()).FirstOrDefault(string.Empty);
+            if (headCompanyId.Length == 0) { return null; }
+
+            var rows = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable,
+                $"SELECT {Q(SysFields.Id)}, {Q(DatabaseIdColumn)}, {Q(EnabledColumn)}, {Q(TenantIdColumn)} FROM {Q(CompanyTable)} WHERE {Q(SysFields.Id)} = {{0}}",
+                headCompanyId)).Table!.Rows;
+            if (rows.Count == 0 || !string.Equals(ValueUtilities.CStr(rows[0][3]).Trim(), tenantId, StringComparison.OrdinalIgnoreCase)) { return null; }
+            string databaseId = ValueUtilities.CStr(rows[0][1]).Trim();
+            return databaseId.Length == 0 ? null : (new CompanyDatabase(ValueUtilities.CStr(rows[0][0]).Trim(), databaseId), ValueUtilities.CBool(rows[0][2]));
+        }
+
+        /// <summary>
+        /// Waits until no call that counted the grants of a head company before is still changing its tenant.
+        /// </summary>
+        /// <param name="ctx">The repository context.</param>
+        /// <param name="headCompanyId">The head company.</param>
+        /// <remarks>
+        /// IMPORTANT: call it after a grant is stored, outside every transaction, and read the head company again afterwards. A change of
+        /// a tenant counts the grants while it holds the tenant's row, so it either saw the grant or has ended when this returns.
+        /// </remarks>
+        internal static void WaitForTenantChange(IRepositoryContext ctx, string headCompanyId)
+        {
+            string databaseId = ctx.Router.Resolve(DbScope.Common, SessionCompanyScope.None);
+            var common = CommonAccess(ctx);
+            string tenantId = ReadTenantId(common, headCompanyId);
+            if (tenantId.Length == 0) { return; }
+            using var connection = ctx.ConnectionManager.CreateConnection(databaseId);
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            LockTenant(new DbAccess(connection, common.DatabaseType), tenantId, transaction);
+            transaction.Commit();
+        }
+
+        /// <summary>
+        /// Locks the row of a tenant until the transaction ends.
+        /// </summary>
+        /// <param name="dbAccess">The access to the common database.</param>
+        /// <param name="tenantId">The tenant.</param>
+        /// <param name="transaction">The transaction that holds the lock.</param>
+        internal static void LockTenant(DbAccess dbAccess, string tenantId, DbTransaction transaction)
+        {
+            string Q(string identifier) => dbAccess.DatabaseType.QuoteIdentifier(identifier);
+            // Assigning a column to itself locks the row on every provider (`Lock`).
+            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                $"UPDATE {Q(TenantTable)} SET {Q(SysFields.Name)} = {Q(SysFields.Name)} WHERE {Q(SysFields.Id)} = {{0}}", tenantId), transaction);
+        }
+
+        private static DbAccess CommonAccess(IRepositoryContext ctx)
+            => ctx.DbAccessFactory.Create(ctx.Router.Resolve(DbScope.Common, SessionCompanyScope.None));
 
         /// <summary>Gets whether two database ids name the same database item.</summary>
         /// <param name="databaseId">The one.</param>

@@ -106,8 +106,8 @@ namespace Polhem.Web.Blazor.Shell
         }
 
         private static string? DescribeGroup(ListCompaniesResponse response)
-            => response.IsGroupDeployment
-                ? PolhemShellText.Format(PolhemShellText.OperatorCompanyGroup, response.HeadCompanyId)
+            => !response.IsMultiTenant && response.Companies?.FirstOrDefault(company => company.IsHeadCompany) is { } head
+                ? PolhemShellText.Format(PolhemShellText.OperatorCompanyGroup, head.CompanyId)
                 : null;
     }
 }

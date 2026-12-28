@@ -22,9 +22,8 @@ namespace Polhem.Core
         string AllowedTypeNamespaces { get; set; }
 
         /// <summary>
-        /// Indicates whether the deployment is a company group: all of its companies belong to one group, led by a head
-        /// company.
+        /// Indicates whether the deployment serves several tenants whose companies have nothing to do with each other.
         /// </summary>
-        bool IsGroupDeployment { get; set; }
+        bool IsMultiTenant { get; set; }
     }
 }

@@ -30,6 +30,7 @@ namespace Polhem.Api.Core.MessagePack
             list.Add(new ListFormatter<Polhem.Api.Contracts.AuditLog.RecordFieldChange>());
             list.Add(new ListFormatter<Polhem.Definition.Identity.CompanyListItem>());
             list.Add(new ListFormatter<Polhem.Definition.Identity.CompanySummary>());
+            list.Add(new ListFormatter<Polhem.Definition.Identity.TenantSummary>());
             list.Add(new ListFormatter<Polhem.Definition.Identity.GroupAccountSummary>());
             list.Add(new ListFormatter<Polhem.Definition.Identity.AccountCompanyAccess>());
             list.Add(new ListFormatter<Polhem.Definition.Security.ApiKeySummary>());

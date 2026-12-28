@@ -104,6 +104,11 @@ namespace Polhem.Api.Server.UnitTests
             { "SystemBusinessObject.AddCompany", ("Encrypted", "Authenticated") },
             { "SystemBusinessObject.RenameCompany", ("Encrypted", "Authenticated") },
             { "SystemBusinessObject.SetCompanyEnabled", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.ListTenants", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.AddTenant", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.RenameTenant", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.SetTenantHeadCompany", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.SetCompanyTenant", ("Encrypted", "Authenticated") },
         };
 
         /// <summary>

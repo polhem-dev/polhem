@@ -24,8 +24,7 @@ namespace Polhem.Business.System
         private const string CompanyTableName = "st_company";
 
         /// <summary>
-        /// Lists the companies, enabled and disabled alike, with the group the deployment runs and the databases a new
-        /// company may use.
+        /// Lists the companies, enabled and disabled alike, with the databases a new company may use.
         /// </summary>
         /// <param name="args">The input arguments; carries no criteria.</param>
         /// <remarks>For a signed-in deployment operator only, whatever a replaced authorization service grants.</remarks>
@@ -36,12 +35,10 @@ namespace Polhem.Business.System
             RequireCompanyManagement();
 
             var companies = CompanyRepository.GetCompanySummaries();
-            var group = Group;
             return new ListCompaniesResult
             {
                 Companies = [.. companies],
-                IsGroupDeployment = group.IsGroup,
-                HeadCompanyId = group.HeadCompanyId,
+                IsMultiTenant = IsMultiTenant,
                 AvailableDatabaseIds = [.. CompanyDatabaseIds],
             };
         }
@@ -106,6 +103,8 @@ namespace Polhem.Business.System
                 .FirstOrDefault(id => string.Equals(id, requested, StringComparison.OrdinalIgnoreCase))
                 ?? throw CompanyDatabaseNotAvailable(requested);
 
+            string tenantId = ResolveTenantForNewCompany(args.TenantId);
+
             var outcome = Services.GetRequiredService<IRepositoryFactory>().Create<IAdministratorSeedRepository>().AddCompany(
                 new AdministratorSeedRecord
                 {
@@ -115,6 +114,7 @@ namespace Polhem.Business.System
                     CompanyId = companyId,
                     CompanyName = companyName,
                     CompanyDatabaseId = databaseId,
+                    TenantId = tenantId,
                     DefaultCurrency = CompanySetup.DefaultCurrency,
                 },
                 new AdministratorRoleRecord
@@ -127,6 +127,7 @@ namespace Polhem.Business.System
                     Grants = CompanySetup.ComposeAdministratorGrants(DefineAccess),
                 });
             if (outcome == CompanyAddOutcome.AlreadyExists) { throw CompanyAlreadyExists(companyId); }
+            if (outcome == CompanyAddOutcome.TenantNotFound) { throw TenantNotFound(tenantId); }
             if (outcome == CompanyAddOutcome.DatabaseHoldsAccounts)
             {
                 throw new UserMessageException(PolhemMessages.CompanyDatabaseHoldsAccounts,
@@ -141,6 +142,7 @@ namespace Polhem.Business.System
                 (SysFields.Id, companyId),
                 (SysFields.Name, companyName),
                 ("company_database_id", databaseId),
+                ("tenant_id", tenantId),
                 ("default_currency", CompanySetup.DefaultCurrency),
                 ("administrator_id", userId),
                 ("administrator_name", userName),
@@ -177,12 +179,15 @@ namespace Polhem.Business.System
         /// <param name="args">The input arguments.</param>
         /// <remarks>
         /// This server stops at once. The change and each ended session are announced on the cache-notify channel, so
-        /// the other servers follow once they poll. The head company of a group cannot be disabled, because the group's
-        /// server would not start without it.
+        /// the other servers follow once they poll.
+        /// <para>
+        /// While the head company of a group is disabled, its accounts cannot sign in to the companies they were granted to, and
+        /// their sessions there end as well. The other companies keep working with their own accounts.
+        /// </para>
         /// <para>For a signed-in deployment operator only, whatever a replaced authorization service grants.</para>
         /// </remarks>
         /// <exception cref="UserMessageException">
-        /// The caller is no operator, no company has the id, or the head company was to be disabled.
+        /// The caller is no operator, or no company has the id.
         /// </exception>
         [ApiAccessControl(ApiProtectionLevel.Encrypted, ApiAccessRequirement.Authenticated,
             ReplayProtection = ApiReplayProtection.UniqueSequence)]
@@ -191,8 +196,6 @@ namespace Polhem.Business.System
             ArgumentNullException.ThrowIfNull(args);
             RequireCompanyManagement();
             var company = RequireCompany(args.CompanyId);
-            if (!args.Enabled && Group.IsHeadCompany(company.CompanyId))
-                throw new UserMessageException(PolhemMessages.CompanyHeadNotDisabled, "The head company of the group cannot be disabled.");
 
             if (!CompanyRepository.SetEnabled(company.CompanyId, args.Enabled)) { throw CompanyNotFound(company.CompanyId); }
             // IMPORTANT: the cached company goes before the sessions. A sign-in under way either finds the company gone, or
@@ -203,14 +206,24 @@ namespace Polhem.Business.System
                 () => AuditDiffGram.ForFieldUpdate(CompanyTableName, company.CompanyId, "enabled", company.Enabled, args.Enabled,
                     [(SysFields.Id, company.CompanyId)]));
             if (!args.Enabled)
+            {
                 SessionRepository.DeleteCompanySessions(company.CompanyId, SessionInfoService.RemoveByStorageKey);
+                if (company.IsHeadCompany) { EndGrantedSessions(company.CompanyId); }
+            }
             return new SetCompanyEnabledResult();
         }
 
         private ICompanyRepository CompanyRepository
             => Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyRepository>();
 
-        private GroupDeployment Group => Services.GetRequiredService<GroupDeployment>();
+        private void EndGrantedSessions(string headCompanyId)
+        {
+            foreach (var other in CompanyRepository.GetTenantCompanies(headCompanyId)
+                .Where(item => !string.Equals(item.CompanyId, headCompanyId, StringComparison.OrdinalIgnoreCase)))
+            {
+                SessionRepository.DeleteGrantedSessions(other.CompanyId, headCompanyId, SessionInfoService.RemoveByStorageKey);
+            }
+        }
 
         private IReadOnlyList<string> CompanyDatabaseIds
             => DefineAccess.GetDatabaseSettings().GetDatabaseIds(DbCategoryIds.Company);
@@ -259,9 +272,12 @@ namespace Polhem.Business.System
             => new(PolhemMessages.CompanyAlreadyExists, "A company with id '{0}' already exists.", companyId);
 
         private void WriteCompanyAudit(string companyId, ChangeKind changeKind, string action, Func<string> changes)
+            => WriteTableAudit(CompanyTableName, companyId, changeKind, action, changes);
+
+        private void WriteTableAudit(string tableName, string rowKey, ChangeKind changeKind, string action, Func<string> changes)
         {
             if (!DeploymentAuditEnabled()) { return; }
-            WriteAuditBestEffort(action, companyId, () => WriteDeploymentAudit(CompanyTableName, companyId, changeKind, changes(), action));
+            WriteAuditBestEffort(action, rowKey, () => WriteDeploymentAudit(tableName, rowKey, changeKind, changes(), action));
         }
     }
 }

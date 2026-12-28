@@ -1,4 +1,4 @@
 #nullable enable
-Polhem.Core.ISysInfoConfiguration.IsGroupDeployment.get -> bool
-Polhem.Core.ISysInfoConfiguration.IsGroupDeployment.set -> void
-static Polhem.Core.SysInfo.IsGroupDeployment.get -> bool
+Polhem.Core.ISysInfoConfiguration.IsMultiTenant.get -> bool
+Polhem.Core.ISysInfoConfiguration.IsMultiTenant.set -> void
+static Polhem.Core.SysInfo.IsMultiTenant.get -> bool

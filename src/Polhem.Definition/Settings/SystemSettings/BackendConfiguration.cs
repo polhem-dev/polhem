@@ -80,18 +80,6 @@ namespace Polhem.Definition.Settings
         public string DefaultTimeZone { get; set; } = "Asia/Taipei";
 
         /// <summary>
-        /// Gets or sets the id of the group's head company. Required when
-        /// <see cref="CommonConfiguration.IsGroupDeployment"/> is <c>true</c>, and not used otherwise.
-        /// </summary>
-        /// <remarks>
-        /// The company must exist and be enabled, or the host does not start. Letter case does not matter.
-        /// </remarks>
-        [Category("Group")]
-        [Description("Id of the group's head company; required for a group deployment and not used otherwise. Read when the host starts; a change takes effect after a restart.")]
-        [DefaultValue("")]
-        public string HeadCompanyId { get; set; } = string.Empty;
-
-        /// <summary>
         /// Object description.
         /// </summary>
         public override string ToString()

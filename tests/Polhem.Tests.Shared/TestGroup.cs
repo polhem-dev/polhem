@@ -1,34 +1,58 @@
-using Microsoft.Extensions.DependencyInjection;
-using Polhem.Business.Session;
 using Polhem.Db;
-using Polhem.Db.CacheNotify;
-using Polhem.Db.Manager;
 using Polhem.Definition.Database;
-using Polhem.Definition.Identity;
-using Polhem.Definition.Settings;
-using Polhem.Definition.Storage;
-using Polhem.Repository.Abstractions.Factories;
-using Polhem.Repository.Factories;
-using Polhem.Repository.Abstractions;
 
 namespace Polhem.Tests.Shared
 {
     /// <summary>
-    /// A deployment that is a company group, for tests whose fixture is not one.
+    /// Company groups for tests: a tenant with a head company, in the <c>st_tenant</c> and <c>st_company</c> of a common database.
     /// </summary>
+    /// <remarks>
+    /// Several tenants stand side by side in a shared test database, so a test that adds a company through the framework runs with
+    /// <c>DeploymentTenancy(true)</c> and names its own tenant.
+    /// </remarks>
     public static class TestGroup
     {
         /// <summary>
-        /// Builds the group settings a server would read from its <c>SystemSettings.xml</c>.
+        /// Adds a tenant and moves stored companies into it.
         /// </summary>
-        /// <param name="headCompanyId">The head company.</param>
-        /// <param name="isGroup">Whether the deployment is a group; <c>false</c> leaves the head company without effect.</param>
-        public static GroupDeployment Deployment(string headCompanyId, bool isGroup = true)
+        /// <param name="common">The common database, not bound to a company.</param>
+        /// <param name="tenantId">The tenant, which must not exist.</param>
+        /// <param name="headCompanyId">The head company; empty for a tenant that is no group.</param>
+        /// <param name="companyIds">The companies the tenant gets, the head company included.</param>
+        public static void Form(DbAccess common, string tenantId, string headCompanyId, params string[] companyIds)
         {
-            var settings = new SystemSettings();
-            settings.CommonConfiguration.IsGroupDeployment = isGroup;
-            settings.BackendConfiguration.HeadCompanyId = headCompanyId;
-            return new GroupDeployment(settings);
+            ArgumentNullException.ThrowIfNull(common);
+            ArgumentNullException.ThrowIfNull(companyIds);
+            string Q(string identifier) => common.DatabaseType.QuoteIdentifier(identifier);
+            Run(common, $"INSERT INTO {Q("st_tenant")} ({Q("sys_rowid")}, {Q("sys_id")}, {Q("sys_name")}, {Q("head_company_id")}, {Q("sys_insert_time")}) " +
+                "VALUES ({0}, {1}, {2}, {3}, {4})", Guid.NewGuid(), tenantId, "Tenant " + tenantId, headCompanyId, DateTime.UtcNow);
+            foreach (string companyId in companyIds) { Move(common, companyId, tenantId); }
+        }
+
+        /// <summary>
+        /// Writes a company's tenant without any check.
+        /// </summary>
+        /// <param name="common">The common database, not bound to a company.</param>
+        /// <param name="companyId">The company.</param>
+        /// <param name="tenantId">The tenant; empty for none.</param>
+        public static void Move(DbAccess common, string companyId, string tenantId)
+        {
+            ArgumentNullException.ThrowIfNull(common);
+            string Q(string identifier) => common.DatabaseType.QuoteIdentifier(identifier);
+            Run(common, $"UPDATE {Q("st_company")} SET {Q("tenant_id")} = {{0}} WHERE {Q("sys_id")} = {{1}}", tenantId, companyId);
+        }
+
+        /// <summary>
+        /// Deletes a tenant and leaves its companies without one.
+        /// </summary>
+        /// <param name="common">The common database, not bound to a company.</param>
+        /// <param name="tenantId">The tenant.</param>
+        public static void Dissolve(DbAccess common, string tenantId)
+        {
+            ArgumentNullException.ThrowIfNull(common);
+            string Q(string identifier) => common.DatabaseType.QuoteIdentifier(identifier);
+            Run(common, $"UPDATE {Q("st_company")} SET {Q("tenant_id")} = {{0}} WHERE {Q("tenant_id")} = {{1}}", string.Empty, tenantId);
+            Run(common, $"DELETE FROM {Q("st_tenant")} WHERE {Q("sys_id")} = {{0}}", tenantId);
         }
 
         /// <summary>
@@ -37,31 +61,13 @@ namespace Polhem.Tests.Shared
         /// <param name="headDatabase">The provider whose company database holds the head company.</param>
         /// <returns>What to dispose when the test is over.</returns>
         /// <remarks>
-        /// A deployment has one head company, whose row the changes of grants lock in turn. Tests bring one each, so two of them
+        /// The changes of grants lock a row of their own head company in turn. Tests bring one each, so two of them
         /// lock different rows of <c>st_user</c>, and on SQL Server the login id check of each can then wait for the other's.
         /// </remarks>
         public static IDisposable HoldDatabase(DatabaseType headDatabase)
             => CrossProcessLock.Acquire($"polhem-test-group-{headDatabase}.lock", TimeSpan.FromMinutes(2));
 
-        /// <summary>
-        /// Builds the service overrides that make the fixture's server run as a group: the group settings, the
-        /// repositories that read them, and the sign-in that uses those.
-        /// </summary>
-        /// <param name="fixture">The fixture.</param>
-        /// <param name="group">The group settings.</param>
-        public static (Type ServiceType, object? Instance)[] Overrides(PolhemTestFixture fixture, GroupDeployment group)
-        {
-            ArgumentNullException.ThrowIfNull(fixture);
-            var services = new TestOverrideServiceProvider(fixture.Provider, (typeof(GroupDeployment), group));
-            var repositories = new RepositoryFactory(services,
-                fixture.GetRequiredService<IDefineAccess>(),
-                fixture.GetRequiredService<IDbAccessFactory>(),
-                fixture.GetRequiredService<IDbConnectionManager>(),
-                fixture.GetRequiredService<IRepositoryDatabaseRouter>(),
-                fixture.GetRequiredService<IRepositoryTypeResolver>(),
-                fixture.GetService<ICacheNotifyService>());
-            var binder = ActivatorUtilities.CreateInstance<SessionCompanyBinder>(new TestOverrideServiceProvider(services, (typeof(IRepositoryFactory), repositories)));
-            return [(typeof(GroupDeployment), group), (typeof(IRepositoryFactory), repositories), (typeof(SessionCompanyBinder), binder)];
-        }
+        private static void Run(DbAccess dbAccess, string sql, params object[] values)
+            => dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, values));
     }
 }

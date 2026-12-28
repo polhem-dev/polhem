@@ -16,7 +16,7 @@ namespace Polhem.Hosting.UnitTests
     /// The planning and failure paths of <see cref="DatabaseInitializer"/>, run against SQLite files in a
     /// temporary directory so each test starts from nothing.
     /// </summary>
-    public sealed class DatabaseInitializerSqliteTests : IClassFixture<SharedDbFixture>, IDisposable
+    public sealed partial class DatabaseInitializerSqliteTests : IClassFixture<SharedDbFixture>, IDisposable
     {
         private readonly string _definePath = Path.Combine(Path.GetTempPath(), $"polhem-init-sqlite-{Guid.NewGuid():N}");
         private readonly CacheDefineAccess _access;
@@ -132,11 +132,7 @@ namespace Polhem.Hosting.UnitTests
         {
             SaveSqliteItems();
             Assert.True(_initializer.UpgradeTables(new TableUpgradeRequest()).Succeeded);
-            var system = _access.GetSystemSettings();
-            system.CommonConfiguration.IsGroupDeployment = true;
-            system.BackendConfiguration.HeadCompanyId = "hq";
-            _access.SaveSystemSettings(system);
-            _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "hq" });
+            _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "hq", IsHeadCompany = true });
 
             var result = _initializer.SeedAdministrator(new AdministratorSeed { Password = "Long-Enough-1", CompanyId = "sub" });
 

@@ -5,7 +5,6 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Polhem.Api.Client;
-using Polhem.Core;
 using Polhem.Definition.Language;
 using Polhem.UI.ApiBridge;
 using Polhem.UI.Avalonia.Shell.Localization;
@@ -131,7 +130,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
                 ? await loader.GetMenuLocalizerAsync(lang).ConfigureAwait(true)
                 : null;
             return NavMenuBuilder.WithGroupAccounts(NavMenuBuilder.Build(settings, localizer, lang),
-                GroupAccountRules.IsOffered(SysInfo.IsGroupDeployment, UIServices.Get<IUserContext>()));
+                GroupAccountRules.IsOffered(UIServices.Get<IUserContext>()));
         }
 
         private static async Task SignOutOfServerAsync()

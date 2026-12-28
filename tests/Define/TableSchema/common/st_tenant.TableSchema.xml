@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TableSchema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" TableName="st_tenant" DisplayName="Tenant">
+	<Fields>
+		<DbField FieldName="sys_no" Caption="Sequence No." DbType="AutoIncrement" />
+		<DbField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" />
+		<DbField FieldName="sys_id" Caption="Tenant Id" DbType="String" Length="10" />
+		<DbField FieldName="sys_name" Caption="Tenant Name" DbType="String" Length="50" />
+		<DbField FieldName="head_company_id" Caption="Head Company Id" DbType="String" Length="10" />
+		<DbField FieldName="sys_insert_time" Caption="Created At" DbType="DateTime" />
+	</Fields>
+	<Indexes>
+		<DbTableIndex Name="pk_{0}" Unique="true" PrimaryKey="true">
+			<IndexFields>
+				<IndexField FieldName="sys_no" />
+			</IndexFields>
+		</DbTableIndex>
+		<DbTableIndex Name="rx_{0}" Unique="true">
+			<IndexFields>
+				<IndexField FieldName="sys_rowid" />
+			</IndexFields>
+		</DbTableIndex>
+		<DbTableIndex Name="ux_{0}" Unique="true">
+			<IndexFields>
+				<IndexField FieldName="sys_id" />
+			</IndexFields>
+		</DbTableIndex>
+	</Indexes>
+</TableSchema>

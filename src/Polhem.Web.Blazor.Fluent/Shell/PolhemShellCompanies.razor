@@ -19,10 +19,7 @@
 <ShellCompanyList Page="this">
     <Actions Context="row">
         <FluentButton Class="polhem-operator__rename" Disabled="@IsBusy" OnClick="() => OpenRename(row)">@PolhemShellText.Get(PolhemShellText.OperatorCompanyRename)</FluentButton>
-        @if (row.CanToggle)
-        {
-            <FluentButton Class="polhem-operator__toggle" Disabled="@IsBusy" OnClick="() => ToggleAsync(row)">@row.ToggleText</FluentButton>
-        }
+        <FluentButton Class="polhem-operator__toggle" Disabled="@IsBusy" OnClick="() => ToggleAsync(row)">@row.ToggleText</FluentButton>
     </Actions>
 </ShellCompanyList>
 @if (Disabling is { } disabling)

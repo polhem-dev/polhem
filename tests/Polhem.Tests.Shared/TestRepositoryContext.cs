@@ -58,7 +58,7 @@ namespace Polhem.Tests.Shared
             {
                 ConnectionManager = connectionManager!,
                 DefineAccess = defineAccess!,
-                DbAccessFactory = dbAccessFactory!,
+                DbAccessFactory = dbAccessFactory ?? (connectionManager is null ? null! : new DbAccessFactory(connectionManager)),
                 Router = router ?? new FixedRouter(),
                 CacheNotify = cacheNotify,
                 Services = services ?? EmptyServiceProvider.Instance,

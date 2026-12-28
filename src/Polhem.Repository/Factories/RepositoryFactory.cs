@@ -41,6 +41,7 @@ namespace Polhem.Repository.Factories
         {
             [typeof(ISessionRepository)] = typeof(SessionRepository),
             [typeof(ICompanyRepository)] = typeof(CompanyRepository),
+            [typeof(ITenantRepository)] = typeof(TenantRepository),
             [typeof(IApiKeyRepository)] = typeof(ApiKeyRepository),
             [typeof(IDatabaseRepository)] = typeof(DatabaseRepository),
             [typeof(IRolePermissionRepository)] = typeof(RolePermissionRepository),

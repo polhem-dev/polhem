@@ -38,9 +38,10 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
-        public IReadOnlyList<CompanyGrantRow> ListGrants(Guid userRowId)
+        public IReadOnlyList<CompanyGrantRow> ListGrants(string headCompanyId, Guid userRowId)
         {
-            if (userRowId == Guid.Empty || GroupAccountGrants.HeadOf(Context) is not { } head) { return []; }
+            ArgumentException.ThrowIfNullOrWhiteSpace(headCompanyId);
+            if (userRowId == Guid.Empty || FindHead(headCompanyId) is not { } head) { return []; }
 
             var dbType = TypeOf(head.DatabaseId);
             string Q(string identifier) => dbType.QuoteIdentifier(identifier);
@@ -53,17 +54,27 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
-        public CompanyGrantChange ChangeGrants(Guid userRowId,
+        public CompanyGrantChange ChangeGrants(string headCompanyId, Guid userRowId,
             IReadOnlyCollection<CompanyDatabase> addedCompanies, IReadOnlyCollection<CompanyDatabase> removedCompanies)
         {
+            ArgumentException.ThrowIfNullOrWhiteSpace(headCompanyId);
             ArgumentNullException.ThrowIfNull(addedCompanies);
             ArgumentNullException.ThrowIfNull(removedCompanies);
-            var head = RequireHead();
+            var head = FindHead(headCompanyId) ?? throw NoGroup();
             if (addedCompanies.Concat(removedCompanies).Any(item => string.IsNullOrWhiteSpace(item.CompanyId)
                     || string.IsNullOrWhiteSpace(item.DatabaseId)
                     || string.Equals(item.CompanyId, head.CompanyId, StringComparison.OrdinalIgnoreCase)))
             {
                 throw new ArgumentException("A grant names a company of the group other than the head company, and its database.", nameof(addedCompanies));
+            }
+            // WARNING: a grant to a company of another tenant would open nothing now, since sign-in checks the tenant again, but it
+            // would once the company moved. One left behind can still be removed.
+            if (addedCompanies.Count > 0)
+            {
+                var tenantCompanies = new CompanyRepository(Context, AccessToken, ProgId).GetTenantCompanies(head.CompanyId)
+                    .Select(company => company.CompanyId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                if (addedCompanies.Any(item => !tenantCompanies.Contains(item.CompanyId)))
+                    throw new ArgumentException("A grant names a company of the head company's tenant.", nameof(addedCompanies));
             }
             CompanyDatabase[] adding = [.. addedCompanies.DistinctBy(item => item.CompanyId, StringComparer.OrdinalIgnoreCase)];
             CompanyDatabase[] removing = [.. removedCompanies.DistinctBy(item => item.CompanyId, StringComparer.OrdinalIgnoreCase)];
@@ -115,6 +126,7 @@ namespace Polhem.Repository.System
                 InsertGrant(dbAccess, dbType, item.CompanyId, userRowId, transaction);
             }
             transaction.Commit();
+            if (added.Length > 0) { TakeBackOutsideTenant(head, userRowId, added); }
             return new CompanyGrantChange
             {
                 AccountFound = true,
@@ -124,12 +136,29 @@ namespace Polhem.Repository.System
             };
         }
 
+        // WARNING: a company or the head company can leave the tenant while the grant is being stored. A grant left behind opens nothing, but
+        // it would hold up every later change of the tenant, and count again once the company came back.
+        private void TakeBackOutsideTenant(CompanyDatabase head, Guid userRowId, CompanyDatabase[] added)
+        {
+            GroupAccountGrants.WaitForTenantChange(Context, head.CompanyId);
+            // The head company being disabled meanwhile is no reason: its grants stay and wait for it.
+            if (Array.TrueForAll(added, item => string.Equals(GroupAccountGrants.HeadForUniqueness(Context, item.CompanyId)?.CompanyId,
+                head.CompanyId, StringComparison.OrdinalIgnoreCase)))
+            {
+                return;
+            }
+
+            foreach (var item in added)
+                DeleteRow(CreateDbAccess(head.DatabaseId), TypeOf(head.DatabaseId), AccessTable, item.CompanyId, userRowId, null);
+            throw new DBConcurrencyException("The tenant changed meanwhile, so the account was let into no further company.");
+        }
+
         /// <inheritdoc/>
         public void DeleteRoles(CompanyDatabase company, Guid userRowId)
         {
             ArgumentNullException.ThrowIfNull(company);
-            var head = RequireHead();
-            if (string.Equals(company.CompanyId, head.CompanyId, StringComparison.OrdinalIgnoreCase))
+            if (GroupAccountGrants.HeadForUniqueness(Context, company.CompanyId) is { } head
+                && string.Equals(company.CompanyId, head.CompanyId, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("The head company's own roles do not depend on a grant.", nameof(company));
             DeleteRow(CreateDbAccess(company.DatabaseId), TypeOf(company.DatabaseId), UserRoleTable, company.CompanyId, userRowId, null);
         }
@@ -139,7 +168,7 @@ namespace Polhem.Repository.System
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
             ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
-            if (GroupAccountGrants.HeadOf(Context) is not { } head) { return []; }
+            if (GroupAccountGrants.HeadOf(Context, companyId) is not { } head) { return []; }
 
             var headType = TypeOf(head.DatabaseId);
             string Q(string identifier) => headType.QuoteIdentifier(identifier);
@@ -173,7 +202,7 @@ namespace Polhem.Repository.System
         public bool SetGrantEnabled(string companyId, Guid userRowId, bool enabled)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
-            var head = RequireHead();
+            var head = GroupAccountGrants.HeadOf(Context, companyId) ?? throw NoGroup();
 
             var dbType = TypeOf(head.DatabaseId);
             string Q(string identifier) => dbType.QuoteIdentifier(identifier);
@@ -211,7 +240,7 @@ namespace Polhem.Repository.System
             foreach (var item in adding)
             {
                 DeleteRoles(item, userRowId);
-                projection.Upsert(item.DatabaseId, userRowId);
+                projection.Upsert(item, userRowId);
                 prepared.Add(item.CompanyId);
             }
             return true;
@@ -219,9 +248,16 @@ namespace Polhem.Repository.System
 
         private DatabaseType TypeOf(string databaseId) => Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
 
-        private CompanyDatabase RequireHead()
-            => GroupAccountGrants.HeadOf(Context)
-               ?? throw new InvalidOperationException("This deployment is not a company group with an enabled head company, so it has no account grants to change.");
+        // The company named as the head company is checked and never believed: the answer is `null` unless it is enabled and leads
+        // its own tenant.
+        private CompanyDatabase? FindHead(string headCompanyId)
+            => GroupAccountGrants.HeadOf(Context, headCompanyId) is { } head
+               && string.Equals(head.CompanyId, headCompanyId, StringComparison.OrdinalIgnoreCase)
+                ? head
+                : null;
+
+        private static InvalidOperationException NoGroup()
+            => new("The company is in no group with an enabled head company, or does not lead it, so there are no account grants to change.");
 
         private static DbCommandResult Execute(DbAccess dbAccess, DbCommandSpec command, DbTransaction? transaction)
             => transaction is null ? dbAccess.Execute(command) : dbAccess.Execute(command, transaction);

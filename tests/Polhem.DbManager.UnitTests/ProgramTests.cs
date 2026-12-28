@@ -382,21 +382,14 @@ namespace Polhem.DbManager.UnitTests
             foreach (var (company, database) in new[] { ("hq", "company"), ("far", "east"), ("gone", "east"), ("near", "company") })
             {
                 var seeded = Tool("seed-admin", "--company", company, "--company-database", database);
+                if (company == "hq") { Assert.Contains("No tenant has a head company", Tool("rebuild-group-accounts").Output, StringComparison.Ordinal); }
                 Assert.True(seeded.ExitCode == DatabaseCommandLine.Success, seeded.Output);
             }
             Sql(definePath, "common", "UPDATE st_company SET company_database_id = 'missing' WHERE sys_id = 'gone'");
+            var named = Tool("seed-admin", "--company", "hq", "--company-database", "company", "--head-company");
+            Assert.True(named.ExitCode == DatabaseCommandLine.Success, named.Output);
             Sql(definePath, "company", "INSERT INTO st_user_access (sys_rowid, sys_company_id, user_rowid, enabled) " +
                 "SELECT sys_rowid, 'far', sys_rowid, 1 FROM st_user WHERE sys_company_id = 'hq'");
-
-            var alone = Tool("rebuild-group-accounts");
-            Assert.Equal(DatabaseCommandLine.Failure, alone.ExitCode);
-            Assert.Contains("not a company group", alone.Output, StringComparison.Ordinal);
-
-            var systemSettings = Path.Combine(definePath, "SystemSettings.xml");
-            var document = System.Xml.Linq.XDocument.Load(systemSettings);
-            document.Root!.Element("CommonConfiguration")!.SetElementValue("IsGroupDeployment", true);
-            document.Root!.Element("BackendConfiguration")!.SetElementValue("HeadCompanyId", "hq");
-            document.Save(systemSettings);
 
             var first = Tool("rebuild-group-accounts");
             Assert.Equal(DatabaseCommandLine.Failure, first.ExitCode);

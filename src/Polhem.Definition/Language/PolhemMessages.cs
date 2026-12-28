@@ -77,8 +77,27 @@ namespace Polhem.Definition.Language
         public const string CompanyAdministratorIdInvalid = Namespace + ".Company.AdministratorIdInvalid";
         /// <summary>The first administrator's name is too long; argument 0 is the maximum length.</summary>
         public const string CompanyAdministratorNameTooLong = Namespace + ".Company.AdministratorNameTooLong";
-        /// <summary>The head company of a group cannot be disabled.</summary>
-        public const string CompanyHeadNotDisabled = Namespace + ".Company.HeadNotDisabled";
+
+        /// <summary>A new tenant's id is not acceptable; argument 0 is the maximum length.</summary>
+        public const string TenantInvalidId = Namespace + ".Tenant.InvalidId";
+        /// <summary>A tenant name is blank or too long; argument 0 is the maximum length.</summary>
+        public const string TenantNameInvalid = Namespace + ".Tenant.NameInvalid";
+        /// <summary>A tenant with the id already exists; argument 0 is the tenant id.</summary>
+        public const string TenantAlreadyExists = Namespace + ".Tenant.AlreadyExists";
+        /// <summary>No tenant has the id; argument 0 is the tenant id.</summary>
+        public const string TenantNotFound = Namespace + ".Tenant.NotFound";
+        /// <summary>A company is added without naming its tenant in a deployment that serves several.</summary>
+        public const string TenantRequired = Namespace + ".Tenant.Required";
+        /// <summary>The deployment serves one organization, so it takes no other tenant.</summary>
+        public const string TenantSingleOnly = Namespace + ".Tenant.SingleOnly";
+        /// <summary>The company to become head company belongs to another tenant; arguments are the company id and the tenant id.</summary>
+        public const string TenantCompanyNotInTenant = Namespace + ".Tenant.CompanyNotInTenant";
+        /// <summary>The company is the head company of its tenant, so it cannot leave it; argument 0 is the company id.</summary>
+        public const string TenantCompanyIsHead = Namespace + ".Tenant.CompanyIsHead";
+        /// <summary>Accounts of a head company are granted to other companies, so the change is refused.</summary>
+        public const string TenantGrantsExist = Namespace + ".Tenant.GrantsExist";
+        /// <summary>The database of a head company does not answer, so its grants cannot be checked.</summary>
+        public const string TenantHeadUnavailable = Namespace + ".Tenant.HeadUnavailable";
 
         /// <summary>The action is not granted; arguments are the action and the permission model.</summary>
         public const string PermissionDenied = Namespace + ".Permission.Denied";

@@ -36,11 +36,6 @@ namespace Polhem.Business.UnitTests
         private TestableSystemBusinessObject LoginBo()
             => new(TestBusinessObjectContext.Create(_fx), Guid.Empty, _ => (true, "ignored"));
 
-        // Grants count only in a group; the seed company is its head.
-        private TestableSystemBusinessObject GroupLoginBo(bool isGroup = true)
-            => new(TestBusinessObjectContext.CreateWithOverrides(_fx, TestGroup.Overrides(_fx, TestGroup.Deployment(SeedCompanyId, isGroup))),
-                Guid.Empty, _ => (true, "ignored"));
-
         [DbFact(DatabaseType.SQLServer)]
         [DisplayName("Signing in to the account's own company binds the session to it, and Logout removes the session")]
         public void Login_OwnCompany_BindsSessionAndLogoutRemovesIt()
@@ -66,8 +61,8 @@ namespace Polhem.Business.UnitTests
             var sessionService = _fx.GetRequiredService<ISessionInfoService>();
             WithGrantedCompany(grantEnabled: true, companyB =>
             {
-                var inA = GroupLoginBo().Login(new LoginArgs { CompanyId = SeedCompanyId, UserId = "001", Password = "pwd" });
-                var inB = GroupLoginBo().Login(new LoginArgs { CompanyId = companyB, UserId = "001", Password = "pwd" });
+                var inA = LoginBo().Login(new LoginArgs { CompanyId = SeedCompanyId, UserId = "001", Password = "pwd" });
+                var inB = LoginBo().Login(new LoginArgs { CompanyId = companyB, UserId = "001", Password = "pwd" });
                 try
                 {
                     Assert.NotEqual(inA.AccessToken, inB.AccessToken);
@@ -94,18 +89,26 @@ namespace Polhem.Business.UnitTests
             => WithGrantedCompany(grantEnabled: false, companyB =>
             {
                 var ex = Assert.Throws<UserMessageException>(
-                    () => GroupLoginBo().Login(new LoginArgs { CompanyId = companyB, UserId = "001", Password = "pwd" }));
+                    () => LoginBo().Login(new LoginArgs { CompanyId = companyB, UserId = "001", Password = "pwd" }));
                 Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
             });
 
         [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("A stored grant lets nobody sign in when the deployment is no group")]
-        public void Login_GrantOutsideGroup_Throws()
+        [DisplayName("A stored grant lets nobody sign in to a company of another tenant, of a tenant that does not exist, or of none")]
+        public void Login_GrantOutsideTenant_Throws()
             => WithGrantedCompany(grantEnabled: true, companyB =>
             {
-                var ex = Assert.Throws<UserMessageException>(
-                    () => GroupLoginBo(isGroup: false).Login(new LoginArgs { CompanyId = companyB, UserId = "001", Password = "pwd" }));
-                Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
+                // The tenants of the two companies, each time: none, one of its own for the other company, and one that does not exist.
+                var common = _fx.NewDbAccess(DbCategoryIds.Common);
+                foreach (string tenantId in new[] { string.Empty, companyB, "nosuch" })
+                {
+                    if (tenantId == companyB) { TestGroup.Form(common, companyB, companyB); }
+                    TestGroup.Move(common, companyB, tenantId);
+                    var ex = Assert.Throws<UserMessageException>(
+                        () => LoginBo().Login(new LoginArgs { CompanyId = companyB, UserId = "001", Password = "pwd" }));
+                    Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
+                }
+                TestGroup.Dissolve(common, companyB);
             });
 
         [DbFact(DatabaseType.SQLServer)]
@@ -114,7 +117,7 @@ namespace Polhem.Business.UnitTests
             => WithCompany(companyB =>
             {
                 var ex = Assert.Throws<UserMessageException>(
-                    () => GroupLoginBo().Login(new LoginArgs { CompanyId = companyB, UserId = "001", Password = "pwd" }));
+                    () => LoginBo().Login(new LoginArgs { CompanyId = companyB, UserId = "001", Password = "pwd" }));
                 Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
             });
 
@@ -130,7 +133,7 @@ namespace Polhem.Business.UnitTests
                     "UPDATE st_user SET enabled = 0 WHERE sys_id = {0}", userId));
 
                 var ex = Assert.Throws<UserMessageException>(
-                    () => GroupLoginBo().Login(new LoginArgs { CompanyId = SeedCompanyId, UserId = userId, Password = "pwd" }));
+                    () => LoginBo().Login(new LoginArgs { CompanyId = SeedCompanyId, UserId = userId, Password = "pwd" }));
                 Assert.Equal(PolhemMessages.LoginInvalidCredentials, ex.MessageKey);
             }
             finally
@@ -156,21 +159,27 @@ namespace Polhem.Business.UnitTests
             var companyId = UniqueCompanyId();
             var common = _fx.NewDbAccess(DbCategoryIds.Common);
             var companyRowId = Guid.NewGuid();
+            string tenantId = "t" + companyId[1..];
+            // The seed company leads the tenant, which only one test at a time can have it do.
+            using var held = TestGroup.HoldDatabase(DatabaseType.SQLServer);
             common.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
                 "INSERT INTO st_company (sys_rowid, sys_id, sys_name, company_database_id, number_formats_xml, default_currency, cash_rounding_xml, allowed_currencies_xml, enabled, sys_insert_time) " +
                 "VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, 1, GETUTCDATE())",
                 companyRowId, companyId, "Lifecycle B", s_companyDbId, string.Empty, "USD", string.Empty, string.Empty));
             try
             {
+                TestGroup.Form(common, tenantId, SeedCompanyId, SeedCompanyId, companyId);
                 test(companyId);
             }
             finally
             {
                 _fx.NewDbAccess(s_companyDbId).Execute(new DbCommandSpec(DbCommandKind.NonQuery,
                     "DELETE FROM st_user_access WHERE sys_company_id = {0}", companyId));
+                TestGroup.Dissolve(common, tenantId);
                 common.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
                     "DELETE FROM st_company WHERE sys_rowid = {0}", companyRowId));
                 _fx.GetRequiredService<ICompanyInfoService>().Remove(companyId);
+                _fx.GetRequiredService<ICompanyInfoService>().Remove(SeedCompanyId);
             }
         }
 

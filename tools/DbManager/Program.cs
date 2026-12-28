@@ -34,8 +34,8 @@ internal static class Program
         "                               Add the company column to the company table schemas that lack it.\n" +
         "  seed-admin --company <id> [options]\n" +
         "                               Create the first administrator, a company and the access between them.\n" +
-        "  rebuild-group-accounts       In a company group, write the copies of the head company's accounts in the\n" +
-        "                               other companies' databases again.\n" +
+        "  rebuild-group-accounts       For each tenant with a head company, write the copies of its accounts in\n" +
+        "                               the other companies' databases again.\n" +
         "  operator add|disable|reset --id <id> [--name <name>]\n" +
         "                               Add a deployment operator account, disable one and end its sessions, or set\n" +
         "                               a new password and enable it. The password is read from\n" +

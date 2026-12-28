@@ -61,8 +61,8 @@ namespace Polhem.Definition.Identity
         ManageDatabase = 6,
 
         /// <summary>
-        /// List, add, rename, disable or enable companies (<c>st_company</c>) and set up a new company's first
-        /// administrator.
+        /// List, add, rename, disable or enable companies (<c>st_company</c>), set up a new company's first administrator,
+        /// and manage the tenants (<c>st_tenant</c>) the companies belong to.
         /// </summary>
         ManageCompany = 7
     }

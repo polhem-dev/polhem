@@ -52,7 +52,14 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Definition.Identity.CompanySummary.CompanyName), static x => x.CompanyName, static (x, v) => x.CompanyName = v)
                 .Member(nameof(Polhem.Definition.Identity.CompanySummary.CompanyDatabaseId), static x => x.CompanyDatabaseId, static (x, v) => x.CompanyDatabaseId = v)
                 .Member(nameof(Polhem.Definition.Identity.CompanySummary.Enabled), static x => x.Enabled, static (x, v) => x.Enabled = v)
+                .Member(nameof(Polhem.Definition.Identity.CompanySummary.TenantId), static x => x.TenantId, static (x, v) => x.TenantId = v)
                 .Member(nameof(Polhem.Definition.Identity.CompanySummary.IsHeadCompany), static x => x.IsHeadCompany, static (x, v) => x.IsHeadCompany = v)
+                .Build());
+            list.Add(WireContract.For<Polhem.Definition.Identity.TenantSummary>()
+                .Member(nameof(Polhem.Definition.Identity.TenantSummary.TenantId), static x => x.TenantId, static (x, v) => x.TenantId = v)
+                .Member(nameof(Polhem.Definition.Identity.TenantSummary.TenantName), static x => x.TenantName, static (x, v) => x.TenantName = v)
+                .Member(nameof(Polhem.Definition.Identity.TenantSummary.HeadCompanyId), static x => x.HeadCompanyId, static (x, v) => x.HeadCompanyId = v)
+                .Member(nameof(Polhem.Definition.Identity.TenantSummary.CompanyCount), static x => x.CompanyCount, static (x, v) => x.CompanyCount = v)
                 .Build());
 
             list.Add(WireContract.For<Polhem.Definition.Security.ApiKeySummary>()

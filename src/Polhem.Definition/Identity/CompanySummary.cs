@@ -24,7 +24,13 @@ namespace Polhem.Definition.Identity
         public bool Enabled { get; set; }
 
         /// <summary>
-        /// Gets or sets whether this is the head company of a group deployment.
+        /// Gets or sets the tenant the company belongs to (<c>st_company.tenant_id</c>). A company without one, or whose
+        /// tenant does not exist, is independent of every other company.
+        /// </summary>
+        public string TenantId { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets whether this is the head company of its tenant.
         /// </summary>
         public bool IsHeadCompany { get; set; }
     }

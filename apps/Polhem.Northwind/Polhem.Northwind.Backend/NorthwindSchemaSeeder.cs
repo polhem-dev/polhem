@@ -158,6 +158,7 @@ public static partial class NorthwindSchemaSeeder
         var commonDbAccess = dbAccessFactory.Create(CommonDatabaseId);
         foreach (var company in s_companies)
             SeedCompany(commonDbAccess, company);
+        SeedTenant(commonDbAccess);
 
         // The accounts and the business data belong to a company, so they land in the company database, which the two
         // companies share.

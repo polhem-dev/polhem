@@ -26,6 +26,8 @@ namespace Polhem.Hosting.Database
             var companyId = CompanyInfo.NormalizeId(seed.CompanyId);
             var companyDatabaseId = ResolveCompanyDatabase(seed.CompanyDatabaseId);
 
+            var tenant = ResolveSeedTenant(seed, companyId);
+
             var outcome = _repositoryFactory.Value.Create<IAdministratorSeedRepository>().SeedAdministrator(
                 new AdministratorSeedRecord
                 {
@@ -36,7 +38,9 @@ namespace Polhem.Hosting.Database
                     CompanyName = companyName,
                     CompanyDatabaseId = companyDatabaseId,
                     DefaultCurrency = seed.DefaultCurrency,
+                    TenantId = tenant.TenantId,
                 });
+            if (seed.IsHeadCompany) { NameHeadCompany(tenant.TenantId, companyId); }
 
             var role = seed.AdministratorRole
                 ? SeedAdministratorRole(userId, companyId, companyDatabaseId)
@@ -47,6 +51,8 @@ namespace Polhem.Hosting.Database
                 UserCreated = outcome.UserCreated,
                 CompanyCreated = outcome.CompanyCreated,
                 CompanyDatabaseId = companyDatabaseId,
+                TenantId = tenant.TenantId,
+                TenantCreated = tenant.Created,
                 AdministratorRoleCreated = role.RoleCreated,
                 AdministratorRoleAssigned = role.RoleAssigned,
                 AdministratorRoleGrantsAdded = role.GrantsAdded,
@@ -79,6 +85,8 @@ namespace Polhem.Hosting.Database
             }
             RequireText(companyName, CompanySetup.CompanyNameMaxLength, "company name", nameof(seed.CompanyName));
 
+            ValidateSeedTenant(seed);
+
             // IMPORTANT: no message here may include the password, not even a prefix of it.
             if (string.IsNullOrEmpty(seed.Password) || seed.Password.Length < MinPasswordLength)
             {
@@ -95,6 +103,23 @@ namespace Polhem.Hosting.Database
                 throw new ArgumentException(
                     $"The currency '{seed.DefaultCurrency}' is not in the currency settings.", nameof(seed));
             }
+        }
+
+        private void ValidateSeedTenant(AdministratorSeed seed)
+        {
+            if (!DeploymentTenancyReader.Read(_defineAccess).IsMultiTenant)
+            {
+                if (!string.IsNullOrWhiteSpace(seed.TenantId) || !string.IsNullOrWhiteSpace(seed.TenantName))
+                    throw new ArgumentException("The deployment serves one organization (CommonConfiguration.IsMultiTenant is false), so no tenant can be named.", nameof(seed));
+                return;
+            }
+            // A company that is stored already names its tenant (`ResolveSeedTenant`).
+            if (string.IsNullOrWhiteSpace(seed.TenantId)) { return; }
+            RequireText(seed.TenantId, CompanyInfo.CompanyIdMaxLength, "tenant id", nameof(seed.TenantId));
+            if (!CompanyInfo.IsValidId(CompanyInfo.NormalizeId(seed.TenantId.Trim())))
+                throw new ArgumentException($"The tenant id '{seed.TenantId}' may contain only ASCII letters and digits.", nameof(seed));
+            if (!string.IsNullOrWhiteSpace(seed.TenantName))
+                RequireText(seed.TenantName, TenantSummary.TenantNameMaxLength, "tenant name", nameof(seed.TenantName));
         }
 
         private static void RequireText(string value, int maxLength, string description, string parameterName)

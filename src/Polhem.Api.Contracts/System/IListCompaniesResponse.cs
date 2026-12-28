@@ -13,14 +13,9 @@ namespace Polhem.Api.Contracts.System
         IReadOnlyList<CompanySummary> Companies { get; }
 
         /// <summary>
-        /// Gets whether the deployment is a company group.
+        /// Gets whether the deployment serves several tenants.
         /// </summary>
-        bool IsGroupDeployment { get; }
-
-        /// <summary>
-        /// Gets the head company's id; empty when the deployment is not a group.
-        /// </summary>
-        string HeadCompanyId { get; }
+        bool IsMultiTenant { get; }
 
         /// <summary>
         /// Gets the company databases a new company may use.

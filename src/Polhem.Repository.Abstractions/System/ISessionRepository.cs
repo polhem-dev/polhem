@@ -135,6 +135,20 @@ namespace Polhem.Repository.Abstractions.System
         int DeleteCompanySessions(string companyId, Action<Guid> ended);
 
         /// <summary>
+        /// Deletes the seeds of the sessions in a company whose account another company owns, and announces them to the other
+        /// servers.
+        /// </summary>
+        /// <param name="companyId">The company the sessions are signed in to.</param>
+        /// <param name="ownerCompanyId">The company that owns the accounts, normally the head company.</param>
+        /// <param name="ended">Called with the storage key of each session right after it ended.</param>
+        /// <returns>The number of sessions ended.</returns>
+        /// <remarks>
+        /// For a head company that was disabled: its accounts may no longer work in the companies they were granted to.
+        /// </remarks>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="companyId"/> or <paramref name="ownerCompanyId"/> is blank.</exception>
+        int DeleteGrantedSessions(string companyId, string ownerCompanyId, Action<Guid> ended);
+
+        /// <summary>
         /// Deletes the seeds of the sessions a deployment operator holds and announces them to the other servers.
         /// </summary>
         /// <param name="operatorRowId">The operator account's row id (<c>st_operator.sys_rowid</c>).</param>

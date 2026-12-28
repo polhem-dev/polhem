@@ -26,6 +26,7 @@ namespace Polhem.Api.Core.MessagePack
             nameof(CompanyInfo.CompanyId),
             nameof(CompanyInfo.CompanyName),
             nameof(CompanyInfo.CompanyDatabaseId),
+            nameof(CompanyInfo.IsInGroup),
             nameof(CompanyInfo.IsHeadCompany),
             nameof(CompanyInfo.CustomizeId),
             nameof(CompanyInfo.NumberFormats),
@@ -62,6 +63,9 @@ namespace Polhem.Api.Core.MessagePack
             writer.Write(nameof(CompanyInfo.CompanyDatabaseId));
             MessagePackSerializer.Serialize<string>(ref writer, value.CompanyDatabaseId, options);
 
+            writer.Write(nameof(CompanyInfo.IsInGroup));
+            MessagePackSerializer.Serialize<bool>(ref writer, value.IsInGroup, options);
+
             writer.Write(nameof(CompanyInfo.IsHeadCompany));
             MessagePackSerializer.Serialize<bool>(ref writer, value.IsHeadCompany, options);
 
@@ -97,6 +101,7 @@ namespace Polhem.Api.Core.MessagePack
                 string companyId = defaults.CompanyId;
                 string companyName = defaults.CompanyName;
                 string companyDatabaseId = defaults.CompanyDatabaseId;
+                bool isInGroup = defaults.IsInGroup;
                 bool isHeadCompany = defaults.IsHeadCompany;
                 string customizeId = defaults.CustomizeId;
                 CompanyNumberFormats numberFormats = defaults.NumberFormats;
@@ -117,6 +122,9 @@ namespace Polhem.Api.Core.MessagePack
                             break;
                         case nameof(CompanyInfo.CompanyDatabaseId):
                             companyDatabaseId = MessagePackSerializer.Deserialize<string>(ref reader, options);
+                            break;
+                        case nameof(CompanyInfo.IsInGroup):
+                            isInGroup = MessagePackSerializer.Deserialize<bool>(ref reader, options);
                             break;
                         case nameof(CompanyInfo.IsHeadCompany):
                             isHeadCompany = MessagePackSerializer.Deserialize<bool>(ref reader, options);
@@ -147,6 +155,7 @@ namespace Polhem.Api.Core.MessagePack
                     CompanyId = companyId,
                     CompanyName = companyName,
                     CompanyDatabaseId = companyDatabaseId,
+                    IsInGroup = isInGroup,
                     IsHeadCompany = isHeadCompany,
                     CustomizeId = customizeId,
                     NumberFormats = numberFormats,

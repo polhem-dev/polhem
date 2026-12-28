@@ -113,10 +113,11 @@ namespace Polhem.Repository.Form
             var builder = DbDialectRegistry.Get(databaseType).CreateFormCommandBuilder(_schema, Context.DefineAccess);
             if (IsCompanyForm && builder is Polhem.Db.Dml.IGroupAccountJoins joins)
             {
-                joins.GroupAccounts = GroupAccountGrants.HeadOf(Context) switch
+                // The cached company is enough: the join only shows names, and every form query would read the tenant otherwise.
+                joins.GroupAccounts = GroupAccountGrants.CachedHeadDatabaseOf(Context, CompanyId) switch
                 {
-                    null => Polhem.Db.Dml.GroupAccountJoin.None,
-                    var head when GroupAccountGrants.IsSameDatabase(head.DatabaseId, DatabaseId) => Polhem.Db.Dml.GroupAccountJoin.Granted,
+                    "" => Polhem.Db.Dml.GroupAccountJoin.None,
+                    var head when GroupAccountGrants.IsSameDatabase(head, DatabaseId) => Polhem.Db.Dml.GroupAccountJoin.Granted,
                     _ => Polhem.Db.Dml.GroupAccountJoin.Projected,
                 };
             }

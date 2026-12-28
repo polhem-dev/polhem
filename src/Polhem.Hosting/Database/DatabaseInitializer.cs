@@ -193,9 +193,16 @@ namespace Polhem.Hosting.Database
                 }
             }
             if (wanted is not null) problems.AddRange(UnregisteredTableProblems(wanted, found));
+            var tenantAssignments = AssignTenants(databaseSettings, tableNames, dryRun, problems);
             var assignments = AssignCompanyRows(databaseSettings, tableNames, dryRun, problems);
             LinkDetailRows(databaseSettings, tableNames, dryRun, problems);
-            return new TableUpgradeReport { Tables = tables, Problems = problems, CompanyAssignments = assignments };
+            return new TableUpgradeReport
+            {
+                Tables = tables,
+                Problems = problems,
+                CompanyAssignments = assignments,
+                TenantAssignments = tenantAssignments,
+            };
         }
 
         // The upgrade records of a database, opened once per call. A database whose records a newer schema format wrote

@@ -2,6 +2,7 @@ using System.Collections;
 using System.ComponentModel;
 using System.Data;
 using System.Reflection;
+using System.Text.Json.Serialization;
 using System.Text;
 using Polhem.Api.Core.MessagePack;
 using Polhem.Api.Core.Messages;
@@ -112,6 +113,12 @@ namespace Polhem.Api.Core.UnitTests.Contracts
                 var expectedValue = property.GetValue(expected);
                 var actualValue = property.GetValue(actual);
                 string propertyPath = path + "." + property.Name;
+                // A member the server keeps to itself must not arrive.
+                if (property.GetCustomAttribute<JsonIgnoreAttribute>() is { Condition: JsonIgnoreCondition.Always })
+                {
+                    Assert.False(Equals(expectedValue, actualValue), $"{propertyPath} is not a wire member and was sent.");
+                    continue;
+                }
                 var target = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
 
                 if (target.IsClass && target != typeof(string) && target != typeof(byte[]))

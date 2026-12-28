@@ -110,7 +110,7 @@ namespace Polhem.Definition
         /// </summary>
         public const string SetApiKeyExpiry = "SetApiKeyExpiry";
         /// <summary>
-        /// Lists the companies, enabled and disabled alike, with the group settings.
+        /// Lists the companies, enabled and disabled alike, with the databases a new one may use.
         /// </summary>
         public const string ListCompanies = "ListCompanies";
         /// <summary>
@@ -125,6 +125,26 @@ namespace Polhem.Definition
         /// Enables or disables a company; disabling ends its sessions.
         /// </summary>
         public const string SetCompanyEnabled = "SetCompanyEnabled";
+        /// <summary>
+        /// Lists the tenants with their head company and how many companies each has.
+        /// </summary>
+        public const string ListTenants = "ListTenants";
+        /// <summary>
+        /// Adds a tenant without companies.
+        /// </summary>
+        public const string AddTenant = "AddTenant";
+        /// <summary>
+        /// Changes a tenant's name.
+        /// </summary>
+        public const string RenameTenant = "RenameTenant";
+        /// <summary>
+        /// Names the head company of a tenant, which makes its companies a group, or none.
+        /// </summary>
+        public const string SetTenantHeadCompany = "SetTenantHeadCompany";
+        /// <summary>
+        /// Moves a company to another tenant.
+        /// </summary>
+        public const string SetCompanyTenant = "SetCompanyTenant";
 
         /// <summary>Reads one tenant's business plugin bindings.</summary>
         public const string GetCustomizePluginSettings = "GetCustomizePluginSettings";

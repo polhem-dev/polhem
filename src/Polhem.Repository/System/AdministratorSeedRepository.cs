@@ -57,7 +57,7 @@ namespace Polhem.Repository.System
         // An account granted by the head company signs in to this company too, so the new one cannot take its login id.
         private void InsertUniqueUser(DbAccess companyAccess, DatabaseType companyType, AdministratorSeedRecord record)
         {
-            if (GroupAccountGrants.HeadForUniqueness(Context) is not { } head || string.Equals(head.CompanyId, record.CompanyId, StringComparison.OrdinalIgnoreCase))
+            if (GroupAccountGrants.HeadForUniqueness(Context, record.CompanyId) is not { } head || string.Equals(head.CompanyId, record.CompanyId, StringComparison.OrdinalIgnoreCase))
             {
                 companyAccess.Execute(InsertUser(companyType, Guid.NewGuid(), record));
                 return;
@@ -129,6 +129,12 @@ namespace Polhem.Repository.System
 
             var commonType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
             if (FindRowId(CreateDbAccess(), commonType, CompanyTable, record.CompanyId) != Guid.Empty) { return CompanyAddOutcome.AlreadyExists; }
+            // A tenant is never deleted, so it is still there when the company is written.
+            if (!string.IsNullOrWhiteSpace(record.TenantId)
+                && FindRowId(CreateDbAccess(), commonType, GroupAccountGrants.TenantTable, CompanyInfo.NormalizeId(record.TenantId)) == Guid.Empty)
+            {
+                return CompanyAddOutcome.TenantNotFound;
+            }
             // Asked before the company row exists as well, so that this refusal normally writes nothing at all.
             if (HoldsOtherAccounts(record))
             {
@@ -209,7 +215,7 @@ namespace Polhem.Repository.System
         // hold the administrator's login id.
         private bool HoldsAccounts(DbAccess dbAccess, DatabaseType databaseType, AdministratorSeedRecord record)
             => HoldsOtherAccounts(dbAccess, databaseType, record.UserId)
-               || (GroupAccountGrants.HeadForUniqueness(Context) is { } head && HoldsGrants(CreateDbAccess(head.DatabaseId, record.CompanyId)));
+               || (GroupAccountGrants.HeadOfTenant(Context, CompanyInfo.NormalizeId(record.TenantId)) is { } head && HoldsGrants(CreateDbAccess(head.DatabaseId, record.CompanyId)));
 
         private static bool HoldsGrants(DbAccess headAccess)
             => Count(headAccess,
@@ -413,10 +419,12 @@ namespace Polhem.Repository.System
             // explicitly as empty strings.
             var sql = BuildInsert(databaseType, CompanyTable,
                 SysFields.RowId, SysFields.Id, SysFields.Name, "company_database_id", "customize_id",
-                "number_formats_xml", "default_currency", "cash_rounding_xml", "allowed_currencies_xml", "enabled");
+                "number_formats_xml", "default_currency", "cash_rounding_xml", "allowed_currencies_xml", "enabled",
+                GroupAccountGrants.TenantIdColumn);
             return new DbCommandSpec(DbCommandKind.NonQuery, sql,
                 rowId, record.CompanyId, record.CompanyName, record.CompanyDatabaseId, string.Empty,
-                string.Empty, record.DefaultCurrency, string.Empty, string.Empty, enabled);
+                string.Empty, record.DefaultCurrency, string.Empty, string.Empty, enabled,
+                CompanyInfo.NormalizeId(record.TenantId));
         }
 
         private static string BuildInsert(DatabaseType databaseType, string table, params string[] columns)

@@ -219,8 +219,7 @@ namespace Polhem.Api.Core.MessagePack
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ListCompaniesResponse>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.Companies), static x => x.Companies, static (x, v) => x.Companies = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.IsGroupDeployment), static x => x.IsGroupDeployment, static (x, v) => x.IsGroupDeployment = v)
-                .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.HeadCompanyId), static x => x.HeadCompanyId, static (x, v) => x.HeadCompanyId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.IsMultiTenant), static x => x.IsMultiTenant, static (x, v) => x.IsMultiTenant = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.ListCompaniesResponse.AvailableDatabaseIds), static x => x.AvailableDatabaseIds, static (x, v) => x.AvailableDatabaseIds = v)
                 .Build());
 
@@ -229,6 +228,7 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyName), static x => x.CompanyName, static (x, v) => x.CompanyName = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.CompanyDatabaseId), static x => x.CompanyDatabaseId, static (x, v) => x.CompanyDatabaseId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.TenantId), static x => x.TenantId, static (x, v) => x.TenantId = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorId), static x => x.AdministratorId, static (x, v) => x.AdministratorId = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorName), static x => x.AdministratorName, static (x, v) => x.AdministratorName = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.AddCompanyRequest.AdministratorPassword), static x => x.AdministratorPassword, static (x, v) => x.AdministratorPassword = v)
@@ -257,6 +257,57 @@ namespace Polhem.Api.Core.MessagePack
 
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SetCompanyEnabledResponse>()
                 .Member(nameof(Polhem.Api.Core.Messages.System.SetCompanyEnabledResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ListTenantsRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListTenantsRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.ListTenantsResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListTenantsResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListTenantsResponse.Tenants), static x => x.Tenants, static (x, v) => x.Tenants = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListTenantsResponse.IsMultiTenant), static x => x.IsMultiTenant, static (x, v) => x.IsMultiTenant = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.AddTenantRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddTenantRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddTenantRequest.TenantId), static x => x.TenantId, static (x, v) => x.TenantId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddTenantRequest.TenantName), static x => x.TenantName, static (x, v) => x.TenantName = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.AddTenantResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddTenantResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.AddTenantResponse.TenantId), static x => x.TenantId, static (x, v) => x.TenantId = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.RenameTenantRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.RenameTenantRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.RenameTenantRequest.TenantId), static x => x.TenantId, static (x, v) => x.TenantId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.RenameTenantRequest.TenantName), static x => x.TenantName, static (x, v) => x.TenantName = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.RenameTenantResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.RenameTenantResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SetTenantHeadCompanyRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetTenantHeadCompanyRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetTenantHeadCompanyRequest.TenantId), static x => x.TenantId, static (x, v) => x.TenantId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetTenantHeadCompanyRequest.HeadCompanyId), static x => x.HeadCompanyId, static (x, v) => x.HeadCompanyId = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SetTenantHeadCompanyResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetTenantHeadCompanyResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SetCompanyTenantRequest>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetCompanyTenantRequest.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetCompanyTenantRequest.CompanyId), static x => x.CompanyId, static (x, v) => x.CompanyId = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetCompanyTenantRequest.TenantId), static x => x.TenantId, static (x, v) => x.TenantId = v)
+                .Build());
+
+            list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SetCompanyTenantResponse>()
+                .Member(nameof(Polhem.Api.Core.Messages.System.SetCompanyTenantResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Build());
 
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SetApiKeyEnabledRequest>()

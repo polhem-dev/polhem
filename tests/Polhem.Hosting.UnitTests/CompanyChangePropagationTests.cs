@@ -30,6 +30,8 @@ namespace Polhem.Hosting.UnitTests
     [Collection(CacheNotifyVersionsCollection.Name)]
     public class CompanyChangePropagationTests : IClassFixture<SharedDbFixture>
     {
+        // The tests of the shared database have a tenant each, so the deployment serves several.
+        private static readonly (Type, object?) s_tenancy = (typeof(DeploymentTenancy), new DeploymentTenancy(true));
         private const string Password = "company pass phrase";
         private static readonly string[] s_companyTables = ["st_role_grant", "st_user_role", "st_role", "st_user"];
         private readonly SharedDbFixture _fx;
@@ -45,13 +47,14 @@ namespace Polhem.Hosting.UnitTests
             => Bo(Guid.Empty, isLocalCall: true, overrides);
 
         private SystemBusinessObject Bo(Guid token, bool isLocalCall = false, params (Type ServiceType, object? Instance)[] overrides)
-            => new(TestBusinessObjectContext.CreateWithOverrides(_fx, overrides), token, SysProgIds.System, isLocalCall);
+            => new(TestBusinessObjectContext.CreateWithOverrides(_fx, [s_tenancy, .. overrides]), token, SysProgIds.System, isLocalCall);
 
         private static AddCompanyArgs NewCompany(string companyId) => new()
         {
             CompanyId = companyId.ToUpperInvariant(),
             CompanyName = "Propagated",
             CompanyDatabaseId = TestUsers.DefaultDatabaseId,
+            TenantId = companyId,
             AdministratorId = "admin",
             AdministratorName = "Administrator",
             AdministratorPassword = Password,
@@ -66,6 +69,7 @@ namespace Polhem.Hosting.UnitTests
             string id = NewCompanyId();
             try
             {
+                AddTenant(id);
                 Host().AddCompany(NewCompany(id));
                 test(id);
             }
@@ -75,12 +79,16 @@ namespace Polhem.Hosting.UnitTests
             }
         }
 
+        // Each company gets a tenant of its own with the same id, and no head company.
+        private void AddTenant(string tenantId) => TestGroup.Form(_fx.NewDbAccess(_commonId), tenantId, string.Empty);
+
         private void Delete(string companyId)
         {
             Repositories.Create<ISessionRepository>().DeleteCompanySessions(companyId, _fx.GetRequiredService<ISessionInfoService>().RemoveByStorageKey);
             foreach (var table in s_companyTables)
                 NonQuery(TestUsers.DefaultDatabaseId, $"DELETE FROM {table} WHERE sys_company_id = {{0}}", companyId);
             NonQuery(_commonId, "DELETE FROM st_company WHERE sys_id = {0}", companyId);
+            TestGroup.Dissolve(_fx.NewDbAccess(_commonId), companyId);
             _fx.GetRequiredService<ICompanyInfoService>().Remove(companyId);
         }
 
@@ -125,6 +133,7 @@ namespace Polhem.Hosting.UnitTests
                 Host().AddOperator(new AddOperatorArgs { OperatorId = operatorId, OperatorName = "Ops", Password = Password });
                 var bo = Bo(Bo(Guid.Empty).OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password }).AccessToken);
 
+                Assert.Equal(id, bo.AddTenant(new AddTenantArgs { TenantId = id.ToUpperInvariant(), TenantName = "Tenant" }).TenantId);
                 Assert.Equal(id, bo.AddCompany(NewCompany(id)).CompanyId);
                 bo.RenameCompany(new RenameCompanyArgs { CompanyId = id, CompanyName = " Renamed " });
                 bo.SetCompanyEnabled(new SetCompanyEnabledArgs { CompanyId = id, Enabled = false });
@@ -133,7 +142,8 @@ namespace Polhem.Hosting.UnitTests
                 var company = Assert.Single(list.Companies, company => company.CompanyId == id);
                 Assert.Equal("Renamed", company.CompanyName);
                 Assert.False(company.Enabled);
-                Assert.False(list.IsGroupDeployment);
+                Assert.Equal((id, false), (company.TenantId, company.IsHeadCompany));
+                Assert.True(list.IsMultiTenant);
                 Assert.Contains(TestUsers.DefaultDatabaseId, list.AvailableDatabaseIds);
             }
             finally
@@ -205,25 +215,17 @@ namespace Polhem.Hosting.UnitTests
         });
 
         [DbFact(DatabaseType.SQLServer)]
-        [DisplayName("The head company of a group cannot be disabled, while its name can be changed")]
-        public void SetCompanyEnabled_HeadCompany_Refused() => WithCompany(id =>
+        [DisplayName("The head company of a tenant can be disabled, which ends its sessions")]
+        public void SetCompanyEnabled_HeadCompany_Disables() => WithCompany(id =>
         {
-            var settings = new SystemSettings();
-            settings.CommonConfiguration.IsGroupDeployment = true;
-            settings.BackendConfiguration.HeadCompanyId = id;
-            var bo = Host((typeof(GroupDeployment), new GroupDeployment(settings)));
+            Host().SetTenantHeadCompany(new SetTenantHeadCompanyArgs { TenantId = id, HeadCompanyId = id });
             Guid token = SignIn(id);
 
-            var ex = Assert.Throws<UserMessageException>(
-                () => bo.SetCompanyEnabled(new SetCompanyEnabledArgs { CompanyId = id.ToUpperInvariant(), Enabled = false }));
-            bo.RenameCompany(new RenameCompanyArgs { CompanyId = id, CompanyName = "Head" });
+            Host().SetCompanyEnabled(new SetCompanyEnabledArgs { CompanyId = id.ToUpperInvariant(), Enabled = false });
 
-            Assert.Equal(PolhemMessages.CompanyHeadNotDisabled, ex.MessageKey);
-            Assert.True(Find(id)!.Enabled);
-            Assert.NotNull(_fx.GetRequiredService<ISessionInfoService>().Get(token));
-            var list = bo.ListCompanies(new ListCompaniesArgs());
-            Assert.True(list.IsGroupDeployment);
-            Assert.Equal(id, list.HeadCompanyId);
+            var company = Find(id)!;
+            Assert.Equal((false, true), (company.Enabled, company.IsHeadCompany));
+            Assert.Null(_fx.GetRequiredService<ISessionInfoService>().Get(token));
         });
 
         public static TheoryData<string, string, string, string, string, string, string> InvalidCompanies => new()
@@ -254,6 +256,7 @@ namespace Polhem.Hosting.UnitTests
                 AdministratorId = administratorId,
                 AdministratorName = administratorName,
                 AdministratorPassword = password,
+                TenantId = "nosuch",
             }));
 
             Assert.Equal(messageKey, ex.MessageKey);
@@ -280,6 +283,7 @@ namespace Polhem.Hosting.UnitTests
             var bo = Host((typeof(AuditLogOptions), new AuditLogOptions { Enabled = true, ChangeEnabled = false }), (typeof(IAuditLogWriter), writer));
             try
             {
+                AddTenant(id);
                 bo.AddCompany(NewCompany(id));
                 bo.RenameCompany(new RenameCompanyArgs { CompanyId = id, CompanyName = "Renamed" });
                 bo.SetCompanyEnabled(new SetCompanyEnabledArgs { CompanyId = id, Enabled = false });

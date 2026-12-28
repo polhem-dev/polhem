@@ -478,7 +478,7 @@ namespace Polhem.Business.System
             }
             catch (Exception ex) when (ex is DbException or InvalidOperationException or TimeoutException or KeyNotFoundException
                     or ArgumentException or SocketException
-                && Services.GetService<GroupDeployment>() is { IsGroup: true } group && !group.IsHeadCompany(company.CompanyId))
+                && company is { IsInGroup: true, IsHeadCompany: false })
             {
                 // This read needs the company's own database alone, so it throws when that one is the cause.
                 repository.GetUserId(company.CompanyDatabaseId, Guid.NewGuid());

@@ -10,7 +10,7 @@ namespace Polhem.Core.UnitTests
     {
         private readonly string _originalVersion;
         private readonly bool _originalDebug;
-        private readonly bool _originalGroup;
+        private readonly bool _originalMultiTenant;
         private readonly List<string> _originalNamespaces;
 
         private sealed class FakeConfig : ISysInfoConfiguration
@@ -18,14 +18,14 @@ namespace Polhem.Core.UnitTests
             public string Version { get; set; } = string.Empty;
             public bool IsDebugMode { get; set; }
             public string AllowedTypeNamespaces { get; set; } = string.Empty;
-            public bool IsGroupDeployment { get; set; }
+            public bool IsMultiTenant { get; set; }
         }
 
         public SysInfoTests()
         {
             _originalVersion = SysInfo.Version;
             _originalDebug = SysInfo.IsDebugMode;
-            _originalGroup = SysInfo.IsGroupDeployment;
+            _originalMultiTenant = SysInfo.IsMultiTenant;
             _originalNamespaces = SysInfo.AllowedTypeNamespaces.ToList();
         }
 
@@ -39,7 +39,7 @@ namespace Polhem.Core.UnitTests
                 Version = _originalVersion,
                 IsDebugMode = _originalDebug,
                 AllowedTypeNamespaces = string.Join('|', _originalNamespaces),
-                IsGroupDeployment = _originalGroup
+                IsMultiTenant = _originalMultiTenant
             });
             GC.SuppressFinalize(this);
         }
@@ -123,12 +123,12 @@ namespace Polhem.Core.UnitTests
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        [DisplayName("Initialize takes over whether the deployment is a company group")]
-        public void Initialize_GroupDeployment_IsApplied(bool isGroup)
+        [DisplayName("Initialize takes over whether the deployment serves several tenants")]
+        public void Initialize_MultiTenant_IsApplied(bool isMultiTenant)
         {
-            SysInfo.Initialize(new FakeConfig { IsGroupDeployment = isGroup });
+            SysInfo.Initialize(new FakeConfig { IsMultiTenant = isMultiTenant });
 
-            Assert.Equal(isGroup, SysInfo.IsGroupDeployment);
+            Assert.Equal(isMultiTenant, SysInfo.IsMultiTenant);
         }
     }
 }
