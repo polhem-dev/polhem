@@ -22,6 +22,9 @@ namespace Polhem.Repository.System
         private const string RoleTable = "st_role";
         private const string RoleIdColumn = "role_id";
 
+        // Oracle takes at most 1,000 values in one list, and SQL Server 2,100 parameters in one statement.
+        private const int MaxKeysPerStatement = 500;
+
         /// <summary>
         /// Initializes a new <see cref="CompanyUserAccessRepository"/>.
         /// </summary>
@@ -43,14 +46,11 @@ namespace Polhem.Repository.System
             ArgumentException.ThrowIfNullOrWhiteSpace(headCompanyId);
             if (userRowId == Guid.Empty || FindHead(headCompanyId) is not { } head) { return []; }
 
-            var dbType = TypeOf(head.DatabaseId);
-            string Q(string identifier) => dbType.QuoteIdentifier(identifier);
-            string sql =
-                $"SELECT a.{Q(SysFields.CompanyId)}, a.{Q(EnabledColumn)} FROM {Q(AccessTable)} a " +
-                $"INNER JOIN {Q(UserTable)} u ON u.{Q(SysFields.RowId)} = a.{Q(UserRowIdColumn)} " +
-                $"WHERE a.{Q(UserRowIdColumn)} = {{0}} AND u.{Q(SysFields.CompanyId)} = {{1}} ORDER BY a.{Q(SysFields.CompanyId)}";
-            var table = CreateDbAccess(head.DatabaseId).Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, userRowId, head.CompanyId)).Table!;
-            return [.. table.Rows.Cast<DataRow>().Select(row => new CompanyGrantRow(ValueUtilities.CStr(row[0]).Trim(), ValueUtilities.CBool(row[1])))];
+            var dbAccess = CreateDbAccess(head.DatabaseId);
+            if (!GroupAccountGrants.IsHeadAccount(dbAccess, head.CompanyId, userRowId)) { return []; }
+            return [.. ReadRows(dbAccess, AccessTable, UserRowIdColumn, userRowId, SysFields.CompanyId, EnabledColumn)
+                .Select(row => new CompanyGrantRow(ValueUtilities.CStr(row[0]).Trim(), ValueUtilities.CBool(row[1])))
+                .OrderBy(grant => grant.CompanyId, StringComparer.OrdinalIgnoreCase)];
         }
 
         /// <inheritdoc/>
@@ -180,32 +180,26 @@ namespace Polhem.Repository.System
             ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
             if (GroupAccountGrants.HeadOf(Context, companyId) is not { } head) { return []; }
 
-            var headType = TypeOf(head.DatabaseId);
-            string Q(string identifier) => headType.QuoteIdentifier(identifier);
-            string sql =
-                $"SELECT u.{Q(SysFields.RowId)}, u.{Q(SysFields.CompanyId)}, u.{Q(SysFields.Id)}, u.{Q(SysFields.Name)}, " +
-                $"u.{Q(EnabledColumn)} AS {Q("account_enabled")}, a.{Q(EnabledColumn)} AS {Q("grant_enabled")} " +
-                $"FROM {Q(AccessTable)} a INNER JOIN {Q(UserTable)} u ON u.{Q(SysFields.RowId)} = a.{Q(UserRowIdColumn)} " +
-                $"WHERE a.{Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND u.{Q(SysFields.CompanyId)} = {{0}} " +
-                $"ORDER BY u.{Q(SysFields.Id)}";
-            var table = CreateDbAccess(head.DatabaseId, companyId)
-                .Execute(new DbCommandSpec(DbCommandKind.DataTable, sql, head.CompanyId)).Table!;
-            if (table.Rows.Count == 0) { return []; }
-
-            // The grants may be in another database than the roles, so the two are matched here.
-            var roles = ReadRoleNames(CreateDbAccess(databaseId, companyId), TypeOf(databaseId));
-            var rows = new List<GroupAccountRow>(table.Rows.Count);
-            foreach (DataRow row in table.Rows)
-            {
-                var account = new CompanyUserRow(
+            var headAccess = CreateDbAccess(head.DatabaseId);
+            var grants = ReadRows(headAccess, AccessTable, SysFields.CompanyId, companyId, UserRowIdColumn, EnabledColumn)
+                .ToDictionary(row => ValueUtilities.CGuid(row[0]), row => ValueUtilities.CBool(row[1]));
+            // A grant counts only for an account of the head company.
+            var accounts = ReadByKeys(headAccess, UserTable, SysFields.RowId, [.. grants.Keys.Cast<object>()],
+                    SysFields.RowId, SysFields.CompanyId, SysFields.Id, SysFields.Name, EnabledColumn)
+                .Select(row => new CompanyUserRow(
                     ValueUtilities.CGuid(row[0]),
                     ValueUtilities.CStr(row[1]).Trim(),
                     ValueUtilities.CStr(row[2]).Trim(),
                     ValueUtilities.CStr(row[3]).Trim(),
-                    ValueUtilities.CBool(row[4]));
-                rows.Add(new GroupAccountRow(account, ValueUtilities.CBool(row[5]), [.. roles[account.RowId]]));
-            }
-            return rows;
+                    ValueUtilities.CBool(row[4])))
+                .Where(account => string.Equals(account.OwnerCompanyId, head.CompanyId, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(account => account.UserId, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (accounts.Count == 0) { return []; }
+
+            // The grants may be in another database than the roles, so the two are matched here.
+            var roles = ReadRoleNames(CreateDbAccess(databaseId), companyId);
+            return [.. accounts.Select(account => new GroupAccountRow(account, grants[account.RowId], [.. roles[account.RowId]]))];
         }
 
         /// <inheritdoc/>
@@ -305,21 +299,53 @@ namespace Polhem.Repository.System
                 "VALUES ({0}, {1}, {2}, {3})", Guid.NewGuid(), companyId, userRowId, true), transaction);
         }
 
-        private static ILookup<Guid, string> ReadRoleNames(DbAccess dbAccess, DatabaseType dbType)
+        private static ILookup<Guid, string> ReadRoleNames(DbAccess dbAccess, string companyId)
         {
-            string Q(string identifier) => dbType.QuoteIdentifier(identifier);
-            string company = CommandTextVariable.CompanyId;
-            string sql =
-                $"SELECT ur.{Q(UserRowIdColumn)}, ur.{Q(RoleIdColumn)}, r.{Q(SysFields.Name)} FROM {Q(UserRoleTable)} ur " +
-                $"LEFT JOIN {Q(RoleTable)} r ON r.{Q(SysFields.CompanyId)} = ur.{Q(SysFields.CompanyId)} AND r.{Q(SysFields.Id)} = ur.{Q(RoleIdColumn)} " +
-                $"WHERE ur.{Q(SysFields.CompanyId)} = {company} " +
-                $"ORDER BY ur.{Q(RoleIdColumn)}";
-            var table = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!;
-            return table.Rows.Cast<DataRow>().ToLookup(row => ValueUtilities.CGuid(row[0]), row =>
-            {
-                string name = ValueUtilities.CStr(row[2]).Trim();
-                return name.Length > 0 ? name : ValueUtilities.CStr(row[1]).Trim();
-            });
+            string Q(string identifier) => dbAccess.DatabaseType.QuoteIdentifier(identifier);
+            var names = ReadRows(dbAccess, RoleTable, SysFields.CompanyId, companyId, SysFields.Id, SysFields.Name)
+                .Select(row => (Id: ValueUtilities.CStr(row[0]).Trim(), Name: ValueUtilities.CStr(row[1]).Trim()))
+                .ToLookup(role => role.Id, StringComparer.OrdinalIgnoreCase);
+            // Some databases keep two roles whose ids differ only by case, so the exact id comes first.
+            string NameOf(string roleId)
+                => names[roleId].OrderByDescending(role => string.Equals(role.Id, roleId, StringComparison.Ordinal)).FirstOrDefault().Name is { Length: > 0 } name
+                    ? name
+                    : roleId;
+            // The unique index of the table has every column of this query, so SQL Server does not go on to the rows.
+            var assigned = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable,
+                $"SELECT {Q(UserRowIdColumn)}, {Q(RoleIdColumn)} FROM {Q(UserRoleTable)} WHERE {Q(SysFields.CompanyId)} = {{0}}", companyId)).Table!;
+            return assigned.Rows.Cast<DataRow>()
+                .Select(row => (UserRowId: ValueUtilities.CGuid(row[0]), RoleId: ValueUtilities.CStr(row[1]).Trim()))
+                .OrderBy(role => role.RoleId, StringComparer.OrdinalIgnoreCase)
+                .ToLookup(role => role.UserRowId, role => NameOf(role.RoleId));
+        }
+
+        /// <summary>
+        /// Reads the rows of a table that have a value in an indexed column.
+        /// </summary>
+        /// <param name="dbAccess">The database access.</param>
+        /// <param name="table">The table.</param>
+        /// <param name="indexedColumn">The first column of an index.</param>
+        /// <param name="value">The value of that column.</param>
+        /// <param name="columns">The columns to read.</param>
+        /// <remarks>
+        /// IMPORTANT: do not merge the two statements or join the table to another. SQL Server then reads the index and goes from each
+        /// entry to its row, holding the entry while it waits for the row, and a delete locks the two in the opposite order, which
+        /// is a deadlock. The first statement needs nothing but the index and the second nothing but the primary key.
+        /// </remarks>
+        private static List<DataRow> ReadRows(DbAccess dbAccess, string table, string indexedColumn, object value, params string[] columns)
+        {
+            string Q(string identifier) => dbAccess.DatabaseType.QuoteIdentifier(identifier);
+            var numbers = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable,
+                $"SELECT {Q(SysFields.No)} FROM {Q(table)} WHERE {Q(indexedColumn)} = {{0}}", value)).Table!;
+            return ReadByKeys(dbAccess, table, SysFields.No, [.. numbers.Rows.Cast<DataRow>().Select(row => row[0])], columns);
+        }
+
+        private static List<DataRow> ReadByKeys(DbAccess dbAccess, string table, string keyColumn, object[] keys, params string[] columns)
+        {
+            string Q(string identifier) => dbAccess.DatabaseType.QuoteIdentifier(identifier);
+            string select = $"SELECT {string.Join(", ", columns.Select(Q))} FROM {Q(table)} WHERE {Q(keyColumn)} IN ";
+            return [.. keys.Chunk(MaxKeysPerStatement).SelectMany(chunk => dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable,
+                $"{select}({string.Join(", ", chunk.Select((_, index) => $"{{{index}}}"))})", chunk)).Table!.Rows.Cast<DataRow>())];
         }
     }
 }
