@@ -106,7 +106,8 @@ namespace Polhem.Business.Permission
         /// <exception cref="UserMessageException">
         /// Thrown when the deployment supports no grants, the caller is not in the head company, the head company does not
         /// maintain the account, a company to add does not exist or is disabled, a company to add already has an account with
-        /// the same login id, or the account was shut out of a company whose roles could not be deleted.
+        /// the same login id, the account was shut out of a company whose roles could not be deleted, or the group changed while
+        /// the account was being let in.
         /// </exception>
         [ApiAccessControl(ApiProtectionLevel.Encoded, ApiAccessRequirement.Authenticated,
             ReplayProtection = ApiReplayProtection.UniqueSequence)]
@@ -154,11 +155,18 @@ namespace Polhem.Business.Permission
             foreach (string companyId in change.Added) { AuditAccess(UserActions.SetCompanyAccess, account, SysFields.CompanyId, string.Empty, companyId); }
             foreach (string companyId in change.Removed) { AuditAccess(UserActions.SetCompanyAccess, account, SysFields.CompanyId, companyId, string.Empty); }
             var logger = Services.GetService<ILogger<UserBusinessObject>>();
-            foreach (string companyId in change.Added.Concat(removed))
+            foreach (string companyId in change.Added.Concat(change.TakenBack).Concat(removed))
                 PermissionFormSupport.InvalidatePermissions(Services, AccessToken, companyId, logger);
-            foreach (string companyId in removed)
+            foreach (string companyId in removed.Concat(change.TakenBack))
                 EndSessionsIn(companyId, account.RowId);
             DeleteRolesOf(account, change.RolesToDelete, logger);
+            // Last, so that everything the deleted grants call for has happened.
+            if (change.TakenBack.Count > 0)
+            {
+                throw new UserMessageException(PolhemMessages.UserGrantTakenBack,
+                    "The account was not let into the company '{0}', because the group changed meanwhile or could not be asked. Reload and try again.",
+                    string.Join(", ", change.TakenBack));
+            }
             return new SetCompanyAccessResult();
         }
 

@@ -86,6 +86,7 @@ const Polhem.Definition.Language.PolhemMessages.UserGrantCompanyUnknown = "Polhe
 const Polhem.Definition.Language.PolhemMessages.UserGrantIdTaken = "PolhemMessages.User.GrantIdTaken" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserGrantNotFound = "PolhemMessages.User.GrantNotFound" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserGrantRolesLeft = "PolhemMessages.User.GrantRolesLeft" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantTakenBack = "PolhemMessages.User.GrantTakenBack" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserGrantsHeadOnly = "PolhemMessages.User.GrantsHeadOnly" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserGrantsNotForHead = "PolhemMessages.User.GrantsNotForHead" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserGrantsUnavailable = "PolhemMessages.User.GrantsUnavailable" -> string!

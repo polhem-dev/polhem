@@ -358,6 +358,53 @@ namespace Polhem.Business.UnitTests.Permission
             Assert.Equal(PolhemMessages.UserGrantCompanyUnknown, Refusal(() => Set(Head, _alice, [], [A])));
         }
 
+        // Answers a change of grants as if the tenant had changed while the new grants were stored.
+        private sealed class TakingBack(IRepositoryFactory inner) : IRepositoryFactory, ICompanyUserAccessRepository
+        {
+            private readonly ICompanyUserAccessRepository _grants = inner.Create<ICompanyUserAccessRepository>();
+
+            public CompanyGrantChange ChangeGrants(string headCompanyId, Guid userRowId,
+                IReadOnlyCollection<CompanyDatabase> addedCompanies, IReadOnlyCollection<CompanyDatabase> removedCompanies)
+            {
+                var change = _grants.ChangeGrants(headCompanyId, userRowId, [], removedCompanies);
+                return new CompanyGrantChange
+                {
+                    AccountFound = change.AccountFound,
+                    Removed = change.Removed,
+                    RolesToDelete = change.RolesToDelete,
+                    TakenBack = [.. addedCompanies.Select(item => item.CompanyId)],
+                };
+            }
+
+            public IReadOnlyList<CompanyGrantRow> ListGrants(string headCompanyId, Guid userRowId) => _grants.ListGrants(headCompanyId, userRowId);
+            public void DeleteRoles(CompanyDatabase company, Guid userRowId) => _grants.DeleteRoles(company, userRowId);
+            public IReadOnlyList<GroupAccountRow> ListGroupAccounts(string databaseId, string companyId) => _grants.ListGroupAccounts(databaseId, companyId);
+            public bool SetGrantEnabled(string companyId, Guid userRowId, bool enabled) => _grants.SetGrantEnabled(companyId, userRowId, enabled);
+
+            public T Create<T>(Guid accessToken = default) where T : class => this as T ?? inner.Create<T>(accessToken);
+            public T CreateFormRepository<T>(Guid accessToken, string progId) where T : class, Polhem.Repository.Abstractions.Form.IDataFormRepository
+                => inner.CreateFormRepository<T>(accessToken, progId);
+            public T CreateFormRepository<T>(Guid accessToken, string progId, SessionCompanyScope companyScope)
+                where T : class, Polhem.Repository.Abstractions.Form.IDataFormRepository => inner.CreateFormRepository<T>(accessToken, progId, companyScope);
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("When new grants are taken back, the call fails after ending the sessions and deleting the roles its removals call for")]
+        public void SetCompanyAccess_TakenBack_FinishesRemovals()
+        {
+            Arrange();
+            Grant(A);
+            InsertRole(A, "acct", _alice);
+            Guid inA = SignIn(A, _alice, Head), inB = SignIn(B, _alice, Head);
+            var bo = Bo(Head, default, (typeof(IRepositoryFactory), new TakingBack(_fx.GetRequiredService<IRepositoryFactory>())));
+
+            Assert.Equal(PolhemMessages.UserGrantTakenBack,
+                Refusal(() => bo.SetCompanyAccess(new SetCompanyAccessArgs { RowId = _alice, AddedCompanyIds = [B], RemovedCompanyIds = [A] })));
+
+            Assert.False(IsLive(inA) || IsLive(inB));
+            Assert.Equal((0, 0), (Count("st_user_access", A), Count("st_user_role", A)));
+        }
+
         private sealed class DenyAllAuthorization : ICompanyAuthorizationService
         {
             public bool Can(SessionCompanyScope companyScope, string modelId, PermissionActions action) => false;

@@ -212,6 +212,10 @@ namespace Polhem.Definition.Language
         /// login id.
         /// </summary>
         public const string UserGrantRolesLeft = Namespace + ".User.GrantRolesLeft";
+        /// <summary>
+        /// An account was not let into a company, because the group changed meanwhile or could not be asked. {0} is the company ids.
+        /// </summary>
+        public const string UserGrantTakenBack = Namespace + ".User.GrantTakenBack";
         /// <summary>The account is not granted to the company.</summary>
         public const string UserGrantNotFound = Namespace + ".User.GrantNotFound";
 

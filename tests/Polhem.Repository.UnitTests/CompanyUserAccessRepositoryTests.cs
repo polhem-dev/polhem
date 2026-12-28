@@ -165,20 +165,25 @@ namespace Polhem.Repository.UnitTests
             {
                 group.Store();
                 Guid alice = group.InsertUser(group.Head, "alice");
+                group.InsertGrant(group.B, alice);
                 Task<CompanyGrantChange> changing;
                 using (var connection = group.OpenCommon())
                 {
                     using var transaction = connection.BeginTransaction();
                     new DbAccess(connection, DatabaseType.PostgreSQL).Execute(new DbCommandSpec(DbCommandKind.NonQuery,
                         "UPDATE \"st_tenant\" SET \"head_company_id\" = {0} WHERE \"sys_id\" = {1}", string.Empty, group.Head), transaction);
-                    changing = Task.Run(() => group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], []));
-                    for (int i = 0; i < 100 && group.Repository().ListGrants(group.Head, alice).Count == 0; i++) { await Task.Delay(100); }
-                    Assert.Single(group.Repository().ListGrants(group.Head, alice));
+                    changing = Task.Run(() => group.Repository().ChangeGrants(group.Head, alice, [group.In(group.A)], [group.In(group.B)]));
+                    string? Granted() => group.Repository().ListGrants(group.Head, alice).Single().CompanyId;
+                    for (int i = 0; i < 100 && Granted() != group.A; i++) { await Task.Delay(100); }
+                    Assert.Equal(group.A, Granted());
                     Assert.False(changing.IsCompleted);
                     await transaction.CommitAsync();
                 }
 
-                await Assert.ThrowsAsync<DBConcurrencyException>(() => changing);
+                var change = await changing;
+                Assert.Equal([group.A], change.TakenBack);
+                Assert.Equal([group.B], change.Removed);
+                Assert.Empty(change.Added);
                 group.Dissolve();
                 group.Form();
                 Assert.Empty(group.Repository().ListGrants(group.Head, alice));

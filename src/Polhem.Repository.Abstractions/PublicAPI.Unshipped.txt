@@ -18,6 +18,8 @@ Polhem.Repository.Abstractions.System.CompanyGrantChange.Removed.get -> System.C
 Polhem.Repository.Abstractions.System.CompanyGrantChange.Removed.init -> void
 Polhem.Repository.Abstractions.System.CompanyGrantChange.RolesToDelete.get -> System.Collections.Generic.IReadOnlyList<Polhem.Repository.Abstractions.System.CompanyDatabase!>!
 Polhem.Repository.Abstractions.System.CompanyGrantChange.RolesToDelete.init -> void
+Polhem.Repository.Abstractions.System.CompanyGrantChange.TakenBack.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Repository.Abstractions.System.CompanyGrantChange.TakenBack.init -> void
 Polhem.Repository.Abstractions.System.CompanyGrantRow
 Polhem.Repository.Abstractions.System.CompanyGrantRow.CompanyGrantRow(string! companyId, bool enabled) -> void
 Polhem.Repository.Abstractions.System.CompanyGrantRow.CompanyId.get -> string!

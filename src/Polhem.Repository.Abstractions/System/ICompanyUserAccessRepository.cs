@@ -51,6 +51,10 @@ namespace Polhem.Repository.Abstractions.System
         /// takes, so the two cannot pass each other. An account created in another database can; the company's own account
         /// then wins (<see cref="ICompanyUserRepository.FindAccount(string, string, string)"/>).
         /// </para>
+        /// <para>
+        /// When the tenant changes while new grants are being stored, they are deleted again
+        /// (<see cref="CompanyGrantChange.TakenBack"/>); the deleted grants of the call stay deleted.
+        /// </para>
         /// </remarks>
         CompanyGrantChange ChangeGrants(string headCompanyId, Guid userRowId,
             IReadOnlyCollection<CompanyDatabase> addedCompanies, IReadOnlyCollection<CompanyDatabase> removedCompanies);

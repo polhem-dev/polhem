@@ -88,6 +88,7 @@
     <LanguageItem Key="User.GrantsNotForHead" Value="總公司使用自己的帳號，沒有被授權進來的集團帳號。" />
     <LanguageItem Key="User.GrantCompanyUnknown" Value="公司「{0}」不存在或已停用。" />
     <LanguageItem Key="User.GrantIdTaken" Value="公司「{0}」已有登入代號為「{1}」的帳號，因此無法授權。" />
+    <LanguageItem Key="User.GrantTakenBack" Value="帳號沒有取得公司「{0}」的授權，因為集團在這段期間有變更，或無法確認。請重新整理後再試一次。" />
     <LanguageItem Key="User.GrantRolesLeft" Value="帳號「{1}」已不能進入公司「{0}」，但無法刪除它在該公司的角色。這些角色不會給予任何權限，下次授權前會先刪除。" />
     <LanguageItem Key="User.GrantNotFound" Value="這個帳號沒有進入這家公司的授權。" />
     <LanguageItem Key="Employee.UserUnknown" Value="選取的登入帳號不能進入這家公司。" />

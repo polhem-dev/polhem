@@ -294,13 +294,21 @@ namespace Polhem.Repository.System
         // A company that joined while the tenant changed may have been read into a cache with the previous head company.
         private void TouchJoinedCompanies(string tenantId, List<string> touched)
         {
-            var joined = CompaniesOf(tenantId).Except(touched, StringComparer.OrdinalIgnoreCase).ToList();
-            if (joined.Count == 0) { return; }
-            using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
-            connection.Open();
-            using var transaction = connection.BeginTransaction();
-            TouchCompanies(joined, transaction, Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType);
-            transaction.Commit();
+            try
+            {
+                var joined = CompaniesOf(tenantId).Except(touched, StringComparer.OrdinalIgnoreCase).ToList();
+                if (joined.Count == 0) { return; }
+                using var connection = Context.ConnectionManager.CreateConnection(DatabaseId);
+                connection.Open();
+                using var transaction = connection.BeginTransaction();
+                TouchCompanies(joined, transaction, Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType);
+                transaction.Commit();
+            }
+            catch (Exception ex) when (ex is DbException or InvalidOperationException)
+            {
+                // The head company is changed already, so the caller must not see a failure. The cached company only decides what
+                // is shown; it stays until the next change of the company, or until nobody has read it for a while.
+            }
         }
 
         private void TouchCompanies(IEnumerable<string> companyIds, DbTransaction transaction, DatabaseType databaseType)

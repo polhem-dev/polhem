@@ -22,6 +22,12 @@ namespace Polhem.Repository.Abstractions.System
         public IReadOnlyList<string> Added { get; init; } = [];
 
         /// <summary>
+        /// Gets the companies whose new grant was deleted again, because the tenant changed while it was stored or could not be asked.
+        /// The account may have signed in to one of them meanwhile, so end its sessions there.
+        /// </summary>
+        public IReadOnlyList<string> TakenBack { get; init; } = [];
+
+        /// <summary>
         /// Gets the companies whose grant was deleted, without those that had none.
         /// </summary>
         public IReadOnlyList<string> Removed { get; init; } = [];

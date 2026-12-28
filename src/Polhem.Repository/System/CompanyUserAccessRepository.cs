@@ -126,11 +126,13 @@ namespace Polhem.Repository.System
                 InsertGrant(dbAccess, dbType, item.CompanyId, userRowId, transaction);
             }
             transaction.Commit();
-            if (added.Length > 0) { TakeBackOutsideTenant(head, userRowId, added); }
+            bool takenBack = added.Length > 0 && TakeBackOutsideTenant(head, userRowId, added);
+            string[] stored = [.. added.Select(item => item.CompanyId)];
             return new CompanyGrantChange
             {
                 AccountFound = true,
-                Added = [.. added.Select(item => item.CompanyId)],
+                Added = takenBack ? [] : stored,
+                TakenBack = takenBack ? stored : [],
                 Removed = [.. removing.Select(item => item.CompanyId).Where(granted.Contains)],
                 RolesToDelete = [.. removing.Where(IsElsewhere)],
             };
@@ -138,19 +140,26 @@ namespace Polhem.Repository.System
 
         // WARNING: a company or the head company can leave the tenant while the grant is being stored. A grant left behind opens nothing, but
         // it would hold up every later change of the tenant, and count again once the company came back.
-        private void TakeBackOutsideTenant(CompanyDatabase head, Guid userRowId, CompanyDatabase[] added)
+        private bool TakeBackOutsideTenant(CompanyDatabase head, Guid userRowId, CompanyDatabase[] added)
         {
-            GroupAccountGrants.WaitForTenantChange(Context, head.CompanyId);
-            // The head company being disabled meanwhile is no reason: its grants stay and wait for it.
-            if (Array.TrueForAll(added, item => string.Equals(GroupAccountGrants.HeadForUniqueness(Context, item.CompanyId)?.CompanyId,
-                head.CompanyId, StringComparison.OrdinalIgnoreCase)))
+            try
             {
-                return;
+                GroupAccountGrants.WaitForTenantChange(Context, head.CompanyId);
+                // The head company being disabled meanwhile is no reason: its grants stay and wait for it.
+                if (Array.TrueForAll(added, item => string.Equals(GroupAccountGrants.HeadForUniqueness(Context, item.CompanyId)?.CompanyId,
+                    head.CompanyId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return false;
+                }
+            }
+            catch (Exception ex) when (ex is DbException or InvalidOperationException)
+            {
+                // Nobody can say whether the grants still hold, so they are taken back as well and the caller reports it.
             }
 
             foreach (var item in added)
                 DeleteRow(CreateDbAccess(head.DatabaseId), TypeOf(head.DatabaseId), AccessTable, item.CompanyId, userRowId, null);
-            throw new DBConcurrencyException("The tenant changed meanwhile, so the account was let into no further company.");
+            return true;
         }
 
         /// <inheritdoc/>
@@ -158,7 +167,8 @@ namespace Polhem.Repository.System
         {
             ArgumentNullException.ThrowIfNull(company);
             if (GroupAccountGrants.HeadForUniqueness(Context, company.CompanyId) is { } head
-                && string.Equals(company.CompanyId, head.CompanyId, StringComparison.OrdinalIgnoreCase))
+                && string.Equals(company.CompanyId, head.CompanyId, StringComparison.OrdinalIgnoreCase)
+                && GroupAccountGrants.IsHeadAccount(CreateDbAccess(head.DatabaseId), head.CompanyId, userRowId))
                 throw new ArgumentException("The head company's own roles do not depend on a grant.", nameof(company));
             DeleteRow(CreateDbAccess(company.DatabaseId), TypeOf(company.DatabaseId), UserRoleTable, company.CompanyId, userRowId, null);
         }
