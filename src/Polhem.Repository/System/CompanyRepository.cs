@@ -17,6 +17,10 @@ namespace Polhem.Repository.System
     /// callers they look exactly like nonexistent companies, which matches sign-in,
     /// where an unknown or disabled company gets the same error as wrong credentials. The lists an operator reads
     /// (<see cref="GetCompanies"/> and <see cref="GetCompanySummaries"/>) include them.
+    /// <para>
+    /// The lists are sorted here and not by the database. For <c>ORDER BY sys_id</c>, SQL Server reads the index first and then
+    /// each row, and a company deleted meanwhile locks the two in the opposite order, which is a deadlock.
+    /// </para>
     /// </remarks>
     internal sealed class CompanyRepository : RepositoryBase, ICompanyRepository
     {
@@ -109,14 +113,15 @@ namespace Polhem.Repository.System
         {
             var dbType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
             string sql = $"SELECT {dbType.QuoteIdentifier(SysFields.Id)}, {dbType.QuoteIdentifier(SysFields.Name)} " +
-                         $"FROM {dbType.QuoteIdentifier(TableName)} ORDER BY {dbType.QuoteIdentifier(SysFields.Id)}";
+                         $"FROM {dbType.QuoteIdentifier(TableName)}";
             var table = CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!;
             return [.. table.Rows.Cast<global::System.Data.DataRow>()
                 .Select(row => new CompanyListItem
                 {
                     CompanyId = ValueUtilities.CStr(row[0]),
                     CompanyName = ValueUtilities.CStr(row[1]),
-                })];
+                })
+                .OrderBy(company => company.CompanyId, StringComparer.OrdinalIgnoreCase)];
         }
 
         /// <inheritdoc/>
@@ -125,7 +130,7 @@ namespace Polhem.Repository.System
             var dbType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
             string sql = $"SELECT {dbType.QuoteIdentifier(SysFields.Id)}, {dbType.QuoteIdentifier(SysFields.Name)}, " +
                          $"{dbType.QuoteIdentifier(DatabaseIdColumn)}, {dbType.QuoteIdentifier(EnabledColumn)} " +
-                         $"FROM {dbType.QuoteIdentifier(TableName)} ORDER BY {dbType.QuoteIdentifier(SysFields.Id)}";
+                         $"FROM {dbType.QuoteIdentifier(TableName)}";
             var table = CreateDbAccess().Execute(new DbCommandSpec(DbCommandKind.DataTable, sql)).Table!;
             return [.. table.Rows.Cast<global::System.Data.DataRow>()
                 .Select(row => new CompanySummary
@@ -135,7 +140,8 @@ namespace Polhem.Repository.System
                     CompanyDatabaseId = ValueUtilities.CStr(row[2]),
                     Enabled = ValueUtilities.CBool(row[3]),
                     IsHeadCompany = IsHeadCompany(ValueUtilities.CStr(row[0])),
-                })];
+                })
+                .OrderBy(company => company.CompanyId, StringComparer.OrdinalIgnoreCase)];
         }
 
         /// <inheritdoc/>

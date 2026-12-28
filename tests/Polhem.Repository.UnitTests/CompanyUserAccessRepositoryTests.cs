@@ -117,6 +117,39 @@ namespace Polhem.Repository.UnitTests
         [DisplayName("Oracle: the head company's grants behave as declared")]
         public void Grants_Oracle(Case testCase, DatabaseLayout layout) => Run(DatabaseType.Oracle, testCase, layout);
 
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A change of grants does not wait for an account of a company it does not name, so two groups in one database cannot deadlock")]
+        public async Task ChangeGrants_AccountOfOtherGroupLocked_DoesNotWait()
+        {
+            Group group = new(_fx, DatabaseType.SQLServer, DatabaseLayout.Shared), other = new(_fx, DatabaseType.SQLServer, DatabaseLayout.Shared);
+            using var held = TestGroup.HoldDatabase(DatabaseType.SQLServer);
+            try
+            {
+                Guid alice = group.InsertUser(group.Head, "alice"), elsewhere = other.InsertUser(other.Head, "alice");
+                // The grant makes a query that joins the two tables read the locked account whichever table it starts from.
+                other.InsertGrant(group.A, elsewhere);
+                Task<CompanyGrantChange> changing;
+                bool finished;
+                using (var connection = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection(other.DatabaseOf(other.Head)))
+                {
+                    await connection.OpenAsync();
+                    using var transaction = connection.BeginTransaction();
+                    new DbAccess(connection, DatabaseType.SQLServer).Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                        "UPDATE st_user SET enabled = enabled WHERE sys_rowid = {0}", elsewhere), transaction);
+                    changing = Task.Run(() => group.Repository().ChangeGrants(alice, [group.In(group.A)], []));
+                    finished = await Task.WhenAny(changing, Task.Delay(TimeSpan.FromSeconds(10))) == changing;
+                }
+
+                Assert.Equal([group.A], (await changing).Added);
+                Assert.True(finished, "The change waited for the account of the other group.");
+            }
+            finally
+            {
+                group.Delete();
+                other.Delete();
+            }
+        }
+
         private void Run(DatabaseType databaseType, Case testCase, DatabaseLayout layout)
         {
             var group = new Group(_fx, databaseType, layout);
@@ -585,6 +618,10 @@ namespace Polhem.Repository.UnitTests
             public Guid InsertUser(string companyId, string userId, bool projection = false, Guid? rowId = null)
                 => Insert("st_user", companyId, rowId ?? Guid.NewGuid(), (SysFields.Id, userId), (SysFields.Name, userId), ("password", " "), ("email", " "), ("note", " "),
                     ("time_zone", " "), ("culture", " "), ("enabled", true), ("is_projection", projection));
+
+            /// <summary>Stores a grant without the checks of the repository; every company must be in the same database.</summary>
+            public void InsertGrant(string companyId, Guid userRowId)
+                => Insert("st_user_access", companyId, Guid.NewGuid(), ("user_rowid", userRowId), ("enabled", true));
 
             public Guid InsertEmployee(string companyId, Guid userRowId)
                 => Insert("st_employee", companyId, Guid.NewGuid(), (SysFields.Id, "E" + Guid.NewGuid().ToString("N")[..10]), (SysFields.Name, "Linked"),

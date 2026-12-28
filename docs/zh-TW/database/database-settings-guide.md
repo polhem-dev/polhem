@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: 337cdff7143e20ee2325f68d69fb276f38ab62b7 -->
+<!-- source: en/database/database-settings-guide.md blob: 7819cc61cfd8b6eeaf966881c5c628940615aa6a -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -666,6 +666,14 @@ dotnet run -- db seed-admin --company ACME
 | SQL Server、PostgreSQL、MySQL | 連到引擎的管理資料庫，建立指定名稱的資料庫。資料庫名稱無法以參數傳遞，因此名稱只能包含 ASCII 英文字母、數字與底線，最長 63 個字元。 |
 | SQLite | 建立資料庫檔案與所在目錄。記憶體資料庫沒有東西要建立。 |
 | Oracle | 不建立任何東西：schema 由 DBA 建立。 |
+
+**SQL Server：開啟 `READ_COMMITTED_SNAPSHOT`。** 建議部署的每個資料庫都開啟。SQL Server 預設會鎖住查詢讀取的資料，所以清單會等待
+進行中的存檔，少數情況下其中一方會因死結而失敗。開啟後，查詢改讀最後一次 commit 的版本，與 PostgreSQL、MySQL、Oracle 相同。
+`db create` 不會設定它。請在沒有人使用時對每個資料庫執行下列指令，因為它會中止進行中的交易；資料列的舊版本存放在 `tempdb`：
+
+```sql
+ALTER DATABASE [company] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;
+```
 
 **`db upgrade`** 需要每個有資料表的分類都有對應的 `DatabaseItem`。`CategoryId` 空白的資料庫項目，視為屬於其
 `Id` 所指的分類。
