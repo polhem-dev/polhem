@@ -100,6 +100,14 @@ verifies the connection, builds the schema and writes the seed. A failure in one
 **Use for**: pure database dependencies (queries, schema, Repository/BO).
 **Do not use for**: pure logic / serialization tests. A bug there should be fixed directly, not skipped.
 
+### Needs a SQL Server query to wait for a lock: `[ReadLockFact]` / `[ReadLockTheory]`
+
+A test that holds a lock in one transaction and expects a query to wait for it, such as the tests that pin a deadlock fix,
+cannot work with `READ_COMMITTED_SNAPSHOT` on: the query reads the last committed version instead. These attributes add
+to `[DbFact(DatabaseType.SQLServer)]` / `[DbTheory(DatabaseType.SQLServer)]` a skip when the local `common` or `company`
+database has the option on. **CI never skips them**, so when they are skipped locally, only CI proves that a query you
+changed does not deadlock. To run them locally, turn the option off for those databases.
+
 ### Common / Log scope repositories: besides `[DbFact]`, you must also swap the router
 
 `RepositoryDatabaseRouter` resolves `DbScope.Common` / `DbScope.Log` to the fixed `common` / `log`,
