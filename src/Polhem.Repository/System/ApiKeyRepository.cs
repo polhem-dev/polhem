@@ -167,6 +167,10 @@ namespace Polhem.Repository.System
         }
 
         /// <inheritdoc/>
+        /// <remarks>
+        /// The list is sorted here and not by the database. For <c>ORDER BY sys_id</c>, SQL Server reads the index first and then
+        /// each row, and a key deleted meanwhile locks the two in the opposite order, which is a deadlock.
+        /// </remarks>
         public IReadOnlyList<ApiKeySummary> GetList()
         {
             var dbType = Context.ConnectionManager.GetConnectionInfo(DatabaseId).DatabaseType;
@@ -182,8 +186,7 @@ namespace Polhem.Repository.System
             // `hashed_key` is deliberately absent from the projection, not merely unmapped: the
             // credential hash never travels beyond the validation path.
             string sql = $"SELECT {colId}, {colName}, {colKeyType}, {colContact}, {colEnabled}, {colExpired}, {colInsert} \n" +
-                         $"FROM {tbl} \n" +
-                         $"ORDER BY {colId}";
+                         $"FROM {tbl}";
             var command = new DbCommandSpec(DbCommandKind.DataTable, sql);
             var result = CreateDbAccess().Execute(command);
 
@@ -201,7 +204,7 @@ namespace Polhem.Repository.System
                     IssuedAt = ValueUtilities.CDateTime(row["sys_insert_time"]),
                 });
             }
-            return list;
+            return [.. list.OrderBy(key => key.SysId, StringComparer.OrdinalIgnoreCase)];
         }
 
         /// <inheritdoc/>
