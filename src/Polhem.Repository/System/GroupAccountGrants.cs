@@ -30,6 +30,9 @@ namespace Polhem.Repository.System
         internal const string HeadCompanyIdColumn = "head_company_id";
         internal const string DatabaseIdColumn = "company_database_id";
 
+        // Oracle takes at most 1,000 values in one list, and SQL Server 2,100 parameters in one statement.
+        private const int MaxKeysPerStatement = 500;
+
         /// <summary>
         /// Gets the head company whose accounts may enter a company, with the database that holds those accounts and the
         /// grants, or <c>null</c> when no grant to the company counts: its tenant has no head company, or that one is disabled.
@@ -270,11 +273,53 @@ namespace Polhem.Repository.System
                 transaction, companyId, userId) > 0;
         }
 
+        /// <summary>
+        /// Reads the rows of a table that have a value in an indexed column.
+        /// </summary>
+        /// <param name="dbAccess">The database access.</param>
+        /// <param name="transaction">The transaction to read in, or <c>null</c>.</param>
+        /// <param name="table">The table.</param>
+        /// <param name="indexedColumn">The first column of an index.</param>
+        /// <param name="value">The value of that column.</param>
+        /// <param name="columns">The columns to read.</param>
+        /// <remarks>
+        /// IMPORTANT: do not merge the two statements or join the table to another. SQL Server then reads the index and goes from each
+        /// entry to its row, holding the entry while it waits for the row, and a delete locks the two in the opposite order, which
+        /// is a deadlock. The first statement needs nothing but the index and the second nothing but the primary key.
+        /// </remarks>
+        internal static List<DataRow> ReadRows(DbAccess dbAccess, DbTransaction? transaction, string table, string indexedColumn, object value,
+            params string[] columns)
+        {
+            string Q(string identifier) => dbAccess.DatabaseType.QuoteIdentifier(identifier);
+            var numbers = Column(dbAccess, transaction, $"SELECT {Q(SysFields.No)} FROM {Q(table)} WHERE {Q(indexedColumn)} = {{0}}", value);
+            return ReadByKeys(dbAccess, transaction, table, SysFields.No, [.. numbers], columns);
+        }
+
+        /// <summary>
+        /// Reads the rows of a table that a key column names.
+        /// </summary>
+        /// <param name="dbAccess">The database access.</param>
+        /// <param name="transaction">The transaction to read in, or <c>null</c>.</param>
+        /// <param name="table">The table.</param>
+        /// <param name="keyColumn">The key column.</param>
+        /// <param name="keys">The keys, in any number.</param>
+        /// <param name="columns">The columns to read.</param>
+        internal static List<DataRow> ReadByKeys(DbAccess dbAccess, DbTransaction? transaction, string table, string keyColumn, object[] keys,
+            params string[] columns)
+        {
+            string Q(string identifier) => dbAccess.DatabaseType.QuoteIdentifier(identifier);
+            string select = $"SELECT {string.Join(", ", columns.Select(Q))} FROM {Q(table)} WHERE {Q(keyColumn)} IN ";
+            return [.. keys.Chunk(MaxKeysPerStatement).SelectMany(chunk => Rows(dbAccess, transaction,
+                $"{select}({string.Join(", ", chunk.Select((_, index) => $"{{{index}}}"))})", chunk))];
+        }
+
         private static List<object> Column(DbAccess dbAccess, DbTransaction? transaction, string sql, params object[] values)
+            => [.. Rows(dbAccess, transaction, sql, values).Select(row => row[0])];
+
+        private static IEnumerable<DataRow> Rows(DbAccess dbAccess, DbTransaction? transaction, string sql, object[] values)
         {
             var command = new DbCommandSpec(DbCommandKind.DataTable, sql, values);
-            var table = (transaction is null ? dbAccess.Execute(command) : dbAccess.Execute(command, transaction)).Table!;
-            return [.. table.Rows.Cast<DataRow>().Select(row => row[0])];
+            return (transaction is null ? dbAccess.Execute(command) : dbAccess.Execute(command, transaction)).Table!.Rows.Cast<DataRow>();
         }
 
         private static int Count(DbAccess dbAccess, string sql, DbTransaction? transaction, params object[] values)

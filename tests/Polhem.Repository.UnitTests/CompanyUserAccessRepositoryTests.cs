@@ -169,9 +169,40 @@ namespace Polhem.Repository.UnitTests
             => RunListDuringDelete("st_role", "sys_name = 'x'",
                 (group, _) => [.. Assert.Single(group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A)).RoleNames], "acct");
 
+        public enum GrantRead
+        {
+            SignInByLoginId,
+            SignInByRowId,
+            ListAccessible,
+        }
+
+        [DbTheory(DatabaseType.SQLServer)]
+        [InlineData(GrantRead.SignInByLoginId)]
+        [InlineData(GrantRead.SignInByRowId)]
+        [InlineData(GrantRead.ListAccessible)]
+        [DisplayName("A grant can be deleted while a sign-in or the list of accounts waits for it, and the account is then not let in")]
+        public Task GrantedAccount_GrantDeletedMeanwhile_DoesNotDeadlock(GrantRead read)
+            => RunListDuringDelete("st_user_access", "enabled = 0", (group, alice) =>
+            {
+                string databaseId = group.DatabaseOf(group.A);
+                CompanyUserRow?[] found = read switch
+                {
+                    GrantRead.SignInByLoginId => [group.Users().FindAccount(databaseId, group.A, "alice")],
+                    GrantRead.SignInByRowId => [group.Users().FindAccount(databaseId, group.A, alice)],
+                    _ => [.. group.Users().ListAccessible(databaseId, group.A)],
+                };
+                return [.. found.OfType<CompanyUserRow>().Select(account => account.UserId)];
+            });
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A grant can be deleted while a change of grants of the same account waits for it, and the change is then stored")]
+        public Task ChangeGrants_GrantDeletedMeanwhile_DoesNotDeadlock()
+            => RunListDuringDelete("st_user_access", "enabled = 0",
+                (group, alice) => [.. group.Repository().ChangeGrants(group.Head, alice, [group.In(group.B)], []).Added.Select(id => id[..1])], "b");
+
         // The writer changes the row of company `a` first and deletes it once the list waits; an update that changes nothing does not
-        // make every reader wait. The updated column is in no index, so a
-        // list that reads an index and then the row has locked the row's key in the index by then, and the delete needs that key.
+        // make every reader wait. The updated column is in no index, so a list that reads an index and then the row has locked the
+        // row's key in the index by then, and the delete needs that key.
         private async Task RunListDuringDelete(string table, string assignment, Func<Group, Guid, string[]> list, params string[] expected)
         {
             Group group = new(_fx, DatabaseType.SQLServer, DatabaseLayout.Shared);
@@ -184,6 +215,7 @@ namespace Polhem.Repository.UnitTests
                 group.InsertRole(group.A, "acct", alice);
                 // SQL Server scans a table with few rows whatever the query says, and a scan locks no index.
                 group.InsertManyRoles(group.B);
+                group.InsertManyGrants(group.B);
                 using var connection = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection(group.DatabaseOf(group.A));
                 await connection.OpenAsync();
                 using var transaction = connection.BeginTransaction();
@@ -246,6 +278,31 @@ namespace Polhem.Repository.UnitTests
 
                 Assert.Equal(["Role acct", "Role ACCT"],
                     group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A).Select(row => Assert.Single(row.RoleNames)));
+            }
+            finally
+            {
+                group.Delete();
+            }
+        }
+
+        // PostgreSQL, because it compares company ids by case.
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("A company id in upper case finds the granted accounts as well")]
+        public void GrantedAccount_CompanyIdInUpperCase_IsFound()
+        {
+            Group group = new(_fx, DatabaseType.PostgreSQL, DatabaseLayout.Shared);
+            using var held = TestGroup.HoldDatabase(DatabaseType.PostgreSQL);
+            try
+            {
+                group.Store();
+                Guid alice = group.InsertUser(group.Head, "alice");
+                group.InsertGrant(group.A, alice);
+                group.InsertRole(group.A, "acct", alice);
+                string databaseId = group.DatabaseOf(group.A), companyId = group.A.ToUpperInvariant();
+
+                Assert.Equal([alice], group.Users().ListAccessible(databaseId, companyId).Select(account => account.RowId));
+                Assert.Equal(alice, group.Users().FindAccount(databaseId, companyId, "alice")?.RowId);
+                Assert.Equal(["Role acct"], Assert.Single(group.Repository().ListGroupAccounts(databaseId, companyId)).RoleNames);
             }
             finally
             {
@@ -955,11 +1012,16 @@ namespace Polhem.Repository.UnitTests
                 Insert("st_user_role", companyId, Guid.NewGuid(), (SysFields.MasterRowId, role), ("user_rowid", userRowId), ("role_id", roleId));
             }
 
+            private const string ManyNumbers = "(SELECT TOP 5000 ROW_NUMBER() OVER (ORDER BY a.object_id) AS n " +
+                "FROM sys.all_columns a CROSS JOIN sys.all_columns b) numbers";
+
             /// <summary>Stores enough roles for SQL Server to look a role up through an index.</summary>
             public void InsertManyRoles(string companyId)
-                => Execute(companyId, "INSERT INTO st_role (sys_rowid, sys_company_id, sys_id, sys_name) " +
-                    "SELECT NEWID(), {0}, n, n FROM (SELECT TOP 5000 ROW_NUMBER() OVER (ORDER BY a.object_id) AS n " +
-                    "FROM sys.all_columns a CROSS JOIN sys.all_columns b) numbers", companyId);
+                => Execute(companyId, $"INSERT INTO st_role (sys_rowid, sys_company_id, sys_id, sys_name) SELECT NEWID(), {{0}}, n, n FROM {ManyNumbers}", companyId);
+
+            /// <summary>Stores enough grants, of accounts that do not exist, for SQL Server to look a grant up through an index.</summary>
+            public void InsertManyGrants(string companyId)
+                => Execute(companyId, $"INSERT INTO st_user_access (sys_rowid, sys_company_id, user_rowid, enabled) SELECT NEWID(), {{0}}, NEWID(), 1 FROM {ManyNumbers}", companyId);
 
             private Guid Insert(string table, string companyId, Guid rowId, params (string Column, object Value)[] values)
             {
