@@ -104,6 +104,70 @@ namespace Polhem.Db.UnitTests
                 AssertIdempotent(databaseId);
             });
 
+        [DbTheory(DatabaseType.SQLServer)]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("Narrowing an indexed column on SQL Server keeps the rows, the index and the new columns, and a value that does not fit leaves the table as it was")]
+        public void NarrowIndexedColumn_SqlServer(bool fits)
+            => WithTable(DatabaseType.SQLServer, databaseId =>
+            {
+                var before = BuildAddColumnsStart();
+                before.Fields!["s"].Length = 40;
+                Upgrade(databaseId, before);
+                var dbAccess = _fx.NewDbAccess(databaseId);
+                dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                    "INSERT INTO idem_gate_test (s, bin) VALUES ({0}, {1})", new string('x', fits ? 30 : 31), new byte[] { 1 }));
+
+                var plan = Orchestrator().Plan(Diff(databaseId, BuildDefinition()), new UpgradeOptions { AllowColumnNarrowing = true });
+                Assert.Equal(UpgradeExecutionMode.Alter, plan.Mode);
+                var error = Record.Exception(() => Orchestrator().Execute(plan, databaseId));
+
+                Assert.Equal(1, Convert.ToInt32(dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar, "SELECT COUNT(*) FROM idem_gate_test")).Scalar,
+                    System.Globalization.CultureInfo.InvariantCulture));
+                if (fits)
+                {
+                    Assert.Null(error);
+                    AssertIdempotent(databaseId);
+                }
+                else
+                {
+                    Assert.NotNull(error);
+                    Assert.Empty(Diff(databaseId, before).Changes);
+                }
+            });
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("Widening a number under an index and the text columns of a primary key with a name of its own works on SQL Server and keeps the rows")]
+        public void WidenIndexedColumns_SqlServer()
+            => WithTable(DatabaseType.SQLServer, databaseId =>
+            {
+                static TableSchema Schema(int length, int precision, int scale)
+                {
+                    var schema = new TableSchema { TableName = TableName, DisplayName = "Idempotency gate" };
+                    schema.Fields!.Add("code", "Code", FieldDbType.String, length);
+                    schema.Fields!.Add("s", "Second code", FieldDbType.String, length);
+                    var number = schema.Fields!.Add("d", "Decimal", FieldDbType.Decimal);
+                    number.Precision = precision;
+                    number.Scale = scale;
+                    schema.Indexes!.AddPrimaryKey("code,s");
+                    schema.Indexes!.Add("ix_{0}_d", "d", false);
+                    return schema;
+                }
+
+                Upgrade(databaseId, Schema(10, 10, 2));
+                var dbAccess = _fx.NewDbAccess(databaseId);
+                dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, "INSERT INTO idem_gate_test (code, s, d) VALUES ({0}, {1}, {2})", "a", "b", 1.25m));
+                string key = (string)dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar,
+                    "SELECT name FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID({0})", TableName)).Scalar!;
+                dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, "EXEC sp_rename {0}, {1}, 'OBJECT'", key, "idem_gate_other_key"));
+
+                Upgrade(databaseId, Schema(20, 18, 4));
+
+                Assert.Empty(Diff(databaseId, Schema(20, 18, 4)).Changes);
+                Assert.Equal(1.25m, Convert.ToDecimal(dbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar, "SELECT d FROM idem_gate_test")).Scalar,
+                    System.Globalization.CultureInfo.InvariantCulture));
+            });
+
         private void RunRebuild(DatabaseType databaseType)
             => WithTable(databaseType, databaseId =>
             {

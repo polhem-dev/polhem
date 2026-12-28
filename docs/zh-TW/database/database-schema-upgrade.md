@@ -1,4 +1,4 @@
-<!-- source: en/database/database-schema-upgrade.md blob: 3a39a57e827e72f307c2c1c687e0d82a119834a4 -->
+<!-- source: en/database/database-schema-upgrade.md blob: be3cb0d6eeec13b0dc68fd60e3153761c7d37cd0 -->
 # 資料庫 Schema 升級指引
 
 [English](../../en/database/database-schema-upgrade.md) · [← 文件索引](../README.md)
@@ -264,6 +264,9 @@ Stage 3: AddColumns         新增欄位
 Stage 4: CreateIndexes      建新索引、重建先前刪除的
 Stage 5: SyncDescriptions   同步表／欄位描述
 ```
+
+> 索引使用中的欄位，SQL Server 除了加長之外，不允許變更型別、長度或 nullable。遇到這種情況，Stage 2 會在同一個 transaction 中，
+> 先刪除定義中宣告、且使用該欄位的索引，變更欄位後再建回。只存在於資料庫的索引不會動，變更會因此失敗並指出該索引：請手動刪除後再升級。
 
 > Stage 5（`SyncDescriptions`）的語句由該方言的 `IDescriptionSyncCommandBuilder` 產生
 > （SQL Server 用 `sp_addextendedproperty`、PostgreSQL / Oracle 用 `COMMENT ON`、
