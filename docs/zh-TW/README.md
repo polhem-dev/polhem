@@ -1,4 +1,4 @@
-<!-- source: en/README.md blob: ec0c28885d416f52d66702aed0002a934364e8f7 -->
+<!-- source: en/README.md blob: 7ee6c2d2c0a8265a4fc2776258a47d22d59b656c -->
 # Polhem 文件
 
 [English](../en/README.md)
@@ -77,6 +77,7 @@
 | [Wire 合約](../../wire-contracts/README.md) | 參考 | 由訊息型別產生的 TypeScript 合約 —— 非 .NET 用戶端據以實作的對象 |
 | [Wire Fixtures](../../wire-fixtures/README.md) | 參考 | 每個 wire 訊息的 golden body 樣本，供用戶端實作對照驗證 |
 | [DatabaseSettings 與 DbCategorySettings 指引](database/database-settings-guide.md) | 指引 | 兩個資料庫相關設定檔的結構、存取方式與運作流程 |
+| [部署情境](guides/deployment-scenarios.md) | 指引 | 各公司是否組成集團、是否共用公司資料庫：四種情境、如何選擇，以及各自的設定步驟 |
 | [資料庫 Schema 升級](database/database-schema-upgrade.md) | 指引 | 將定義變更同步到線上資料庫：diff → plan → execute 管線、ALTER vs 重建、乾跑 |
 | [平台支援](getting-started/platform-support.md) | 指引 | 支援的 head（桌面、瀏覽器、iOS、Android、Blazor Server）、可用的裁剪與 AOT 設定，以及瀏覽器或行動裝置 head 的檢查清單 |
 | [用 Excel 建模表單](guides/excel-form-modeling.md) | 指引 | 在 Excel 活頁簿描述表單，匯入成可執行表單的定義檔：活頁簿的結構、匯入時自動補上的慣例，以及會寫入哪些檔案 |
@@ -118,7 +119,7 @@
 |------|------|
 | **資料庫** | [命名規範](database/database-naming-conventions.md) · [保留命名](reference/framework-reserved-names.md) · [設定指引](database/database-settings-guide.md) · [Schema 升級](database/database-schema-upgrade.md) · [方言差異](database/database-dialect-differences.md) · [FormSchema 驅動存取](definitions/formschema-data-access.md) |
 | **定義層** | [定義檔全景](definitions/definition-files-overview.md) · [架構總覽](architecture/architecture-overview.md) · [運算式與規則](definitions/expression-rules.md) · [保留命名](reference/framework-reserved-names.md) |
-| **多租戶** | [租戶客製化](definitions/customization.md) · [定義檔全景](definitions/definition-files-overview.md) · [開發指引](guides/development-cookbook.md) · [快取機制](guides/caching.md) |
+| **多租戶** | [部署情境](guides/deployment-scenarios.md) · [租戶客製化](definitions/customization.md) · [定義檔全景](definitions/definition-files-overview.md) · [開發指引](guides/development-cookbook.md) · [快取機制](guides/caching.md) |
 | **快取與效能** | [快取機制](guides/caching.md) · [開發指引](guides/development-cookbook.md) · [開發限制與反模式](architecture/development-constraints.md) |
 | **用戶端 head 與平台** | [平台支援](getting-started/platform-support.md) · [清單查詢條件](guides/list-query-conditions.md) · [JSON-RPC 前端整合](api/jsonrpc-frontend-integration.md) · [開發指引](guides/development-cookbook.md) |
 | **API 與前端** | [契約設計](api/api-bo-contract-design.md) · [API 呼叫流程](api/api-call-flow.md) · [串流呼叫](api/api-streamed-calls.md) · [API 方法參考](api/api-method-reference.md) · [JSON-RPC 前端整合](api/jsonrpc-frontend-integration.md) · [權限與授權](security/permission-authorization.md) · [API 金鑰管理](security/api-key-management.md) |

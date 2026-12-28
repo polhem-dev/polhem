@@ -44,7 +44,8 @@ internal sealed partial class Program
                 {
                     options.DefaultEndpoint = ResolveDefaultEndpoint(args, options.DefaultEndpoint);
                     // demo-tw is left out of the hint: its captions render as empty boxes here (see above).
-                    options.SignInHint = "Use demo / demo, or demo-ro / demo for the read-only account.";
+                    options.SignInHint = "Use demo / demo, or demo-ro / demo for the read-only account."
+                        + " demo also signs in to the company nwasia.";
                     if (IsDemoSite(args))
                     {
                         // The public site leaves the account to the visitor, so the read-only one is a real

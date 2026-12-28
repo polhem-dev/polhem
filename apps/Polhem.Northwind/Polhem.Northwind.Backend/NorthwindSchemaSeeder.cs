@@ -15,8 +15,8 @@ namespace Polhem.Northwind.Backend;
 /// <summary>
 /// Process-once helper that materializes the demo's table schema from the
 /// <c>TableSchema</c> definitions and seeds each table from a JSON file in <c>SeedData/</c>.
-/// Idempotent: schema build is create-if-not-exists, each table is seeded only when empty,
-/// and the deferred relation pass re-applies the same UPDATEs harmlessly.
+/// Idempotent: schema build is create-if-not-exists, each table is seeded for a company only when
+/// the company holds no row in it, and the deferred relation pass re-applies the same UPDATEs harmlessly.
 /// </summary>
 /// <remarks>
 /// Relation columns in the seed JSON carry the <em>target's</em> <c>sys_id</c> (human
@@ -30,7 +30,7 @@ public static partial class NorthwindSchemaSeeder
 {
     // Three categories, three database ids: framework cross-company tables in common, business
     // data (ft_* + the app's org tables) in company, the audit trail in log. All three resolve to
-    // the same SQLite file in this single-company demo (see DatabaseSettings.xml) — the category
+    // the same SQLite file in this demo (see DatabaseSettings.xml) — the category
     // is what the framework routes on, so splitting them later is a change to that file alone.
     private const string CommonDatabaseId = "common";
     private const string CompanyDatabaseId = "company";
@@ -38,12 +38,15 @@ public static partial class NorthwindSchemaSeeder
     // Key: when set, the table is topped up on every start instead of seeded once. A seed row whose key columns
     // match no stored row is inserted, so a row added to the seed file in a later version reaches a northwind.db
     // that an earlier version created. It also puts back a seeded row someone deleted from the demo database.
+    // Shared: every company gets the rows of the one file; otherwise each company has a file in its own folder, and a
+    // company without that file gets no rows.
     private sealed record SeedTable(
         string Table,
         string File,
         Dictionary<string, string>? Forward = null,
         Dictionary<string, string>? Deferred = null,
-        string[]? Key = null);
+        string[]? Key = null,
+        bool Shared = false);
 
     /// <summary>
     /// Resource-path prefixes of the framework-owned table definitions inside
@@ -112,6 +115,7 @@ public static partial class NorthwindSchemaSeeder
                 ["customer_rowid"] = "ft_customer",
                 ["employee_rowid"] = "st_employee",
                 ["shipper_rowid"] = "ft_shipper",
+                [SysFields.InsertUserRowId] = AccountTable,
             }),
         // Detail rows resolve sys_master_rowid to the just-inserted order's sys_rowid via
         // the same forward mechanism (the seed carries the order's sys_id), and product_rowid
@@ -127,34 +131,16 @@ public static partial class NorthwindSchemaSeeder
         new("st_audit_rule", "AuditRule.json"),
         // The permission models (Define/PermissionModels.xml), one per form: OrderClerk may do everything, OrderViewer
         // may only read Order, Category, Supplier, Customer, Shipper, Department and Employee, and each demo account
-        // holds one of them. Enforcement is fail-closed, so
+        // holds one of them in every company it may enter. Both companies define the same roles. Enforcement is fail-closed, so
         // an account without a grant could not open the form at all, which is why these tables are topped up: a
         // grant added in a later version must reach an existing database. The user roles are seeded by SeedUserRoles,
-        // because they name the account by its row id in the common database.
-        new("st_role", "Role.json", Key: ["sys_id"]),
-        new("st_role_grant", "RoleGrant.json", Key: ["role_id", "model_id", "action"]),
-    };
-
-    private sealed record DemoAccount(string UserId, string Password, string DisplayName, string Culture, string EmployeeId);
-
-    // Every account sees the same company and data. The second exists so the zh-TW captions and
-    // formats can be seen without editing the database, the third so the order commands it may not run
-    // can be seen hidden.
-    private static readonly DemoAccount[] s_accounts =
-    {
-        new(NorthwindCredentials.UserId, NorthwindCredentials.Password,
-            NorthwindCredentials.DisplayName, NorthwindCredentials.Culture, "E001"),
-        new(NorthwindCredentials.ZhTwUserId, NorthwindCredentials.ZhTwPassword,
-            NorthwindCredentials.ZhTwDisplayName, NorthwindCredentials.ZhTwCulture, "E002"),
-        new(NorthwindCredentials.ReadOnlyUserId, NorthwindCredentials.ReadOnlyPassword,
-            NorthwindCredentials.ReadOnlyDisplayName, NorthwindCredentials.Culture, "E003"),
+        // because they name the account by its row id.
+        new("st_role", "Role.json", Key: ["sys_id"], Shared: true),
+        new("st_role_grant", "RoleGrant.json", Key: ["role_id", "model_id", "action"], Shared: true),
     };
 
     private static readonly Lazy<string[]> s_roleIds = new(() =>
         [.. ReadRows(Path.Combine(AppContext.BaseDirectory, "SeedData"), "Role.json").Select(row => row["sys_id"].GetString()!)]);
-
-    /// <summary>Gets the login ids of the accounts the seeder writes.</summary>
-    public static IReadOnlyList<string> AccountIds { get; } = [.. s_accounts.Select(account => account.UserId)];
 
     /// <summary>Gets the ids of the roles the seeder writes.</summary>
     public static IReadOnlyList<string> RoleIds => s_roleIds.Value;
@@ -168,27 +154,30 @@ public static partial class NorthwindSchemaSeeder
 
         VerifyCommonRegistration(defineAccess);
         EnsureSchema(defineAccess, connectionManager);
-        SeedDemoCompany(dbAccessFactory.Create(CommonDatabaseId));
 
-        // The accounts and the business data belong to the company, so they land in the company database.
+        var commonDbAccess = dbAccessFactory.Create(CommonDatabaseId);
+        foreach (var company in s_companies)
+            SeedCompany(commonDbAccess, company);
+
+        // The accounts and the business data belong to a company, so they land in the company database, which the two
+        // companies share.
         var dbAccess = dbAccessFactory.Create(CompanyDatabaseId);
-        foreach (var account in s_accounts)
-            SeedDemoUser(dbAccess, account);
-        var seedDir = Path.Combine(AppContext.BaseDirectory, "SeedData");
 
-        foreach (var seed in s_seeds)
-            InsertRows(dbAccess, connectionManager, seed, seedDir, GetFieldTypes(defineAccess, seed.Table));
-        SeedUserRoles(dbAccess, seedDir);
-
-        ConvergeSqliteDates(dbAccess, connectionManager, defineAccess);
-
-        foreach (var seed in s_seeds.Where(s => s.Deferred is not null))
-            ApplyDeferredRelations(dbAccess, seed, seedDir);
-
-        ClearDanglingParents(dbAccess);
-
+        // Before anything is inserted: the inserts below ask what a company already holds, and a row that does not
+        // carry its company yet would not count.
         foreach (var seed in s_seeds)
             StampCompany(dbAccess, seed.Table);
+
+        foreach (var account in s_accounts)
+            SeedDemoUser(dbAccess, account);
+        foreach (var grant in s_companyGrants)
+            GrantCompany(dbAccess, grant);
+
+        foreach (var company in s_companies)
+            SeedCompanyData(dbAccess, connectionManager, defineAccess, company);
+
+        ConvergeSqliteDates(dbAccess, connectionManager, defineAccess);
+        ClearDanglingParents(dbAccess);
 
         LinkToRole(dbAccess, "st_role_grant");
         LinkToRole(dbAccess, "st_user_role");
@@ -197,6 +186,24 @@ public static partial class NorthwindSchemaSeeder
             LinkEmployee(dbAccess, account);
 
         VerifyTablesExist(defineAccess, connectionManager);
+    }
+
+    private static void SeedCompanyData(
+        DbAccess dbAccess, IDbConnectionManager connectionManager, IDefineAccess defineAccess, DemoCompany company)
+    {
+        var rootDir = Path.Combine(AppContext.BaseDirectory, "SeedData");
+        var companyDir = Path.Combine(rootDir, company.SeedFolder);
+
+        foreach (var seed in s_seeds)
+        {
+            var seedDir = seed.Shared ? rootDir : companyDir;
+            if (!File.Exists(Path.Combine(seedDir, seed.File))) { continue; }
+            InsertRows(dbAccess, connectionManager, company.Id, seed, seedDir, GetFieldTypes(defineAccess, seed.Table));
+        }
+        SeedUserRoles(dbAccess, company.Id, companyDir);
+
+        foreach (var seed in s_seeds.Where(s => s.Deferred is not null))
+            ApplyDeferredRelations(dbAccess, company.Id, seed, companyDir);
     }
 
     /// <summary>
@@ -234,137 +241,6 @@ public static partial class NorthwindSchemaSeeder
                 ". Add a TableItem for each; the framework reaches for them directly and the failure " +
                 "would otherwise surface only as a generic API error at sign-in.");
         }
-    }
-
-    /// <summary>
-    /// Seeds one demo account into the company database's <c>st_user</c>, owned by the demo company, so sign-in runs
-    /// the framework's own authentication rather than an application-supplied credential check.
-    /// </summary>
-    /// <remarks>
-    /// The hash is computed here rather than stored as a literal: a literal would silently stop
-    /// matching the first time the hashing parameters change, and the symptom would be a correct
-    /// password that no longer signs in.
-    /// <para>
-    /// The row also carries <c>time_zone</c> and <c>culture</c>, which is what makes the session
-    /// take its locale from the user rather than from the deployment defaults. Accounts are checked one by one, so
-    /// an existing <c>northwind.db</c> picks up an account added later without being deleted.
-    /// </para>
-    /// </remarks>
-    private static void SeedDemoUser(DbAccess dbAccess, DemoAccount account)
-    {
-        if (ResolveUserRowId(dbAccess, account.UserId) != Guid.Empty) { return; }
-
-        const string sql =
-            "INSERT INTO st_user (sys_rowid, sys_company_id, sys_id, sys_name, password, email, note, time_zone, " +
-            "culture, enabled, is_projection) VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}, {9}, {10})";
-
-        dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql,
-            Guid.NewGuid(),
-            NorthwindCredentials.CompanyId,
-            account.UserId,
-            account.DisplayName,
-            PasswordHasher.HashPassword(account.Password),
-            string.Empty,
-            string.Empty,
-            NorthwindCredentials.TimeZone,
-            account.Culture,
-            true,
-            false));
-    }
-
-    // A login id is unique only within its owner company, so the account is looked up by both.
-    private static Guid ResolveUserRowId(DbAccess dbAccess, string? userId)
-    {
-        if (string.IsNullOrEmpty(userId)) return Guid.Empty;
-        var spec = new DbCommandSpec(DbCommandKind.Scalar,
-            $"SELECT sys_rowid FROM st_user WHERE {SysFields.CompanyId} = {{0}} AND sys_id = {{1}}",
-            NorthwindCredentials.CompanyId, userId);
-        return ToGuid(dbAccess.Execute(spec).Scalar);
-    }
-
-    /// <summary>
-    /// Seeds the single demo company into <c>st_company</c>, which is what lets the demo accounts sign in to it through
-    /// the framework's own <c>Login</c> rather than an application shortcut.
-    /// </summary>
-    /// <remarks>
-    /// <c>customize_id</c> is the column the tenant customization layer hangs on: the binder copies
-    /// it onto the session, and every definition lookup then consults
-    /// <c>Customize/{customize_id}/</c> first. Leaving it empty short-circuits the whole layer with
-    /// no error anywhere, so the demo's customized order layout would simply stop being used.
-    /// <para>
-    /// The three XML columns are given explicit empty strings rather than left out. They are
-    /// <c>DbType="Text"</c>, and MySQL does not allow a DEFAULT on TEXT — the framework therefore
-    /// emits no default for them, and a hand-written INSERT that omits them fails on that provider.
-    /// </para>
-    /// <para>
-    /// <c>default_currency</c> carries <see cref="NorthwindCredentials.DefaultCurrency"/>, because a
-    /// company must have one. An existing database seeded before that rule is converged in place.
-    /// </para>
-    /// </remarks>
-    private static void SeedDemoCompany(DbAccess dbAccess)
-    {
-        var countSpec = new DbCommandSpec(DbCommandKind.Scalar, "SELECT COUNT(*) FROM st_company");
-        if (Convert.ToInt32(dbAccess.Execute(countSpec).Scalar, CultureInfo.InvariantCulture) > 0)
-        {
-            // A northwind.db seeded before the demo company carried a default currency still has an
-            // empty one, and saving an order would then fail when the amount is rounded. Converge it
-            // here rather than asking the visitor to delete the database.
-            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
-                "UPDATE st_company SET default_currency = {0} WHERE sys_id = {1} AND default_currency = ''",
-                NorthwindCredentials.DefaultCurrency,
-                NorthwindCredentials.CompanyId));
-            // Company ids are stored lowercase. A northwind.db seeded before that holds NORTHWIND, which
-            // SQLite's NOCASE columns still match, so this rewrites it to the stored form in place.
-            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
-                "UPDATE st_company SET sys_id = {0} WHERE sys_id = {0}",
-                NorthwindCredentials.CompanyId));
-            return;
-        }
-
-        const string sql =
-            "INSERT INTO st_company (sys_rowid, sys_id, sys_name, company_database_id, customize_id, " +
-            "number_formats_xml, default_currency, cash_rounding_xml, allowed_currencies_xml, enabled) " +
-            "VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}, {9})";
-
-        dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql,
-            Guid.NewGuid(),
-            NorthwindCredentials.CompanyId,
-            NorthwindCredentials.CompanyName,
-            NorthwindCredentials.CompanyDatabaseId,
-            NorthwindCredentials.CustomizeId,
-            string.Empty,
-            NorthwindCredentials.DefaultCurrency,
-            string.Empty,
-            string.Empty,
-            true));
-    }
-
-    /// <summary>
-    /// Links a demo account to its employee (<c>st_employee.user_rowid</c>), so a query condition of "me" on an
-    /// order's salesperson finds the account's own orders.
-    /// </summary>
-    /// <remarks>
-    /// Each account has a different employee. The link is written only when the account has no employee yet and the
-    /// employee's <c>user_rowid</c> names no existing user, so a link someone changed in the demo database stays as
-    /// they left it, and an existing <c>northwind.db</c> picks the links up without being deleted. An employee without
-    /// a user does not hold an empty id: the column is <c>NOT NULL</c>, and its SQLite default is a random id. Every
-    /// demo grant has the <c>All</c> record scope, so the link changes what "me" means and nothing the accounts can see.
-    /// </remarks>
-    /// <param name="companyDbAccess">The company database, which holds the accounts and the employees.</param>
-    /// <param name="account">The demo account.</param>
-    private static void LinkEmployee(DbAccess companyDbAccess, DemoAccount account)
-    {
-        var userRowId = ResolveUserRowId(companyDbAccess, account.UserId);
-        if (userRowId == Guid.Empty) { return; }
-        if (Count(companyDbAccess, "SELECT COUNT(*) FROM st_employee WHERE user_rowid = {0}", userRowId) > 0) { return; }
-
-        var current = ToGuid(companyDbAccess.Execute(new DbCommandSpec(DbCommandKind.Scalar,
-            "SELECT user_rowid FROM st_employee WHERE sys_id = {0}", account.EmployeeId)).Scalar);
-        if (current != Guid.Empty && Count(companyDbAccess, "SELECT COUNT(*) FROM st_user WHERE sys_rowid = {0}", current) > 0)
-            return;
-
-        companyDbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
-            "UPDATE st_employee SET user_rowid = {0} WHERE sys_id = {1}", userRowId, account.EmployeeId));
     }
 
     /// <summary>
@@ -470,13 +346,13 @@ public static partial class NorthwindSchemaSeeder
     }
 
     /// <summary>
-    /// Seeds one table from its JSON file, inside a single transaction.
+    /// Seeds one company's rows of one table from its JSON file, inside a single transaction.
     /// </summary>
     /// <remarks>
-    /// The transaction spans the whole table because that is the granularity the idempotence gate
-    /// works at: the gate skips the table when it already holds any row, so a partial insert is
-    /// permanent — the next startup sees a non-empty table, skips it, and the missing rows never
-    /// arrive. Nothing reports it either, because neither the gate nor the insert loop notices that
+    /// The transaction spans the whole file because that is the granularity the idempotence gate
+    /// works at: the gate skips the table when the company already holds any row in it, so a partial
+    /// insert is permanent — the next startup sees the company's rows, skips the file, and the missing
+    /// ones never arrive. Nothing reports it either, because neither the gate nor the insert loop notices that
     /// the row count disagrees with the seed file.
     /// <para>
     /// That is not hypothetical: <c>ft_order_detail</c> was found holding 11 of its 12 seed rows,
@@ -484,13 +360,13 @@ public static partial class NorthwindSchemaSeeder
     /// </para>
     /// </remarks>
     private static void InsertRows(
-        DbAccess dbAccess, IDbConnectionManager connectionManager, SeedTable seed, string seedDir,
+        DbAccess dbAccess, IDbConnectionManager connectionManager, string companyId, SeedTable seed, string seedDir,
         Dictionary<string, FieldDbType> fieldTypes)
     {
-        if (seed.Key is null)
+        if (seed.Key is null
+            && Count(dbAccess, $"SELECT COUNT(*) FROM {seed.Table} WHERE {SysFields.CompanyId} = {{0}}", companyId) > 0)
         {
-            var countSpec = new DbCommandSpec(DbCommandKind.Scalar, $"SELECT COUNT(*) FROM {seed.Table}");
-            if (Convert.ToInt32(dbAccess.Execute(countSpec).Scalar, CultureInfo.InvariantCulture) > 0) return;
+            return;
         }
 
         using var connection = connectionManager.CreateConnection(CompanyDatabaseId);
@@ -499,10 +375,10 @@ public static partial class NorthwindSchemaSeeder
 
         foreach (var row in ReadRows(seedDir, seed.File))
         {
-            if (seed.Key is not null && RowExists(dbAccess, seed, row, fieldTypes, transaction)) continue;
+            if (seed.Key is not null && RowExists(dbAccess, companyId, seed, row, fieldTypes, transaction)) continue;
 
             var columns = new List<string> { "sys_rowid", SysFields.CompanyId };
-            var values = new List<object> { Guid.NewGuid(), NorthwindCredentials.CompanyId };
+            var values = new List<object> { Guid.NewGuid(), companyId };
 
             foreach (var pair in row)
             {
@@ -512,7 +388,7 @@ public static partial class NorthwindSchemaSeeder
                 var raw = pair.Value.GetString() ?? string.Empty;
                 object value;
                 if (seed.Forward is not null && seed.Forward.TryGetValue(pair.Key, out var target))
-                    value = ResolveRowId(dbAccess, target, raw, transaction);
+                    value = ResolveRowId(dbAccess, companyId, target, raw, transaction);
                 else if (!TryConvertSeedValue(fieldTypes, pair.Key, raw, out value))
                     continue;
 
@@ -529,43 +405,13 @@ public static partial class NorthwindSchemaSeeder
     }
 
     /// <summary>
-    /// Gives each demo account the roles <c>UserRole.json</c> lists, when it does not hold them yet.
-    /// </summary>
-    /// <remarks>
-    /// The seed file names the account by its login id; <c>st_user_role</c> stores the account's row id, because a
-    /// login id is unique only within its owner company. An account the company does not own is skipped. Like the role tables above, the table is topped up on every start, so a role added
-    /// to the seed file in a later version reaches an existing database.
-    /// </remarks>
-    /// <param name="companyDbAccess">The company database, which holds the accounts and the user roles.</param>
-    /// <param name="seedDir">The folder of the seed files.</param>
-    private static void SeedUserRoles(DbAccess companyDbAccess, string seedDir)
-    {
-        foreach (var row in ReadRows(seedDir, "UserRole.json"))
-        {
-            var userRowId = ResolveUserRowId(companyDbAccess, row["user_id"].GetString());
-            var roleId = row["role_id"].GetString() ?? string.Empty;
-            if (userRowId == Guid.Empty || roleId.Length == 0) { continue; }
-            if (Count(companyDbAccess,
-                    $"SELECT COUNT(*) FROM st_user_role WHERE {SysFields.CompanyId} = {{0}} AND user_rowid = {{1}} AND role_id = {{2}}",
-                    NorthwindCredentials.CompanyId, userRowId, roleId) > 0)
-            {
-                continue;
-            }
-
-            companyDbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
-                $"INSERT INTO st_user_role (sys_rowid, {SysFields.CompanyId}, user_rowid, role_id) VALUES ({{0}}, {{1}}, {{2}}, {{3}})",
-                Guid.NewGuid(), NorthwindCredentials.CompanyId, userRowId, roleId));
-        }
-    }
-
-    /// <summary>
-    /// Gives every row of a seeded company table that carries no company the demo company.
+    /// Gives every row of a seeded company table that carries no company the head company.
     /// </summary>
     /// <remarks>
     /// The form repository reads only the rows of the session's company, so a row without one is
-    /// invisible. Rows inserted above carry the company already; this is for a <c>northwind.db</c>
+    /// invisible. Rows this seeder inserts carry their company; this is for a <c>northwind.db</c>
     /// seeded before the column existed, whose rows the schema upgrade gave the column's empty default
-    /// (<c>NULL</c> on Oracle). The demo has one company, so every such row is its row.
+    /// (<c>NULL</c> on Oracle). The demo had one company then, so every such row is that company's.
     /// </remarks>
     private static void StampCompany(DbAccess dbAccess, string table)
     {
@@ -574,39 +420,22 @@ public static partial class NorthwindSchemaSeeder
         dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, NorthwindCredentials.CompanyId));
     }
 
-    /// <summary>
-    /// Links each grant or user role that is not linked to a role yet to the role it names, so the Role form reads it.
-    /// </summary>
-    /// <remarks>
-    /// The seed files name the role by <c>role_id</c> only. Rows inserted on this start and rows of a
-    /// <c>northwind.db</c> seeded before the link column existed are both linked here, after they have their company;
-    /// a linked row is left alone. A deployment gets the same from the framework's database upgrade.
-    /// </remarks>
-    private static void LinkToRole(DbAccess dbAccess, string table)
-    {
-        var match = $"FROM st_role m WHERE m.{SysFields.CompanyId} = {table}.{SysFields.CompanyId} AND m.{SysFields.Id} = {table}.role_id";
-        var sql = $"UPDATE {table} SET {SysFields.MasterRowId} = (SELECT m.{SysFields.RowId} {match}) " +
-                  $"WHERE NOT EXISTS (SELECT 1 FROM st_role l WHERE l.{SysFields.RowId} = {table}.{SysFields.MasterRowId}) " +
-                  $"AND EXISTS (SELECT 1 {match})";
-        dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql));
-    }
-
-    // Whether a stored row matches the seed row on every key column, read inside the insert transaction so the
+    // Whether one of the company's stored rows matches the seed row on every key column, read inside the insert transaction so the
     // rows this pass has already inserted count too.
-    private static bool RowExists(DbAccess dbAccess, SeedTable seed, Dictionary<string, JsonElement> row,
+    private static bool RowExists(DbAccess dbAccess, string companyId, SeedTable seed, Dictionary<string, JsonElement> row,
         Dictionary<string, FieldDbType> fieldTypes, DbTransaction transaction)
     {
-        var where = string.Join(" AND ", seed.Key!.Select((column, i) => $"{column} = {{{i}}}"));
+        var where = string.Join(" AND ", seed.Key!.Append(SysFields.CompanyId).Select((column, i) => $"{column} = {{{i}}}"));
         var values = seed.Key!.Select(column =>
         {
             var raw = row.TryGetValue(column, out var element) ? element.GetString() ?? string.Empty : string.Empty;
             return TryConvertSeedValue(fieldTypes, column, raw, out var value) ? value : raw;
-        }).ToArray();
+        }).Append(companyId).ToArray();
         var spec = new DbCommandSpec(DbCommandKind.Scalar, $"SELECT COUNT(*) FROM {seed.Table} WHERE {where}", values);
         return Convert.ToInt32(dbAccess.Execute(spec, transaction).Scalar, CultureInfo.InvariantCulture) > 0;
     }
 
-    private static void ApplyDeferredRelations(DbAccess dbAccess, SeedTable seed, string seedDir)
+    private static void ApplyDeferredRelations(DbAccess dbAccess, string companyId, SeedTable seed, string seedDir)
     {
         foreach (var row in ReadRows(seedDir, seed.File))
         {
@@ -617,19 +446,21 @@ public static partial class NorthwindSchemaSeeder
             foreach (var (column, target) in seed.Deferred!)
             {
                 if (!row.TryGetValue(column, out var refElement)) continue;
-                var rowId = ResolveRowId(dbAccess, target, refElement.GetString());
+                var rowId = ResolveRowId(dbAccess, companyId, target, refElement.GetString());
                 if (rowId == Guid.Empty) continue;
 
-                var sql = $"UPDATE {seed.Table} SET {column} = {{0}} WHERE sys_id = {{1}}";
-                dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, rowId, key));
+                var sql = $"UPDATE {seed.Table} SET {column} = {{0}} WHERE sys_id = {{1}} AND {SysFields.CompanyId} = {{2}}";
+                dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, rowId, key, companyId));
             }
         }
     }
 
     /// <summary>
-    /// Resolves a target row's <c>sys_rowid</c> from its <c>sys_id</c>.
+    /// Resolves a target row's <c>sys_rowid</c> from its <c>sys_id</c> within one company. An account is looked up in
+    /// the company that owns it, since a row may name an account granted from the head company.
     /// </summary>
     /// <param name="dbAccess">The database accessor.</param>
+    /// <param name="companyId">The company the referring row belongs to.</param>
     /// <param name="targetTable">The table holding the target row.</param>
     /// <param name="sysId">The target's business id, as carried by the seed file.</param>
     /// <param name="transaction">
@@ -638,10 +469,12 @@ public static partial class NorthwindSchemaSeeder
     /// Null from the deferred pass, which runs after every table is committed.
     /// </param>
     private static Guid ResolveRowId(
-        DbAccess dbAccess, string targetTable, string? sysId, DbTransaction? transaction = null)
+        DbAccess dbAccess, string companyId, string targetTable, string? sysId, DbTransaction? transaction = null)
     {
         if (string.IsNullOrEmpty(sysId)) return Guid.Empty;
-        var spec = new DbCommandSpec(DbCommandKind.Scalar, $"SELECT sys_rowid FROM {targetTable} WHERE sys_id = {{0}}", sysId);
+        var owner = targetTable == AccountTable ? OwnerCompanyId(sysId, companyId) : companyId;
+        var spec = new DbCommandSpec(DbCommandKind.Scalar,
+            $"SELECT sys_rowid FROM {targetTable} WHERE {SysFields.CompanyId} = {{0}} AND sys_id = {{1}}", owner, sysId);
         var result = transaction is null ? dbAccess.Execute(spec) : dbAccess.Execute(spec, transaction);
         return ToGuid(result.Scalar);
     }

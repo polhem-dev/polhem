@@ -17,6 +17,8 @@
 - **框架系統表（`st_`）與業務表（`ft_`）並存** —— `Employee` / `Department` 是應用沿用並擴充的框架表；`Customer` / `Product` / `Order` 是應用自定義的業務表。
 - **在地化標題與租戶客製層** —— 訂單表單的 zh-TW 標題來自語系資源，客製層再改掉其中兩個、其餘照樣繼承。兩者都是定義檔，都不是程式碼。
 - **欄位異動時詢問伺服器** —— 在訂單明細挑選商品時會呼叫訂單的業務物件（`ValueChangeCallback`），帶回商品目前的單價，這個欄位查詢視窗並不顯示；修改數量時，超過庫存會出現警告。
+- **公司集團** —— `northwind` 是總公司，讓它的兩個帳號進入子公司 `nwasia`；子公司共用公司資料庫，但有自己的資料。
+- **誰建立了訂單** —— 訂單清單與表單顯示建立者的姓名，從帳號關聯而來；建立者由伺服器記錄，用戶端送來的值一律不採用。
 - **前端會依循的權限** —— 每張表單都綁定一個同名的權限模型；`demo-ro` 帳號只能讀取，也不能開啟產品與稽核規則，所以每個 head 都會對它隱藏 New、Save、Delete，並以唯讀開啟資料，而後端照樣會拒絕這些呼叫。
 - **開啟關聯資料** —— 在唯讀的訂單上雙擊客戶或明細的產品，會在對話框中以唯讀方式開啟那筆資料。`demo-ro` 不能讀取產品，所以開產品時會看到拒絕訊息，也不會送出任何請求。
 - **一個後端、兩個 host** —— 業務物件、Repository 與種子資料放在一個類別庫裡，JSON-RPC server 與 Blazor Server head 都執行它，使用同一份定義與同一個資料庫。
@@ -65,8 +67,9 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Desktop
 | `demo` | `demo` | `en-US` | 英文標題與格式 |
 | `demo-tw` | `demo` | `zh-TW` | 繁體中文標題（含租戶客製過的那兩個）與格式 |
 | `demo-ro` | `demo` | `en-US` | 同一份資料，但全部唯讀（New、Save、Delete 都隱藏），也不能開啟產品與稽核規則 |
+| `asia` | `demo` | `en-US` | 只能進入子公司 `nwasia`；登入時把公司改成 `nwasia` |
 
-每個帳號都屬於同一間公司 `northwind`、看到同一份資料；session 的語言取自帳號（`st_user.culture`），不看作業系統。[Blazor Server](#網頁前端blazor-server) 與 [Blazor WebAssembly](#網頁前端blazor-webassembly) head 是例外：它們的畫面跟隨登入畫面的語言切換。`demo` 與 `demo-tw` 擁有 `OrderClerk` 角色，可對每張表單做任何操作；`demo-ro` 擁有 `OrderViewer`，只能讀取訂單、類別、供應商、客戶、貨運商、部門與員工，其他都不行（`Define/PermissionModels.xml`，種子寫入 `st_role`、`st_role_grant`、`st_user_role`）。這三張表每次啟動都會補上缺少的資料列，所以後續版本新增的授權也會寫進既有的 `northwind.db`。每個帳號也各自連到一位員工（`st_employee.user_rowid`）：`demo` 連到 Nancy Davolio、`demo-tw` 連到 Andrew Fuller、`demo-ro` 連到 Janet Leverling，所以在查詢窗格對訂單的業務員選**我**，會列出該帳號自己的訂單。種子只在帳號還沒有連結、而且該員工沒有連到既有使用者時才寫入。
+前三個帳號屬於總公司 `northwind`（登入畫面已預先填好），在那裡看到同一份資料；子公司的說明見[公司集團](#公司集團)。session 的語言取自帳號（`st_user.culture`），不看作業系統。[Blazor Server](#網頁前端blazor-server) 與 [Blazor WebAssembly](#網頁前端blazor-webassembly) head 是例外：它們的畫面跟隨登入畫面的語言切換。`demo` 與 `demo-tw` 擁有 `OrderClerk` 角色，可對每張表單做任何操作；`demo-ro` 擁有 `OrderViewer`，只能讀取訂單、類別、供應商、客戶、貨運商、部門與員工，其他都不行（`Define/PermissionModels.xml`，種子寫入 `st_role`、`st_role_grant`、`st_user_role`）。這三張表每次啟動都會補上缺少的資料列，所以後續版本新增的授權也會寫進既有的 `northwind.db`。每個帳號也各自連到一位員工（`st_employee.user_rowid`）：`demo` 連到 Nancy Davolio、`demo-tw` 連到 Andrew Fuller、`demo-ro` 連到 Janet Leverling，所以在查詢窗格對訂單的業務員選**我**，會列出該帳號自己的訂單。在 `nwasia`，`demo`、`demo-tw` 與 `asia` 擁有 `OrderClerk`，`asia` 連到員工 `A001`。種子只在帳號還沒有連結、而且該員工沒有連到既有使用者時才寫入。
 
 ### 網頁前端（Avalonia WASM）
 
@@ -153,8 +156,8 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor --launch-prof
 因為所有帳號的密碼都是公開的，Demo 環境也照公開網站的方式運作：登入失敗不會鎖住帳號、錯誤回應只帶固定訊息而不帶例外內容、`/api` 與 Blazor 連線的建立（兩個 Blazor Server head 都算）依用戶端位址限速（位址取自
 主機前方 Cloudflare 節點的 `CF-Connecting-IP` 標頭），`/api` 不接受批次請求與超過 1 MB 的內容。維運人員管理的是整個安裝，所以部署裡只要有任何維運帳號（`db operator add`），主機就拒絕啟動。細節在 `Demo/NorthwindDemo.cs`。
 
-訪客不能在那裡變更共用帳號，以及這些帳號所依賴的設定，不論變更來自前端還是直接呼叫 `/api`：`demo`、`demo-tw` 與 `demo-ro`
-帳號不能編輯或停用，密碼不能變更或重設；種子角色不能變更或刪除；其他角色不能列入種子帳號；權限模型只能檢視。
+訪客不能在那裡變更共用帳號，以及這些帳號所依賴的設定，不論變更來自前端還是直接呼叫 `/api`：`demo`、`demo-tw`、`demo-ro` 與 `asia`
+帳號不能編輯或停用，密碼不能變更或重設，能否進入 `nwasia` 也不能變更；種子角色不能變更或刪除；其他角色不能列入種子帳號；權限模型只能檢視。
 回應的訊息會說明原因。訪客自己新增的帳號與角色照常運作，所以每個帳號指令都能拿它們來試。細節在
 `Demo/SharedAccounts.cs`；開發用的主機沒有這些限制。
 
@@ -234,28 +237,42 @@ manifest 已開 dev 明文 HTTP。在 **iOS 模擬器**則用 `http://localhost:
 
 前綴表示誰**擁有**一張表；另一個獨立的維度表示它落在哪個**資料庫**。`FormSchema` 的 `CategoryId` 選擇資料庫 scope，只有三個值：
 
-- **`company`** —— 各公司獨立的業務資料：`ft_` 表，以及組織表 `st_department` / `st_employee`（一家應用的員工屬於該公司）。router 透過 session 的公司解析到公司資料庫。
-- **`common`** —— 跨公司共用的框架表：使用者（`st_user`）、工作階段、cache-notify 訊號、定義儲存、公司與 API 金鑰。非應用資料。
+- **`company`** —— 各公司獨立的資料：`ft_` 表、組織表 `st_department` / `st_employee`（一家應用的員工屬於該公司），以及帳號、角色與授權（`st_user`、`st_role`、`st_user_access` 與相關的表），因為帳號屬於公司。router 透過 session 的公司解析到公司資料庫。
+- **`common`** —— 跨公司共用的框架表：工作階段、cache-notify 訊號、定義儲存、公司、維運帳號與 API 金鑰。非應用資料。
 - **`log`** —— 稽核軌跡：登入、資料異動、檢視、API 與資料庫異常各一張表。它在正式部署通常獨立一個資料庫，因為成長曲線與業務資料不同、讀它的人也不同。
 
 **兩個維度是正交的**：`st_department` / `st_employee` 是框架擁有的表（`st_` 前綴），卻落在 **company** 資料庫，因為一家公司的員工就是那家公司的資料。把「誰擁有」和「放哪裡」綁成同一件事，在多公司部署上會撞牆。
 
 三個分類都登錄在 `Define/DbCategorySettings.xml`，seeder 照著它逐張建表 —— 加一張表因此是純 XML。
 
-本 demo 是單公司，所以三個資料庫都指向同一個 `northwind.db` 檔。**分類是框架路由的依據，所以日後要把稽核或某家公司拆到獨立資料庫，改的只有 `DatabaseSettings.xml` 一個檔，一份表單定義都不必動。**
+三個資料庫都指向同一個 `northwind.db` 檔，兩家公司也共用公司資料庫，每列資料都帶著所屬公司的代號。**分類是框架路由的依據，所以日後要把稽核拆到獨立資料庫，只要改 `DatabaseSettings.xml`；要搬移一家公司，則是搬它的資料並改 `st_company` 資料列指定的資料庫，一份表單定義都不必動。**
+
+### 公司集團
+
+`SystemSettings.xml` 把這個部署設為集團，總公司是 `northwind`。seeder 另外建立子公司 `nwasia`（Northwind Asia），它有自己的少量主檔、員工與訂單：
+
+| 帳號 | 所屬公司 | `northwind` | `nwasia` |
+|---|---|---|---|
+| `demo`、`demo-tw` | `northwind` | 可以進入 | 可以進入（總公司授權） |
+| `demo-ro` | `northwind` | 可以進入 | 不能進入 |
+| `asia` | `nwasia` | 不能進入 | 可以進入 |
+
+要看效果，先以 `demo` 登入 `northwind` 看訂單，再登出、把公司改成 `nwasia`，用同樣的帳號密碼登入：清單只顯示子公司的資料。訂單清單的**建立者**欄顯示新增每張訂單的帳號，總公司的帳號也看得到。這個值存在 `sys_insert_user_rowid`：`OrderBO` 在新增訂單時寫入，之後保持不變。
+
+既有的 `northwind.db` 會在下次啟動時補上子公司、授權與新欄位；之前的訂單沒有記錄建立者，顯示為空白。從種子帳號移除的授權或角色，會在下次啟動時補回。如何設定自己的集團，以及其他配置方式，見[部署情境](../../docs/zh-TW/guides/deployment-scenarios.md)。
 
 ### 登入時指定公司
 
-帳號屬於某一家公司，所以 `Login` 同時接收公司、帳號與密碼，它建立的 session 就屬於那家公司：客製化代碼、角色、以及 record-scope 的列識別都在登入時讀取。本示範只有一家公司，所以登入畫面一開始就填好 `northwind`；有好幾家的部署讓使用者輸入其他公司，其餘一律不變。
+帳號屬於某一家公司，所以 `Login` 同時接收公司、帳號與密碼，它建立的 session 就屬於那家公司：客製化代碼、角色、以及 record-scope 的列識別都在登入時讀取。登入畫面一開始就填好 `northwind`；要登入子公司時，把它改成 `nwasia`。
 
 **登入完全跑在框架程式碼上。** 應用沒有替換任何服務，也沒有覆寫任何方法：
 
-- **認證**走框架自己在公司資料庫中的 `st_user` 檢查。seeder 在首次啟動時把公司 `northwind` 的 `demo`、`demo-tw` 與 `demo-ro` 帳號寫進 `st_user`（既有的 `northwind.db` 缺哪個就補哪個），密碼以 `PasswordHasher` 現算雜湊存入（不是寫死的雜湊值，否則換一次雜湊參數就對不上）。比對帳號密碼在每個部署都一樣，所以那件事屬於框架。
-- **公司**是框架自己的 `st_company` 資料列，同樣由 seeder 寫入。`Login` 檢查公司存在且啟用、帳號屬於這家公司，再把角色與員工脈絡快照到 session 上。
+- **認證**走框架自己在公司資料庫中的 `st_user` 檢查。seeder 在首次啟動時把 `northwind` 的 `demo`、`demo-tw` 與 `demo-ro` 帳號，以及 `nwasia` 的 `asia` 帳號寫進 `st_user`（既有的 `northwind.db` 缺哪個就補哪個），密碼以 `PasswordHasher` 現算雜湊存入（不是寫死的雜湊值，否則換一次雜湊參數就對不上）。比對帳號密碼在每個部署都一樣，所以那件事屬於框架。
+- **公司**是框架自己的 `st_company` 資料列，同樣由 seeder 寫入。`Login` 檢查公司存在且啟用、帳號屬於這家公司或由總公司授權進入，再把角色與員工脈絡快照到 session 上。
 
 `st_user` 那一列同時帶著 `time_zone` 與 `culture`，於是 session 的時區、以及 client 的語言，都取自**使用者**而不是伺服器或部署預設值。Blazor Server head 的畫面是唯一的例外，[說明在該 head 的段落](#網頁前端blazor-server)。
 
-> **只有一家公司不是自己蓋上公司的理由。** 本示範早期版本在覆寫的 `Login` 裡直接蓋上 `SessionInfo.CompanyId`，而它付出的比省下的多，且兩筆代價都是無聲的。其一，以公司為鍵的查找（例如下面的 per-form 稽核規則）是透過 `st_company` 解出公司的，那張表沒有列就一律回「沒有規則」，每一條規則因此都不生效。其二，框架的登入會把公司寫進 `st_session` 的種子，而**應用自己做不到這件事**；少了它，公司只活在快取裡，伺服器一重啟，客戶端拿回的就是一個認證得過、卻連一張公司分類表單都打不開的 session。
+> **不要自己蓋上公司，即使只有一家也一樣。** 本示範早期版本只有一家公司，它在覆寫的 `Login` 裡直接蓋上 `SessionInfo.CompanyId`，而它付出的比省下的多，且兩筆代價都是無聲的。其一，以公司為鍵的查找（例如下面的 per-form 稽核規則）是透過 `st_company` 解出公司的，那張表沒有列就一律回「沒有規則」，每一條規則因此都不生效。其二，框架的登入會把公司寫進 `st_session` 的種子，而**應用自己做不到這件事**；少了它，公司只活在快取裡，伺服器一重啟，客戶端拿回的就是一個認證得過、卻連一張公司分類表單都打不開的 session。
 
 ### 稽核：零應用程式碼
 
@@ -297,7 +314,7 @@ Northwind 是正規化的關聯式 schema；polhem 是 `sys_rowid`（Guid）關�
 | 在地化標題與顯示名稱 | **定義** | `Define/Language/{lang}/{progId}.Language.xml` |
 | 各租戶的標題覆寫 | **定義** | `Customize/{customizeId}/Language/…`，逐 key 決定 |
 | 登入／工作階段／加密 | **框架** | `SystemBusinessObject`、API 管線 |
-| **單據編號、狀態轉移、至少一筆明細的檢查、訂單總額、庫存警告** | **應用程式碼** | `OrderBO`（全應用唯一的業務邏輯） |
+| **單據編號、狀態轉移、至少一筆明細的檢查、訂單總額、建立者、庫存警告** | **應用程式碼** | `OrderBO`（全應用唯一的業務邏輯） |
 
 唯一的 C# 業務物件 [`OrderBO`](Polhem.Northwind.Backend/BusinessObjects/OrderBO.cs) 覆寫 `GetNewData`、`DoBeforeSave` 與 `FieldValueChange`，補上一般表單無法表達的規則。其純規則拆到 [`OrderRules`](Polhem.Northwind.Backend/BusinessObjects/OrderRules.cs) 與 [`OrderDataSet`](Polhem.Northwind.Backend/BusinessObjects/OrderDataSet.cs)，不依賴資料庫、與協調流程分離。
 
@@ -336,7 +353,7 @@ Blazor Server head [不套用帳號的文化](#網頁前端blazor-server)，在�
 有兩個彼此獨立的開關管著這一層，**清掉任一個就回到純套裝部署、其餘行為完全不變**：
 session 的客製化代碼，以及 [`NorthwindBackend`](Polhem.Northwind.Backend/NorthwindBackend.cs) 裡的
 `PathOptions.CustomizePath`。公司對客製化代碼是**多對一**，所以「多家公司共用一份客製」才是
-常態，demo 只是剛好各一。
+常態。demo 中只有 `northwind` 有客製化代碼；`nwasia` 沒有，顯示的是套裝定義。
 
 把這些組裝起來是 client 的工作、不是 server 的：API 一律把定義原樣送出，由
 `FormDefinitionLoader` 取回兩層、套用疊加，再把在地化後的 schema 交給畫面。整個 client 只有一個

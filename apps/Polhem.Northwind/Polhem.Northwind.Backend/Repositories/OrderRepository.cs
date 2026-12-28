@@ -61,6 +61,16 @@ public sealed class OrderRepository : DataFormRepository, IOrderRepository
     }
 
     /// <inheritdoc/>
+    public Guid GetStoredCreator(Guid rowId)
+    {
+        if (rowId == Guid.Empty) { return Guid.Empty; }
+
+        var spec = new DbCommandSpec(DbCommandKind.Scalar,
+            "SELECT sys_insert_user_rowid FROM ft_order WHERE sys_rowid = {0} AND sys_company_id = {@CompanyId}", rowId);
+        return ValueUtilities.CGuid(CreateDbAccess().Execute(spec).Scalar ?? Guid.Empty);
+    }
+
+    /// <inheritdoc/>
     public string? GetMaxOrderNumber(string likePrefix)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(likePrefix);

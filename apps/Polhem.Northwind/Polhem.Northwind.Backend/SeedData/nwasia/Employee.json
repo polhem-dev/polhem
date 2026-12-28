@@ -1,0 +1,5 @@
+[
+  { "sys_id": "A001", "sys_name": "Wei Zhang", "title": "Sales Manager", "hire_date": "2019-03-04", "dept_rowid": "ASALES" },
+  { "sys_id": "A002", "sys_name": "Hana Mori", "title": "Operations Lead", "hire_date": "2020-06-15", "dept_rowid": "AOPS" },
+  { "sys_id": "A003", "sys_name": "Priya Nair", "title": "Sales Representative", "hire_date": "2021-09-01", "dept_rowid": "ASALES" }
+]

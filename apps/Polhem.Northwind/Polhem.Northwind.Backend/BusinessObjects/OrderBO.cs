@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using Polhem.Core;
+using Polhem.Core.Data;
 using Polhem.Core.Exceptions;
 using Polhem.Business.Form;
 using Polhem.Definition;
@@ -15,8 +16,8 @@ namespace Polhem.Northwind.Backend.BusinessObjects;
 /// <c>FormRule</c>s in <c>Order.FormSchema.xml</c>. This class overrides <see cref="GetNewData"/>
 /// to seed the order date and <see cref="DoBeforeSave"/> only for the rules a per-row expression
 /// cannot yet express: the at-least-one-detail aggregate, the master total (a cross-row SUM), the
-/// status-transition guard (needs the stored status), and order-number generation (needs the
-/// database sequence).
+/// status-transition guard (needs the stored status), order-number generation (needs the
+/// database sequence), and the creator (needs the session and the stored creator).
 /// </summary>
 /// <remarks>
 /// Registered for progId <c>Order</c> via <c>Define/ProgramSettings.xml</c>; the framework's
@@ -76,6 +77,7 @@ public sealed class OrderBO : FormBusinessObject
         // The rules a definition cannot express, because they read the database, stay in code:
         EnforceStatusRules(dataSet, master);             // needs the stored status from the database
         AssignOrderNumber(master);                       // needs the database number sequence
+        StampCreator(master.Table);                      // needs the session, and the stored creator for an edit
     }
 
     /// <inheritdoc/>
@@ -156,6 +158,48 @@ public sealed class OrderBO : FormBusinessObject
         var currentMax = Repository().GetMaxOrderNumber($"ORD-{yearMonth}-%");
         master["sys_id"] = OrderRules.NextOrderNumber(yearMonth, currentMax);
     }
+
+    /// <summary>
+    /// Writes who created each order in the payload: the signed-in account for a new order, the stored creator for an
+    /// existing one.
+    /// </summary>
+    /// <remarks>
+    /// The save writes every column the payload carries, so whatever a caller sent here is replaced, on every row and
+    /// not only the one <see cref="OrderDataSet.MasterRow"/> returns. An unchanged row is corrected too: a later step
+    /// of the save may still modify it.
+    /// </remarks>
+    private void StampCreator(DataTable orders)
+    {
+        // The exact name wins over one of another letter case, both here and when the save binds the column.
+        var column = orders.Columns[SysFields.InsertUserRowId]
+            ?? orders.Columns.Add(SysFields.InsertUserRowId, typeof(Guid));
+
+        foreach (DataRow row in orders.Rows)
+        {
+            switch (row.RowState)
+            {
+                case DataRowState.Added:
+                    row[column] = CellValue(column, CompanyScope.UserRowId);
+                    break;
+                case DataRowState.Modified:
+                    var stored = CellValue(column, StoredCreator(row));
+                    row.RewriteVersions((candidate, _, value) => candidate == column ? stored : value);
+                    break;
+                case DataRowState.Unchanged:
+                    row[column] = CellValue(column, StoredCreator(row));
+                    row.AcceptChanges();
+                    break;
+            }
+        }
+    }
+
+    // The original row id is the one the update matches.
+    private Guid StoredCreator(DataRow row)
+        => Repository().GetStoredCreator(ValueUtilities.CGuid(row[SysFields.RowId, DataRowVersion.Original]));
+
+    // A caller's payload may carry a GUID as text, which the save keeps.
+    private static object CellValue(DataColumn column, Guid value)
+        => column.DataType == typeof(string) ? value.ToString() : value;
 
     /// <summary>
     /// Obtains this program's repository by its own interface — no cast, and no database id to

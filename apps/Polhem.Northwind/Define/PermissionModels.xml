@@ -4,7 +4,7 @@
   form as its member. Enforcement is fail-closed, so every form the menu
   offers is bound to a model and granted through one of two roles (SeedData/RoleGrant.json):
 
-  - OrderClerk (demo, demo-tw) holds every action on every model.
+  - OrderClerk (demo, demo-tw, and asia in the subsidiary) holds every action on every model.
   - OrderViewer (demo-ro) holds Read on Order and on the master data and organization forms
     (Category, Supplier, Customer, Shipper, Department, Employee), nothing on Product and nothing on
     AuditRule. So the front ends hide New, Edit, Save and Delete for demo-ro, let it open an

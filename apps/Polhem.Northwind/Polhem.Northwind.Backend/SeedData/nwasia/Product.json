@@ -1,0 +1,6 @@
+[
+  { "sys_id": "A101", "sys_name": "Alishan Oolong Tea", "supplier_rowid": "ALISHAN", "category_rowid": "BEVERAGES", "unit_price": "25", "units_in_stock": "60" },
+  { "sys_id": "A102", "sys_name": "Jasmine Green Tea", "supplier_rowid": "ALISHAN", "category_rowid": "BEVERAGES", "unit_price": "18", "units_in_stock": "85" },
+  { "sys_id": "A103", "sys_name": "Dried Mango", "supplier_rowid": "ALISHAN", "category_rowid": "SNACKS", "unit_price": "12.5", "units_in_stock": "40" },
+  { "sys_id": "A104", "sys_name": "Seaweed Rice Crackers", "supplier_rowid": "EDOFOODS", "category_rowid": "SNACKS", "unit_price": "8", "units_in_stock": "120" }
+]

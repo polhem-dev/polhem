@@ -1,0 +1,4 @@
+[
+  { "sys_id": "ASALES", "sys_name": "Asia Sales", "manager_rowid": "A001" },
+  { "sys_id": "AOPS", "sys_name": "Asia Operations", "manager_rowid": "A002" }
+]

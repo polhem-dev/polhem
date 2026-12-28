@@ -397,7 +397,12 @@ namespace Polhem.Northwind.Backend.UnitTests
 
         private Guid SignIn(string userId = NorthwindCredentials.UserId, string password = NorthwindCredentials.Password)
             => Bo<SystemBusinessObject>(Guid.Empty, SysProgIds.System).Login(
-                new LoginArgs { CompanyId = NorthwindCredentials.CompanyId, UserId = userId, Password = password }).AccessToken;
+                new LoginArgs { CompanyId = OwnerCompanyId(userId), UserId = userId, Password = password }).AccessToken;
+
+        private static string OwnerCompanyId(string userId)
+            => userId == NorthwindCredentials.SubsidiaryUserId
+                ? NorthwindCredentials.SubsidiaryCompanyId
+                : NorthwindCredentials.CompanyId;
 
         private static DataSet Load(FormBusinessObject form, Guid rowId)
         {
@@ -452,7 +457,9 @@ namespace Polhem.Northwind.Backend.UnitTests
         private object? Scalar(string sql, params object[] values)
             => Db.Execute(new DbCommandSpec(DbCommandKind.Scalar, sql, values)).Scalar;
 
+        // Both companies hold the seeded roles, so a row is looked up in the company the tests sign in to.
         private Guid RowId(string table, string sysId)
-            => ValueUtilities.CGuid(Scalar($"SELECT sys_rowid FROM {table} WHERE sys_id = {{0}}", sysId) ?? Guid.Empty);
+            => ValueUtilities.CGuid(Scalar($"SELECT sys_rowid FROM {table} WHERE sys_company_id = {{0}} AND sys_id = {{1}}",
+                OwnerCompanyId(sysId), sysId) ?? Guid.Empty);
     }
 }

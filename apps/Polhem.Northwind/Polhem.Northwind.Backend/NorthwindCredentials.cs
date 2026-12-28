@@ -1,8 +1,8 @@
 namespace Polhem.Northwind.Backend;
 
 /// <summary>
-/// The demo accounts the seeder writes into the company's <c>st_user</c>, and the single company they sign in
-/// to. The login screen the heads share surfaces the credentials so a fresh visitor
+/// The demo accounts the seeder writes into <c>st_user</c>, and the companies they sign in to: a group of a head
+/// company and one subsidiary, which share a database. The login screen the heads share surfaces the credentials so a fresh visitor
 /// knows what to type.
 /// </summary>
 /// <remarks>
@@ -61,28 +61,51 @@ public static class NorthwindCredentials
     public const string ReadOnlyDisplayName = "Read-only Demo User";
 
     /// <summary>
-    /// The single demo company the session auto-enters at login. Company-scoped forms
-    /// (<c>CategoryId="company"</c>) resolve their database through this id.
+    /// The login id of the account the subsidiary owns. It enters <see cref="SubsidiaryCompanyId"/> only: a grant runs
+    /// from the head company to another company, never the other way.
+    /// </summary>
+    public const string SubsidiaryUserId = "asia";
+
+    /// <summary>The subsidiary account's password.</summary>
+    public const string SubsidiaryPassword = "demo";
+
+    /// <summary>The subsidiary account's display name.</summary>
+    public const string SubsidiaryDisplayName = "Asia Demo User";
+
+    /// <summary>
+    /// The head company of the demo's group, and the company the sign-in screens offer. <c>Define/SystemSettings.xml</c>
+    /// names it in <c>HeadCompanyId</c>. Company-scoped forms (<c>CategoryId="company"</c>) resolve their database
+    /// through the company the session signed in to.
     /// </summary>
     public const string CompanyId = "northwind";
 
-    /// <summary>The demo company display name.</summary>
+    /// <summary>The head company's display name.</summary>
     public const string CompanyName = "Northwind Traders";
 
     /// <summary>
-    /// The tenant customization code the demo company maps onto. Becomes the folder name under
+    /// The subsidiary. It shares the head company's database and keeps its own rows there. <see cref="UserId"/> and
+    /// <see cref="ZhTwUserId"/> are granted into it; <see cref="ReadOnlyUserId"/> is not.
+    /// </summary>
+    public const string SubsidiaryCompanyId = "nwasia";
+
+    /// <summary>The subsidiary's display name.</summary>
+    public const string SubsidiaryCompanyName = "Northwind Asia";
+
+    /// <summary>
+    /// The tenant customization code the head company maps onto. Becomes the folder name under
     /// <c>PathOptions.CustomizePath</c>, so the customization layer reads
     /// <c>Customize/northwind-demo/Language/{lang}/{namespace}.Language.xml</c>.
     /// </summary>
     /// <remarks>
     /// Companies map many-to-one onto a customization code, so one code with one company is the
-    /// smallest arrangement that still exercises the layer. Clearing it — here or on the
+    /// smallest arrangement that still exercises the layer. The subsidiary has no code and shows the
+    /// packaged definitions. Clearing it — here or on the
     /// <c>CompanyInfo</c> — short-circuits every customization lookup back to the packaged layer.
     /// </remarks>
     public const string CustomizeId = "northwind-demo";
 
     /// <summary>
-    /// The demo company's default currency, seeded into <c>st_company.default_currency</c>.
+    /// The default currency of both demo companies, seeded into <c>st_company.default_currency</c>.
     /// </summary>
     /// <remarks>
     /// A company must carry one. The order form's <c>amount</c> binds no currency field, so its
@@ -92,7 +115,7 @@ public static class NorthwindCredentials
     public const string DefaultCurrency = "USD";
 
     /// <summary>
-    /// The logical <c>DatabaseSettings</c> id backing the demo company — the
+    /// The logical <c>DatabaseSettings</c> id backing both demo companies — the
     /// <c>CompanyInfo.CompanyDatabaseId</c> the router resolves company scope to.
     /// </summary>
     public const string CompanyDatabaseId = "company";

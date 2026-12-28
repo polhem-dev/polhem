@@ -11,6 +11,7 @@
         <LayoutField FieldName="freight" Caption="Freight" ControlType="NumericEdit" />
         <LayoutField FieldName="status" Caption="Status" ControlType="DropDownEdit" />
         <LayoutField FieldName="total_amount" Caption="Total Amount" ControlType="NumericEdit" ReadOnly="true" NumberKind="Amount" />
+        <LayoutField FieldName="sys_insert_user_rowid" Caption="Created By" ControlType="ButtonEdit" ReadOnly="true" DisplayFields="ref_insert_user_id,ref_insert_user_name" />
       </Fields>
     </LayoutSection>
   </Sections>

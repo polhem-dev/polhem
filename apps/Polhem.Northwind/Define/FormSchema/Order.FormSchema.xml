@@ -6,7 +6,7 @@
      the ref_* fields are written back locally and re-derived by the server JOIN on
      reload. Order has no natural sys_name, so it is omitted (only lookup-source
      tables need sys_name). Zero application code — definitions only. -->
-<FormSchema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" ProgId="Order" DisplayName="Order" CategoryId="company" ListFields="sys_id,order_date,ref_customer_name,ref_employee_name,status,total_amount" QueryFields="sys_id,order_date,customer_rowid,ref_customer_name,employee_rowid,shipper_rowid,status,freight,total_amount">
+<FormSchema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" ProgId="Order" DisplayName="Order" CategoryId="company" ListFields="sys_id,order_date,ref_customer_name,ref_employee_name,status,total_amount,ref_insert_user_name" QueryFields="sys_id,order_date,customer_rowid,ref_customer_name,employee_rowid,shipper_rowid,status,freight,total_amount">
   <Tables>
     <FormTable TableName="Order" DbTableName="ft_order" DisplayName="Order">
       <Fields>
@@ -47,6 +47,16 @@
           </ListItems>
         </FormField>
         <FormField FieldName="total_amount" Caption="Total Amount" DbType="Currency" NumberKind="Amount" ReadOnly="true" ValueExpression="Sum(OrderDetail.amount)" />
+        <!-- Who created the order. OrderBO writes it from the session and ignores what a caller sends; ReadOnly only
+             tells the front end not to offer an editor. An order from before the field existed has no creator. -->
+        <FormField FieldName="sys_insert_user_rowid" Caption="Created By" DbType="Guid" RelationProgId="User" ReadOnly="true">
+          <RelationFieldMappings>
+            <FieldMapping SourceField="sys_id" DestinationField="ref_insert_user_id" />
+            <FieldMapping SourceField="sys_name" DestinationField="ref_insert_user_name" />
+          </RelationFieldMappings>
+        </FormField>
+        <FormField FieldName="ref_insert_user_id" Caption="Creator Login Id" DbType="String" Type="RelationField" />
+        <FormField FieldName="ref_insert_user_name" Caption="Created By" DbType="String" Type="RelationField" />
       </Fields>
     </FormTable>
     <FormTable TableName="OrderDetail" DbTableName="ft_order_detail" DisplayName="Order Details">
