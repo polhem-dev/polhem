@@ -1,0 +1,5 @@
+[
+  { "sys_id": "FORMOSA", "sys_name": "Formosa Grocers", "contact_name": "Yu-Ting Lin", "contact_title": "Purchasing Manager", "city": "Taipei", "country": "Taiwan", "phone": "(02) 5555-0163" },
+  { "sys_id": "HARBOUR", "sys_name": "Harbour View Market", "contact_name": "Grace Wong", "contact_title": "Owner", "city": "Hong Kong", "country": "Hong Kong", "phone": "5555 0128" },
+  { "sys_id": "MERLION", "sys_name": "Merlion Fine Foods", "contact_name": "Arun Kumar", "contact_title": "Buyer", "city": "Singapore", "country": "Singapore", "phone": "5555 0191" }
+]

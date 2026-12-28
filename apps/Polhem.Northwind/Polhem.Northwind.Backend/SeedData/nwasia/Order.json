@@ -1,0 +1,7 @@
+[
+  { "sys_id": "A-0001", "order_date": "2026-03-02", "customer_rowid": "FORMOSA", "employee_rowid": "A001", "shipper_rowid": "PACIFIC", "sys_insert_user_rowid": "asia", "freight": "12.5", "status": "Shipped", "total_amount": "350" },
+  { "sys_id": "A-0002", "order_date": "2026-03-09", "customer_rowid": "HARBOUR", "employee_rowid": "A003", "shipper_rowid": "STRAITS", "sys_insert_user_rowid": "demo", "freight": "20", "status": "Shipped", "total_amount": "432" },
+  { "sys_id": "A-0003", "order_date": "2026-03-18", "customer_rowid": "MERLION", "employee_rowid": "A003", "shipper_rowid": "STRAITS", "sys_insert_user_rowid": "demo-tw", "freight": "18.75", "status": "Confirmed", "total_amount": "508" },
+  { "sys_id": "A-0004", "order_date": "2026-04-01", "customer_rowid": "FORMOSA", "employee_rowid": "A001", "shipper_rowid": "PACIFIC", "sys_insert_user_rowid": "demo", "freight": "9", "status": "Confirmed", "total_amount": "100" },
+  { "sys_id": "A-0005", "order_date": "2026-04-07", "customer_rowid": "HARBOUR", "employee_rowid": "A001", "shipper_rowid": "STRAITS", "sys_insert_user_rowid": "asia", "freight": "15", "status": "Draft", "total_amount": "346" }
+]

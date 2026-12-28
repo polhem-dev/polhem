@@ -25,6 +25,9 @@
     <LanguageItem Key="Field.freight.Caption" Value="運費" />
     <LanguageItem Key="Field.status.Caption" Value="狀態" />
     <LanguageItem Key="Field.total_amount.Caption" Value="訂單總額" />
+    <LanguageItem Key="Field.sys_insert_user_rowid.Caption" Value="建立者" />
+    <LanguageItem Key="Field.ref_insert_user_id.Caption" Value="建立者帳號" />
+    <LanguageItem Key="Field.ref_insert_user_name.Caption" Value="建立者" />
     <LanguageItem Key="Field.product_rowid.Caption" Value="產品" />
     <LanguageItem Key="Field.ref_product_id.Caption" Value="產品代號" />
     <LanguageItem Key="Field.ref_product_name.Caption" Value="產品名稱" />

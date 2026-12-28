@@ -13,8 +13,9 @@
         DatabaseType="SQLite"
         ConnectionString="Data Source=|DataDirectory|northwind.db;Cache=Shared" />
     <!-- company: business data (ft_*) and the app's org tables (st_department / st_employee).
-         A real multi-company deployment gives each company its own database; this single-company
-         demo colocates both categories in one SQLite file. -->
+         Both companies of the demo's group keep their rows here, told apart by sys_company_id; a company
+         can also have an item, and so a database, of its own. The demo puts every category in one
+         SQLite file. -->
     <DatabaseItem
         Id="company"
         CategoryId="company"

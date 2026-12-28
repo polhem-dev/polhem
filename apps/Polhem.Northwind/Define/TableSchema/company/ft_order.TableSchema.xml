@@ -4,6 +4,7 @@
     <DbField FieldName="sys_no" Caption="Sequence" DbType="AutoIncrement" />
     <DbField FieldName="sys_rowid" Caption="Row ID" DbType="Guid" />
     <DbField FieldName="sys_company_id" Caption="Company Id" DbType="String" Length="10" />
+    <DbField FieldName="sys_insert_user_rowid" Caption="Created By" DbType="Guid" />
     <DbField FieldName="sys_id" Caption="Order No" DbType="String" Length="20" />
     <DbField FieldName="order_date" Caption="Order Date" DbType="Date" />
     <DbField FieldName="customer_rowid" Caption="Customer Row ID" DbType="Guid" />
@@ -43,6 +44,11 @@
     <DbTableIndex Name="fk_{0}_shipper_rowid">
       <IndexFields>
         <IndexField FieldName="shipper_rowid" />
+      </IndexFields>
+    </DbTableIndex>
+    <DbTableIndex Name="fk_{0}_sys_insert_user_rowid">
+      <IndexFields>
+        <IndexField FieldName="sys_insert_user_rowid" />
       </IndexFields>
     </DbTableIndex>
   </Indexes>

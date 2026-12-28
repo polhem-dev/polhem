@@ -1,0 +1,10 @@
+[
+  { "sys_master_rowid": "A-0001", "product_rowid": "A101", "quantity": "10", "unit_price": "25", "discount": "0", "amount": "250" },
+  { "sys_master_rowid": "A-0001", "product_rowid": "A103", "quantity": "8", "unit_price": "12.5", "discount": "0", "amount": "100" },
+  { "sys_master_rowid": "A-0002", "product_rowid": "A102", "quantity": "24", "unit_price": "18", "discount": "0", "amount": "432" },
+  { "sys_master_rowid": "A-0003", "product_rowid": "A104", "quantity": "50", "unit_price": "8", "discount": "0", "amount": "400" },
+  { "sys_master_rowid": "A-0003", "product_rowid": "A102", "quantity": "6", "unit_price": "18", "discount": "0", "amount": "108" },
+  { "sys_master_rowid": "A-0004", "product_rowid": "A101", "quantity": "4", "unit_price": "25", "discount": "0", "amount": "100" },
+  { "sys_master_rowid": "A-0005", "product_rowid": "A103", "quantity": "20", "unit_price": "12.5", "discount": "0", "amount": "250" },
+  { "sys_master_rowid": "A-0005", "product_rowid": "A104", "quantity": "12", "unit_price": "8", "discount": "0", "amount": "96" }
+]

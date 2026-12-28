@@ -28,7 +28,8 @@ builder.Services.AddPolhemShell(shell =>
 {
     shell.AppTitle = "Polhem.Northwind";
     // demo-tw is left out: this head signs every account in under the language the sign-in switch shows.
-    shell.SignInHint = "Use demo / demo, or demo-ro / demo for the read-only account.";
+    shell.SignInHint = "Use demo / demo, or demo-ro / demo for the read-only account."
+        + " demo also signs in to the company nwasia.";
     // This head references no backend, so it does not share NorthwindCredentials.CompanyId. Change both together.
     shell.DefaultCompanyId = "northwind";
     if (NorthwindDemoSite.IsUnder(new Uri(builder.HostEnvironment.BaseAddress).AbsolutePath, NorthwindDemoSite.BlazorWasmPath))

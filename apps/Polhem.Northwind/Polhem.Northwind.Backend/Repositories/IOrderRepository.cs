@@ -32,6 +32,16 @@ public interface IOrderRepository : IDataFormRepository
     string GetStoredStatus(Guid rowId);
 
     /// <summary>
+    /// Reads the row id of the account that created an order.
+    /// </summary>
+    /// <param name="rowId">The order's row id.</param>
+    /// <returns>
+    /// The creator's row id, or <see cref="Guid.Empty"/> when the order does not exist or was stored before the
+    /// creator was recorded.
+    /// </returns>
+    Guid GetStoredCreator(Guid rowId);
+
+    /// <summary>
     /// Reads the highest existing order number matching a <c>LIKE</c> prefix.
     /// </summary>
     /// <param name="likePrefix">The prefix pattern, e.g. <c>"ORD-202608-%"</c>.</param>

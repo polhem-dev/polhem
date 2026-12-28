@@ -19,10 +19,9 @@ namespace Polhem.Northwind.Backend;
 /// </summary>
 /// <remarks>
 /// Nothing on the session axis is overridden or substituted. The seeder writes
-/// <see cref="NorthwindCredentials"/> into <c>st_company</c> and the company's <c>st_user</c>, and the demo then runs
-/// the framework's own sign-in to the company against those rows, as a multi-company deployment does. A single
-/// company is no reason to stamp the company onto the session by hand — the demo's README records what that shortcut
-/// cost when it was tried.
+/// <see cref="NorthwindCredentials"/> into <c>st_company</c>, <c>st_user</c> and <c>st_user_access</c>, and the demo
+/// then runs the framework's own sign-in to a company against those rows, as any deployment does. Stamping the company
+/// onto the session by hand is no shortcut — the demo's README records what it cost when it was tried.
 /// </remarks>
 /// <remarks>
 /// The app depends only on the published <c>Polhem.*</c> packages so it can graduate to its own repository.
@@ -55,10 +54,11 @@ public static class NorthwindBackend
         {
             options.DefinePath = definePath;
             // Turns the tenant customization layer on. A non-empty CustomizePath is one half of the
-            // gate (SessionInfo.CustomizeId is the other), and the demo company names
+            // gate (SessionInfo.CustomizeId is the other), and the head company names
             // NorthwindCredentials.CustomizeId, so definition lookups consult
             // Customize/northwind-demo/ before the packaged Define/ tree. Clearing either half
-            // returns the demo to a pure packaged deployment with no other change.
+            // returns the demo to a pure packaged deployment with no other change; the subsidiary names no
+            // code and already sees one.
             options.CustomizePath = ResolveCustomizePath(definePath);
             // Two categories of table exist because the framework reaches for them: the cross-company
             // tables in common (st_company, st_session, st_cache_notify, ...) and the audit trail in log.
@@ -81,9 +81,9 @@ public static class NorthwindBackend
         });
 
         // Nothing is registered past AddPolhemBackend. Sign-in and company lookup both run the
-        // framework's own implementations: NorthwindSchemaSeeder writes the st_company row and the
-        // company's st_user rows they read, and the client signs in to the company with one Login
-        // like any other deployment.
+        // framework's own implementations: NorthwindSchemaSeeder writes the st_company, st_user and
+        // st_user_access rows they read, and the client signs in to a company with one Login like any
+        // other deployment.
 
         return paths;
     }
@@ -94,7 +94,8 @@ public static class NorthwindBackend
     /// <param name="app">The built web application.</param>
     /// <remarks>
     /// The seeder runs before the host starts, so the framework's startup checks, which run as hosted services,
-    /// read the <c>st_api_key</c> table it creates.
+    /// read what it creates: the <c>st_api_key</c> table, and the head company a group deployment must have. On a new
+    /// database neither exists until it has run.
     /// </remarks>
     public static void UseNorthwindBackend(this WebApplication app)
     {

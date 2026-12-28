@@ -1,0 +1,4 @@
+[
+  { "sys_id": "BEVERAGES", "sys_name": "Beverages", "description": "Teas and bottled drinks" },
+  { "sys_id": "SNACKS", "sys_name": "Snacks", "description": "Dried fruit and rice crackers" }
+]

@@ -24,7 +24,7 @@ public class NorthwindApp : ShellApplication
         DefaultUserId = "demo",
         DefaultPassword = "demo",
         // The seeder writes `demo-tw` as well: the same account with a zh-TW culture.
-        SignInHint = "Use demo / demo, or demo-tw / demo for Traditional Chinese.",
+        SignInHint = "Use demo / demo, or demo-tw / demo for Traditional Chinese. Both also sign in to the company nwasia.",
         DefaultThemeVariant = ThemeVariant.Dark,
     };
 }
