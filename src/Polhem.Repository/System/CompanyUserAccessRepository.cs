@@ -4,6 +4,7 @@ using Polhem.Core;
 using Polhem.Db;
 using Polhem.Definition;
 using Polhem.Definition.Database;
+using Polhem.Definition.Identity;
 using Polhem.Repository.Abstractions.System;
 
 namespace Polhem.Repository.System
@@ -175,6 +176,7 @@ namespace Polhem.Repository.System
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
             ArgumentException.ThrowIfNullOrWhiteSpace(companyId);
+            companyId = CompanyInfo.NormalizeId(companyId);
             if (GroupAccountGrants.HeadOf(Context, companyId) is not { } head) { return []; }
 
             var headAccess = CreateDbAccess(head.DatabaseId);

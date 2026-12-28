@@ -5,6 +5,7 @@ using Polhem.Core.Security;
 using Polhem.Db;
 using Polhem.Definition;
 using Polhem.Definition.Database;
+using Polhem.Definition.Identity;
 using Polhem.Repository.Abstractions.System;
 
 namespace Polhem.Repository.System
@@ -266,8 +267,8 @@ namespace Polhem.Repository.System
                 return [.. found.Where(account => IsGranted(headAccess, account.RowId, companyId))];
             }
 
-            object[] granted = [.. GroupAccountGrants.ReadRows(headAccess, null, GroupAccountGrants.AccessTable, SysFields.CompanyId, companyId,
-                    GroupAccountGrants.UserRowIdColumn, EnabledColumn)
+            object[] granted = [.. GroupAccountGrants.ReadRows(headAccess, null, GroupAccountGrants.AccessTable, SysFields.CompanyId,
+                    CompanyInfo.NormalizeId(companyId), GroupAccountGrants.UserRowIdColumn, EnabledColumn)
                 .Where(row => ValueUtilities.CBool(row[1]))
                 .Select(row => (object)ValueUtilities.CGuid(row[0]))];
             return [.. ToAccounts(GroupAccountGrants.ReadByKeys(headAccess, null, UserTable, SysFields.RowId, granted, s_columns))

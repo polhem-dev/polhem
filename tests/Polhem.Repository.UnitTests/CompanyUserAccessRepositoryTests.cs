@@ -285,6 +285,31 @@ namespace Polhem.Repository.UnitTests
             }
         }
 
+        // PostgreSQL, because it compares company ids by case.
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("A company id in upper case finds the granted accounts as well")]
+        public void GrantedAccount_CompanyIdInUpperCase_IsFound()
+        {
+            Group group = new(_fx, DatabaseType.PostgreSQL, DatabaseLayout.Shared);
+            using var held = TestGroup.HoldDatabase(DatabaseType.PostgreSQL);
+            try
+            {
+                group.Store();
+                Guid alice = group.InsertUser(group.Head, "alice");
+                group.InsertGrant(group.A, alice);
+                group.InsertRole(group.A, "acct", alice);
+                string databaseId = group.DatabaseOf(group.A), companyId = group.A.ToUpperInvariant();
+
+                Assert.Equal([alice], group.Users().ListAccessible(databaseId, companyId).Select(account => account.RowId));
+                Assert.Equal(alice, group.Users().FindAccount(databaseId, companyId, "alice")?.RowId);
+                Assert.Equal(["Role acct"], Assert.Single(group.Repository().ListGroupAccounts(databaseId, companyId)).RoleNames);
+            }
+            finally
+            {
+                group.Delete();
+            }
+        }
+
         // PostgreSQL, because its readers do not wait for the lock: the grant is stored before the change of the tenant commits.
         [DbFact(DatabaseType.PostgreSQL)]
         [DisplayName("A grant stored while the tenant loses its head company is taken back")]
