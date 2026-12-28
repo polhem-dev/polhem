@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: 2510f969505f8c267ec33ec4bb322cde2adb2787 -->
+<!-- source: en/database/database-settings-guide.md blob: e1524ddef8359d10f00acb005e908da4e882375d -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -509,8 +509,10 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 > **升級已經服務多個客戶的部署：** 執行 `db upgrade` **之前**，先把 `IsMultiTenant` 設為 `true`，否則所有公司會歸入同一個租戶。
 > 若已經發生，請改為 `true` 並重新啟動，再把每個客戶的公司移到各自的租戶。
 
-**指定總公司。** 使用 `db seed-admin --head-company`（[§7](#7-初始化新部署)），對已存在的公司也適用；或以維運人員的身分呼叫
-`SetTenantHeadCompany`（見[API 方法參考](../api/api-method-reference.md)）。變更不需要重新啟動，其他伺服器在輪詢後生效。
+**指定總公司。** 使用 `db seed-admin --head-company`（[§7](#7-初始化新部署)），對已存在的公司也適用；或使用維運主控台：
+`IsMultiTenant` 為 `true` 時在**租戶**頁，否則在**公司**頁上方。主控台呼叫 `SetTenantHeadCompany`（見[API 方法參考](../api/api-method-reference.md)）。變更不需要重新啟動，其他伺服器在輪詢後生效。
+
+**管理租戶。** `IsMultiTenant` 為 `true` 時，維運人員在主控台的**租戶**頁新增租戶與改名，並在**公司**頁把公司移到另一個租戶。
 
 **不能變更的項目。** 租戶的代號不能變更，租戶也不能刪除。只要授權還在（停用的也算），以下兩種變更都會被拒絕：把租戶的總公司換成別家或清空，
 以及把授權所進入的公司移到另一個租戶。請先刪除授權。無法讀取總公司的資料庫時，變更同樣會被拒絕。總公司本身要移到另一個租戶，

@@ -3,19 +3,28 @@
 
 <CompactViewportObserver CompactChanged="OnCompactChanged" />
 <div class="polhem-operator">
-    <nav class="polhem-operator__tabs" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorPages)">
-        @foreach (var (page, caption) in Pages)
+    <div class="polhem-operator__header">
+        <nav class="polhem-operator__tabs" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorPages)">
+            @foreach (var (page, caption) in Pages)
+            {
+                <MudButton Class="polhem-operator__tab" Size="Size.Small" Variant="@(page == Page ? Variant.Filled : Variant.Outlined)"
+                           Color="@(page == Page ? Color.Primary : Color.Default)" aria-current="@(page == Page ? "page" : null)"
+                           Disabled="@IsPageHeld" OnClick="() => Show(page)">@caption</MudButton>
+            }
+        </nav>
+        @if (DeploymentText is { } deployment)
         {
-            <MudButton Class="polhem-operator__tab" Size="Size.Small" Variant="@(page == Page ? Variant.Filled : Variant.Outlined)"
-                       Color="@(page == Page ? Color.Primary : Color.Default)" aria-current="@(page == Page ? "page" : null)"
-                       Disabled="@IsPageHeld" OnClick="() => Show(page)">@caption</MudButton>
+            <span class="polhem-operator__deployment">@deployment</span>
         }
-    </nav>
+    </div>
     <CascadingValue TValue="ShellOperatorConsoleBase" Value="this" IsFixed="true">
         @switch (Page)
         {
+            case ShellOperatorPage.Tenants:
+                <PolhemShellTenants IsNarrow="IsNarrow" />
+                break;
             case ShellOperatorPage.Companies:
-                <PolhemShellCompanies IsNarrow="IsNarrow" />
+                <PolhemShellCompanies @key="CompanyPageKey" IsNarrow="IsNarrow" />
                 break;
             case ShellOperatorPage.ApiKeys:
                 <PolhemShellApiKeys IsNarrow="IsNarrow" />

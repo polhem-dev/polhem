@@ -67,7 +67,76 @@
     <value>Companies</value>
   </data>
   <data name="OperatorCompanyGroup" xml:space="preserve">
-    <value>Company group: head company {0}</value>
+    <value>Head company of the group: {0}</value>
+  </data>
+  <data name="OperatorTenants" xml:space="preserve">
+    <value>Tenants</value>
+  </data>
+  <data name="OperatorDeploymentHosted" xml:space="preserve">
+    <value>Deployment: hosted</value>
+  </data>
+  <data name="OperatorDeploymentSelfHosted" xml:space="preserve">
+    <value>Deployment: self-hosted</value>
+  </data>
+  <data name="OperatorTenant" xml:space="preserve">
+    <value>Tenant</value>
+  </data>
+  <data name="OperatorTenantId" xml:space="preserve">
+    <value>Tenant id</value>
+  </data>
+  <data name="OperatorTenantGroup" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="OperatorTenantEmpty" xml:space="preserve">
+    <value>No tenants.</value>
+  </data>
+  <data name="OperatorTenantAdd" xml:space="preserve">
+    <value>Add tenant</value>
+  </data>
+  <data name="OperatorTenantAddHint" xml:space="preserve">
+    <value>The id cannot be changed later. Add its companies afterwards.</value>
+  </data>
+  <data name="OperatorTenantView" xml:space="preserve">
+    <value>View companies</value>
+  </data>
+  <data name="OperatorTenantEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="OperatorTenantEditTitle" xml:space="preserve">
+    <value>Edit tenant {0}</value>
+  </data>
+  <data name="OperatorTenantHeadHint" xml:space="preserve">
+    <value>The head company can let its accounts into the tenant's other companies. Without one, the tenant is no group. It cannot be changed while accounts are let in.</value>
+  </data>
+  <data name="OperatorTenantAll" xml:space="preserve">
+    <value>Tenant: all</value>
+  </data>
+  <data name="OperatorTenantChange" xml:space="preserve">
+    <value>Change tenant</value>
+  </data>
+  <data name="OperatorTenantChangeTitle" xml:space="preserve">
+    <value>Change the tenant of "{0}"</value>
+  </data>
+  <data name="OperatorTenantNone" xml:space="preserve">
+    <value>There is no tenant yet. Add one on the Tenants page first.</value>
+  </data>
+  <data name="OperatorTenantCompanies" xml:space="preserve">
+    <value>Companies of this tenant:</value>
+  </data>
+  <data name="OperatorTenantNoCompanies" xml:space="preserve">
+    <value>This tenant has no companies yet.</value>
+  </data>
+  <data name="OperatorTenantCompanyHead" xml:space="preserve">
+    <value>{0} (head company)</value>
+  </data>
+  <data name="OperatorHeadNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="OperatorHeadSet" xml:space="preserve">
+    <value>Set head company</value>
+  </data>
+  <data name="OperatorHeadSetHint" xml:space="preserve">
+    <value>The head company can let its accounts into the other companies. Without one, there is no company group. It cannot be changed while accounts are let in.</value>
   </data>
   <data name="OperatorCompanyHead" xml:space="preserve">
     <value>Head company</value>

@@ -47,3 +47,54 @@ Polhem.Web.Blazor.Components.GroupAccountsPageBase.IsNarrow.get -> bool
 Polhem.Web.Blazor.Components.GroupAccountsPageBase.IsNarrow.set -> void
 override Polhem.Web.Blazor.Components.CompanyAccessDialogBase.OnInitializedAsync() -> System.Threading.Tasks.Task!
 override Polhem.Web.Blazor.Components.GroupAccountsPageBase.OnInitializedAsync() -> System.Threading.Tasks.Task!
+Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase.Companies.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanySummary!>!
+Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase.Companies.set -> void
+Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase.Tenants.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.TenantSummary!>?
+Polhem.Web.Blazor.Shell.ShellAddCompanyDialogBase.Tenants.set -> void
+Polhem.Web.Blazor.Shell.ShellAddTenantDialogBase
+Polhem.Web.Blazor.Shell.ShellAddTenantDialogBase.OnClosed.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Shell.ShellAddTenantDialogBase.OnClosed.set -> void
+Polhem.Web.Blazor.Shell.ShellAddTenantDialogBase.ShellAddTenantDialogBase() -> void
+Polhem.Web.Blazor.Shell.ShellChangeTenantDialogBase
+Polhem.Web.Blazor.Shell.ShellChangeTenantDialogBase.Companies.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanySummary!>!
+Polhem.Web.Blazor.Shell.ShellChangeTenantDialogBase.Companies.set -> void
+Polhem.Web.Blazor.Shell.ShellChangeTenantDialogBase.OnClosed.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Shell.ShellChangeTenantDialogBase.OnClosed.set -> void
+Polhem.Web.Blazor.Shell.ShellChangeTenantDialogBase.Row.get -> Polhem.Web.Blazor.Shell.ShellCompanyRow!
+Polhem.Web.Blazor.Shell.ShellChangeTenantDialogBase.Row.set -> void
+Polhem.Web.Blazor.Shell.ShellChangeTenantDialogBase.ShellChangeTenantDialogBase() -> void
+Polhem.Web.Blazor.Shell.ShellChangeTenantDialogBase.Tenants.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.TenantSummary!>!
+Polhem.Web.Blazor.Shell.ShellChangeTenantDialogBase.Tenants.set -> void
+Polhem.Web.Blazor.Shell.ShellEditTenantDialogBase
+Polhem.Web.Blazor.Shell.ShellEditTenantDialogBase.Companies.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanySummary!>!
+Polhem.Web.Blazor.Shell.ShellEditTenantDialogBase.Companies.set -> void
+Polhem.Web.Blazor.Shell.ShellEditTenantDialogBase.OnClosed.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Shell.ShellEditTenantDialogBase.OnClosed.set -> void
+Polhem.Web.Blazor.Shell.ShellEditTenantDialogBase.Row.get -> Polhem.Web.Blazor.Shell.ShellTenantRow!
+Polhem.Web.Blazor.Shell.ShellEditTenantDialogBase.Row.set -> void
+Polhem.Web.Blazor.Shell.ShellEditTenantDialogBase.ShellEditTenantDialogBase() -> void
+Polhem.Web.Blazor.Shell.ShellHeadCompanyDialogBase
+Polhem.Web.Blazor.Shell.ShellHeadCompanyDialogBase.Companies.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanySummary!>!
+Polhem.Web.Blazor.Shell.ShellHeadCompanyDialogBase.Companies.set -> void
+Polhem.Web.Blazor.Shell.ShellHeadCompanyDialogBase.OnClosed.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Shell.ShellHeadCompanyDialogBase.OnClosed.set -> void
+Polhem.Web.Blazor.Shell.ShellHeadCompanyDialogBase.ShellHeadCompanyDialogBase() -> void
+Polhem.Web.Blazor.Shell.ShellTenantCompanies
+Polhem.Web.Blazor.Shell.ShellTenantCompanies.Companies.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanySummary!>!
+Polhem.Web.Blazor.Shell.ShellTenantCompanies.Companies.set -> void
+Polhem.Web.Blazor.Shell.ShellTenantCompanies.ShellTenantCompanies() -> void
+Polhem.Web.Blazor.Shell.ShellTenantList
+Polhem.Web.Blazor.Shell.ShellTenantList.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment<Polhem.Web.Blazor.Shell.ShellTenantRow!>!
+Polhem.Web.Blazor.Shell.ShellTenantList.Actions.set -> void
+Polhem.Web.Blazor.Shell.ShellTenantList.Page.get -> Polhem.Web.Blazor.Shell.ShellTenantsBase!
+Polhem.Web.Blazor.Shell.ShellTenantList.Page.set -> void
+Polhem.Web.Blazor.Shell.ShellTenantList.ShellTenantList() -> void
+Polhem.Web.Blazor.Shell.ShellTenantRow
+Polhem.Web.Blazor.Shell.ShellTenantsBase
+Polhem.Web.Blazor.Shell.ShellTenantsBase.IsNarrow.get -> bool
+Polhem.Web.Blazor.Shell.ShellTenantsBase.IsNarrow.set -> void
+Polhem.Web.Blazor.Shell.ShellTenantsBase.ShellTenantsBase() -> void
+override Polhem.Web.Blazor.Shell.ShellChangeTenantDialogBase.OnInitialized() -> void
+override Polhem.Web.Blazor.Shell.ShellEditTenantDialogBase.OnInitialized() -> void
+override Polhem.Web.Blazor.Shell.ShellHeadCompanyDialogBase.OnInitialized() -> void
+override Polhem.Web.Blazor.Shell.ShellTenantsBase.OnInitializedAsync() -> System.Threading.Tasks.Task!

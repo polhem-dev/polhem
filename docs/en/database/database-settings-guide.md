@@ -521,8 +521,12 @@ may enter a company: that follows from the tenants alone.
 > customer's companies to a tenant of its own.
 
 **Naming the head company.** Use `db seed-admin --head-company` ([§7](#7-initializing-a-new-deployment)), which also works for a
-company that exists already, or call `SetTenantHeadCompany` as a deployment operator
+company that exists already, or the operator console: the **Tenants** page with `IsMultiTenant`, the top of the **Companies**
+page without. The console calls `SetTenantHeadCompany`
 ([API Method Reference](../api/api-method-reference.md)). The change applies without a restart, on other servers once they poll.
+
+**Managing tenants.** With `IsMultiTenant` an operator adds and renames tenants on the **Tenants** page of the console, and
+moves a company to another tenant on its **Companies** page.
 
 **What cannot be changed.** A tenant's id cannot be changed and a tenant cannot be deleted. While a grant exists, a disabled one
 included, two changes are refused: another head company, or none, for the tenant; and another tenant for the company the

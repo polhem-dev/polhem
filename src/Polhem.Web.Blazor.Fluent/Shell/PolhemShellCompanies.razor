@@ -4,9 +4,24 @@
 
 @if (GroupText is not null)
 {
-    <div class="polhem-operator__group">@GroupText</div>
+    <div class="polhem-operator__group">
+        <span class="polhem-operator__group-text">@GroupText</span>
+        <FluentButton Class="polhem-operator__set-head" Disabled="@IsBusy" OnClick="() => OpenHeadAsync()">@PolhemShellText.Get(PolhemShellText.OperatorHeadSet)</FluentButton>
+    </div>
 }
 <div class="polhem-operator__toolbar">
+    @if (IsMultiTenant)
+    {
+        <div class="polhem-operator__filter polhem-operator__tenant-filter">
+            <select class="polhem-native-input" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorTenant)" @bind="TenantId">
+                @foreach (var choice in TenantChoices)
+                {
+                    @* The browser selects an option, not its value: without the key, a tenant added before the chosen one takes its place. *@
+                    <option @key="choice.Key" value="@choice.Key">@choice.Value</option>
+                }
+            </select>
+        </div>
+    }
     <input class="polhem-native-input polhem-operator__filter polhem-operator__search" @bind="Search" @bind:event="oninput"
            placeholder="@PolhemShellText.Get(PolhemShellText.OperatorKeySearch)" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorKeySearch)" />
     <span class="polhem-operator__spacer"></span>
@@ -19,6 +34,10 @@
 <ShellCompanyList Page="this">
     <Actions Context="row">
         <FluentButton Class="polhem-operator__rename" Disabled="@IsBusy" OnClick="() => OpenRename(row)">@PolhemShellText.Get(PolhemShellText.OperatorCompanyRename)</FluentButton>
+        @if (IsMultiTenant)
+        {
+            <FluentButton Class="polhem-operator__change-tenant" Disabled="@IsBusy" OnClick="() => OpenMoveAsync(row)">@PolhemShellText.Get(PolhemShellText.OperatorTenantChange)</FluentButton>
+        }
         <FluentButton Class="polhem-operator__toggle" Disabled="@IsBusy" OnClick="() => ToggleAsync(row)">@row.ToggleText</FluentButton>
     </Actions>
 </ShellCompanyList>
@@ -30,9 +49,17 @@
 }
 @if (IsAdding)
 {
-    <PolhemShellAddCompanyDialog DatabaseIds="AvailableDatabaseIds" OnClosed="() => CloseDialogAsync()" />
+    <PolhemShellAddCompanyDialog Tenants="@(IsMultiTenant ? Tenants : null)" Companies="Companies" DatabaseIds="AvailableDatabaseIds" OnClosed="() => CloseDialogAsync()" />
 }
 @if (Renaming is { } renaming)
 {
     <PolhemShellRenameCompanyDialog Row="renaming" OnClosed="() => CloseDialogAsync()" />
+}
+@if (Moving is { } moving)
+{
+    <PolhemShellChangeTenantDialog Row="moving" Tenants="Tenants" Companies="Companies" OnClosed="() => CloseDialogAsync()" />
+}
+@if (IsSettingHead)
+{
+    <PolhemShellHeadCompanyDialog Companies="Companies" OnClosed="() => CloseDialogAsync()" />
 }

@@ -49,7 +49,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         /// <summary>Gets the shell's layout component.</summary>
         protected abstract Type LayoutType { get; }
 
-        /// <summary>Chooses a value in one of the audit log's selects.</summary>
+        /// <summary>Chooses a value in one of the console's selects.</summary>
         /// <param name="cut">The rendered shell.</param>
         /// <param name="cssClass">The class of the select.</param>
         /// <param name="value">The value.</param>

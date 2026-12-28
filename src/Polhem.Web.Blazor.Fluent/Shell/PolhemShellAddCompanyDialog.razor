@@ -5,17 +5,37 @@
 @* Not dismissable: a stray click or Escape would lose what the operator typed. *@
 <PolhemDialog Class="polhem-operator-add-company-dialog" Title="@PolhemShellText.Get(PolhemShellText.OperatorCompanyAdd)" Dismissable="false">
     <ChildContent>
-        @if (DatabaseIds.Count == 0)
+        @if (MissingText is { } missing)
         {
-            <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Warning" Class="polhem-operator-dialog__no-database">@PolhemShellText.Get(PolhemShellText.OperatorCompanyNoDatabase)</FluentMessageBar>
+            <FluentMessageBar AllowDismiss="false" Intent="MessageBarIntent.Warning" Class="polhem-operator-dialog__no-database">@missing</FluentMessageBar>
         }
         else
         {
             <form id="polhem-operator-add-company-form" class="polhem-operator-dialog" autocomplete="off" @onsubmit="() => AddAsync()" @onsubmit:preventDefault>
+                @if (Tenants is not null)
+                {
+                    <label class="polhem-operator-dialog__tenant">
+                        <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorTenant)</span>
+                        <select class="polhem-native-input" autofocus @bind="TenantId" disabled="@IsBusy">
+                            @if (string.IsNullOrEmpty(TenantId))
+                            {
+                                <option value=""></option>
+                            }
+                            @foreach (var choice in TenantChoices)
+                            {
+                                <option value="@choice.Key">@choice.Value</option>
+                            }
+                        </select>
+                    </label>
+                    @if (!string.IsNullOrEmpty(TenantId))
+                    {
+                        <ShellTenantCompanies Companies="TenantCompanies" />
+                    }
+                }
                 <div class="polhem-operator-dialog__pair">
                     <label class="polhem-operator-dialog__id">
                         <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorCompanyId)</span>
-                        <input class="polhem-native-input" autofocus @bind="CompanyId" @bind:event="oninput" disabled="@IsBusy" />
+                        <input class="polhem-native-input" autofocus="@(Tenants is null)" @bind="CompanyId" @bind:event="oninput" disabled="@IsBusy" />
                     </label>
                     <label class="polhem-operator-dialog__name">
                         <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorCompanyName)</span>

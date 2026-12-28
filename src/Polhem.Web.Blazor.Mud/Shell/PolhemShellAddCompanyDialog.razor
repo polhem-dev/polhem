@@ -5,15 +5,29 @@
 <MudDialog @ref="_dialog" Visible="true" Options="s_options" Class="polhem-operator-add-company-dialog">
     <TitleContent>@PolhemShellText.Get(PolhemShellText.OperatorCompanyAdd)</TitleContent>
     <DialogContent>
-        @if (DatabaseIds.Count == 0)
+        @if (MissingText is { } missing)
         {
-            <MudAlert Severity="Severity.Warning" Dense="true" Class="polhem-operator-dialog__no-database">@PolhemShellText.Get(PolhemShellText.OperatorCompanyNoDatabase)</MudAlert>
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="polhem-operator-dialog__no-database">@missing</MudAlert>
         }
         else
         {
             <form id="polhem-operator-add-company-form" class="polhem-operator-dialog" autocomplete="off" @onsubmit="() => AddAsync()" @onsubmit:preventDefault>
+                @if (Tenants is not null)
+                {
+                    <MudSelect T="string" Class="polhem-operator-dialog__tenant" Value="TenantId" ValueChanged="value => TenantId = value ?? string.Empty" Label="@PolhemShellText.Get(PolhemShellText.OperatorTenant)"
+                               ToStringFunc="value => ShellChoices.Text(TenantChoices, value)" AutoFocus="true" Disabled="@IsBusy" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        @foreach (var choice in TenantChoices)
+                        {
+                            <MudSelectItem T="string" Value="@choice.Key">@choice.Value</MudSelectItem>
+                        }
+                    </MudSelect>
+                    @if (!string.IsNullOrEmpty(TenantId))
+                    {
+                        <ShellTenantCompanies Companies="TenantCompanies" />
+                    }
+                }
                 <div class="polhem-operator-dialog__pair">
-                    <MudTextField T="string" Class="polhem-operator-dialog__id" @bind-Value="CompanyId" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyId)" Immediate="true" Disabled="@IsBusy" AutoFocus="true"
+                    <MudTextField T="string" Class="polhem-operator-dialog__id" @bind-Value="CompanyId" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyId)" Immediate="true" Disabled="@IsBusy" AutoFocus="@(Tenants is null)"
                                   Variant="Variant.Outlined" Margin="Margin.Dense" />
                     <MudTextField T="string" Class="polhem-operator-dialog__name" @bind-Value="CompanyName" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyName)" Immediate="true" Disabled="@IsBusy" MaxLength="50"
                                   Variant="Variant.Outlined" Margin="Margin.Dense" />

@@ -53,6 +53,12 @@ namespace Polhem.UI.Core.Operators
         /// <returns><see langword="true"/> when it matches.</returns>
         public static bool Matches(CompanySummary company, string? search) => Matches(company.CompanyId, company.CompanyName, search);
 
+        /// <summary>Returns whether a tenant's id or name contains the search text, ignoring case.</summary>
+        /// <param name="tenant">The tenant.</param>
+        /// <param name="search">The search text; blank matches every tenant.</param>
+        /// <returns><see langword="true"/> when it matches.</returns>
+        public static bool Matches(TenantSummary tenant, string? search) => Matches(tenant.TenantId, tenant.TenantName, search);
+
         private static bool Matches(string id, string name, string? search)
         {
             var text = search?.Trim() ?? string.Empty;

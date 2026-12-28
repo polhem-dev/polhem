@@ -67,7 +67,76 @@
     <value>公司</value>
   </data>
   <data name="OperatorCompanyGroup" xml:space="preserve">
-    <value>公司集團：總公司 {0}</value>
+    <value>集團的總公司：{0}</value>
+  </data>
+  <data name="OperatorTenants" xml:space="preserve">
+    <value>租戶</value>
+  </data>
+  <data name="OperatorDeploymentHosted" xml:space="preserve">
+    <value>部署型態：代管</value>
+  </data>
+  <data name="OperatorDeploymentSelfHosted" xml:space="preserve">
+    <value>部署型態：自架</value>
+  </data>
+  <data name="OperatorTenant" xml:space="preserve">
+    <value>租戶</value>
+  </data>
+  <data name="OperatorTenantId" xml:space="preserve">
+    <value>租戶代號</value>
+  </data>
+  <data name="OperatorTenantGroup" xml:space="preserve">
+    <value>集團</value>
+  </data>
+  <data name="OperatorTenantEmpty" xml:space="preserve">
+    <value>沒有租戶。</value>
+  </data>
+  <data name="OperatorTenantAdd" xml:space="preserve">
+    <value>新增租戶</value>
+  </data>
+  <data name="OperatorTenantAddHint" xml:space="preserve">
+    <value>代號之後不能變更。新增後再加入它的公司。</value>
+  </data>
+  <data name="OperatorTenantView" xml:space="preserve">
+    <value>檢視公司</value>
+  </data>
+  <data name="OperatorTenantEdit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="OperatorTenantEditTitle" xml:space="preserve">
+    <value>編輯租戶 {0}</value>
+  </data>
+  <data name="OperatorTenantHeadHint" xml:space="preserve">
+    <value>總公司可以讓它的帳號進入這個租戶的其他公司。沒有總公司的租戶不是集團。還有帳號可以進入其他公司時不能變更。</value>
+  </data>
+  <data name="OperatorTenantAll" xml:space="preserve">
+    <value>租戶：全部</value>
+  </data>
+  <data name="OperatorTenantChange" xml:space="preserve">
+    <value>變更租戶</value>
+  </data>
+  <data name="OperatorTenantChangeTitle" xml:space="preserve">
+    <value>變更「{0}」的租戶</value>
+  </data>
+  <data name="OperatorTenantNone" xml:space="preserve">
+    <value>還沒有租戶。請先在「租戶」頁新增一個。</value>
+  </data>
+  <data name="OperatorTenantCompanies" xml:space="preserve">
+    <value>這個租戶的公司：</value>
+  </data>
+  <data name="OperatorTenantNoCompanies" xml:space="preserve">
+    <value>這個租戶還沒有公司。</value>
+  </data>
+  <data name="OperatorTenantCompanyHead" xml:space="preserve">
+    <value>{0}（總公司）</value>
+  </data>
+  <data name="OperatorHeadNone" xml:space="preserve">
+    <value>無</value>
+  </data>
+  <data name="OperatorHeadSet" xml:space="preserve">
+    <value>設定總公司</value>
+  </data>
+  <data name="OperatorHeadSetHint" xml:space="preserve">
+    <value>總公司可以讓它的帳號進入其他公司。沒有總公司就沒有公司集團。還有帳號可以進入其他公司時不能變更。</value>
   </data>
   <data name="OperatorCompanyHead" xml:space="preserve">
     <value>總公司</value>

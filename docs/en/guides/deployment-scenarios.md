@@ -75,7 +75,8 @@ examples. Give each `DatabaseItem` in `DatabaseSettings.xml` whose `CategoryId` 
 [DatabaseSettings guide](../database/database-settings-guide.md).
 
 `db seed-admin` creates a company, its first user and an administrator role. It asks for the password, or reads it
-from `POLHEM_ADMIN_PASSWORD`. Later companies can also be added in the operator console.
+from `POLHEM_ADMIN_PASSWORD`. Later companies can also be added in the operator console, which manages the
+tenants and the head companies as well.
 
 ## 4. A Group in One Shared Database
 
@@ -144,7 +145,8 @@ form of the company.
 
 To serve another, unrelated company from the same deployment, set `IsMultiTenant` to `true` first, as
 [section 7](#7-unrelated-companies-sharing-a-database) does. Then add a `DatabaseItem`, run `db create` and
-`db upgrade`, and then `db seed-admin` with `--company-database` and `--tenant`. The first company stays in the tenant `default`,
+`db upgrade`, and then `db seed-admin` with `--company-database` and `--tenant`, or add the tenant and the company in the
+operator console. The first company stays in the tenant `default`,
 which an operator can rename.
 
 ## 7. Unrelated Companies Sharing a Database

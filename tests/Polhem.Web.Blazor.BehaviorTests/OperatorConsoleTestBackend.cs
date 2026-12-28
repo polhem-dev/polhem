@@ -37,7 +37,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
                 {
                     LastAdded = request;
                     if (request.CompanyId == "taken") { throw new UserMessageException("The company exists."); }
-                    Companies.Add(new CompanySummary { CompanyId = request.CompanyId, CompanyName = request.CompanyName, CompanyDatabaseId = request.CompanyDatabaseId, Enabled = true });
+                    Companies.Add(new CompanySummary { CompanyId = request.CompanyId, CompanyName = request.CompanyName, CompanyDatabaseId = request.CompanyDatabaseId, Enabled = true, TenantId = request.TenantId });
                     return new AddCompanyResponse { CompanyId = request.CompanyId };
                 })
                 .On<RenameCompanyRequest>($"{SysProgIds.System}.{SystemActions.RenameCompany}", request =>
@@ -49,6 +49,39 @@ namespace Polhem.Web.Blazor.BehaviorTests
                 {
                     Change(request.CompanyId, company => new CompanySummary { CompanyName = company.CompanyName, Enabled = request.Enabled });
                     return new SetCompanyEnabledResponse();
+                })
+                .On<ListTenantsRequest>($"{SysProgIds.System}.{SystemActions.ListTenants}", _ =>
+                {
+                    TenantReads++;
+                    return new ListTenantsResponse { Tenants = [.. Tenants.Select(Summarize)], IsMultiTenant = IsMultiTenant };
+                })
+                .On<AddTenantRequest>($"{SysProgIds.System}.{SystemActions.AddTenant}", request =>
+                {
+                    if (request.TenantId == "taken") { throw new UserMessageException("The tenant exists."); }
+                    Tenants.Add(new TenantSummary { TenantId = request.TenantId, TenantName = request.TenantName });
+                    return new AddTenantResponse();
+                })
+                .On<RenameTenantRequest>($"{SysProgIds.System}.{SystemActions.RenameTenant}", request =>
+                {
+                    TenantChanges.Add($"name {request.TenantId}={request.TenantName}");
+                    Tenants.Single(t => t.TenantId == request.TenantId).TenantName = request.TenantName;
+                    return new RenameTenantResponse();
+                })
+                .On<SetTenantHeadCompanyRequest>($"{SysProgIds.System}.{SystemActions.SetTenantHeadCompany}", request =>
+                {
+                    if (HeadRefusal is not null) { throw new UserMessageException(HeadRefusal); }
+                    TenantChanges.Add($"head {request.TenantId}={request.HeadCompanyId}");
+                    foreach (var company in Companies.Where(c => request.TenantId.Length == 0 || c.TenantId == request.TenantId))
+                        company.IsHeadCompany = company.CompanyId == request.HeadCompanyId;
+                    return new SetTenantHeadCompanyResponse();
+                })
+                .On<SetCompanyTenantRequest>($"{SysProgIds.System}.{SystemActions.SetCompanyTenant}", request =>
+                {
+                    TenantChanges.Add($"tenant {request.CompanyId}={request.TenantId}");
+                    var company = Companies.Single(c => c.CompanyId == request.CompanyId);
+                    if (company.IsHeadCompany) { throw new UserMessageException("It is a head company."); }
+                    company.TenantId = request.TenantId;
+                    return new SetCompanyTenantResponse();
                 })
                 .On<ListApiKeysRequest>($"{SysProgIds.System}.{SystemActions.ListApiKeys}", _ => new ListApiKeysResponse { ApiKeys = [.. Keys] })
                 .On<SetApiKeyEnabledRequest>($"{SysProgIds.System}.{SystemActions.SetApiKeyEnabled}", request =>
@@ -99,13 +132,53 @@ namespace Polhem.Web.Blazor.BehaviorTests
         /// <summary>Gets the companies.</summary>
         public List<CompanySummary> Companies { get; } =
         [
-            new() { CompanyId = "hq", CompanyName = "Sample Group", CompanyDatabaseId = "company01", Enabled = true, IsHeadCompany = true },
-            new() { CompanyId = "a", CompanyName = "Subsidiary A", CompanyDatabaseId = "company01", Enabled = true },
-            new() { CompanyId = "b", CompanyName = "Subsidiary B", CompanyDatabaseId = "company01" },
+            new() { CompanyId = "hq", CompanyName = "Sample Group", CompanyDatabaseId = "company01", Enabled = true, IsHeadCompany = true, TenantId = "default" },
+            new() { CompanyId = "a", CompanyName = "Subsidiary A", CompanyDatabaseId = "company01", Enabled = true, TenantId = "default" },
+            new() { CompanyId = "b", CompanyName = "Subsidiary B", CompanyDatabaseId = "company01", TenantId = "default" },
         ];
 
         /// <summary>Gets or sets whether the deployment serves several tenants.</summary>
-        public bool IsMultiTenant { get; set; }
+        public bool IsMultiTenant { get; private set; }
+
+        /// <summary>Gets the tenants.</summary>
+        public List<TenantSummary> Tenants { get; } = [new() { TenantId = "default", TenantName = "Default" }];
+
+        /// <summary>Gets every change of a tenant the server accepted or was asked for, in order.</summary>
+        public List<string> TenantChanges { get; } = [];
+
+        /// <summary>Gets how often the tenants were read.</summary>
+        public int TenantReads { get; private set; }
+
+        /// <summary>Gets or sets the message a change of the head company is refused with, or <c>null</c> to accept it.</summary>
+        public string? HeadRefusal { get; set; }
+
+        /// <summary>Makes the deployment serve several tenants: a group of two companies, one of one company, and an empty one.</summary>
+        public void ServeSeveralTenants()
+        {
+            IsMultiTenant = true;
+            Tenants.Clear();
+            Tenants.AddRange(
+            [
+                new() { TenantId = "northwind", TenantName = "Northwind Group" },
+                new() { TenantId = "acme", TenantName = "Acme Inc." },
+                new() { TenantId = "fabrikam", TenantName = "Fabrikam" },
+            ]);
+            Companies[0].TenantId = "northwind";
+            Companies[1].TenantId = "northwind";
+            Companies[2].TenantId = "acme";
+        }
+
+        private TenantSummary Summarize(TenantSummary tenant)
+        {
+            var companies = Companies.Where(company => company.TenantId == tenant.TenantId).ToList();
+            return new TenantSummary
+            {
+                TenantId = tenant.TenantId,
+                TenantName = tenant.TenantName,
+                HeadCompanyId = companies.Find(company => company.IsHeadCompany)?.CompanyId ?? string.Empty,
+                CompanyCount = companies.Count,
+            };
+        }
 
         /// <summary>Gets the databases a new company can use.</summary>
         public List<string> AvailableDatabaseIds { get; } = ["company01"];
@@ -125,6 +198,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
                 CompanyDatabaseId = old.CompanyDatabaseId,
                 Enabled = changed.Enabled,
                 IsHeadCompany = old.IsHeadCompany,
+                TenantId = old.TenantId,
             };
         }
 

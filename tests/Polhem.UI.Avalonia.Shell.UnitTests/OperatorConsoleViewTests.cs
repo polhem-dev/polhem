@@ -50,10 +50,82 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
         var texts = VisibleTexts(window);
         Assert.Contains("Subsidiary A", texts);
         Assert.Single(texts, ShellLocalizer.Current["Operator_CompanyHead"]);
-        Assert.Equal(ShellLocalizer.Current.Format("Operator_CompanyGroup", "hq"), view.GroupLine.Text);
+        Assert.Equal(ShellLocalizer.Current.Format("Operator_CompanyGroup", "hq – Sample Group"), view.GroupLine.Text);
         var buttons = window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
         Assert.Equal(3, buttons.Count(b => b.Classes.Contains("rename")));
         Assert.Equal(3, buttons.Count(b => b.Classes.Contains("toggle")));
+        Assert.DoesNotContain(buttons, b => b.Classes.Contains("changetenant"));
+        Assert.DoesNotContain(texts, t => t.Contains("tenant", StringComparison.OrdinalIgnoreCase) || t == "default");
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData(1000, true)]
+    [InlineData(400, false)]
+    [DisplayName("With several tenants the tenants and their companies are a table in a wide window and cards in a narrow one")]
+    public Task Tenants_Width_ChoosesTableOrCards(double width, bool table) => session.RunAsync(() =>
+    {
+        var server = new FakeOperatorConsoleServer();
+        server.ServeSeveralTenants();
+        var vm = CreateConsole(server);
+        var window = Show(vm, width);
+        var companies = window.GetVisualDescendants().OfType<CompaniesView>().Single();
+        Assert.False(companies.GroupBar.IsEffectivelyVisible);
+        Assert.Contains("northwind", VisibleTexts(window));
+        Assert.Equal(3, window.GetVisualDescendants().OfType<Button>().Count(b => b.IsEffectivelyVisible && b.Classes.Contains("changetenant")));
+        Assert.Equal("Tenant: all", companies.TenantFilter.SelectedItem?.ToString());
+
+        vm.ShowTenantsCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        var view = window.GetVisualDescendants().OfType<TenantsView>().Single();
+        var shown = window.GetVisualDescendants().OfType<ItemsControl>().Where(c => c.IsEffectivelyVisible).ToList();
+        Assert.Equal(table, shown.Contains(view.TenantTable));
+        Assert.Equal(!table, shown.Contains(view.TenantCards));
+        Assert.Single(VisibleTexts(window), ShellLocalizer.Current["Operator_TenantGroup"]);
+        window.Close();
+    });
+
+    [Fact]
+    [DisplayName("The filter still names its tenant after the companies are read again")]
+    public Task Companies_Reload_KeepsFilterSelection() => session.RunAsync(() =>
+    {
+        var server = new FakeOperatorConsoleServer();
+        server.ServeSeveralTenants();
+        var vm = CreateConsole(server);
+        var window = Show(vm, 1000);
+        var view = window.GetVisualDescendants().OfType<CompaniesView>().Single();
+        view.TenantFilter.SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        var page = Assert.IsType<CompaniesViewModel>(vm.Page);
+        Assert.Equal(2, page.Rows.Count);
+
+        page.RenameCommand.Execute(page.Rows[0]);
+        Assert.IsType<RenameCompanyViewModel>(page.Dialog).CancelCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("northwind", page.Tenant!.Value);
+        Assert.Equal(1, view.TenantFilter.SelectedIndex);
+        Assert.Equal(2, page.Rows.Count);
+        window.Close();
+    });
+
+    [Fact]
+    [DisplayName("The add dialog of a hosted deployment starts in the tenant and shows the companies of the chosen one")]
+    public Task HostedCompanies_Add_StartsWithTenant() => session.RunAsync(() =>
+    {
+        var server = new FakeOperatorConsoleServer();
+        server.ServeSeveralTenants();
+        var window = Show(CreateConsole(server), 1000);
+        var view = window.GetVisualDescendants().OfType<CompaniesView>().Single();
+        view.AddButton.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        var tenant = Assert.IsType<ComboBox>(TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement());
+        tenant.SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Contains("b – Subsidiary B", VisibleTexts(window));
         window.Close();
     });
 

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Polhem.Api.Core.Messages.System;
+using Polhem.Definition.Identity;
+using Polhem.UI.Core.Operators;
 
 namespace Polhem.Web.Blazor.Shell
 {
@@ -17,9 +19,37 @@ namespace Polhem.Web.Blazor.Shell
         [EditorRequired]
         public IReadOnlyList<string> DatabaseIds { get; set; } = [];
 
+        /// <summary>
+        /// Gets or sets the tenants the company can belong to, or <c>null</c> on a deployment for one organization, where the
+        /// dialog does not ask.
+        /// </summary>
+        [Parameter]
+        public IReadOnlyList<TenantSummary>? Tenants { get; set; }
+
+        /// <summary>Gets or sets every company, to show those the chosen tenant already has.</summary>
+        [Parameter]
+        public IReadOnlyList<CompanySummary> Companies { get; set; } = [];
+
         /// <summary>Gets or sets the callback raised when the dialog closes, whether or not it added a company.</summary>
         [Parameter]
         public EventCallback OnClosed { get; set; }
+
+        /// <summary>
+        /// Gets or sets the company's tenant. It starts empty, also when the list is filtered: which customer
+        /// gets the company is the operator's to say.
+        /// </summary>
+        internal string? TenantId { get; set; }
+
+        /// <summary>Gets the tenants to choose from.</summary>
+        internal IReadOnlyList<KeyValuePair<string, string>> TenantChoices { get; private set; } = [];
+
+        /// <summary>Gets the companies the chosen tenant already has.</summary>
+        internal IReadOnlyList<CompanySummary> TenantCompanies => OperatorTenantRules.CompaniesOf(Companies, TenantId);
+
+        /// <summary>Gets the text of what a company lacks to be added at all, or <c>null</c> when it lacks nothing.</summary>
+        internal string? MissingText => Tenants is { Count: 0 } ? PolhemShellText.Get(PolhemShellText.OperatorTenantNone)
+            : DatabaseIds.Count == 0 ? PolhemShellText.Get(PolhemShellText.OperatorCompanyNoDatabase)
+            : null;
 
         /// <summary>Gets or sets the company's id.</summary>
         internal string? CompanyId { get; set; }
@@ -44,6 +74,7 @@ namespace Polhem.Web.Blazor.Shell
 
         /// <summary>Gets whether the values can be sent.</summary>
         internal bool CanAdd => !IsBusy
+            && (Tenants is null || !string.IsNullOrEmpty(TenantId))
             && !string.IsNullOrWhiteSpace(CompanyId)
             && !string.IsNullOrWhiteSpace(CompanyName)
             && !string.IsNullOrEmpty(DatabaseId)
@@ -55,6 +86,7 @@ namespace Polhem.Web.Blazor.Shell
         /// <inheritdoc/>
         protected override void OnInitialized()
         {
+            TenantChoices = OperatorTenantRules.TenantChoices(Tenants ?? []);
             // With several databases the operator has to choose: a company cannot change its database afterwards.
             if (DatabaseIds.Count == 1) { DatabaseId = DatabaseIds[0]; }
         }
@@ -73,6 +105,7 @@ namespace Polhem.Web.Blazor.Shell
                 CompanyId = CompanyId!.Trim(),
                 CompanyName = CompanyName!.Trim(),
                 CompanyDatabaseId = DatabaseId!,
+                TenantId = TenantId ?? string.Empty,
                 AdministratorId = AdministratorId!.Trim(),
                 AdministratorName = AdministratorName!.Trim(),
                 AdministratorPassword = Password!,

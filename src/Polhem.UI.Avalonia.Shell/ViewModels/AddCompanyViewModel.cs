@@ -18,9 +18,12 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         /// <summary>Initializes the dialog.</summary>
         /// <param name="server">The server.</param>
         /// <param name="databaseIds">The databases the company can use.</param>
+        /// <param name="tenant">The choice of the company's tenant, or <c>null</c> on a deployment for one organization.</param>
         /// <param name="closed">Invoked when the dialog closes, whether or not it added a company.</param>
-        public AddCompanyViewModel(IOperatorConsoleServer server, IReadOnlyList<string> databaseIds, Func<Task> closed)
+        public AddCompanyViewModel(IOperatorConsoleServer server, IReadOnlyList<string> databaseIds, TenantChoiceViewModel? tenant, Func<Task> closed)
         {
+            Tenant = tenant;
+            tenant?.PropertyChanged += (_, _) => AddCommand.NotifyCanExecuteChanged();
             _server = server;
             _closed = closed;
             DatabaseIds = databaseIds;
@@ -31,11 +34,20 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         /// <summary>Gets the databases the company can use.</summary>
         public IReadOnlyList<string> DatabaseIds { get; }
 
+        /// <summary>
+        /// Gets the choice of the company's tenant, or <c>null</c> on a deployment for one organization. Nothing is chosen at
+        /// first, also when the list is filtered: which customer gets the company is the operator's to say.
+        /// </summary>
+        public TenantChoiceViewModel? Tenant { get; }
+
         /// <summary>Gets whether a company can be added at all.</summary>
-        public bool HasDatabases => DatabaseIds.Count > 0;
+        public bool CanFill => !HasNoTenants && DatabaseIds.Count > 0;
+
+        /// <summary>Gets whether there is no tenant the company could belong to.</summary>
+        public bool HasNoTenants => Tenant is { Choices.Count: 0 };
 
         /// <summary>Gets whether no database is left for a new company.</summary>
-        public bool HasNoDatabases => !HasDatabases;
+        public bool HasNoDatabases => !HasNoTenants && DatabaseIds.Count == 0;
 
         /// <summary>Gets or sets the company's database.</summary>
         [ObservableProperty]
@@ -72,7 +84,8 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         [NotifyCanExecuteChangedFor(nameof(AddCommand))]
         public partial string ConfirmPassword { get; set; } = string.Empty;
 
-        private bool CanAdd() => !string.IsNullOrEmpty(DatabaseId)
+        private bool CanAdd() => (Tenant is null || !string.IsNullOrEmpty(Tenant.TenantId))
+            && !string.IsNullOrEmpty(DatabaseId)
             && !string.IsNullOrWhiteSpace(CompanyId)
             && !string.IsNullOrWhiteSpace(CompanyName)
             && !string.IsNullOrWhiteSpace(AdministratorId)
@@ -94,6 +107,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
                 CompanyId = CompanyId.Trim(),
                 CompanyName = CompanyName.Trim(),
                 CompanyDatabaseId = DatabaseId!,
+                TenantId = Tenant?.TenantId ?? string.Empty,
                 AdministratorId = AdministratorId.Trim(),
                 AdministratorName = AdministratorName.Trim(),
                 AdministratorPassword = Password,

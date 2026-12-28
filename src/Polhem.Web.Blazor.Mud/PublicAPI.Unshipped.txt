@@ -17,3 +17,22 @@ Polhem.Web.Blazor.Mud.Components.GroupAccountsPage
 Polhem.Web.Blazor.Mud.Components.GroupAccountsPage.GroupAccountsPage() -> void
 ~override Polhem.Web.Blazor.Mud.Components.CompanyAccessDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Components.GroupAccountsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddTenantDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddTenantDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddTenantDialog.PolhemShellAddTenantDialog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellChangeTenantDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellChangeTenantDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellChangeTenantDialog.PolhemShellChangeTenantDialog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellEditTenantDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellEditTenantDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellEditTenantDialog.PolhemShellEditTenantDialog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellHeadCompanyDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellHeadCompanyDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellHeadCompanyDialog.PolhemShellHeadCompanyDialog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellTenants
+Polhem.Web.Blazor.Mud.Shell.PolhemShellTenants.PolhemShellTenants() -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellAddTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellChangeTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellEditTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellHeadCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellTenants.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

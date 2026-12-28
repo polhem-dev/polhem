@@ -9,17 +9,6 @@
 
   <UserControl.Styles>
     <StyleInclude Source="avares://Polhem.UI.Avalonia.Shell/Views/OperatorStyles.axaml" />
-    <Style Selector="Border.headcompany">
-      <Setter Property="Background" Value="{DynamicResource SemiColorPrimaryLight}" />
-      <Setter Property="CornerRadius" Value="999" />
-      <Setter Property="Padding" Value="8,1" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="HorizontalAlignment" Value="Left" />
-    </Style>
-    <Style Selector="Border.headcompany > TextBlock">
-      <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
-      <Setter Property="FontSize" Value="12" />
-    </Style>
   </UserControl.Styles>
 
   <UserControl.DataTemplates>
@@ -57,8 +46,10 @@
         <ScrollViewer>
           <StackPanel Spacing="12">
             <TextBlock Text="{l:ShellText Operator_CompanyAdd}" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Classes="warning" Text="{l:ShellText Operator_TenantNone}" IsVisible="{Binding HasNoTenants}" />
             <TextBlock Classes="warning" Text="{l:ShellText Operator_CompanyNoDatabase}" IsVisible="{Binding HasNoDatabases}" />
-            <StackPanel Spacing="10" IsVisible="{Binding HasDatabases}" IsEnabled="{Binding IsNotBusy}">
+            <StackPanel Spacing="10" IsVisible="{Binding CanFill}" IsEnabled="{Binding IsNotBusy}">
+              <ContentControl Content="{Binding Tenant}" IsVisible="{Binding Tenant, Converter={x:Static ObjectConverters.IsNotNull}}" HorizontalContentAlignment="Stretch" />
               <UniformGrid Rows="1" ColumnSpacing="12">
                 <StackPanel Spacing="4">
                   <TextBlock Classes="caption" Text="{l:ShellText Operator_CompanyId}" />
@@ -106,15 +97,77 @@
         </ScrollViewer>
       </Border>
     </DataTemplate>
+    <!-- The choice of a tenant, with the companies it has. -->
+    <DataTemplate x:DataType="vm:TenantChoiceViewModel">
+      <StackPanel Spacing="8">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="caption" Text="{l:ShellText Operator_Tenant}" />
+          <ComboBox Classes="tenant" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}" />
+        </StackPanel>
+        <Border Classes="notice" IsVisible="{Binding IsChosen}">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding Caption}" TextWrapping="Wrap" />
+            <ScrollViewer MaxHeight="160">
+              <ItemsControl ItemsSource="{Binding Companies}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:DataType="vm:ChangeTenantViewModel">
+      <Border Classes="dialog">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <ContentControl Content="{Binding Tenant}" IsEnabled="{Binding IsNotBusy}" HorizontalContentAlignment="Stretch" />
+          <TextBlock Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" IsEnabled="{Binding IsNotBusy}">
+            <Button Content="{l:ShellText Operator_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button Content="{l:ShellText Operator_Save}" Command="{Binding SaveCommand}" IsDefault="True" Classes="Primary" Theme="{DynamicResource SolidButton}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+    <DataTemplate x:DataType="vm:HeadCompanyViewModel">
+      <Border Classes="dialog">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{l:ShellText Operator_HeadSet}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <StackPanel Spacing="4">
+            <TextBlock Classes="caption" Text="{l:ShellText Operator_CompanyHead}" />
+            <ComboBox ItemsSource="{Binding HeadChoices}" SelectedItem="{Binding Head, Mode=TwoWay}" IsEnabled="{Binding IsNotBusy}" />
+          </StackPanel>
+          <TextBlock Classes="caption" Text="{l:ShellText Operator_HeadSetHint}" />
+          <TextBlock Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" IsEnabled="{Binding IsNotBusy}">
+            <Button Content="{l:ShellText Operator_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button Content="{l:ShellText Operator_Save}" Command="{Binding SaveCommand}" IsDefault="True" Classes="Primary" Theme="{DynamicResource SolidButton}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
   </UserControl.DataTemplates>
 
   <Panel>
     <DockPanel Margin="16,12" IsEnabled="{Binding HasNoDialog}">
-      <TextBlock DockPanel.Dock="Top" x:Name="GroupLine" Classes="caption" Text="{Binding GroupText}" Margin="0,0,0,12"
-                 IsVisible="{Binding GroupText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Border DockPanel.Dock="Top" x:Name="GroupBar" Classes="notice" Margin="0,0,0,12"
+              IsVisible="{Binding GroupText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock x:Name="GroupLine" Text="{Binding GroupText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <Button Grid.Column="1" x:Name="SetHeadButton" Margin="12,0,0,0" Content="{l:ShellText Operator_HeadSet}"
+                  Command="{Binding SetHeadCommand}" IsEnabled="{Binding IsNotBusy}" />
+        </Grid>
+      </Border>
       <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-        <TextBox x:Name="SearchBox" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="{l:ShellText Operator_KeySearch}"
-                 MinWidth="180" MaxWidth="280" HorizontalAlignment="Left" />
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <ComboBox x:Name="TenantFilter" Width="220" ItemsSource="{Binding TenantChoices}" SelectedItem="{Binding Tenant, Mode=TwoWay}"
+                    IsVisible="{Binding HasTenants}" AutomationProperties.Name="{l:ShellText Operator_Tenant}" />
+          <TextBox x:Name="SearchBox" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="{l:ShellText Operator_KeySearch}" Width="220" />
+        </WrapPanel>
         <Button Grid.Column="1" x:Name="AddButton" Margin="12,0,0,0" Content="{l:ShellText Operator_CompanyAdd}"
                 Command="{Binding AddCommand}" IsEnabled="{Binding IsNotBusy}" Classes="Primary" Theme="{DynamicResource SolidButton}" />
       </Grid>
@@ -124,11 +177,13 @@
       <Panel>
         <DockPanel IsVisible="{Binding IsWide}">
           <Border DockPanel.Dock="Top" Classes="listrow">
-            <Grid ColumnDefinitions="*,2*,*,*,200">
-              <TextBlock Classes="cell header" Text="{l:ShellText Operator_KeyId}" />
-              <TextBlock Grid.Column="1" Classes="cell header" Text="{l:ShellText Operator_KeyName}" />
-              <TextBlock Grid.Column="2" Classes="cell header" Text="{l:ShellText Operator_Database}" />
-              <TextBlock Grid.Column="3" Classes="cell header" Text="{l:ShellText Operator_KeyStatus}" />
+            <Grid ColumnDefinitions="Auto,*,2*,*,*,Auto">
+              <TextBlock Classes="cell header" Width="96" Text="{l:ShellText Operator_Tenant}" IsVisible="{Binding HasTenants}" />
+              <TextBlock Grid.Column="1" Classes="cell header" Text="{l:ShellText Operator_Company}" />
+              <TextBlock Grid.Column="2" Classes="cell header" Text="{l:ShellText Operator_KeyName}" />
+              <TextBlock Grid.Column="3" Classes="cell header" Text="{l:ShellText Operator_Database}" />
+              <TextBlock Grid.Column="4" Classes="cell header" Text="{l:ShellText Operator_KeyStatus}" />
+              <Panel Grid.Column="5" Width="{Binding ActionsWidth}" />
             </Grid>
           </Border>
           <ScrollViewer>
@@ -136,20 +191,24 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="op:CompanyRow">
                   <Border Classes="listrow">
-                    <Grid ColumnDefinitions="*,2*,*,*,200">
-                      <TextBlock Classes="cell" Text="{Binding Company.CompanyId}" />
-                      <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="Auto,*,2*,*,*,Auto">
+                      <TextBlock Classes="cell tenant" Width="96" Text="{Binding Company.TenantId}" IsVisible="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).HasTenants}" />
+                      <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Company.CompanyId}" />
+                      <WrapPanel Grid.Column="2" VerticalAlignment="Center">
                         <TextBlock Classes="cell" Text="{Binding Company.CompanyName}" />
                         <Border Classes="headcompany" IsVisible="{Binding Company.IsHeadCompany}">
                           <TextBlock Text="{l:ShellText Operator_CompanyHead}" />
                         </Border>
                       </WrapPanel>
-                      <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Company.CompanyDatabaseId}" />
-                      <TextBlock Grid.Column="3" Classes="cell" Classes.caption="{Binding IsDisabled}" Text="{Binding StatusText}" />
-                      <StackPanel Grid.Column="4" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8" IsEnabled="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).IsNotBusy}">
+                      <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Company.CompanyDatabaseId}" />
+                      <TextBlock Grid.Column="4" Classes="cell" Classes.caption="{Binding IsDisabled}" Text="{Binding StatusText}" />
+                      <Panel Grid.Column="5" Width="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).ActionsWidth}">
+                        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8" IsEnabled="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).IsNotBusy}">
                         <Button Classes="rename" Content="{l:ShellText Operator_CompanyRename}" Command="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).RenameCommand}" CommandParameter="{Binding}" />
+                        <Button Classes="changetenant" Content="{l:ShellText Operator_TenantChange}" Command="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).ChangeTenantCommand}" CommandParameter="{Binding}" IsVisible="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).HasTenants}" />
                         <Button Classes="toggle" Content="{Binding ToggleText}" Command="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}" />
                       </StackPanel>
+                      </Panel>
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -163,8 +222,12 @@
               <DataTemplate x:DataType="op:CompanyRow">
                 <Border Classes="card">
                   <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="120,*" IsVisible="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).HasTenants}">
+                      <TextBlock Classes="caption" Text="{l:ShellText Operator_Tenant}" />
+                      <SelectableTextBlock Grid.Column="1" Text="{Binding Company.TenantId}" TextWrapping="Wrap" />
+                    </Grid>
                     <Grid ColumnDefinitions="120,*">
-                      <TextBlock Classes="caption" Text="{l:ShellText Operator_KeyId}" />
+                      <TextBlock Classes="caption" Text="{l:ShellText Operator_Company}" />
                       <SelectableTextBlock Grid.Column="1" Text="{Binding Company.CompanyId}" TextWrapping="Wrap" />
                     </Grid>
                     <Grid ColumnDefinitions="120,*">
@@ -186,6 +249,7 @@
                     </Grid>
                     <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).IsNotBusy}">
                       <Button Classes="rename" Content="{l:ShellText Operator_CompanyRename}" Command="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).RenameCommand}" CommandParameter="{Binding}" />
+                      <Button Classes="changetenant" Content="{l:ShellText Operator_TenantChange}" Command="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).ChangeTenantCommand}" CommandParameter="{Binding}" IsVisible="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).HasTenants}" />
                       <Button Classes="toggle" Content="{Binding ToggleText}" Command="{Binding $parent[UserControl].((vm:CompaniesViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}" />
                     </StackPanel>
                   </StackPanel>
@@ -199,7 +263,7 @@
     <!-- A dialog lies over the page rather than in a window of its own, which mobile and browser heads do not have. -->
     <Border Background="#66000000" IsVisible="{Binding HasDialog}">
       <ContentControl x:Name="DialogHost" Content="{Binding Dialog}"
-                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" />
     </Border>
   </Panel>
 

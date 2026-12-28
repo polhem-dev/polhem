@@ -3,16 +3,19 @@ namespace Polhem.Web.Blazor.Shell
     /// <summary>The pages of the operator console, in the order of its tabs.</summary>
     internal enum ShellOperatorPage
     {
+        /// <summary>The tenants, on a deployment that serves several.</summary>
+        Tenants = 0,
+
         /// <summary>The companies.</summary>
-        Companies = 0,
+        Companies = 1,
 
         /// <summary>The API keys.</summary>
-        ApiKeys = 1,
+        ApiKeys = 2,
 
         /// <summary>The audit log of every company.</summary>
-        AuditLog = 2,
+        AuditLog = 3,
 
         /// <summary>The operator's own password.</summary>
-        ChangePassword = 3,
+        ChangePassword = 4,
     }
 }
