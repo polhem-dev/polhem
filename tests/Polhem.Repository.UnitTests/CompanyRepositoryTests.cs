@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Polhem.Core;
 using Polhem.Db;
 using Polhem.Db.Manager;
 using Polhem.Definition.Database;
@@ -99,6 +100,68 @@ namespace Polhem.Repository.UnitTests
         [DbFact(DatabaseType.Oracle)]
         [DisplayName("GetCompanies lists the seed company with its name on Oracle")]
         public void GetCompanies_Oracle() => RunGetCompanies(DatabaseType.Oracle);
+
+        #endregion
+
+        #region Company lists and concurrent changes
+
+        [DbTheory(DatabaseType.SQLServer)]
+        [InlineData(true)]
+        [InlineData(false)]
+        [DisplayName("A company can be deleted while a company list waits for it, and the list then goes on without it")]
+        public async Task CompanyList_CompanyDeletedMeanwhile_DoesNotDeadlock(bool summaries)
+        {
+            string companyId = "d" + Guid.NewGuid().ToString("N")[..8];
+            string databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLServer, DbCategoryIds.Common);
+            _fx.NewDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                "INSERT INTO st_company (sys_rowid, sys_id, sys_name, company_database_id, default_currency) VALUES ({0}, {1}, {1}, {2}, 'USD')",
+                Guid.NewGuid(), companyId, databaseId));
+            using var connection = _fx.GetRequiredService<IDbConnectionManager>().CreateConnection(databaseId);
+            await connection.OpenAsync();
+            using var transaction = connection.BeginTransaction();
+            var writer = new DbAccess(connection, DatabaseType.SQLServer);
+
+            // The name is in the table and in no index, so a list that reads an index first has locked the company's key there
+            // by the time it waits, and the delete below needs that key.
+            writer.Execute(new DbCommandSpec(DbCommandKind.NonQuery, "UPDATE st_company SET sys_name = 'x' WHERE sys_id = {0}", companyId), transaction);
+            var reading = Task.Run<string[]>(() => summaries
+                ? [.. CreateRepo(DatabaseType.SQLServer).GetCompanySummaries().Select(company => company.CompanyId)]
+                : [.. CreateRepo(DatabaseType.SQLServer).GetCompanies().Select(company => company.CompanyId)]);
+            Assert.True(SpinWait.SpinUntil(() => IsListWaiting(writer, transaction), TimeSpan.FromSeconds(15)), "The list never waited for the company.");
+            writer.Execute(new DbCommandSpec(DbCommandKind.NonQuery, "DELETE FROM st_company WHERE sys_id = {0}", companyId), transaction);
+            await transaction.CommitAsync();
+
+            string[] listed = await reading.WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.Contains(SharedDatabaseState.SeedCompanyId, listed);
+            Assert.DoesNotContain(companyId, listed);
+        }
+
+        private static bool IsListWaiting(DbAccess writer, global::System.Data.Common.DbTransaction transaction)
+            => ValueUtilities.CInt(writer.Execute(new DbCommandSpec(DbCommandKind.Scalar,
+                "SELECT COUNT(*) FROM sys.dm_exec_requests r CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) t " +
+                "WHERE r.blocking_session_id = @@SPID AND t.text LIKE '%st_company%'"), transaction).Scalar!) > 0;
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("The company lists are ordered by company id")]
+        public void CompanyLists_AreOrderedById()
+        {
+            string databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLite, DbCategoryIds.Common), suffix = Guid.NewGuid().ToString("N")[..8];
+            string[] expected = ["a" + suffix, "B" + suffix, "c" + suffix];
+            void Run(string sql, params object[] values) => _fx.NewDbAccess(databaseId).Execute(new DbCommandSpec(DbCommandKind.NonQuery, sql, values));
+            try
+            {
+                foreach (string id in new[] { expected[2], expected[1], expected[0] })
+                    Run("INSERT INTO st_company (sys_rowid, sys_id, sys_name, company_database_id, default_currency) VALUES ({0}, {1}, {1}, {2}, 'USD')", Guid.NewGuid(), id, databaseId);
+
+                var repository = CreateRepo(DatabaseType.SQLite);
+                Assert.Equal(expected, repository.GetCompanies().Select(company => company.CompanyId).Where(id => id.EndsWith(suffix, StringComparison.Ordinal)));
+                Assert.Equal(expected, repository.GetCompanySummaries().Select(company => company.CompanyId).Where(id => id.EndsWith(suffix, StringComparison.Ordinal)));
+            }
+            finally
+            {
+                foreach (string id in expected) { Run("DELETE FROM st_company WHERE sys_id = {0}", id); }
+            }
+        }
 
         #endregion
 

@@ -1,3 +1,4 @@
+using System.Data;
 using System.Data.Common;
 using Polhem.Core;
 using Polhem.Db;
@@ -134,11 +135,22 @@ namespace Polhem.Repository.System
             Guid exceptUserRowId, DbTransaction? transaction)
         {
             string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
-            string sql =
-                $"SELECT COUNT(*) FROM {Q(AccessTable)} a INNER JOIN {Q(UserTable)} u ON u.{Q(SysFields.RowId)} = a.{Q(UserRowIdColumn)} " +
-                $"WHERE a.{Q(SysFields.CompanyId)} = {{0}} AND LOWER(u.{Q(SysFields.Id)}) = LOWER({{1}}) AND u.{Q(SysFields.RowId)} <> {{2}} " +
-                $"AND u.{Q(SysFields.CompanyId)} = {{3}}";
-            return Count(dbAccess, sql, transaction, companyId, userId, exceptUserRowId, headCompanyId) > 0;
+
+            // IMPORTANT: each statement finds its rows through a unique index and reads no account of another company. Joined into
+            // one, SQL Server scans the accounts of every company and waits for each locked one while the caller holds the
+            // head company's row, so two groups in one database deadlock.
+            var userIds = Column(dbAccess, transaction,
+                $"SELECT {Q(SysFields.Id)} FROM {Q(UserTable)} WHERE {Q(SysFields.CompanyId)} = {{0}} AND LOWER({Q(SysFields.Id)}) = LOWER({{1}})",
+                headCompanyId, userId);
+            var rowIds = userIds.SelectMany(storedId => Column(dbAccess, transaction,
+                    $"SELECT {Q(SysFields.RowId)} FROM {Q(UserTable)} WHERE {Q(SysFields.CompanyId)} = {{0}} AND {Q(SysFields.Id)} = {{1}}",
+                    headCompanyId, storedId))
+                .Select(ValueUtilities.CGuid)
+                .Where(rowId => rowId != exceptUserRowId)
+                .ToList();
+            return rowIds.Exists(rowId => Count(dbAccess,
+                $"SELECT COUNT(*) FROM {Q(AccessTable)} WHERE {Q(SysFields.CompanyId)} = {{0}} AND {Q(UserRowIdColumn)} = {{1}}",
+                transaction, companyId, rowId) > 0);
         }
 
         /// <summary>
@@ -169,6 +181,13 @@ namespace Polhem.Repository.System
             return Count(dbAccess,
                 $"SELECT COUNT(*) FROM {Q(UserTable)} WHERE {Q(SysFields.CompanyId)} = {{0}} AND LOWER({Q(SysFields.Id)}) = LOWER({{1}})",
                 transaction, companyId, userId) > 0;
+        }
+
+        private static List<object> Column(DbAccess dbAccess, DbTransaction? transaction, string sql, params object[] values)
+        {
+            var command = new DbCommandSpec(DbCommandKind.DataTable, sql, values);
+            var table = (transaction is null ? dbAccess.Execute(command) : dbAccess.Execute(command, transaction)).Table!;
+            return [.. table.Rows.Cast<DataRow>().Select(row => row[0])];
         }
 
         private static int Count(DbAccess dbAccess, string sql, DbTransaction? transaction, params object[] values)
