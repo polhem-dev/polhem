@@ -119,7 +119,7 @@ namespace Polhem.Repository.UnitTests
         [DisplayName("Oracle: the head company's grants behave as declared")]
         public void Grants_Oracle(Case testCase, DatabaseLayout layout) => Run(DatabaseType.Oracle, testCase, layout);
 
-        [DbFact(DatabaseType.SQLServer)]
+        [ReadLockFact]
         [DisplayName("A change of grants does not wait for an account of a company it does not name, so two groups in one database cannot deadlock")]
         public async Task ChangeGrants_AccountOfOtherGroupLocked_DoesNotWait()
         {
@@ -154,7 +154,7 @@ namespace Polhem.Repository.UnitTests
             }
         }
 
-        [DbTheory(DatabaseType.SQLServer)]
+        [ReadLockTheory]
         [InlineData(true)]
         [InlineData(false)]
         [DisplayName("A grant can be deleted while a list of grants waits for it, and the list then goes on without it")]
@@ -163,7 +163,7 @@ namespace Polhem.Repository.UnitTests
                 ? [.. group.Repository().ListGrants(group.Head, alice).Select(grant => grant.CompanyId)]
                 : [.. group.Repository().ListGroupAccounts(group.DatabaseOf(group.A), group.A).Select(row => row.Account.UserId)]);
 
-        [DbFact(DatabaseType.SQLServer)]
+        [ReadLockFact]
         [DisplayName("A role can be deleted while the list of group accounts waits for its name, and the list then shows the role id")]
         public Task ListGroupAccounts_RoleDeletedMeanwhile_DoesNotDeadlock()
             => RunListDuringDelete("st_role", "sys_name = 'x'",
@@ -176,7 +176,7 @@ namespace Polhem.Repository.UnitTests
             ListAccessible,
         }
 
-        [DbTheory(DatabaseType.SQLServer)]
+        [ReadLockTheory]
         [InlineData(GrantRead.SignInByLoginId)]
         [InlineData(GrantRead.SignInByRowId)]
         [InlineData(GrantRead.ListAccessible)]
@@ -194,7 +194,7 @@ namespace Polhem.Repository.UnitTests
                 return [.. found.OfType<CompanyUserRow>().Select(account => account.UserId)];
             });
 
-        [DbFact(DatabaseType.SQLServer)]
+        [ReadLockFact]
         [DisplayName("A grant can be deleted while a change of grants of the same account waits for it, and the change is then stored")]
         public Task ChangeGrants_GrantDeletedMeanwhile_DoesNotDeadlock()
             => RunListDuringDelete("st_user_access", "enabled = 0",

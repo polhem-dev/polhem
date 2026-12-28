@@ -199,7 +199,7 @@ namespace Polhem.Repository.UnitTests
 
         #region GetList
 
-        [DbFact(DatabaseType.SQLServer)]
+        [ReadLockFact]
         [DisplayName("A key can be deleted while the key list waits for it, and the list then goes on without it")]
         public async Task GetList_KeyDeletedMeanwhile_DoesNotDeadlock()
         {

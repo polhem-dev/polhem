@@ -105,7 +105,7 @@ namespace Polhem.Repository.UnitTests
 
         #region Company lists and concurrent changes
 
-        [DbTheory(DatabaseType.SQLServer)]
+        [ReadLockTheory]
         [InlineData(true)]
         [InlineData(false)]
         [DisplayName("A company can be deleted while a company list waits for it, and the list then goes on without it")]
