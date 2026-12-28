@@ -64,3 +64,5 @@
 .polhem-operator__head { color: var(--mud-palette-info-darken); background: var(--mud-palette-info-hover); }
 .polhem-operator-dialog__section { color: var(--mud-palette-text-secondary); border-color: var(--mud-palette-lines-default); }
 .polhem-operator-dialog__secret input { color: inherit; background: var(--mud-palette-background-gray); border: 1px solid var(--mud-palette-lines-inputs); border-radius: 4px; }
+/* MudBlazor wraps a select in an element of its own, which grows over the whole row. */
+.mud-select:has(> .polhem-operator__tenant-filter) { flex: 0 1 220px; }

@@ -15,7 +15,7 @@
                 @if (Tenants is not null)
                 {
                     <MudSelect T="string" Class="polhem-operator-dialog__tenant" Value="TenantId" ValueChanged="value => TenantId = value ?? string.Empty" Label="@PolhemShellText.Get(PolhemShellText.OperatorTenant)"
-                               ToStringFunc="value => ShellChoices.Text(TenantChoices, value)" Disabled="@IsBusy" Variant="Variant.Outlined" Margin="Margin.Dense">
+                               ToStringFunc="value => ShellChoices.Text(TenantChoices, value)" AutoFocus="true" Disabled="@IsBusy" Variant="Variant.Outlined" Margin="Margin.Dense">
                         @foreach (var choice in TenantChoices)
                         {
                             <MudSelectItem T="string" Value="@choice.Key">@choice.Value</MudSelectItem>
@@ -27,7 +27,7 @@
                     }
                 }
                 <div class="polhem-operator-dialog__pair">
-                    <MudTextField T="string" Class="polhem-operator-dialog__id" @bind-Value="CompanyId" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyId)" Immediate="true" Disabled="@IsBusy" AutoFocus="true"
+                    <MudTextField T="string" Class="polhem-operator-dialog__id" @bind-Value="CompanyId" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyId)" Immediate="true" Disabled="@IsBusy" AutoFocus="@(Tenants is null)"
                                   Variant="Variant.Outlined" Margin="Margin.Dense" />
                     <MudTextField T="string" Class="polhem-operator-dialog__name" @bind-Value="CompanyName" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyName)" Immediate="true" Disabled="@IsBusy" MaxLength="50"
                                   Variant="Variant.Outlined" Margin="Margin.Dense" />

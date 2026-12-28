@@ -16,7 +16,7 @@
                 {
                     <label class="polhem-operator-dialog__tenant">
                         <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorTenant)</span>
-                        <select class="polhem-native-input" @bind="TenantId" disabled="@IsBusy">
+                        <select class="polhem-native-input" autofocus @bind="TenantId" disabled="@IsBusy">
                             @if (string.IsNullOrEmpty(TenantId))
                             {
                                 <option value=""></option>
@@ -35,7 +35,7 @@
                 <div class="polhem-operator-dialog__pair">
                     <label class="polhem-operator-dialog__id">
                         <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorCompanyId)</span>
-                        <input class="polhem-native-input" autofocus @bind="CompanyId" @bind:event="oninput" disabled="@IsBusy" />
+                        <input class="polhem-native-input" autofocus="@(Tenants is null)" @bind="CompanyId" @bind:event="oninput" disabled="@IsBusy" />
                     </label>
                     <label class="polhem-operator-dialog__name">
                         <span class="polhem-native-input__label">@PolhemShellText.Get(PolhemShellText.OperatorCompanyName)</span>

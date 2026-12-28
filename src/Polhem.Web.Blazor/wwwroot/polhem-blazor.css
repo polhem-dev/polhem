@@ -116,6 +116,7 @@ body:has(.polhem-shell) { overflow: auto; }
 .polhem-operator__group { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
 .polhem-operator__tenant-filter { flex-basis: 220px; }
 .polhem-operator__tenant-filter select { width: 100%; }
+.polhem-operator-dialog + .polhem-operator__error { margin-top: 12px; }
 .polhem-operator-dialog__companies { padding: 8px 12px; border-radius: 6px; font-size: 13px; overflow-wrap: anywhere; }
 .polhem-operator-dialog__companies ul { max-height: 160px; margin: 4px 0 0; padding: 0; overflow-y: auto; list-style: none; }
 .polhem-operator__head { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
