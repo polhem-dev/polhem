@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Polhem.Core;
 using Polhem.Core.Security;
 using Polhem.Db;
 using Polhem.Db.Manager;
@@ -195,5 +196,78 @@ namespace Polhem.Repository.UnitTests
 
             Assert.Null(exception);
         }
+
+        #region GetList
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A key can be deleted while the key list waits for it, and the list then goes on without it")]
+        public async Task GetList_KeyDeletedMeanwhile_DoesNotDeadlock()
+        {
+            const DatabaseType databaseType = DatabaseType.SQLServer;
+            string kept = NewSysId(), deleted = NewSysId();
+            try
+            {
+                InsertKey(databaseType, kept);
+                InsertKey(databaseType, deleted);
+                using var connection = _fx.GetRequiredService<IDbConnectionManager>()
+                    .CreateConnection(TestDbConventions.GetDatabaseId(databaseType, DbCategoryIds.Common));
+                await connection.OpenAsync();
+                using var transaction = connection.BeginTransaction();
+                var writer = new DbAccess(connection, databaseType);
+
+                // The name is in the table and in no index, so a list that reads an index first has locked the key's entry there
+                // by the time it waits, and the delete below needs that entry.
+                writer.Execute(new DbCommandSpec(DbCommandKind.NonQuery, "UPDATE st_api_key SET sys_name = 'x' WHERE sys_id = {0}", deleted), transaction);
+                var reading = Task.Run<string[]>(() => [.. CreateRepo(databaseType).GetList().Select(key => key.SysId)]);
+                Assert.True(SpinWait.SpinUntil(() => IsListWaiting(writer, transaction), TimeSpan.FromSeconds(15)), "The list never waited for the key.");
+                writer.Execute(new DbCommandSpec(DbCommandKind.NonQuery, "DELETE FROM st_api_key WHERE sys_id = {0}", deleted), transaction);
+                await transaction.CommitAsync();
+
+                string[] listed = await reading.WaitAsync(TimeSpan.FromSeconds(30));
+                Assert.Contains(kept, listed);
+                Assert.DoesNotContain(deleted, listed);
+            }
+            finally
+            {
+                DeleteKey(databaseType, kept);
+                DeleteKey(databaseType, deleted);
+            }
+        }
+
+        private static bool IsListWaiting(DbAccess writer, global::System.Data.Common.DbTransaction transaction)
+            => ValueUtilities.CInt(writer.Execute(new DbCommandSpec(DbCommandKind.Scalar,
+                "SELECT COUNT(*) FROM sys.dm_exec_requests r CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) t " +
+                "WHERE r.blocking_session_id = @@SPID AND t.text LIKE '%st_api_key%'"), transaction).Scalar!) > 0;
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("The key list is ordered by key id without regard to case")]
+        public void GetList_SeveralKeys_OrderedById()
+        {
+            const DatabaseType databaseType = DatabaseType.SQLite;
+            string suffix = Guid.NewGuid().ToString("N");
+            string[] expected = ["a-" + suffix, "B-" + suffix, "c-" + suffix];
+            try
+            {
+                foreach (string sysId in expected.Reverse()) { InsertKey(databaseType, sysId); }
+
+                var listed = CreateRepo(databaseType).GetList().Select(key => key.SysId);
+
+                Assert.Equal(expected, listed.Where(sysId => sysId.EndsWith(suffix, StringComparison.Ordinal)));
+            }
+            finally
+            {
+                foreach (string sysId in expected) { DeleteKey(databaseType, sysId); }
+            }
+        }
+
+        private void InsertKey(DatabaseType databaseType, string sysId)
+            => CreateRepo(databaseType).Insert(new ApiKeyInfo
+            {
+                SysId = sysId,
+                SysName = "List app",
+                HashedKey = ApiKeyHasher.HashSecret(ApiKeyFormat.CreateSecret()),
+            });
+
+        #endregion
     }
 }
