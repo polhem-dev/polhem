@@ -1,0 +1,27 @@
+@namespace Polhem.Web.Blazor.Mud.Shell
+@inherits ShellTenantsBase
+
+<div class="polhem-operator__toolbar">
+    <MudTextField T="string" Class="polhem-operator__filter polhem-operator__search" @bind-Value="Search" Immediate="true" Label="@PolhemShellText.Get(PolhemShellText.OperatorKeySearch)"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+    <span class="polhem-operator__spacer"></span>
+    <MudButton Class="polhem-operator__add" Variant="Variant.Filled" Color="Color.Primary" Disabled="@IsBusy" OnClick="() => OpenAdd()">@PolhemShellText.Get(PolhemShellText.OperatorTenantAdd)</MudButton>
+</div>
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-operator__error">@Error</MudAlert>
+}
+<ShellTenantList Page="this">
+    <Actions Context="row">
+        <MudButton Class="polhem-operator__view-companies" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => ShowCompanies(row)">@PolhemShellText.Get(PolhemShellText.OperatorTenantView)</MudButton>
+        <MudButton Class="polhem-operator__edit" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => OpenEditAsync(row)">@PolhemShellText.Get(PolhemShellText.OperatorTenantEdit)</MudButton>
+    </Actions>
+</ShellTenantList>
+@if (IsAdding)
+{
+    <PolhemShellAddTenantDialog OnClosed="() => CloseDialogAsync()" />
+}
+@if (Editing is { } editing)
+{
+    <PolhemShellEditTenantDialog Row="editing" Companies="EditingCompanies" OnClosed="() => CloseDialogAsync()" />
+}

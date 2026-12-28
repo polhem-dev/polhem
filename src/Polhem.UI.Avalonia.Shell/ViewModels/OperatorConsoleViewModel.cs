@@ -11,7 +11,8 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 {
     /// <summary>
     /// The step after a deployment operator signed in: a top bar with the operator and a sign-out command, and tabs for the
-    /// companies, the API keys, the audit log of every company and the operator's password.
+    /// companies, the API keys, the audit log of every company and the operator's password, and for the tenants when the
+    /// deployment serves several.
     /// </summary>
     /// <remarks>
     /// An operator session belongs to no company, so there is no menu and no form. Signing out returns to the operator
@@ -53,7 +54,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
             _onSignedOut = onSignedOut;
             _server = server;
             _server.SessionRejected += OnSessionRejected;
-            Page = new CompaniesViewModel(server);
+            Page = new CompaniesViewModel(server, string.Empty);
         }
 
         /// <summary>Gets the application title.</summary>
@@ -64,8 +65,26 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 
         /// <summary>Gets the page shown. Each visit starts a new one, which reads the server again.</summary>
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsCompanies), nameof(IsApiKeys), nameof(IsAuditLog), nameof(IsChangePassword), nameof(CanLeavePage))]
+        [NotifyPropertyChangedFor(nameof(IsTenants), nameof(IsCompanies), nameof(IsApiKeys), nameof(IsAuditLog), nameof(IsChangePassword), nameof(CanLeavePage))]
         public partial OperatorPageViewModel Page { get; private set; }
+
+        /// <summary>
+        /// Gets whether the deployment serves several tenants, or <c>null</c> until the server has said so.
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasTenants), nameof(DeploymentText))]
+        public partial bool? IsMultiTenant { get; private set; }
+
+        /// <summary>Gets whether there is a tab for the tenants.</summary>
+        public bool HasTenants => IsMultiTenant is true;
+
+        /// <summary>Gets the line that says which kind of deployment this is, empty until the server has said so.</summary>
+        public string DeploymentText => IsMultiTenant is { } several
+            ? ShellLocalizer.Current[several ? "Operator_DeploymentHosted" : "Operator_DeploymentSelfHosted"]
+            : string.Empty;
+
+        /// <summary>Gets whether the tenants are shown.</summary>
+        public bool IsTenants => Page is TenantsViewModel;
 
         /// <summary>Gets whether the companies are shown.</summary>
         public bool IsCompanies => Page is CompaniesViewModel;
@@ -87,12 +106,21 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 
         /// <summary>Gets or sets whether the window is narrow, where the lists are drawn as cards.</summary>
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsWide))]
         public partial bool IsNarrow { get; set; }
+
+        /// <summary>Gets whether the window is wide.</summary>
+        public bool IsWide => !IsNarrow;
 
         partial void OnIsNarrowChanged(bool value) => Page.IsNarrow = value;
 
         [RelayCommand]
-        private void ShowCompanies() => Page = new CompaniesViewModel(_server) { IsNarrow = IsNarrow };
+        private void ShowTenants() => Page = new TenantsViewModel(_server, ShowCompaniesOf) { IsNarrow = IsNarrow };
+
+        [RelayCommand]
+        private void ShowCompanies() => ShowCompaniesOf(string.Empty);
+
+        private void ShowCompaniesOf(string tenantId) => Page = new CompaniesViewModel(_server, tenantId) { IsNarrow = IsNarrow };
 
         [RelayCommand]
         private void ShowApiKeys() => Page = new ApiKeysViewModel(_server) { IsNarrow = IsNarrow };
@@ -108,12 +136,23 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
             // The first page replaces none, although the generated signature says otherwise.
             if (oldValue is not null) { oldValue.PropertyChanged -= OnPagePropertyChanged; }
             newValue.PropertyChanged += OnPagePropertyChanged;
+            FollowDeployment(newValue);
         }
 
         private void OnPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName is nameof(OperatorPageViewModel.HasDialog) or nameof(OperatorPageViewModel.IsChanging))
                 OnPropertyChanged(nameof(CanLeavePage));
+            else if (e.PropertyName is nameof(OperatorPageViewModel.IsMultiTenant) && sender is OperatorPageViewModel page)
+                FollowDeployment(page);
+        }
+
+        private void FollowDeployment(OperatorPageViewModel page)
+        {
+            if (page.IsMultiTenant is not { } several) { return; }
+            IsMultiTenant = several;
+            // The tenant of a deployment for one organization is never shown.
+            if (!several && page is TenantsViewModel) { ShowCompanies(); }
         }
 
         // The event comes on the thread of the refused call.
@@ -124,6 +163,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         {
             base.RefreshText();
             OnPropertyChanged(nameof(OperatorCaption));
+            OnPropertyChanged(nameof(DeploymentText));
         }
 
         private static async Task SignOutOfServerAsync()

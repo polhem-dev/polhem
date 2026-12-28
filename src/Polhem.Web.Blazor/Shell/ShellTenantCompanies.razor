@@ -1,0 +1,28 @@
+@namespace Polhem.Web.Blazor.Shell
+@using Polhem.Definition.Identity
+@using Polhem.UI.Core.Operators
+
+<div class="polhem-operator-dialog__companies" role="status">
+    @if (Companies.Count == 0)
+    {
+        <div>@PolhemShellText.Get(PolhemShellText.OperatorTenantNoCompanies)</div>
+    }
+    else
+    {
+        <div>@PolhemShellText.Get(PolhemShellText.OperatorTenantCompanies)</div>
+        <ul>
+            @foreach (var company in Companies)
+            {
+                <li @key="company.CompanyId">@Describe(company)</li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private static string Describe(CompanySummary company)
+    {
+        var text = OperatorTenantRules.Describe(company.CompanyId, company.CompanyName);
+        return company.IsHeadCompany ? PolhemShellText.Format(PolhemShellText.OperatorTenantCompanyHead, text) : text;
+    }
+}

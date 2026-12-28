@@ -10,9 +10,9 @@ public class CompaniesViewModelTests
 {
     private readonly FakeOperatorConsoleServer _server = new();
 
-    private async Task<CompaniesViewModel> CreateAsync()
+    private async Task<CompaniesViewModel> CreateAsync(string tenantId = "")
     {
-        var vm = new CompaniesViewModel(_server);
+        var vm = new CompaniesViewModel(_server, tenantId);
         await vm.Loaded;
         return vm;
     }
@@ -43,18 +43,18 @@ public class CompaniesViewModelTests
     }
 
     [Fact]
-    [DisplayName("The group line names the head company of the one organization, and is empty without one and with several tenants")]
+    [DisplayName("The group line names the head company of the one organization or says there is none, and is empty with several tenants")]
     public async Task GroupText_FollowsHeadCompany()
     {
-        Assert.Equal(ShellLocalizer.Current.Format("Operator_CompanyGroup", "hq"), (await CreateAsync()).GroupText);
+        Assert.Equal(ShellLocalizer.Current.Format("Operator_CompanyGroup", "hq – Sample Group"), (await CreateAsync()).GroupText);
 
-        // The console has no page for several tenants yet, and one line cannot name all their head companies.
+        // One line cannot name the head companies of several tenants.
         _server.Companies.IsMultiTenant = true;
         Assert.Empty((await CreateAsync()).GroupText);
 
         _server.Companies.IsMultiTenant = false;
         _server.Companies.Companies[0].IsHeadCompany = false;
-        Assert.Empty((await CreateAsync()).GroupText);
+        Assert.Equal(ShellLocalizer.Current.Format("Operator_CompanyGroup", ShellLocalizer.Current["Operator_HeadNone"]), (await CreateAsync()).GroupText);
     }
 
     [Fact]

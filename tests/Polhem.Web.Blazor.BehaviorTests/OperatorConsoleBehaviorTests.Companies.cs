@@ -39,7 +39,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         {
             var cut = RenderCompanies();
 
-            Assert.Equal("Company group: head company hq", cut.Find(".polhem-operator__group").TextContent.Trim());
+            Assert.Equal("Head company of the group: hq – Sample Group", cut.Find(".polhem-operator__group-text").TextContent.Trim());
             Assert.Contains("Head company", cut.FindAll(RowSelector)[0].TextContent, StringComparison.Ordinal);
             Assert.Contains("company01", cut.FindAll(RowSelector)[0].TextContent, StringComparison.Ordinal);
             Assert.Single(cut.FindAll(".polhem-operator__head"));
@@ -54,14 +54,14 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Theory]
-        [InlineData(true, false, "Company group: head company hq")]
-        [InlineData(false, false, null)]
+        [InlineData(true, false, "Head company of the group: hq – Sample Group")]
+        [InlineData(false, false, "Head company of the group: None")]
         [InlineData(true, true, null)]
-        [DisplayName("The group line names the head company of the one organization, and is absent without one and with several tenants")]
+        [DisplayName("The group line names the head company of the one organization or says there is none, and is absent with several tenants")]
         public void Companies_GroupLine_FollowsHeadCompany(bool hasHead, bool isMultiTenant, string? expected)
         {
             _backend.Companies[0].IsHeadCompany = hasHead;
-            _backend.IsMultiTenant = isMultiTenant;
+            if (isMultiTenant) { _backend.ServeSeveralTenants(); }
 
             var cut = RenderCompanies();
 

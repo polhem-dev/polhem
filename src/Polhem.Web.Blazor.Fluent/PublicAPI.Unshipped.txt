@@ -14,3 +14,18 @@ Polhem.Web.Blazor.Fluent.Components.GroupAccountsPage
 Polhem.Web.Blazor.Fluent.Components.GroupAccountsPage.GroupAccountsPage() -> void
 ~override Polhem.Web.Blazor.Fluent.Components.CompanyAccessDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Components.GroupAccountsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddTenantDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddTenantDialog.PolhemShellAddTenantDialog() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellChangeTenantDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellChangeTenantDialog.PolhemShellChangeTenantDialog() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellEditTenantDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellEditTenantDialog.PolhemShellEditTenantDialog() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellHeadCompanyDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellHeadCompanyDialog.PolhemShellHeadCompanyDialog() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellTenants
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellTenants.PolhemShellTenants() -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellChangeTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellEditTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellHeadCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellTenants.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

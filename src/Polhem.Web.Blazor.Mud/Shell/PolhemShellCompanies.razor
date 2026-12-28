@@ -4,9 +4,22 @@
 
 @if (GroupText is not null)
 {
-    <div class="polhem-operator__group">@GroupText</div>
+    <div class="polhem-operator__group">
+        <span class="polhem-operator__group-text">@GroupText</span>
+        <MudButton Class="polhem-operator__set-head" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => OpenHeadAsync()">@PolhemShellText.Get(PolhemShellText.OperatorHeadSet)</MudButton>
+    </div>
 }
 <div class="polhem-operator__toolbar">
+    @if (IsMultiTenant)
+    {
+        <MudSelect T="string" Class="polhem-operator__filter polhem-operator__tenant-filter" Value="TenantId" ValueChanged="value => TenantId = value ?? string.Empty" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorTenant)"
+                   ToStringFunc="value => ShellChoices.Text(TenantChoices, value)" Variant="Variant.Outlined" Margin="Margin.Dense">
+            @foreach (var choice in TenantChoices)
+            {
+                <MudSelectItem T="string" Value="@choice.Key">@choice.Value</MudSelectItem>
+            }
+        </MudSelect>
+    }
     <MudTextField T="string" Class="polhem-operator__filter polhem-operator__search" @bind-Value="Search" Immediate="true" Label="@PolhemShellText.Get(PolhemShellText.OperatorKeySearch)"
                   Variant="Variant.Outlined" Margin="Margin.Dense" />
     <span class="polhem-operator__spacer"></span>
@@ -19,6 +32,10 @@
 <ShellCompanyList Page="this">
     <Actions Context="row">
         <MudButton Class="polhem-operator__rename" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => OpenRename(row)">@PolhemShellText.Get(PolhemShellText.OperatorCompanyRename)</MudButton>
+        @if (IsMultiTenant)
+        {
+            <MudButton Class="polhem-operator__change-tenant" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => OpenMoveAsync(row)">@PolhemShellText.Get(PolhemShellText.OperatorTenantChange)</MudButton>
+        }
         <MudButton Class="polhem-operator__toggle" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => ToggleAsync(row)">@row.ToggleText</MudButton>
     </Actions>
 </ShellCompanyList>
@@ -30,9 +47,17 @@
 }
 @if (IsAdding)
 {
-    <PolhemShellAddCompanyDialog DatabaseIds="AvailableDatabaseIds" OnClosed="() => CloseDialogAsync()" />
+    <PolhemShellAddCompanyDialog Tenants="@(IsMultiTenant ? Tenants : null)" Companies="Companies" DatabaseIds="AvailableDatabaseIds" OnClosed="() => CloseDialogAsync()" />
 }
 @if (Renaming is { } renaming)
 {
     <PolhemShellRenameCompanyDialog Row="renaming" OnClosed="() => CloseDialogAsync()" />
+}
+@if (Moving is { } moving)
+{
+    <PolhemShellChangeTenantDialog Row="moving" Tenants="Tenants" Companies="Companies" OnClosed="() => CloseDialogAsync()" />
+}
+@if (IsSettingHead)
+{
+    <PolhemShellHeadCompanyDialog Companies="Companies" OnClosed="() => CloseDialogAsync()" />
 }

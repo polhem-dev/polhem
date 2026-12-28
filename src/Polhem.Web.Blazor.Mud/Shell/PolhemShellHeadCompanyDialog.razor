@@ -1,0 +1,50 @@
+@namespace Polhem.Web.Blazor.Mud.Shell
+@inherits ShellHeadCompanyDialogBase
+@implements IAsyncDisposable
+
+<MudDialog @ref="_dialog" Visible="true" Options="s_options" Class="polhem-operator-head-company-dialog">
+    <TitleContent>@PolhemShellText.Get(PolhemShellText.OperatorHeadSet)</TitleContent>
+    <DialogContent>
+        <form id="polhem-operator-head-company-form" class="polhem-operator-dialog" autocomplete="off" @onsubmit="() => SaveAsync()" @onsubmit:preventDefault>
+            <MudSelect T="string" Class="polhem-operator-dialog__head" Value="HeadCompanyId" ValueChanged="value => HeadCompanyId = value ?? string.Empty" Label="@PolhemShellText.Get(PolhemShellText.OperatorCompanyHead)"
+                       ToStringFunc="value => ShellChoices.Text(HeadChoices, value)" Disabled="@IsBusy" Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var choice in HeadChoices)
+                {
+                    <MudSelectItem T="string" Value="@choice.Key">@choice.Value</MudSelectItem>
+                }
+            </MudSelect>
+            <div class="polhem-operator__hint">@PolhemShellText.Get(PolhemShellText.OperatorHeadSetHint)</div>
+            <button type="submit" hidden></button>
+        </form>
+        @if (Error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-operator__error">@Error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Class="polhem-operator-dialog__cancel" Size="Size.Small" Disabled="@IsBusy" OnClick="() => CancelAsync()">@PolhemShellText.Get(PolhemShellText.OperatorCancel)</MudButton>
+        <MudButton Class="polhem-operator-dialog__accept" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanSave)" ButtonType="ButtonType.Submit" form="polhem-operator-head-company-form">@PolhemShellText.Get(PolhemShellText.OperatorSave)</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private static readonly DialogOptions s_options = new()
+    {
+        // The page closes the dialog, so a stray click or Escape loses nothing the operator typed or has to store.
+        BackdropClick = false,
+        CloseOnEscapeKey = false,
+        MaxWidth = MaxWidth.ExtraSmall,
+        FullWidth = true,
+        DefaultFocus = DefaultFocus.FirstChild,
+    };
+
+    private MudDialog? _dialog;
+
+    // WARNING: an inline MudDialog renders in the dialog provider and stays there when this component is removed.
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        if (_dialog is not null) await _dialog.CloseAsync().ConfigureAwait(true);
+    }
+}

@@ -33,6 +33,29 @@ namespace Polhem.UI.Avalonia.Shell.Operators
         /// <param name="enabled">Whether it is enabled.</param>
         Task SetCompanyEnabledAsync(string companyId, bool enabled);
 
+        /// <summary>Returns every tenant.</summary>
+        Task<ListTenantsResponse> ListTenantsAsync();
+
+        /// <summary>Adds a tenant without companies.</summary>
+        /// <param name="tenantId">The new tenant's id.</param>
+        /// <param name="tenantName">The new tenant's name.</param>
+        Task AddTenantAsync(string tenantId, string tenantName);
+
+        /// <summary>Changes a tenant's name.</summary>
+        /// <param name="tenantId">The tenant's id.</param>
+        /// <param name="tenantName">The new name.</param>
+        Task RenameTenantAsync(string tenantId, string tenantName);
+
+        /// <summary>Sets or clears the head company of a tenant.</summary>
+        /// <param name="tenantId">The tenant's id; blank for the only one of a deployment for one organization.</param>
+        /// <param name="headCompanyId">The head company, blank for none.</param>
+        Task SetTenantHeadCompanyAsync(string tenantId, string headCompanyId);
+
+        /// <summary>Moves a company to another tenant.</summary>
+        /// <param name="companyId">The company's id.</param>
+        /// <param name="tenantId">The tenant's id.</param>
+        Task SetCompanyTenantAsync(string companyId, string tenantId);
+
         /// <summary>Returns every issued API key.</summary>
         Task<IReadOnlyList<ApiKeySummary>> ListApiKeysAsync();
 

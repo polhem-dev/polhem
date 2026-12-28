@@ -37,6 +37,21 @@ namespace Polhem.UI.Avalonia.Shell.Operators
         public Task SetCompanyEnabledAsync(string companyId, bool enabled) => Client.System.SetCompanyEnabledAsync(companyId, enabled);
 
         /// <inheritdoc/>
+        public Task<ListTenantsResponse> ListTenantsAsync() => Client.System.ListTenantsAsync();
+
+        /// <inheritdoc/>
+        public Task AddTenantAsync(string tenantId, string tenantName) => Client.System.AddTenantAsync(tenantId, tenantName);
+
+        /// <inheritdoc/>
+        public Task RenameTenantAsync(string tenantId, string tenantName) => Client.System.RenameTenantAsync(tenantId, tenantName);
+
+        /// <inheritdoc/>
+        public Task SetTenantHeadCompanyAsync(string tenantId, string headCompanyId) => Client.System.SetTenantHeadCompanyAsync(tenantId, headCompanyId);
+
+        /// <inheritdoc/>
+        public Task SetCompanyTenantAsync(string companyId, string tenantId) => Client.System.SetCompanyTenantAsync(companyId, tenantId);
+
+        /// <inheritdoc/>
         public async Task<IReadOnlyList<ApiKeySummary>> ListApiKeysAsync()
             => (await Client.System.ListApiKeysAsync().ConfigureAwait(true)).ApiKeys ?? [];
 

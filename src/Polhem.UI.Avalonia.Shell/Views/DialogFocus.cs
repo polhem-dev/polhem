@@ -22,6 +22,6 @@ namespace Polhem.UI.Avalonia.Shell.Views
 
         private static void FocusFirst(ContentControl host)
             => host.GetVisualDescendants().OfType<InputElement>()
-                .FirstOrDefault(c => c is TextBox or Button && c.Focusable && c.IsEffectivelyVisible && c.IsEffectivelyEnabled)?.Focus();
+                .FirstOrDefault(c => c is TextBox or ComboBox or Button && c.Focusable && c.IsEffectivelyVisible && c.IsEffectivelyEnabled)?.Focus();
     }
 }

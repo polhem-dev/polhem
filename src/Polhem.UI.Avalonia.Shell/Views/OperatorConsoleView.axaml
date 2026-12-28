@@ -51,8 +51,14 @@
                 Content="{l:ShellText Forms_SignOut}" />
       </Grid>
     </Border>
-    <WrapPanel DockPanel.Dock="Top" Margin="16,12,16,0" IsEnabled="{Binding CanLeavePage}"
-               AutomationProperties.Name="{l:ShellText Operator_Pages}">
+    <TextBlock x:Name="DeploymentNarrow" DockPanel.Dock="Top" Margin="16,12,16,0" FontSize="12" Text="{Binding DeploymentText}"
+               Foreground="{DynamicResource SemiColorText2}" IsVisible="{Binding IsNarrow}" />
+    <Grid DockPanel.Dock="Top" Margin="16,12,16,0" ColumnDefinitions="*,Auto">
+      <TextBlock x:Name="DeploymentWide" Grid.Column="1" Margin="12,0,0,0" FontSize="12" VerticalAlignment="Center" Text="{Binding DeploymentText}"
+                 Foreground="{DynamicResource SemiColorText2}" IsVisible="{Binding IsWide}" />
+      <WrapPanel IsEnabled="{Binding CanLeavePage}" AutomationProperties.Name="{l:ShellText Operator_Pages}">
+        <Button x:Name="TenantsTab" Classes="consoletab" Classes.current="{Binding IsTenants}" Command="{Binding ShowTenantsCommand}"
+                Content="{l:ShellText Operator_Tenants}" IsVisible="{Binding HasTenants}" />
         <Button x:Name="CompaniesTab" Classes="consoletab" Classes.current="{Binding IsCompanies}" Command="{Binding ShowCompaniesCommand}"
                 Content="{l:ShellText Operator_Companies}" />
         <Button x:Name="ApiKeysTab" Classes="consoletab" Classes.current="{Binding IsApiKeys}" Command="{Binding ShowApiKeysCommand}"
@@ -61,7 +67,8 @@
                 Content="{l:ShellText Operator_AuditLog}" />
         <Button x:Name="ChangePasswordTab" Classes="consoletab" Classes.current="{Binding IsChangePassword}" Command="{Binding ShowChangePasswordCommand}"
                 Content="{l:ShellText Operator_ChangePassword}" />
-    </WrapPanel>
+      </WrapPanel>
+    </Grid>
     <ContentControl x:Name="PageHost" Content="{Binding Page}"
                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
   </DockPanel>

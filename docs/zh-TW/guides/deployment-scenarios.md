@@ -1,4 +1,4 @@
-<!-- source: en/guides/deployment-scenarios.md blob: 551f7a6466ae0d13408fb73f6218a6ed06e77833 -->
+<!-- source: en/guides/deployment-scenarios.md blob: 8224998cada049fe9ae0d24f767067868ff7b6a3 -->
 # 部署情境：公司、資料庫與帳號
 
 [English](../../en/guides/deployment-scenarios.md) · [← 文件索引](../README.md)
@@ -70,7 +70,7 @@
 [DatabaseSettings 指引](../database/database-settings-guide.md)。
 
 `db seed-admin` 會建立公司、它的第一位使用者與管理員角色。密碼由提示輸入，或讀取 `POLHEM_ADMIN_PASSWORD`。
-之後的公司也可以在維運主控台新增。
+之後的公司也可以在維運主控台新增；租戶與總公司也在那裡管理。
 
 ## 4. 集團共用一個資料庫
 
@@ -129,7 +129,8 @@ dotnet run -- db seed-admin --company acme
 `company` 類別只有一個 `DatabaseItem` 時，可以省略 `--company-database`。帳號在該公司的 `User` 表單新增。
 
 要讓同一個部署再服務另一家互不相關的公司，先把 `IsMultiTenant` 設為 `true`，與[第 7 節](#7-互不相關的公司共用資料庫)相同。接著新增
-`DatabaseItem`，執行 `db create` 與 `db upgrade`，再執行帶 `--company-database` 與 `--tenant` 的 `db seed-admin`。原本的公司留在租戶
+`DatabaseItem`，執行 `db create` 與 `db upgrade`，再執行帶 `--company-database` 與 `--tenant` 的 `db seed-admin`，
+或在維運主控台新增租戶與公司。原本的公司留在租戶
 `default`，維運人員可以為它改名。
 
 ## 7. 互不相關的公司共用資料庫

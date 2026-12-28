@@ -39,9 +39,9 @@ internal sealed class FakeOperatorConsoleServer : IOperatorConsoleServer
     {
         Companies =
         [
-            new CompanySummary { CompanyId = "hq", CompanyName = "Sample Group", CompanyDatabaseId = "company01", Enabled = true, IsHeadCompany = true },
-            new CompanySummary { CompanyId = "a", CompanyName = "Subsidiary A", CompanyDatabaseId = "company01", Enabled = true },
-            new CompanySummary { CompanyId = "b", CompanyName = "Subsidiary B", CompanyDatabaseId = "company01" },
+            new CompanySummary { CompanyId = "hq", CompanyName = "Sample Group", CompanyDatabaseId = "company01", Enabled = true, IsHeadCompany = true, TenantId = "default" },
+            new CompanySummary { CompanyId = "a", CompanyName = "Subsidiary A", CompanyDatabaseId = "company01", Enabled = true, TenantId = "default" },
+            new CompanySummary { CompanyId = "b", CompanyName = "Subsidiary B", CompanyDatabaseId = "company01", TenantId = "default" },
         ],
         AvailableDatabaseIds = ["company01"],
     };
@@ -69,6 +69,47 @@ internal sealed class FakeOperatorConsoleServer : IOperatorConsoleServer
     public Task SetCompanyEnabledAsync(string companyId, bool enabled)
     {
         CompanyToggles.Add((companyId, enabled));
+        return Answer(true);
+    }
+
+    public List<TenantSummary> Tenants { get; } = [new() { TenantId = "default", TenantName = "Default", HeadCompanyId = "hq", CompanyCount = 3 }];
+
+    public List<string> TenantChanges { get; } = [];
+
+    /// <summary>Set to refuse every change of a tenant's name.</summary>
+    public Exception? RenameFailure { get; set; }
+
+    /// <summary>Makes the deployment serve several tenants: a group of two companies, one of one company, and an empty one.</summary>
+    public void ServeSeveralTenants()
+    {
+        Companies.IsMultiTenant = true;
+        Tenants.Clear();
+        Tenants.AddRange(
+        [
+            new() { TenantId = "northwind", TenantName = "Northwind Group", HeadCompanyId = "hq", CompanyCount = 2 },
+            new() { TenantId = "acme", TenantName = "Acme Inc.", CompanyCount = 1 },
+            new() { TenantId = "fabrikam", TenantName = "Fabrikam" },
+        ]);
+        Companies.Companies![0].TenantId = "northwind";
+        Companies.Companies[1].TenantId = "northwind";
+        Companies.Companies[2].TenantId = "acme";
+    }
+
+    public Task<ListTenantsResponse> ListTenantsAsync()
+        => Answer(new ListTenantsResponse { Tenants = [.. Tenants], IsMultiTenant = Companies.IsMultiTenant });
+
+    public Task AddTenantAsync(string tenantId, string tenantName) => Record($"add {tenantId}={tenantName}");
+
+    public Task RenameTenantAsync(string tenantId, string tenantName)
+        => RenameFailure is null ? Record($"name {tenantId}={tenantName}") : Task.FromException(RenameFailure);
+
+    public Task SetTenantHeadCompanyAsync(string tenantId, string headCompanyId) => Record($"head {tenantId}={headCompanyId}");
+
+    public Task SetCompanyTenantAsync(string companyId, string tenantId) => Record($"tenant {companyId}={tenantId}");
+
+    private Task Record(string change)
+    {
+        if (Failure is null) { TenantChanges.Add(change); }
         return Answer(true);
     }
 

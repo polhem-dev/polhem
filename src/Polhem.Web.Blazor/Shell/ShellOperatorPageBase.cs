@@ -19,7 +19,7 @@ namespace Polhem.Web.Blazor.Shell
         private BlazorUserContext UserContext { get; set; } = default!;
 
         [CascadingParameter]
-        private ShellOperatorConsoleBase? Console { get; set; }
+        private protected ShellOperatorConsoleBase? Console { get; private set; }
 
         /// <summary>Gets whether a call is running.</summary>
         internal bool IsBusy { get; private set; }

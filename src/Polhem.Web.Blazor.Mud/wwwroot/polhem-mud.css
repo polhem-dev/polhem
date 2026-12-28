@@ -59,7 +59,8 @@
 .polhem-operator-table__row--expandable:hover { background: var(--mud-palette-action-default-hover); }
 .polhem-account__warning { color: var(--mud-palette-warning-darken); }
 .polhem-operator__enabled { color: var(--mud-palette-success-darken); }
-.polhem-operator__group, .polhem-operator__disabled, .polhem-operator__empty, .polhem-operator__hint { color: var(--mud-palette-text-secondary); }
+.polhem-operator__group, .polhem-operator-dialog__companies { background: var(--mud-palette-background-gray); }
+.polhem-operator__deployment, .polhem-operator__disabled, .polhem-operator__empty, .polhem-operator__hint { color: var(--mud-palette-text-secondary); }
 .polhem-operator__head { color: var(--mud-palette-info-darken); background: var(--mud-palette-info-hover); }
 .polhem-operator-dialog__section { color: var(--mud-palette-text-secondary); border-color: var(--mud-palette-lines-default); }
 .polhem-operator-dialog__secret input { color: inherit; background: var(--mud-palette-background-gray); border: 1px solid var(--mud-palette-lines-inputs); border-radius: 4px; }

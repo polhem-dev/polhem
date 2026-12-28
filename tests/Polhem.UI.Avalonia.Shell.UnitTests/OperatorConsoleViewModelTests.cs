@@ -43,6 +43,41 @@ public class OperatorConsoleViewModelTests
     }
 
     [Fact]
+    [DisplayName("The tenants have a tab only when the deployment serves several, and lead to a tenant's companies")]
+    public void Console_Tenants_OnlyWithSeveral()
+    {
+        var selfHosted = CreateConsole();
+        Assert.False(selfHosted.HasTenants);
+        Assert.Equal(ShellLocalizer.Current["Operator_DeploymentSelfHosted"], selfHosted.DeploymentText);
+
+        _server.ServeSeveralTenants();
+        var hosted = CreateConsole();
+        Assert.True(hosted.IsCompanies);
+        Assert.Equal(ShellLocalizer.Current["Operator_DeploymentHosted"], hosted.DeploymentText);
+        hosted.ShowTenantsCommand.Execute(null);
+        var tenants = Assert.IsType<TenantsViewModel>(hosted.Page);
+        Assert.True(hosted.HasTenants);
+
+        tenants.ShowCompaniesCommand.Execute(tenants.Rows[1]);
+
+        Assert.Equal("b", Assert.Single(Assert.IsType<CompaniesViewModel>(hosted.Page).Rows).Company.CompanyId);
+    }
+
+    [Fact]
+    [DisplayName("A server that turns out to serve one organization takes the tenants away")]
+    public void Console_TenantsOfOneOrganization_AreNotShown()
+    {
+        _server.ServeSeveralTenants();
+        var vm = CreateConsole();
+        _server.Companies.IsMultiTenant = false;
+
+        vm.ShowTenantsCommand.Execute(null);
+
+        Assert.True(vm.IsCompanies);
+        Assert.False(vm.HasTenants);
+    }
+
+    [Fact]
     [DisplayName("An open dialog blocks the tabs and the sign-out until it closes")]
     public async Task Console_DialogOpen_BlocksLeavingThePage()
     {

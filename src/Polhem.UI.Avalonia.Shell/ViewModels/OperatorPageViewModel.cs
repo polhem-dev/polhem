@@ -21,6 +21,17 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         [ObservableProperty]
         public partial bool IsChanging { get; private set; }
 
+        /// <summary>
+        /// Gets whether the deployment serves several tenants, or <c>null</c> while the page has no answer of the server that
+        /// says so.
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasTenants))]
+        public partial bool? IsMultiTenant { get; protected set; }
+
+        /// <summary>Gets whether tenants are shown. A page mentions none unless it is.</summary>
+        public bool HasTenants => IsMultiTenant is true;
+
         /// <summary>Gets or sets whether the window is narrow, where the lists are drawn as cards.</summary>
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsWide))]

@@ -58,9 +58,12 @@ else
 }
 
 @code {
-    private static IEnumerable<(string Caption, RenderFragment Value, string? CssClass)> Cells(ShellCompanyRow row) =>
+    private static readonly (string Caption, RenderFragment Value, string? CssClass)[] s_noCells = [];
+
+    private IEnumerable<(string Caption, RenderFragment Value, string? CssClass)> Cells(ShellCompanyRow row) =>
     [
-        (PolhemShellText.Get(PolhemShellText.OperatorKeyId), @<text>@row.Company.CompanyId</text>, null),
+        .. Page.IsMultiTenant ? [(PolhemShellText.Get(PolhemShellText.OperatorTenant), @<text>@row.Company.TenantId</text>, "polhem-operator__tenant")] : s_noCells,
+        (PolhemShellText.Get(PolhemShellText.OperatorCompany), @<text>@row.Company.CompanyId</text>, null),
         (PolhemShellText.Get(PolhemShellText.OperatorKeyName), Name(row), null),
         (PolhemShellText.Get(PolhemShellText.OperatorDatabase), @<text>@row.Company.CompanyDatabaseId</text>, null),
         (PolhemShellText.Get(PolhemShellText.OperatorKeyStatus), @<text>@row.StatusText</text>, row.Company.Enabled ? "polhem-operator__enabled" : "polhem-operator__disabled"),
