@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="736" viewBox="0 0 900 736" role="img" aria-labelledby="title desc" font-family="-apple-system, 'PingFang TC', 'Noto Sans TC', sans-serif">
+<title id="title">公司資料庫的四種部署情境</title>
+<desc id="desc">集團共用一個公司資料庫時，總公司的帳號與授權紀錄都在其中。集團的公司各有資料庫時，帳號與授權在總公司的資料庫，其他公司的資料庫存放不含密碼的副本。單一公司有專屬資料庫時，帳號歸該公司。互不相關的公司共用資料庫時，各公司只用自己的帳號。</desc>
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#5E5E5E" stroke-width="1.5"/></marker>
+<style>.h{font-size:14px;font-weight:500}.s{font-size:12px}.l{text-anchor:start}
+.n{fill:#2C2C2C}.ns{fill:#5E5E5E}.g{fill:#085041}.gs{fill:#0F6E56}.p{fill:#712B13}.ps{fill:#993C1D}.y{fill:#444444}.ys{fill:#5E5E5E}.d{fill:#3C3489}
+rect{stroke-width:.7}rect.db{fill:#EEEDFE;stroke:#534AB7}rect.u{fill:#E1F5EE;stroke:#0F6E56}rect.g{fill:#FAECE7;stroke:#993C1D}
+rect.up{fill:#EFEFEF;stroke:#5E5E5E;stroke-dasharray:4 3}rect.co{fill:#FFFFFF;stroke:#878787}
+.a{stroke:#5E5E5E;stroke-width:1.2;fill:none}.j{stroke:#5E5E5E;stroke-width:1.2;fill:none;stroke-dasharray:4 3}</style></defs>
+<rect width="900" height="736" fill="#FFFFFF"/>
+<g text-anchor="middle" dominant-baseline="central">
+<text class="h n" x="230" y="28">集團・各公司共用一個資料庫（自架部署）</text><text class="s ns" x="230" y="48">帳號與授權都在同一個資料庫，不需要副本</text>
+<rect class="db" x="30" y="68" width="400" height="356" rx="12"/><text class="s d" x="230" y="86">共用的公司資料庫</text>
+<rect class="u" x="50" y="112" width="170" height="56" rx="8"/>
+<text class="h g" x="135" y="131">使用者 1</text><text class="s gs" x="135" y="151">hq 的帳號，含密碼</text>
+<rect class="g" x="240" y="112" width="170" height="56" rx="8"/>
+<text class="h p" x="325" y="131">授權紀錄</text><text class="s ps" x="325" y="151">使用者 1 可進入 a、b</text>
+<rect class="co" x="50" y="300" width="110" height="56" rx="8"/>
+<text class="h n" x="105" y="328">總公司 hq</text>
+<rect class="co" x="175" y="300" width="110" height="56" rx="8"/>
+<text class="h n" x="230" y="319">公司 a</text><text class="s ns" x="230" y="339">另有自己的帳號</text>
+<rect class="co" x="300" y="300" width="110" height="56" rx="8"/>
+<text class="h n" x="355" y="319">公司 b</text><text class="s ns" x="355" y="339">另有自己的帳號</text>
+<path class="a" d="M105 168 V296" marker-end="url(#m)"/>
+<path class="a" d="M280 168 L232 296" marker-end="url(#m)"/>
+<path class="a" d="M355 168 V296" marker-end="url(#m)"/>
+<text class="h n" x="670" y="28">集團・各公司有自己的資料庫（自架部署）</text><text class="s ns" x="670" y="48">帳號與授權在總公司的資料庫，其他公司的資料庫有副本</text>
+<rect class="db" x="470" y="68" width="400" height="108" rx="12"/><text class="s d" x="670" y="86">總公司 hq 的公司資料庫</text>
+<rect class="co" x="484" y="102" width="88" height="56" rx="8"/>
+<text class="h n" x="528" y="130">總公司 hq</text>
+<rect class="u" x="596" y="102" width="122" height="56" rx="8"/>
+<text class="h g" x="657" y="121">使用者 1</text><text class="s gs" x="657" y="141">含密碼</text>
+<rect class="g" x="728" y="102" width="132" height="56" rx="8"/>
+<text class="h p" x="794" y="121">授權紀錄</text><text class="s ps" x="794" y="141">可進入 a、b</text>
+<path class="a" d="M596 130 H576" marker-end="url(#m)"/>
+<rect class="db" x="470" y="226" width="190" height="198" rx="12"/><text class="s d" x="565" y="244">公司 a 的公司資料庫</text>
+<rect class="up" x="485" y="262" width="160" height="44" rx="8"/>
+<text class="h y" x="565" y="275">使用者 1（副本）</text><text class="s ys" x="565" y="295">不含密碼，不能登入</text>
+<rect class="u" x="485" y="316" width="160" height="30" rx="8"/>
+<text class="h g" x="565" y="331">a 自己的帳號</text>
+<rect class="co" x="485" y="366" width="160" height="46" rx="8"/>
+<text class="h n" x="565" y="380">公司 a</text><text class="s ns" x="565" y="400">使用者 1 憑授權進入</text>
+<path class="a" d="M565 346 V362" marker-end="url(#m)"/>
+<rect class="db" x="680" y="226" width="190" height="198" rx="12"/><text class="s d" x="775" y="244">公司 b 的公司資料庫</text>
+<rect class="up" x="695" y="262" width="160" height="44" rx="8"/>
+<text class="h y" x="775" y="275">使用者 1（副本）</text><text class="s ys" x="775" y="295">不含密碼，不能登入</text>
+<rect class="u" x="695" y="316" width="160" height="30" rx="8"/>
+<text class="h g" x="775" y="331">b 自己的帳號</text>
+<rect class="co" x="695" y="366" width="160" height="46" rx="8"/>
+<text class="h n" x="775" y="380">公司 b</text><text class="s ns" x="775" y="400">使用者 1 憑授權進入</text>
+<path class="a" d="M775 346 V362" marker-end="url(#m)"/>
+<path class="j" d="M650 158 V202 H640 V258" marker-end="url(#m)"/>
+<path class="j" d="M664 158 V202 H700 V258" marker-end="url(#m)"/>
+<text class="h n" x="230" y="466">單一公司・專屬資料庫</text><text class="s ns" x="230" y="486">帳號歸該公司，沒有授權紀錄</text>
+<rect class="db" x="30" y="506" width="400" height="170" rx="12"/><text class="s d" x="230" y="524">公司 c 的公司資料庫</text>
+<rect class="u" x="145" y="540" width="170" height="50" rx="8"/>
+<text class="h g" x="230" y="556">使用者 2</text><text class="s gs" x="230" y="576">c 的帳號</text>
+<rect class="co" x="145" y="620" width="170" height="40" rx="8"/>
+<text class="h n" x="230" y="640">公司 c</text>
+<path class="a" d="M230 590 V616" marker-end="url(#m)"/>
+<text class="h n" x="670" y="466">互不相關的公司・共用資料庫</text><text class="s ns" x="670" y="486">各公司互不相關，也看不到對方的帳號</text>
+<rect class="db" x="470" y="506" width="400" height="170" rx="12"/><text class="s d" x="670" y="524">共用的公司資料庫</text>
+<rect class="u" x="490" y="540" width="160" height="50" rx="8"/>
+<text class="h g" x="570" y="556">使用者 3</text><text class="s gs" x="570" y="576">x 的帳號</text>
+<rect class="co" x="490" y="620" width="160" height="40" rx="8"/>
+<text class="h n" x="570" y="640">公司 x</text>
+<path class="a" d="M570 590 V616" marker-end="url(#m)"/>
+<rect class="u" x="690" y="540" width="160" height="50" rx="8"/>
+<text class="h g" x="770" y="556">使用者 4</text><text class="s gs" x="770" y="576">y 的帳號</text>
+<rect class="co" x="690" y="620" width="160" height="40" rx="8"/>
+<text class="h n" x="770" y="640">公司 y</text>
+<path class="a" d="M770 590 V616" marker-end="url(#m)"/>
+<rect class="u" x="30" y="698" width="16" height="16" rx="4"/><text class="s ns l" x="54" y="706">帳號本體</text>
+<rect class="g" x="130" y="698" width="16" height="16" rx="4"/><text class="s ns l" x="154" y="706">授權紀錄（只有總公司能新增）</text>
+<rect class="up" x="340" y="698" width="16" height="16" rx="4"/><text class="s ns l" x="364" y="706">副本（供 JOIN 與顯示名稱）</text>
+<path class="a" d="M540 706 H570" marker-end="url(#m)"/>
+<text class="s ns l" x="578" y="706">可進入公司</text>
+<path class="j" d="M660 706 H690" marker-end="url(#m)"/>
+<text class="s ns l" x="698" y="706">寫入副本</text>
+</g>
+</svg>

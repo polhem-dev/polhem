@@ -17,6 +17,8 @@ Master-data forms, master-detail orders with three lookups, framework organizati
 - **Framework system tables (`st_`) alongside business tables (`ft_`)** — `Employee` / `Department` are framework tables the app reuses and extends; `Customer` / `Product` / `Order` are business tables the app defines.
 - **Localized captions and a tenant customization layer** — the Order form's zh-TW captions come from a language resource, and a customization layer renames two of them for this tenant while inheriting the rest. Both are definition files; neither is code.
 - **A field change that asks the server** — picking a product on an order line calls the order's business object (`ValueChangeCallback`), which brings back the product's current unit price, a column the lookup window does not show; changing the quantity warns when it exceeds the stock.
+- **A company group** — `northwind` is the head company and lets two of its accounts into its subsidiary `nwasia`, which shares the company database and has data of its own.
+- **Who created an order** — the order list and form show the creator's name, joined from the account; the server records it and ignores any value a client sends.
 - **Permissions the front ends follow** — every form is bound to a permission model named after it; the `demo-ro` account may only read, and may not open products or audit rules, so every head hides New, Save and Delete for it and opens records read-only, while the backend refuses the calls anyway.
 - **Opening a related record** — on a read-only order, double-click the customer or a line's product to open that record read-only in a dialog. `demo-ro` may not read products, so for it the product is refused with a message, and nothing is requested.
 - **One backend, two hosts** — the business object, the repository and the seed live in a class library that the JSON-RPC server and the Blazor Server head both run, on the same definitions and the same database.
@@ -66,8 +68,9 @@ Then in the app: **Connect** (the endpoint is pre-filled) → **Sign in** with o
 | `demo` | `demo` | `en-US` | English captions and formats |
 | `demo-tw` | `demo` | `zh-TW` | Traditional Chinese captions (including the tenant's customized ones) and formats |
 | `demo-ro` | `demo` | `en-US` | the same data, but read-only (New, Save and Delete are hidden), and products and audit rules may not be opened |
+| `asia` | `demo` | `en-US` | the subsidiary `nwasia` only; change the company on the sign-in screen to `nwasia` |
 
-Every account belongs to the same company, `northwind`, and sees the same data; the session takes its language from the account (`st_user.culture`), not from the operating system. The [Blazor Server](#web-client-blazor-server) and [Blazor WebAssembly](#web-client-blazor-webassembly) heads are the exception: their screens follow the sign-in screen's language switch. `demo` and `demo-tw` hold the `OrderClerk` role, which may do everything on every form, and `demo-ro` holds `OrderViewer`, which may read orders, categories, suppliers, customers, shippers, departments and employees, and nothing else (`Define/PermissionModels.xml`, seeded into `st_role`, `st_role_grant` and `st_user_role`). Those three tables are topped up on every start, so a grant added in a later version reaches an existing `northwind.db`. Each account is also linked to an employee (`st_employee.user_rowid`): `demo` to Nancy Davolio, `demo-tw` to Andrew Fuller and `demo-ro` to Janet Leverling, so **Me** on an order's salesperson in the query pane lists that account's own orders. The seeder writes a link only when the account has none and the employee is not linked to an existing user.
+The first three accounts belong to the head company, `northwind`, which the sign-in screens fill in, and see the same data there; [the group](#a-company-group) describes the subsidiary. The session takes its language from the account (`st_user.culture`), not from the operating system. The [Blazor Server](#web-client-blazor-server) and [Blazor WebAssembly](#web-client-blazor-webassembly) heads are the exception: their screens follow the sign-in screen's language switch. `demo` and `demo-tw` hold the `OrderClerk` role, which may do everything on every form, and `demo-ro` holds `OrderViewer`, which may read orders, categories, suppliers, customers, shippers, departments and employees, and nothing else (`Define/PermissionModels.xml`, seeded into `st_role`, `st_role_grant` and `st_user_role`). Those three tables are topped up on every start, so a grant added in a later version reaches an existing `northwind.db`. Each account is also linked to an employee (`st_employee.user_rowid`): `demo` to Nancy Davolio, `demo-tw` to Andrew Fuller and `demo-ro` to Janet Leverling, so **Me** on an order's salesperson in the query pane lists that account's own orders. In `nwasia`, `demo`, `demo-tw` and `asia` hold `OrderClerk`, and `asia` is linked to the employee `A001`. The seeder writes a link only when the account has none and the employee is not linked to an existing user.
 
 ### Web client (Avalonia WASM)
 
@@ -170,7 +173,7 @@ batches and bodies over 1 MB. Since an operator manages the installation, the ho
 deployment has any operator account (`db operator add`). `Demo/NorthwindDemo.cs` has the details.
 
 No visitor can change the shared accounts or what they work through, whether the change comes from a front end or straight from `/api`: the
-`demo`, `demo-tw` and `demo-ro` accounts cannot be edited or disabled and their passwords cannot be changed or reset, the
+`demo`, `demo-tw`, `demo-ro` and `asia` accounts cannot be edited or disabled, their passwords cannot be changed or reset and their access to `nwasia` stays as it is, the
 seeded roles cannot be changed or deleted, no other role can list a seeded account, and permission models are read-only.
 The answer says why. Accounts and roles a visitor adds work as usual, so every account command can be tried on them.
 `Demo/SharedAccounts.cs` has the details; the development hosts have none of these limits.
@@ -255,28 +258,42 @@ The table prefix records **who owns the table, not which database it lives in**:
 
 The prefix says who *owns* a table; a separate axis says which *database* it lives in. A `FormSchema`'s `CategoryId` selects the database scope, and it has exactly three values:
 
-- **`company`** — per-company business data: the `ft_` tables *and* the org tables `st_department` / `st_employee` (an application's employees belong to that company). The router resolves company scope through the session's company to the company database.
-- **`common`** — cross-company shared framework tables: users (`st_user`), sessions, the cache-notify signal, definition storage, companies and API keys. Not application data.
+- **`company`** — per-company data: the `ft_` tables, the org tables `st_department` / `st_employee` (an application's employees belong to that company), and the accounts, roles and grants (`st_user`, `st_role`, `st_user_access` and the tables with them), since an account belongs to a company. The router resolves company scope through the session's company to the company database.
+- **`common`** — cross-company shared framework tables: sessions, the cache-notify signal, definition storage, companies, operators and API keys. Not application data.
 - **`log`** — the audit trail: one table each for logins, data changes, reads, and API / database anomalies. Production deployments usually give this its own database, because it grows on a different curve from business data and is read by different people.
 
 **The two axes are orthogonal**: `st_department` / `st_employee` are framework-owned tables (`st_` prefix) that live in the **company** database, because a company's employees are that company's data. Tying "who owns it" to "where it lives" is what breaks on a multi-company deployment.
 
 All three categories are registered in `Define/DbCategorySettings.xml`, and the seeder builds every table listed there — which is what makes adding a table pure XML.
 
-This demo is single-company, so all three databases point at the same `northwind.db` file. **The category is what the framework routes on, so moving the audit trail (or one company) to its own database later is a change to `DatabaseSettings.xml` alone — not one form definition has to move.**
+All three databases point at the same `northwind.db` file, and both companies share the company database, where every row carries the id of its company. **The category is what the framework routes on, so moving the audit trail to its own database later is a change to `DatabaseSettings.xml`, and moving a company means its data and the database its `st_company` row names — not one form definition has to change.**
+
+### A company group
+
+`SystemSettings.xml` makes the deployment a group whose head company is `northwind`. The seeder also creates the subsidiary `nwasia` (Northwind Asia), with a few master records, employees and orders of its own:
+
+| Account | Belongs to | `northwind` | `nwasia` |
+|---|---|---|---|
+| `demo`, `demo-tw` | `northwind` | yes | yes, let in by the head company |
+| `demo-ro` | `northwind` | yes | no |
+| `asia` | `nwasia` | no | yes |
+
+To see it, sign in to `northwind` as `demo` and look at the orders, then sign out, change the company to `nwasia` and sign in with the same account and password: the lists show the subsidiary's data only. The **Created By** column of the order list names the account that added each order, the head company's accounts included. `sys_insert_user_rowid` holds it: `OrderBO` writes it when an order is added and keeps it afterwards.
+
+An existing `northwind.db` gets the subsidiary, the grants and the new column at the next start; its orders from before have no recorded creator and show it blank. A grant or a role removed from a seeded account comes back at the next start. How to set up a group of your own, and the other arrangements, are in [Deployment Scenarios](../../docs/en/guides/deployment-scenarios.md).
 
 ### Sign-in names the company
 
-An account belongs to a company, so `Login` takes the company with the user id and the password, and the session it creates belongs to that company: the customization code, the roles and the record-scope row ids are read at sign-in. The demo has one company, so the sign-in screens start with `northwind` filled in; a deployment with several lets the user type another, and changes nothing else.
+An account belongs to a company, so `Login` takes the company with the user id and the password, and the session it creates belongs to that company: the customization code, the roles and the record-scope row ids are read at sign-in. The sign-in screens start with `northwind` filled in, and the user types `nwasia` to sign in to the subsidiary.
 
 **Sign-in runs entirely on framework code.** The application substitutes no service and overrides no method:
 
-- **Authentication** is the framework's own `st_user` check in the company's database. The seeder writes the `demo`, `demo-tw` and `demo-ro` accounts of the company `northwind` on first start (and adds any of them to an existing `northwind.db` that lacks it), with the password hashed through `PasswordHasher` at seed time (not a literal hash, which would silently stop matching the first time the hashing parameters change). Comparing an account and a password is the same operation in every deployment, so it belongs to the framework.
-- **The company** is the framework's own `st_company` row, which the seeder writes too. `Login` checks that the company exists and is enabled and that the account belongs to it, and snapshots roles and the employee context onto the session.
+- **Authentication** is the framework's own `st_user` check in the company's database. The seeder writes the `demo`, `demo-tw` and `demo-ro` accounts of `northwind` and the `asia` account of `nwasia` on first start (and adds any of them to an existing `northwind.db` that lacks it), with the password hashed through `PasswordHasher` at seed time (not a literal hash, which would silently stop matching the first time the hashing parameters change). Comparing an account and a password is the same operation in every deployment, so it belongs to the framework.
+- **The company** is the framework's own `st_company` row, which the seeder writes too. `Login` checks that the company exists and is enabled and that the account belongs to it or was let in by the head company, and snapshots roles and the employee context onto the session.
 
 That `st_user` row also carries `time_zone` and `culture`, so the session takes its zone, and the client its language, from the **user** rather than from the server or a deployment default. The Blazor Server head's screens are the one exception, [described with that head](#web-client-blazor-server).
 
-> **A single company is not a reason to stamp the company yourself.** An earlier version of this demo stamped `SessionInfo.CompanyId` in an overridden `Login`, and it cost more than it saved, in two ways that were both silent. Company-keyed lookups such as the per-form audit rules below resolve the company through `st_company`, so with no row there they returned "no rules" and every rule was ignored. And the framework's sign-in persists the company onto the `st_session` seed, which an application cannot do for itself; without it the company survived only in the cache, so a server restart handed the client back a session that authenticated but could not open a single company-scoped form.
+> **Do not stamp the company yourself, not even with a single company.** An earlier version of this demo, which had one company, stamped `SessionInfo.CompanyId` in an overridden `Login`, and it cost more than it saved, in two ways that were both silent. Company-keyed lookups such as the per-form audit rules below resolve the company through `st_company`, so with no row there they returned "no rules" and every rule was ignored. And the framework's sign-in persists the company onto the `st_session` seed, which an application cannot do for itself; without it the company survived only in the cache, so a server restart handed the client back a session that authenticated but could not open a single company-scoped form.
 
 ### The audit trail, with zero application code
 
@@ -318,7 +335,7 @@ This is the whole argument in one table.
 | Localized captions and display names | **definition** | `Define/Language/{lang}/{progId}.Language.xml` |
 | Per-tenant caption overrides | **definition** | `Customize/{customizeId}/Language/…`, resolved per key |
 | Login / session / encryption | **framework** | `SystemBusinessObject`, API pipeline |
-| **Order number, status transitions, at-least-one-line check, order total, stock warning** | **application code** | `OrderBO` (the only business logic in the app) |
+| **Order number, status transitions, at-least-one-line check, order total, creator, stock warning** | **application code** | `OrderBO` (the only business logic in the app) |
 
 The single C# business object, [`OrderBO`](Polhem.Northwind.Backend/BusinessObjects/OrderBO.cs), overrides `GetNewData`, `DoBeforeSave` and `FieldValueChange` to add what a generic form cannot express. Its pure rules are factored into [`OrderRules`](Polhem.Northwind.Backend/BusinessObjects/OrderRules.cs) and [`OrderDataSet`](Polhem.Northwind.Backend/BusinessObjects/OrderDataSet.cs), kept free of database dependencies and separate from the orchestration.
 
@@ -361,8 +378,8 @@ leaves the salesperson, shipper and freight off the master block.
 Two independent things gate the layer, and clearing either returns the demo to a plain packaged
 deployment with no other change: the session's customization code, and `PathOptions.CustomizePath`
 in [`NorthwindBackend`](Polhem.Northwind.Backend/NorthwindBackend.cs). Companies map many-to-one onto
-a customization code, so one code shared by many companies is the normal arrangement — the demo
-just happens to have one of each.
+a customization code, so one code shared by many companies is the normal arrangement. In the
+demo only `northwind` has one; `nwasia` has none and shows the packaged definitions.
 
 Assembling all of this is the client's job, not the server's: the APIs serve definitions exactly
 as stored, and `FormDefinitionLoader` fetches both layers, applies the overlay, and hands the view
