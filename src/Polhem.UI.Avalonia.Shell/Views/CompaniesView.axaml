@@ -263,7 +263,7 @@
     <!-- A dialog lies over the page rather than in a window of its own, which mobile and browser heads do not have. -->
     <Border Background="#66000000" IsVisible="{Binding HasDialog}">
       <ContentControl x:Name="DialogHost" Content="{Binding Dialog}"
-                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" />
     </Border>
   </Panel>
 

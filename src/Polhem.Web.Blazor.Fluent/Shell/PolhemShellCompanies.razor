@@ -16,7 +16,8 @@
             <select class="polhem-native-input" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorTenant)" @bind="TenantId">
                 @foreach (var choice in TenantChoices)
                 {
-                    <option value="@choice.Key">@choice.Value</option>
+                    @* The browser selects an option, not its value: without the key, a tenant added before the chosen one takes its place. *@
+                    <option @key="choice.Key" value="@choice.Key">@choice.Value</option>
                 }
             </select>
         </div>

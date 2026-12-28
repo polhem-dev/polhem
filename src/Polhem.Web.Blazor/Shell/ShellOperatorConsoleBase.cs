@@ -45,6 +45,12 @@ namespace Polhem.Web.Blazor.Shell
         /// <summary>Gets the tenant the company page starts filtered by, or <c>null</c> for every tenant.</summary>
         internal string? CompanyTenantId { get; private set; }
 
+        /// <summary>
+        /// Gets the key of the company page. It changes when the tab is clicked on that page, which starts it again without its
+        /// filters.
+        /// </summary>
+        internal int CompanyPageKey { get; private set; }
+
         /// <summary>Gets whether the screen is narrow, where the lists are drawn as cards.</summary>
         internal bool IsNarrow { get; private set; }
 
@@ -53,6 +59,7 @@ namespace Polhem.Web.Blazor.Shell
         internal void Show(ShellOperatorPage page)
         {
             if (IsPageHeld) { return; }
+            if (page == ShellOperatorPage.Companies && Page == page) { CompanyPageKey++; }
             Page = page;
             CompanyTenantId = null;
         }

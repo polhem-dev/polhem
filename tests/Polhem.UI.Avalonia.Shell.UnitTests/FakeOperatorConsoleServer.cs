@@ -57,6 +57,8 @@ internal sealed class FakeOperatorConsoleServer : IOperatorConsoleServer
     public Task AddCompanyAsync(AddCompanyRequest request)
     {
         LastAdded = request;
+        if (Failure is null)
+            Companies.Companies!.Add(new CompanySummary { CompanyId = request.CompanyId, CompanyName = request.CompanyName, Enabled = true, TenantId = request.TenantId });
         return Answer(true);
     }
 

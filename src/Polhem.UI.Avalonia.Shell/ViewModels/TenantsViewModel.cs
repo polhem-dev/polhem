@@ -40,8 +40,8 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         [NotifyPropertyChangedFor(nameof(IsEmpty))]
         public partial IReadOnlyList<TenantRow> Rows { get; private set; } = [];
 
-        /// <summary>Gets whether no tenant is listed.</summary>
-        public bool IsEmpty => Rows.Count == 0;
+        /// <summary>Gets whether the server has answered and no tenant is listed.</summary>
+        public bool IsEmpty => IsMultiTenant is not null && Rows.Count == 0;
 
         partial void OnSearchChanged(string value) => ApplySearch();
 
@@ -72,6 +72,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
             var response = await _server.ListTenantsAsync().ConfigureAwait(true);
             _tenants = response.IsMultiTenant ? [.. (response.Tenants ?? []).Select(tenant => new TenantRow(tenant))] : [];
             IsMultiTenant = response.IsMultiTenant;
+            OnPropertyChanged(nameof(IsEmpty));
             ApplySearch();
         }
 

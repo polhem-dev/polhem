@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Microsoft.Playwright;
+using Polhem.Definition.Identity;
 using Polhem.Web.Blazor.BehaviorTests;
 
 namespace Polhem.Web.Blazor.BrowserTests
@@ -100,6 +101,37 @@ namespace Polhem.Web.Blazor.BrowserTests
 
             await Assertions.Expect(input).ToHaveValueAsync(TypedDay);
         }
+
+        [BrowserFact]
+        [DisplayName("The tenant filter still names the tenant the list is filtered by after one listed before it was added")]
+        public async Task TenantFilter_TenantAddedBefore_KeepsItsText()
+        {
+            _backend.ServeSeveralTenants();
+            var page = await OpenConsoleAsync(slow: false);
+            await page.Locator(".polhem-operator__tab", new PageLocatorOptions { HasText = "Tenants" }).ClickAsync();
+            await page.Locator(".polhem-operator-table tbody tr", new PageLocatorOptions { HasText = "Acme Inc." })
+                .Locator(".polhem-operator__view-companies").ClickAsync();
+            var filter = page.Locator(".polhem-operator__tenant-filter").First;
+            await Assertions.Expect(page.Locator(".polhem-operator__rename")).ToHaveCountAsync(1);
+            Assert.Contains("Acme Inc.", await filter.EvaluateAsync<string>(ShownText), StringComparison.Ordinal);
+
+            _backend.Tenants.Insert(0, new TenantSummary { TenantId = "aaa", TenantName = "Added Since" });
+            await page.Locator(".polhem-operator__rename").ClickAsync();
+            await page.Locator(".polhem-operator-dialog__cancel").ClickAsync();
+            await page.WaitForTimeoutAsync(SettleMilliseconds);
+
+            await Assertions.Expect(page.Locator(".polhem-operator__rename")).ToHaveCountAsync(1);
+            Assert.Contains("Acme Inc.", await filter.EvaluateAsync<string>(ShownText), StringComparison.Ordinal);
+        }
+
+        // A native select shows the option it has selected; another control shows its text or the value of its input.
+        private const string ShownText = """
+            e => {
+              const select = e.matches('select') ? e : e.querySelector('select');
+              if (select) return select.selectedOptions[0].text;
+              return e.innerText + [...e.querySelectorAll('input')].map(i => i.value).join(' ');
+            }
+            """;
 
         // The browser reports a change after every key that leaves a whole date, so the answers to the first keys arrive
         // while the later ones are typed. The digits are all alike because the order of the parts follows the machine.

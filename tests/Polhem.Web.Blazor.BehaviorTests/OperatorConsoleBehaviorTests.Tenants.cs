@@ -168,6 +168,9 @@ namespace Polhem.Web.Blazor.BehaviorTests
             await ChooseAsync(cut, TenantFilter, "acme");
             Assert.Equal(["b"], CompanyIds(cut));
 
+            ShowTab(cut, 1);
+            cut.WaitForAssertion(() => Assert.Equal(["hq", "a", "b"], CompanyIds(cut)));
+            await ChooseAsync(cut, TenantFilter, "acme");
             ShowTab(cut, 0);
             cut.WaitForAssertion(() => cut.Find(".polhem-operator__view-companies"));
             ShowTab(cut, 1);
@@ -208,6 +211,8 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
             cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(AddDialog)));
             Assert.Equal("northwind", _backend.LastAdded!.TenantId);
+            // Filtered by `acme` still, the new company would be missing from the list.
+            cut.WaitForAssertion(() => Assert.Equal(["hq", "a", "b", "c"], CompanyIds(cut)));
         }
 
         [Fact]

@@ -38,6 +38,14 @@ namespace Polhem.UI.Core.Operators
         public static bool MatchesTenant(CompanySummary company, string? tenantId)
             => string.IsNullOrEmpty(tenantId) || IsSameId(company.TenantId, tenantId);
 
+        /// <summary>Returns whether the tenant filter hides a company that was not there before.</summary>
+        /// <param name="before">The companies before one was added.</param>
+        /// <param name="after">The companies now.</param>
+        /// <param name="tenantId">The tenant filtered by, blank for every tenant.</param>
+        /// <returns><see langword="true"/> when a new company is not listed.</returns>
+        public static bool HidesNewCompany(IReadOnlyList<CompanySummary> before, IEnumerable<CompanySummary> after, string? tenantId)
+            => after.Any(company => !MatchesTenant(company, tenantId) && !before.Any(known => IsSameId(known.CompanyId, company.CompanyId)));
+
         /// <summary>Returns the text that names a tenant or a company where one is chosen.</summary>
         /// <param name="id">The id.</param>
         /// <param name="name">The name.</param>

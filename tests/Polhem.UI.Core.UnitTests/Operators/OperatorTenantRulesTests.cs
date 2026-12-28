@@ -80,5 +80,39 @@ namespace Polhem.UI.Core.UnitTests.Operators
 
             Assert.Equal(["head=", "name=New"], sent);
         }
+
+        [Fact]
+        [DisplayName("A head company whose answer was lost is sent again when it is set back, because the server may hold it")]
+        public async Task TenantEdit_AnswerLost_SendsOriginalAgain()
+        {
+            var edit = new OperatorTenantEdit(new TenantSummary { TenantName = "Old", HeadCompanyId = "hq" });
+            var held = "hq";
+            var isAnswerLost = true;
+            Task Save(string headCompanyId) => edit.SaveAsync("Old", headCompanyId,
+                head =>
+                {
+                    held = head;
+                    return isAnswerLost ? throw new InvalidOperationException("timeout") : Task.CompletedTask;
+                },
+                _ => throw new InvalidOperationException("The name did not change."));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Save("a"));
+            isAnswerLost = false;
+            await Save("hq");
+
+            Assert.Equal("hq", held);
+        }
+
+        [Theory]
+        [InlineData("northwind", "acme", true)]
+        [InlineData("northwind", "NORTHWIND", false)]
+        [InlineData("", "acme", false)]
+        [DisplayName("The tenant filter hides a new company of another tenant only, not the companies it hid before")]
+        public void HidesNewCompany_ComparesNewCompanies(string filter, string tenantId, bool expected)
+        {
+            Assert.False(OperatorTenantRules.HidesNewCompany(s_companies, s_companies, filter));
+            Assert.Equal(expected, OperatorTenantRules.HidesNewCompany(s_companies,
+                [.. s_companies, new CompanySummary { CompanyId = "new", TenantId = tenantId }], filter));
+        }
     }
 }

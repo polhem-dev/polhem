@@ -48,6 +48,31 @@ public class TenantsViewModelTests
     }
 
     [Fact]
+    [DisplayName("The lists are called empty only after the server has answered, not when they cannot be read")]
+    public async Task IsEmpty_NeedsAnswer()
+    {
+        _server.Failure = new InvalidOperationException("offline");
+        var tenants = await CreateAsync();
+        var companies = await CreateCompaniesAsync();
+        Assert.True(tenants.IsError);
+        Assert.False(tenants.IsEmpty);
+        Assert.False(companies.IsEmpty);
+
+        _server.Failure = null;
+        _server.Tenants.Clear();
+        _server.Companies.Companies!.Clear();
+        Assert.True((await CreateEmptyTenantsAsync()).IsEmpty);
+        Assert.True((await CreateCompaniesAsync()).IsEmpty);
+
+        async Task<TenantsViewModel> CreateEmptyTenantsAsync()
+        {
+            var vm = new TenantsViewModel(_server, _shown.Add);
+            await vm.Loaded;
+            return vm;
+        }
+    }
+
+    [Fact]
     [DisplayName("Adding a tenant needs an id and a name and sends them trimmed")]
     public async Task Add_SendsIdAndName()
     {
@@ -153,6 +178,8 @@ public class TenantsViewModelTests
         await dialog.AddCommand.ExecuteAsync(null);
 
         Assert.Equal("northwind", _server.LastAdded!.TenantId);
+        // Filtered by `acme` still, the new company would be missing from the list.
+        Assert.Equal(["hq", "a", "b", "c"], vm.Rows.Select(r => r.Company.CompanyId));
     }
 
     [Fact]

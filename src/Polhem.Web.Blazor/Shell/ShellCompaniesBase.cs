@@ -132,11 +132,14 @@ namespace Polhem.Web.Blazor.Shell
         /// <summary>Closes the open dialog and reads the companies again.</summary>
         internal async Task CloseDialogAsync()
         {
+            var before = IsAdding ? Companies : null;
             IsAdding = false;
             Renaming = null;
             Moving = null;
             IsSettingHead = false;
-            await RunAsync(LoadAsync).ConfigureAwait(true);
+            // The new company would not be listed, as if it had not been added.
+            if (await RunAsync(LoadAsync).ConfigureAwait(true) && before is not null && OperatorTenantRules.HidesNewCompany(before, Companies, TenantId))
+                TenantId = string.Empty;
         }
 
         private Task<bool> SetEnabledAsync(string companyId, bool enabled) => RunChangeAsync(async () =>

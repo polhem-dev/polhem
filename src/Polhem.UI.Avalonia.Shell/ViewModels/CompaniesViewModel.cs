@@ -59,8 +59,8 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         [NotifyPropertyChangedFor(nameof(IsEmpty))]
         public partial IReadOnlyList<CompanyRow> Rows { get; private set; } = [];
 
-        /// <summary>Gets whether no company is listed.</summary>
-        public bool IsEmpty => Rows.Count == 0;
+        /// <summary>Gets whether the server has answered and no company is listed.</summary>
+        public bool IsEmpty => IsMultiTenant is not null && Rows.Count == 0;
 
         /// <summary>Gets the line that names the head company of the one organization, empty with several tenants.</summary>
         [ObservableProperty]
@@ -91,7 +91,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         {
             // Read again, so the databases offered are the ones free now.
             if (await RunAsync(LoadAsync).ConfigureAwait(true))
-                Dialog = new AddCompanyViewModel(_server, _databaseIds, HasTenants ? new TenantChoiceViewModel(_tenants, Companies) : null, CloseDialogAsync);
+                Dialog = new AddCompanyViewModel(_server, _databaseIds, HasTenants ? new TenantChoiceViewModel(_tenants, Companies) : null, CloseAddAsync);
         }
 
         [RelayCommand]
@@ -117,6 +117,14 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 
         private IReadOnlyList<CompanySummary> Companies => [.. _companies.Select(row => row.Company)];
 
+        private async Task CloseAddAsync()
+        {
+            var before = Companies;
+            await CloseDialogAsync().ConfigureAwait(true);
+            // The new company would not be listed, as if it had not been added.
+            if (OperatorTenantRules.HidesNewCompany(before, Companies, Tenant?.Value)) { Tenant = TenantChoices[0]; }
+        }
+
         private async Task CloseDialogAsync()
         {
             Dialog = null;
@@ -140,6 +148,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
             OfferTenants();
             IsMultiTenant = response.IsMultiTenant;
             OnPropertyChanged(nameof(ActionsWidth));
+            OnPropertyChanged(nameof(IsEmpty));
             ApplyFilters();
         }
 
