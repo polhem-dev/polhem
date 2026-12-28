@@ -63,6 +63,7 @@ namespace Polhem.Hosting.UnitTests
                 CompanyId = $"co{suffix}",
                 CompanyName = "Initial Company",
                 DefaultCurrency = "TWD",
+                TenantId = databaseType == DatabaseType.Oracle ? $"tn{suffix}" : string.Empty,
             };
 
             try
@@ -76,12 +77,19 @@ namespace Polhem.Hosting.UnitTests
                 var access = new CacheDefineAccess(
                     storage, paths, new CacheContainerService(storage, paths, $"init-{suffix}"), []);
                 access.SaveDatabaseSettings(BuildSettings(databaseType, template, definePath, databaseNames));
+                if (databaseType == DatabaseType.Oracle)
+                {
+                    // Other tests keep tenants of their own in the shared schema, which a deployment with one tenant refuses.
+                    var system = access.GetSystemSettings();
+                    system.CommonConfiguration.IsMultiTenant = true;
+                    access.SaveSystemSettings(system);
+                }
 
                 using var connectionManager = new DbConnectionManagerService(new DefineAccessDatabaseSettingsProvider(access));
                 var initializer = new DatabaseInitializer(access, connectionManager, () => TestRepositoryFactory.Create(access, connectionManager));
 
                 AssertCreate(databaseType, initializer);
-                AssertUpgrade(databaseType, initializer);
+                AssertUpgrade(databaseType, initializer, GetUpgradedTables(databaseType, access));
                 AssertSeed(databaseType, initializer, connectionManager, seed);
             }
             finally
@@ -107,23 +115,29 @@ namespace Polhem.Hosting.UnitTests
             Assert.All(check, entry => Assert.True(entry.Succeeded, entry.Error));
         }
 
-        private static void AssertUpgrade(DatabaseType databaseType, DatabaseInitializer initializer)
+        // Naming neither tenant table keeps the upgrade of the shared Oracle schema from giving other tests' companies a tenant.
+        private static List<string>? GetUpgradedTables(DatabaseType databaseType, CacheDefineAccess access)
+            => databaseType != DatabaseType.Oracle ? null
+                : [.. access.GetDbCategorySettings().Categories!.SelectMany(category => category.Tables!).Select(table => table.TableName)
+                    .Where(name => name is not ("st_company" or "st_tenant"))];
+
+        private static void AssertUpgrade(DatabaseType databaseType, DatabaseInitializer initializer, List<string>? tableNames)
         {
-            var first = initializer.UpgradeTables(new TableUpgradeRequest());
+            var first = initializer.UpgradeTables(new TableUpgradeRequest { TableNames = tableNames });
             Assert.True(first.Succeeded, string.Join(Environment.NewLine,
                 first.Problems.Concat(first.Tables.Where(t => t.Error is not null).Select(t => $"{t.TableName}: {t.Error}"))));
-            Assert.Contains(first.Tables, t => t.DatabaseId == DbCategoryIds.Common && t.TableName == "st_company");
+            Assert.Equal(databaseType != DatabaseType.Oracle, first.Tables.Any(t => t.DatabaseId == DbCategoryIds.Common && t.TableName == "st_company"));
             Assert.Contains(first.Tables, t => t.DatabaseId == DbCategoryIds.Company && t.TableName == "st_user");
             Assert.Contains(first.Tables, t => t.DatabaseId == DbCategoryIds.Company && t.TableName == "st_role");
             Assert.Contains(first.Tables, t => t.DatabaseId == DbCategoryIds.Log && t.TableName == "st_log_login");
             if (databaseType != DatabaseType.Oracle)
                 Assert.All(first.Tables, t => Assert.Equal(TableUpgradeOutcome.Created, t.Outcome));
 
-            var second = initializer.UpgradeTables(new TableUpgradeRequest());
+            var second = initializer.UpgradeTables(new TableUpgradeRequest { TableNames = tableNames });
             Assert.Empty(second.Tables.Where(t => t.Outcome != TableUpgradeOutcome.Unchanged)
                 .Select(t => $"{t.DatabaseId}.{t.TableName}: {t.Outcome}"));
 
-            var dryRun = initializer.UpgradeTables(new TableUpgradeRequest { DryRun = true });
+            var dryRun = initializer.UpgradeTables(new TableUpgradeRequest { DryRun = true, TableNames = tableNames });
             Assert.All(dryRun.Tables, t => Assert.Equal(TableUpgradeOutcome.Unchanged, t.Outcome));
         }
 
@@ -247,6 +261,8 @@ namespace Polhem.Hosting.UnitTests
 
             dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
                 $"DELETE FROM {Q("st_company")} WHERE {Q("sys_id")} = {{0}}", seed.CompanyId));
+            dbAccess.Execute(new DbCommandSpec(DbCommandKind.NonQuery,
+                $"DELETE FROM {Q("st_tenant")} WHERE {Q("sys_id")} = {{0}}", seed.TenantId));
 
             var companyAccess = new DbAccess(DbCategoryIds.Company, connectionManager);
             foreach (var table in new[] { "st_role_grant", "st_user_role", "st_role", "st_user" })

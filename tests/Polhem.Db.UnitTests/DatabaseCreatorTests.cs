@@ -119,6 +119,38 @@ namespace Polhem.Db.UnitTests
         [DisplayName("EnsureExists creates a SQL Server database and then reports AlreadyExists")]
         public void EnsureExists_SqlServer_CreatesThenExists() => RunCreateThenExists(DatabaseType.SQLServer);
 
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("EnsureExists turns READ_COMMITTED_SNAPSHOT on for a SQL Server database it creates, and leaves an existing one as it is")]
+        public void EnsureExists_SqlServer_SetsReadCommittedSnapshotOnCreateOnly()
+        {
+            var template = Environment.GetEnvironmentVariable(TestDbConventions.GetConnectionStringEnvVar(DatabaseType.SQLServer))!;
+            var name = $"polhem_create_{Guid.NewGuid():N}"[..30];
+            var connectionString = ConnectionStringTemplate.Resolve(template, name, string.Empty, string.Empty);
+            using var connection = new SqlConnection(ConnectionStringTemplate.Resolve(template, "master", string.Empty, string.Empty));
+            connection.Open();
+            bool IsOn()
+            {
+                using var command = new SqlCommand("SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = @name", connection);
+                command.Parameters.AddWithValue("@name", name);
+                return (bool)command.ExecuteScalar();
+            }
+
+            try
+            {
+                DatabaseCreator.EnsureExists(DatabaseType.SQLServer, SqlClientFactory.Instance, connectionString);
+                Assert.True(IsOn());
+
+                using (var off = new SqlCommand($"ALTER DATABASE [{name}] SET READ_COMMITTED_SNAPSHOT OFF WITH ROLLBACK IMMEDIATE", connection))
+                    off.ExecuteNonQuery();
+                DatabaseCreator.EnsureExists(DatabaseType.SQLServer, SqlClientFactory.Instance, connectionString);
+                Assert.False(IsOn());
+            }
+            finally
+            {
+                TemporaryDatabase.Drop(DatabaseType.SQLServer, template, name);
+            }
+        }
+
         [DbFact(DatabaseType.PostgreSQL)]
         [DisplayName("EnsureExists creates a PostgreSQL database and then reports AlreadyExists")]
         public void EnsureExists_PostgreSql_CreatesThenExists() => RunCreateThenExists(DatabaseType.PostgreSQL);
