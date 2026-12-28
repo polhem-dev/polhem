@@ -255,20 +255,32 @@ namespace Polhem.Repository.System
             if (GroupAccountGrants.HeadOf(Context, companyId) is not { } head
                 || string.Equals(head.CompanyId, companyId, StringComparison.OrdinalIgnoreCase)) { return []; }
 
-            var dbType = TypeOf(head.DatabaseId);
-            string Q(string identifier) => dbType.QuoteIdentifier(identifier);
-            // WARNING: the grant must name the company asked about. Without that condition an account let into one company
-            // could sign in to every other one.
-            string sql =
-                $"SELECT {Columns(Q)}{(keyColumn is null ? string.Empty : $", u.{Q(ProtectedFields.Password)}")} FROM {Q(UserTable)} u " +
-                $"WHERE u.{Q(SysFields.CompanyId)} = {{0}} AND u.{Q(ProtectedFields.Projection)} = {{1}} " +
-                $"AND EXISTS (SELECT 1 FROM {Q(GroupAccountGrants.AccessTable)} a " +
-                $"WHERE a.{Q(GroupAccountGrants.UserRowIdColumn)} = u.{Q(SysFields.RowId)} " +
-                $"AND a.{Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND a.{Q(EnabledColumn)} = {{2}})" +
-                (keyColumn is null ? string.Empty : $" AND u.{Q(keyColumn)} = {{3}}");
-            object[] values = keyColumn is null ? [head.CompanyId, false, true] : [head.CompanyId, false, true, key!];
-            return Read(head.DatabaseId, companyId, new DbCommandSpec(DbCommandKind.DataTable, sql, values));
+            var headAccess = CreateDbAccess(head.DatabaseId);
+            if (keyColumn is not null)
+            {
+                var dbType = TypeOf(head.DatabaseId);
+                string Q(string identifier) => dbType.QuoteIdentifier(identifier);
+                var found = Read(head.DatabaseId, head.CompanyId, new DbCommandSpec(DbCommandKind.DataTable,
+                    $"SELECT {Columns(Q)}, u.{Q(ProtectedFields.Password)} FROM {Q(UserTable)} u WHERE {Owned(Q, 0)} AND u.{Q(keyColumn)} = {{1}}",
+                    false, key!));
+                return [.. found.Where(account => IsGranted(headAccess, account.RowId, companyId))];
+            }
+
+            object[] granted = [.. GroupAccountGrants.ReadRows(headAccess, null, GroupAccountGrants.AccessTable, SysFields.CompanyId, companyId,
+                    GroupAccountGrants.UserRowIdColumn, EnabledColumn)
+                .Where(row => ValueUtilities.CBool(row[1]))
+                .Select(row => (object)ValueUtilities.CGuid(row[0]))];
+            return [.. ToAccounts(GroupAccountGrants.ReadByKeys(headAccess, null, UserTable, SysFields.RowId, granted, s_columns))
+                .Where(account => !account.IsProjection && string.Equals(account.OwnerCompanyId, head.CompanyId, StringComparison.OrdinalIgnoreCase))];
         }
+
+        // WARNING: the grant must name the company asked about. Without that condition an account let into one company could sign in
+        // to every other one.
+        private static bool IsGranted(DbAccess headAccess, Guid userRowId, string companyId)
+            => GroupAccountGrants.ReadRows(headAccess, null, GroupAccountGrants.AccessTable, GroupAccountGrants.UserRowIdColumn, userRowId,
+                    SysFields.CompanyId, EnabledColumn)
+                .Exists(row => ValueUtilities.CBool(row[1])
+                    && string.Equals(ValueUtilities.CStr(row[0]).Trim(), companyId, StringComparison.OrdinalIgnoreCase));
 
         private DatabaseType TypeOf(string databaseId) => Context.ConnectionManager.GetConnectionInfo(databaseId).DatabaseType;
 
@@ -277,19 +289,18 @@ namespace Polhem.Repository.System
         private static string Owned(Func<string, string> quote, int firstParameter)
             => $"u.{quote(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND u.{quote(ProtectedFields.Projection)} = {{{firstParameter}}}";
 
+        private static readonly string[] s_columns =
+            [SysFields.RowId, SysFields.CompanyId, SysFields.Id, SysFields.Name, EnabledColumn, ProtectedFields.Projection];
+
         private static string Columns(Func<string, string> quote)
-            => string.Join(", ",
-                new[] { SysFields.RowId, SysFields.CompanyId, SysFields.Id, SysFields.Name, EnabledColumn, ProtectedFields.Projection }
-                    .Select(column => $"u.{quote(column)}"));
+            => string.Join(", ", s_columns.Select(column => $"u.{quote(column)}"));
 
         private List<CompanyUserRow> Read(string databaseId, string companyId, DbCommandSpec command)
-        {
-            var table = CreateDbAccess(databaseId, companyId).Execute(command).Table!;
-            bool hasPassword = table.Columns.Count > 6;
-            var rows = new List<CompanyUserRow>(table.Rows.Count);
-            foreach (DataRow row in table.Rows)
-            {
-                rows.Add(new CompanyUserRow(
+            => ToAccounts(CreateDbAccess(databaseId, companyId).Execute(command).Table!.Rows.Cast<DataRow>());
+
+        // Expects the columns of `s_columns`, and the password hash after them when the account is to have a stamp.
+        private static List<CompanyUserRow> ToAccounts(IEnumerable<DataRow> rows)
+            => [.. rows.Select(row => new CompanyUserRow(
                     ValueUtilities.CGuid(row[0]),
                     ValueUtilities.CStr(row[1]).Trim(),
                     ValueUtilities.CStr(row[2]).Trim(),
@@ -297,10 +308,7 @@ namespace Polhem.Repository.System
                     ValueUtilities.CBool(row[4]))
                 {
                     IsProjection = ValueUtilities.CBool(row[5]),
-                    SessionStamp = hasPassword ? PasswordHasher.ComputeStamp(ValueUtilities.CStr(row[6])) : string.Empty,
-                });
-            }
-            return rows;
-        }
+                    SessionStamp = row.Table.Columns.Count > s_columns.Length ? PasswordHasher.ComputeStamp(ValueUtilities.CStr(row[6])) : string.Empty,
+                })];
     }
 }
