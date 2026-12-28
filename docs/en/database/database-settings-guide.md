@@ -698,11 +698,11 @@ none, have a DBA create them and continue with `db upgrade`.
 | SQLite | Creates the database file and its directory. An in-memory database has nothing to create. |
 | Oracle | Creates nothing: the schema is created by a DBA. |
 
-**SQL Server: turn on `READ_COMMITTED_SNAPSHOT`.** It is recommended for every database of a deployment. By default SQL
+**SQL Server: `READ_COMMITTED_SNAPSHOT`.** It is recommended for every database of a deployment. By default SQL
 Server locks what a query reads, so a list waits for a save in progress, and in rare cases one of the two fails with a
 deadlock. With the option on, a query reads the last committed version instead, as PostgreSQL, MySQL and Oracle do.
-`db create` does not set it. Run this for each database while no one uses it, because it ends the open transactions; row
-versions are kept in `tempdb`:
+`db create` turns it on for each database it creates. For one that exists already, created by an earlier version or by a DBA,
+run this while no one uses it, because it ends the open transactions; row versions are kept in `tempdb`:
 
 ```sql
 ALTER DATABASE [company] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;

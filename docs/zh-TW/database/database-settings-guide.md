@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: 1e066fce920e4b10b542104851ec4fa6b84c1732 -->
+<!-- source: en/database/database-settings-guide.md blob: 2510f969505f8c267ec33ec4bb322cde2adb2787 -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -679,9 +679,10 @@ dotnet run -- db seed-admin --company ACME
 | SQLite | 建立資料庫檔案與所在目錄。記憶體資料庫沒有東西要建立。 |
 | Oracle | 不建立任何東西：schema 由 DBA 建立。 |
 
-**SQL Server：開啟 `READ_COMMITTED_SNAPSHOT`。** 建議部署的每個資料庫都開啟。SQL Server 預設會鎖住查詢讀取的資料，所以清單會等待
+**SQL Server：`READ_COMMITTED_SNAPSHOT`。** 建議部署的每個資料庫都開啟。SQL Server 預設會鎖住查詢讀取的資料，所以清單會等待
 進行中的存檔，少數情況下其中一方會因死結而失敗。開啟後，查詢改讀最後一次 commit 的版本，與 PostgreSQL、MySQL、Oracle 相同。
-`db create` 不會設定它。請在沒有人使用時對每個資料庫執行下列指令，因為它會中止進行中的交易；資料列的舊版本存放在 `tempdb`：
+`db create` 會為它建立的資料庫開啟。資料庫若已存在（由較早的版本或 DBA 建立），請在沒有人使用時執行下列指令，
+因為它會中止進行中的交易；資料列的舊版本存放在 `tempdb`：
 
 ```sql
 ALTER DATABASE [company] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;

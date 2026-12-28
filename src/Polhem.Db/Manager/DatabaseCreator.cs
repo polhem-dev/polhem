@@ -69,6 +69,11 @@ namespace Polhem.Db.Manager
         /// concatenation safe is <see cref="ValidateDatabaseName"/>, called on the same value right
         /// before it. The existence probes compare a value rather than name an identifier, so they
         /// are parameterised.
+        /// <para>
+        /// A SQL Server database is created with <c>READ_COMMITTED_SNAPSHOT</c> on, so that a query does not wait for a save in
+        /// progress, as on the other engines. A database that already exists keeps its setting. When the engine creates the
+        /// database but refuses the option, the exception is thrown and the database stays.
+        /// </para>
         /// </remarks>
         public static DatabaseCreateResult EnsureExists(DatabaseType databaseType, DbProviderFactory provider, string connectionString)
         {
@@ -104,8 +109,7 @@ namespace Polhem.Db.Manager
             using var command = connection.CreateCommand();
             command.CommandText = databaseType switch
             {
-                // Guarded again in case another process created it after the probe.
-                DatabaseType.SQLServer => $"IF DB_ID(N'{databaseName}') IS NULL CREATE DATABASE {SqlSchemaSyntax.QuoteName(databaseName)}",
+                DatabaseType.SQLServer => GetSqlServerCreateStatement(databaseName),
                 DatabaseType.MySQL => $"CREATE DATABASE IF NOT EXISTS {MySqlSchemaSyntax.QuoteName(databaseName)}",
                 // PostgreSQL has no IF NOT EXISTS here and refuses the statement inside a transaction.
                 DatabaseType.PostgreSQL => $"CREATE DATABASE {PgSchemaSyntax.QuoteName(databaseName)}",
@@ -113,6 +117,15 @@ namespace Polhem.Db.Manager
             };
             command.ExecuteNonQuery();
             return DatabaseCreateResult.Created;
+        }
+
+        // Guarded again in case another process created it after the probe. The option is inside the guard, because setting it ends the
+        // open transactions of a database that is in use.
+        private static string GetSqlServerCreateStatement(string databaseName)
+        {
+            string name = SqlSchemaSyntax.QuoteName(databaseName);
+            return $"IF DB_ID(N'{databaseName}') IS NULL BEGIN CREATE DATABASE {name}; " +
+                $"ALTER DATABASE {name} SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE; END";
         }
 
         /// <summary>
