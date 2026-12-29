@@ -344,7 +344,7 @@ namespace Polhem.Db.Providers.Sqlite
         /// WARNING: both sides must go through <see cref="NormalizeDefaultText"/> before being
         /// compared. SQLite requires an expression default to be parenthesised in the DDL, so
         /// the framework built-in for the row id column is written as
-        /// <c>(hex(randomblob(16)))</c>, but <c>PRAGMA table_info</c> reports the inner
+        /// <c>(hex(randomblob(4))||...)</c>, but <c>PRAGMA table_info</c> reports the inner
         /// expression only. Comparing the raw forms marks every GUID column as different on
         /// every schema comparison, so the table never converges.
         /// </remarks>

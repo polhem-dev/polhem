@@ -23,7 +23,7 @@ CREATE TABLE "idem_gate_test" (
   "dt_null" DATE NULL,
   "dtm" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tm" VARCHAR(5) NOT NULL DEFAULT '',
-  "sys_rowid" UUID COLLATE NOCASE NOT NULL DEFAULT (hex(randomblob(16))),
+  "sys_rowid" UUID COLLATE NOCASE NOT NULL DEFAULT (hex(randomblob(4))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(6))),
   "g" UUID COLLATE NOCASE NOT NULL DEFAULT '00000000-0000-0000-0000-000000000000',
   "g_null" UUID COLLATE NOCASE NULL,
   "bin" BLOB NOT NULL
@@ -60,7 +60,7 @@ CREATE TABLE "tmp_idem_gate_test" (
   "dt_null" DATE NULL,
   "dtm" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tm" VARCHAR(5) NOT NULL DEFAULT '',
-  "sys_rowid" UUID COLLATE NOCASE NOT NULL DEFAULT (hex(randomblob(16))),
+  "sys_rowid" UUID COLLATE NOCASE NOT NULL DEFAULT (hex(randomblob(4))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(6))),
   "g" UUID COLLATE NOCASE NOT NULL DEFAULT '00000000-0000-0000-0000-000000000000',
   "g_null" UUID COLLATE NOCASE NULL,
   "bin" BLOB NOT NULL
@@ -106,7 +106,7 @@ CREATE TABLE "tmp_idem_gate_test" (
   "dt_null" DATE NULL,
   "dtm" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tm" VARCHAR(5) NOT NULL DEFAULT '',
-  "sys_rowid" UUID COLLATE NOCASE NOT NULL DEFAULT (hex(randomblob(16))),
+  "sys_rowid" UUID COLLATE NOCASE NOT NULL DEFAULT (hex(randomblob(4))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(6))),
   "g" UUID COLLATE NOCASE NOT NULL DEFAULT '00000000-0000-0000-0000-000000000000',
   "g_null" UUID COLLATE NOCASE NULL,
   "bin" BLOB NOT NULL

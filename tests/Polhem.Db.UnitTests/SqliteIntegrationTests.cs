@@ -198,7 +198,7 @@ namespace Polhem.Db.UnitTests
             var dbAccess = _fx.NewDbAccess(databaseId);
             const string tableName = "guid_create_test";
 
-            // On SQLite a Guid field carries a database-side default (hex(randomblob(16))), while the definition's
+            // On SQLite a Guid field carries a database-side default that generates the value, while the definition's
             // DefaultValue is an empty string. Unless both are normalized to the same form when read back, the
             // comparison would always mark the field for Upgrade and the table would never converge.
             var define = new TableSchema { TableName = tableName };
@@ -229,5 +229,56 @@ namespace Polhem.Db.UnitTests
             }
         }
 
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("SQLite upgrades a row id default without hyphens, keeps the rows, and a query by Guid finds a row the new default filled")]
+        public void Upgrade_RowIdDefaultWithoutHyphens_KeepsRowsAndWritesQueryableIds()
+        {
+            var databaseId = TestDbConventions.GetDatabaseId(DatabaseType.SQLite);
+            var connectionManager = _fx.GetRequiredService<IDbConnectionManager>();
+            var dbAccess = _fx.NewDbAccess(databaseId);
+            const string tableName = "rowid_default_test";
+
+            var define = new TableSchema { TableName = tableName };
+            define.Fields!.Add("sys_no", "No.", FieldDbType.AutoIncrement);
+            define.Fields!.Add("sys_rowid", "Row ID", FieldDbType.Guid);
+            define.Fields!.Add("name", "Name", FieldDbType.String, 50);
+            define.Indexes!.AddPrimaryKey("sys_no");
+
+            TableSchemaDiff Diff()
+            {
+                var real = new Polhem.Db.Providers.Sqlite.SqliteTableSchemaProvider(databaseId, connectionManager)
+                    .GetTableSchema(tableName);
+                return new TableSchemaComparer(define, real, DatabaseType.SQLite).CompareToDiff();
+            }
+            object? Scalar(string sql, params object[] values)
+                => dbAccess.Execute(new Polhem.Db.DbCommandSpec(Polhem.Db.DbCommandKind.Scalar, sql, values)).Scalar;
+            void Run(string sql)
+                => dbAccess.Execute(new Polhem.Db.DbCommandSpec(Polhem.Db.DbCommandKind.NonQuery, sql));
+
+            Run($"DROP TABLE IF EXISTS {tableName}");
+            try
+            {
+                // The table as schema format 4 and earlier created it.
+                Run($"CREATE TABLE {tableName} (sys_no INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "sys_rowid UUID COLLATE NOCASE NOT NULL DEFAULT (hex(randomblob(16))), " +
+                    "name VARCHAR(50) COLLATE NOCASE NOT NULL DEFAULT '')");
+                Run($"INSERT INTO {tableName} (name) VALUES ('old')");
+                var oldId = Scalar($"SELECT sys_rowid FROM {tableName} WHERE name = 'old'");
+
+                var orchestrator = new TableUpgradeOrchestrator(databaseId, connectionManager);
+                Assert.True(orchestrator.Execute(orchestrator.Plan(Diff()), databaseId));
+
+                Assert.Empty(Diff().Changes);
+                Assert.Equal(oldId, Scalar($"SELECT sys_rowid FROM {tableName} WHERE name = 'old'"));
+
+                Run($"INSERT INTO {tableName} (name) VALUES ('new')");
+                var newId = Guid.Parse((string)Scalar($"SELECT sys_rowid FROM {tableName} WHERE name = 'new'")!);
+                Assert.Equal("new", Scalar($"SELECT name FROM {tableName} WHERE sys_rowid = {{0}}", newId));
+            }
+            finally
+            {
+                Run($"DROP TABLE IF EXISTS {tableName}");
+            }
+        }
     }
 }

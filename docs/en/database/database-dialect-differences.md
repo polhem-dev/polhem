@@ -56,7 +56,7 @@ For a `NOT NULL` column with no explicit `DefaultValue`, each dialect emits its 
 | `Date` | `getutcdate()` | `(NOW() AT TIME ZONE 'UTC')` | `(UTC_DATE())` | `TRUNC(SYS_EXTRACT_UTC(SYSTIMESTAMP))` | `(datetime('now', 'start of day'))` |
 | `DateTime` | `getutcdate()` | `(NOW() AT TIME ZONE 'UTC')` | `(UTC_TIMESTAMP(6))` | `SYS_EXTRACT_UTC(SYSTIMESTAMP)` | `CURRENT_TIMESTAMP` |
 | `Guid` | `'00000000-0000-0000-0000-000000000000'` | `'00000000-0000-0000-0000-000000000000'` | `'00000000-0000-0000-0000-000000000000'` | `HEXTORAW('00000000000000000000000000000000')` | `'00000000-0000-0000-0000-000000000000'` |
-| `Guid` named `sys_rowid` | `newid()` | `gen_random_uuid()` | `(UUID())` | `SYS_GUID()` | `(hex(randomblob(16)))` |
+| `Guid` named `sys_rowid` | `newid()` | `gen_random_uuid()` | `(UUID())` | `SYS_GUID()` | random hex groups joined with hyphens |
 | `Binary`, `AutoIncrement` | *(none)* | *(none)* | *(none)* | *(none)* | *(none)* |
 
 SQL Server wraps whatever expression it emits in one more pair of parentheses (`DEFAULT (N'')`).
@@ -71,7 +71,7 @@ Notes:
 - **A `Date` default keeps only the day.** SQL Server's and PostgreSQL's `DATE` drop the time themselves; Oracle's `DATE` keeps it, so the instant is truncated with `TRUNC`, and SQLite, which has no date type, gets the text a saved date binds as (`yyyy-MM-dd 00:00:00`). A row that takes the default therefore matches a filter on its own day. A column that an earlier version of Polhem created on Oracle or SQLite carries the old default, which stored the time of day as well; it reads back as a difference, so the next upgrade changes it to the current default, in place on Oracle and by rebuilding the table on SQLite. The rows keep their values, including any time of day the old default stored.
 - **Only `sys_rowid` generates a GUID.** Every other `Guid` column is a reference (`user_rowid`, `dept_rowid`, `sys_master_rowid`) or a value the caller supplies, and the framework reads `Guid.Empty` as "no link". A row written without such a column (a seed, a hand-written INSERT, or an existing row that `ALTER TABLE ADD COLUMN` backfills) therefore gets the empty GUID, not a link to a row that does not exist.
 - **Guid columns created before Polhem 1.16** carry the generated default. The next upgrade moves them to the empty GUID: in place on SQL Server, PostgreSQL, MySQL and Oracle, by rebuilding the table on SQLite. The rows keep their values, so a row that took the old default still holds a GUID that points to nothing; the framework cannot tell which table a column refers to, so finding and clearing those values is left to the application.
-- **SQLite** has no native UUID generator; `hex(randomblob(16))` is a unique-but-not-strictly-v4 surrogate, sufficient for the row id.
+- **SQLite** has no native UUID generator. The default joins random hex digits with hyphens: unique but not strictly v4, which is sufficient for the row id. The hyphens matter, because SQLite compares a GUID as text and a `Guid` parameter has them.
 - **Boolean literals**: the framework's canonical form is `"1"` / `"0"`. PostgreSQL rejects those for a `BOOLEAN` column, so the PG dialect translates them to `TRUE` / `FALSE` at the SQL-emission boundary. All other dialects accept `1` / `0`.
 
 ### Explicit `DefaultValue`

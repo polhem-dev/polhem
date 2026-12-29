@@ -102,18 +102,19 @@ namespace Polhem.Db.UnitTests
         [Theory]
         // The form PRAGMA table_info actually reports: SQLite has stripped the outer parentheses, while the built-in
         // default still has them.
-        [InlineData("hex(randomblob(16))")]
+        [InlineData("hex(randomblob(4))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(6))")]
         // To be safe, the parenthesized input as is must normalize to the same result.
-        [InlineData("(hex(randomblob(16)))")]
+        [InlineData("(hex(randomblob(4))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(6)))")]
         [DisplayName("SQLite ParseDefaultValue normalizes the built-in Guid default to an empty string (with or without outer parentheses)")]
         public void ParseDefaultValue_GuidBuiltinDefault_ReturnsEmpty(string raw)
         {
-            // The built-in default (hex(randomblob(16))) needs the parentheses in DDL to be a valid SQLite expression
+            // The built-in default of the row id needs the parentheses in DDL to be a valid SQLite expression
             // default, but PRAGMA table_info reports only the expression inside them. Only after normalizing both sides
             // can they be found equal to the built-in default; otherwise every schema comparison would mark the Guid
             // field for Upgrade and never converge.
             var result = SqliteTableSchemaProvider.ParseDefaultValue(
-                raw, FieldDbType.Guid, "(hex(randomblob(16)))");
+                raw, FieldDbType.Guid,
+                "(hex(randomblob(4))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(6)))");
             Assert.Equal(string.Empty, result);
         }
 

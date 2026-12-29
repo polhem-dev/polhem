@@ -23,7 +23,7 @@
         <FormField FieldName="sys_no" Caption="Sequence No." DbType="AutoIncrement" Visible="false" />
         <FormField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" Visible="false" />
         <FormField FieldName="sys_id" Caption="Login Id" DbType="String" MaxLength="20" Required="true" />
-        <FormField FieldName="sys_name" Caption="Name" DbType="String" MaxLength="20" Required="true" />
+        <FormField FieldName="sys_name" Caption="Name" DbType="String" MaxLength="50" Required="true" />
         <FormField FieldName="email" Caption="Email" DbType="String" MaxLength="100" />
         <FormField FieldName="enabled" Caption="Enabled" DbType="Boolean" ControlType="CheckEdit" DefaultValueExpression="true" />
         <FormField FieldName="culture" Caption="Language" DbType="String" MaxLength="10" ControlType="DropDownEdit" LangEnumName="UserCulture">

@@ -1,8 +1,8 @@
 -- Two roles for the company `northwind`: a clerk who keeps the master data in view and enters orders, and a
 -- viewer who may only read. Run it with the site stopped: sqlite3 northwind.db < roles.sql
 -- It can run again: it first removes what it wrote before.
--- The row ids are written out because SQLite's column default has no hyphens, and the Role form would not find such
--- a row.
+-- The row ids have hyphens, as the framework writes them: SQLite compares them as text, and the Role form would not
+-- find a row whose id is written another way.
 
 -- #region roles
 DELETE FROM st_role_grant WHERE sys_company_id = 'northwind' AND role_id IN ('Clerk', 'Viewer');

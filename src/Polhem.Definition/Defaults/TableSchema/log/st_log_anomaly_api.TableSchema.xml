@@ -37,5 +37,10 @@
 				<IndexField FieldName="anomaly_kind" />
 			</IndexFields>
 		</DbTableIndex>
+		<DbTableIndex Name="ix_st_log_anomaly_api_log_time">
+			<IndexFields>
+				<IndexField FieldName="log_time" />
+			</IndexFields>
+		</DbTableIndex>
 	</Indexes>
 </TableSchema>

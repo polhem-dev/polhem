@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: d27201fc6fe7f0fa5e72397f93325cea280bfc2a -->
+<!-- source: en/security/permission-authorization.md blob: 8ab2ccdf10ecf1d0c6c6081da210e208f72185c0 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -140,7 +140,7 @@ INSERT INTO st_user_role (sys_company_id, user_rowid, role_id) VALUES ('acme', '
 
 `scope = Inherit (0)` → 取 model 該 action 的預設（第 1 節）。
 
-這樣寫入的資料列就會生效，但 `Role` 表單是以 `sys_master_rowid`（角色的 `sys_rowid`）列出角色的授權與使用者，要在表單中維護的資料列請一併寫入這個欄位。在 SQLite 上還要自行寫入 `sys_rowid`，使用大寫並包含連字號：該欄位的預設值沒有連字號，表單會找不到這樣的資料列。完整的指令碼見[教學第 5 章](../tutorials/05-permissions.md)。
+這樣寫入的資料列就會生效，但 `Role` 表單是以 `sys_master_rowid`（角色的 `sys_rowid`）列出角色的授權與使用者，要在表單中維護的資料列請一併寫入這個欄位。在 SQLite 上自行寫入 `sys_rowid` 時，請和框架一樣使用大寫並包含連字號：SQLite 以文字比對 row id。完整的指令碼見[教學第 5 章](../tutorials/05-permissions.md)。
 
 新部署一開始只有一個角色：`db seed-admin` 會在它建立的公司裡建立 `Administrator`，指派給它建立的使用者，並授予每個
 model 的每個動作，範圍一律為 `All`（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。其他角色都由你自行建立。

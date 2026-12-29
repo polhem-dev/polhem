@@ -199,9 +199,11 @@ namespace Polhem.Tests.Shared
                 case DatabaseType.PostgreSQL:
                     return ("gen_random_uuid()", "(NOW() AT TIME ZONE 'UTC')");
                 case DatabaseType.SQLite:
-                    // SQLite has no native UUID generator; hex(randomblob(16)) is unique enough
-                    // for seed data even though it isn't a v4 UUID. Its CURRENT_TIMESTAMP is UTC.
-                    return ("hex(randomblob(16))", "CURRENT_TIMESTAMP");
+                    // SQLite has no native UUID generator; random hex digits are unique enough for seed data
+                    // even though they are no v4 UUID. The hyphens make a query by `Guid` match them.
+                    // Its CURRENT_TIMESTAMP is UTC.
+                    return ("hex(randomblob(4))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(6))",
+                        "CURRENT_TIMESTAMP");
                 case DatabaseType.MySQL:
                     return ("UUID()", "UTC_TIMESTAMP(6)");
                 case DatabaseType.Oracle:
