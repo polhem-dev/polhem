@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using Polhem.UI.Avalonia.Controls.Editors;
 using Polhem.UI.Avalonia.Controls;
 
 namespace Polhem.UI.Avalonia.UnitTests.Controls
@@ -47,7 +48,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
             };
             var row = Row(grid, nameof(PropertyGridSample.Name));
 
-            Assert.IsType<ComboBox>(row.Editor);
+            Assert.IsType<WheelSafeComboBox>(row.Editor);
             Assert.NotNull(row.ValueEditorButton);
         }
 

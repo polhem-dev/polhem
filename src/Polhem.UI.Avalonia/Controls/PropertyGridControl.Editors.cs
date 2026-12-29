@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Polhem.Definition.Language;
+using Polhem.UI.Avalonia.Controls.Editors;
 
 namespace Polhem.UI.Avalonia.Controls
 {
@@ -44,12 +45,12 @@ namespace Polhem.UI.Avalonia.Controls
             Control editor = kind switch
             {
                 PropertyGridEditorKind.Boolean => new CheckBox { IsEnabled = !isReadOnly, VerticalAlignment = VerticalAlignment.Center },
-                PropertyGridEditorKind.Choice => new ComboBox
+                PropertyGridEditorKind.Choice => new WheelSafeComboBox
                 {
                     ItemsSource = PropertyGridMetadata.GetChoices(property),
                     IsEnabled = !isReadOnly,
                 },
-                PropertyGridEditorKind.Suggestion => new ComboBox
+                PropertyGridEditorKind.Suggestion => new WheelSafeComboBox
                 {
                     ItemsSource = suggestions,
                     IsEditable = true,

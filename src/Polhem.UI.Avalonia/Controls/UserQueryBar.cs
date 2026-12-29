@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Polhem.Api.Contracts.Form;
 using Polhem.Core;
 using Polhem.Definition.Language;
+using Polhem.UI.Avalonia.Controls.Editors;
 
 namespace Polhem.UI.Avalonia.Controls
 {
@@ -39,7 +40,7 @@ namespace Polhem.UI.Avalonia.Controls
             _connector = connector ?? throw new ArgumentNullException(nameof(connector));
             SerializeCurrent = serializeCurrent ?? throw new ArgumentNullException(nameof(serializeCurrent));
 
-            _picker = new ComboBox
+            _picker = new WheelSafeComboBox
             {
                 PlaceholderText = UIText.Get(PolhemUIText.UserQueryNone),
                 HorizontalAlignment = HorizontalAlignment.Stretch,

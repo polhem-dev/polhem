@@ -8,6 +8,7 @@ using Polhem.Definition.Collections;
 using Polhem.Definition.Forms;
 using Polhem.Definition.Language;
 using Polhem.Definition.Settings;
+using Polhem.UI.Avalonia.Controls.Editors;
 using Polhem.UI.Avalonia.Controls;
 
 namespace Polhem.UI.Avalonia.UnitTests.Controls
@@ -103,7 +104,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
             var sample = new PropertyGridSample();
             var grid = new PropertyGridControl { SelectedObject = sample };
 
-            Assert.IsType<ComboBox>(Row(grid, nameof(PropertyGridSample.Mode)).Editor).SelectedItem =
+            Assert.IsType<WheelSafeComboBox>(Row(grid, nameof(PropertyGridSample.Mode)).Editor).SelectedItem =
                 PropertyGridSample.SampleMode.Second;
 
             Assert.Equal(PropertyGridSample.SampleMode.Second, sample.Mode);
@@ -292,7 +293,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
                 SelectedObject = sample,
             };
             var row = Row(grid, nameof(PropertyGridSample.Name));
-            var comboBox = Assert.IsType<ComboBox>(row.Editor);
+            var comboBox = Assert.IsType<WheelSafeComboBox>(row.Editor);
             var changes = 0;
             grid.PropertyValueChanged += (_, _) => changes++;
 
@@ -318,7 +319,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
         {
             var rule = new PermissionRule(PermissionActions.Read);
             var grid = new PropertyGridControl { SelectedObject = rule };
-            var comboBox = Assert.IsType<ComboBox>(Row(grid, nameof(PermissionRule.Action)).Editor);
+            var comboBox = Assert.IsType<WheelSafeComboBox>(Row(grid, nameof(PermissionRule.Action)).Editor);
 
             comboBox.SelectedItem = PermissionActions.Delete;
 
