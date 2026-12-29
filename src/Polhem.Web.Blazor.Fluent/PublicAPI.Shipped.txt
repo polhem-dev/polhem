@@ -1,8 +1,12 @@
 #nullable enable
+Polhem.Web.Blazor.Fluent.Components.CompanyAccessDialog
+Polhem.Web.Blazor.Fluent.Components.CompanyAccessDialog.CompanyAccessDialog() -> void
 Polhem.Web.Blazor.Fluent.Components.ConfirmDialog
 Polhem.Web.Blazor.Fluent.Components.ConfirmDialog.ConfirmDialog() -> void
 Polhem.Web.Blazor.Fluent.Components.FormPage
 Polhem.Web.Blazor.Fluent.Components.FormPage.FormPage() -> void
+Polhem.Web.Blazor.Fluent.Components.GroupAccountsPage
+Polhem.Web.Blazor.Fluent.Components.GroupAccountsPage.GroupAccountsPage() -> void
 Polhem.Web.Blazor.Fluent.Components.NamePromptDialog
 Polhem.Web.Blazor.Fluent.Components.NamePromptDialog.NamePromptDialog() -> void
 Polhem.Web.Blazor.Fluent.Components.PasswordDialog
@@ -67,6 +71,10 @@ Polhem.Web.Blazor.Fluent.Controls.GridControl.GridControl() -> void
 Polhem.Web.Blazor.Fluent.Controls.UserQueryBar
 Polhem.Web.Blazor.Fluent.Controls.UserQueryBar.UserQueryBar() -> void
 Polhem.Web.Blazor.Fluent.DependencyInjection.PolhemFluentServiceCollectionExtensions
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddCompanyDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddCompanyDialog.PolhemShellAddCompanyDialog() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddTenantDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddTenantDialog.PolhemShellAddTenantDialog() -> void
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellApiKeyExpiryDialog
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellApiKeyExpiryDialog.PolhemShellApiKeyExpiryDialog() -> void
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellApiKeys
@@ -75,6 +83,14 @@ Polhem.Web.Blazor.Fluent.Shell.PolhemShellAuditLog
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellAuditLog.PolhemShellAuditLog() -> void
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellChangePassword
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellChangePassword.PolhemShellChangePassword() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellChangeTenantDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellChangeTenantDialog.PolhemShellChangeTenantDialog() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellCompanies
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellCompanies.PolhemShellCompanies() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellEditTenantDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellEditTenantDialog.PolhemShellEditTenantDialog() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellHeadCompanyDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellHeadCompanyDialog.PolhemShellHeadCompanyDialog() -> void
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellIssueApiKeyDialog
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellIssueApiKeyDialog.PolhemShellIssueApiKeyDialog() -> void
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellLayout
@@ -85,8 +101,12 @@ Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorConsole
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorConsole.PolhemShellOperatorConsole() -> void
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorSignIn
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorSignIn.PolhemShellOperatorSignIn() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellRenameCompanyDialog
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellRenameCompanyDialog.PolhemShellRenameCompanyDialog() -> void
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellSignIn
 Polhem.Web.Blazor.Fluent.Shell.PolhemShellSignIn.PolhemShellSignIn() -> void
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellTenants
+Polhem.Web.Blazor.Fluent.Shell.PolhemShellTenants.PolhemShellTenants() -> void
 Polhem.Web.Blazor.Fluent.Theming.PolhemFluentProviders
 Polhem.Web.Blazor.Fluent.Theming.PolhemFluentProviders.IsDarkMode.get -> bool?
 Polhem.Web.Blazor.Fluent.Theming.PolhemFluentProviders.IsDarkMode.set -> void
@@ -100,8 +120,10 @@ override Polhem.Web.Blazor.Fluent.Theming.PolhemFluentProviders.OnAfterRenderAsy
 static Polhem.Web.Blazor.Fluent.DependencyInjection.PolhemFluentServiceCollectionExtensions.AddPolhemFluent(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 virtual Polhem.Web.Blazor.Fluent.Controls.Editors.DateEdit.ModifierClass.get -> string!
 virtual Polhem.Web.Blazor.Fluent.Controls.Editors.DateEdit.View.get -> Microsoft.FluentUI.AspNetCore.Components.CalendarViews
+~override Polhem.Web.Blazor.Fluent.Components.CompanyAccessDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Components.ConfirmDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Components.FormPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Components.GroupAccountsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Components.NamePromptDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Components.PasswordDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Components.PolhemDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
@@ -126,14 +148,22 @@ virtual Polhem.Web.Blazor.Fluent.Controls.Editors.DateEdit.View.get -> Microsoft
 ~override Polhem.Web.Blazor.Fluent.Controls.GridColumnFilter.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Controls.GridControl.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Controls.UserQueryBar.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellAddTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellApiKeyExpiryDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellApiKeys.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellAuditLog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellChangePassword.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellChangeTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellCompanies.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellEditTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellHeadCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellIssueApiKeyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellLayout.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellNavMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorConsole.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellOperatorSignIn.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellRenameCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellSignIn.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Fluent.Shell.PolhemShellTenants.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Fluent.Theming.PolhemFluentProviders.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

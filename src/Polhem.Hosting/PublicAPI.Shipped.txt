@@ -13,8 +13,14 @@ Polhem.Hosting.Database.AdministratorSeed.CompanyName.get -> string!
 Polhem.Hosting.Database.AdministratorSeed.CompanyName.set -> void
 Polhem.Hosting.Database.AdministratorSeed.DefaultCurrency.get -> string!
 Polhem.Hosting.Database.AdministratorSeed.DefaultCurrency.set -> void
+Polhem.Hosting.Database.AdministratorSeed.IsHeadCompany.get -> bool
+Polhem.Hosting.Database.AdministratorSeed.IsHeadCompany.set -> void
 Polhem.Hosting.Database.AdministratorSeed.Password.get -> string!
 Polhem.Hosting.Database.AdministratorSeed.Password.set -> void
+Polhem.Hosting.Database.AdministratorSeed.TenantId.get -> string!
+Polhem.Hosting.Database.AdministratorSeed.TenantId.set -> void
+Polhem.Hosting.Database.AdministratorSeed.TenantName.get -> string!
+Polhem.Hosting.Database.AdministratorSeed.TenantName.set -> void
 Polhem.Hosting.Database.AdministratorSeed.UserId.get -> string!
 Polhem.Hosting.Database.AdministratorSeed.UserId.set -> void
 Polhem.Hosting.Database.AdministratorSeed.UserName.get -> string!
@@ -31,6 +37,10 @@ Polhem.Hosting.Database.AdministratorSeedResult.CompanyCreated.get -> bool
 Polhem.Hosting.Database.AdministratorSeedResult.CompanyCreated.init -> void
 Polhem.Hosting.Database.AdministratorSeedResult.CompanyDatabaseId.get -> string!
 Polhem.Hosting.Database.AdministratorSeedResult.CompanyDatabaseId.init -> void
+Polhem.Hosting.Database.AdministratorSeedResult.TenantCreated.get -> bool
+Polhem.Hosting.Database.AdministratorSeedResult.TenantCreated.init -> void
+Polhem.Hosting.Database.AdministratorSeedResult.TenantId.get -> string!
+Polhem.Hosting.Database.AdministratorSeedResult.TenantId.init -> void
 Polhem.Hosting.Database.AdministratorSeedResult.UserCreated.get -> bool
 Polhem.Hosting.Database.AdministratorSeedResult.UserCreated.init -> void
 Polhem.Hosting.Database.CompanyRowAssignment
@@ -43,6 +53,14 @@ Polhem.Hosting.Database.CompanyRowAssignment.Rows.get -> int
 Polhem.Hosting.Database.CompanyRowAssignment.Rows.init -> void
 Polhem.Hosting.Database.CompanyRowAssignment.TableName.get -> string!
 Polhem.Hosting.Database.CompanyRowAssignment.TableName.init -> void
+Polhem.Hosting.Database.CompanyTenantAssignment
+Polhem.Hosting.Database.CompanyTenantAssignment.CompanyId.get -> string!
+Polhem.Hosting.Database.CompanyTenantAssignment.CompanyId.init -> void
+Polhem.Hosting.Database.CompanyTenantAssignment.CompanyTenantAssignment() -> void
+Polhem.Hosting.Database.CompanyTenantAssignment.DatabaseId.get -> string!
+Polhem.Hosting.Database.CompanyTenantAssignment.DatabaseId.init -> void
+Polhem.Hosting.Database.CompanyTenantAssignment.TenantId.get -> string!
+Polhem.Hosting.Database.CompanyTenantAssignment.TenantId.init -> void
 Polhem.Hosting.Database.DataDirectory
 Polhem.Hosting.Database.DatabaseCheckEntry
 Polhem.Hosting.Database.DatabaseCheckEntry.DatabaseCheckEntry() -> void
@@ -139,6 +157,8 @@ Polhem.Hosting.Database.TableUpgradeReport.Succeeded.get -> bool
 Polhem.Hosting.Database.TableUpgradeReport.TableUpgradeReport() -> void
 Polhem.Hosting.Database.TableUpgradeReport.Tables.get -> System.Collections.Generic.IReadOnlyList<Polhem.Hosting.Database.TableUpgradeEntry!>!
 Polhem.Hosting.Database.TableUpgradeReport.Tables.init -> void
+Polhem.Hosting.Database.TableUpgradeReport.TenantAssignments.get -> System.Collections.Generic.IReadOnlyList<Polhem.Hosting.Database.CompanyTenantAssignment!>!
+Polhem.Hosting.Database.TableUpgradeReport.TenantAssignments.init -> void
 Polhem.Hosting.Database.TableUpgradeRequest
 Polhem.Hosting.Database.TableUpgradeRequest.DryRun.get -> bool
 Polhem.Hosting.Database.TableUpgradeRequest.DryRun.init -> void

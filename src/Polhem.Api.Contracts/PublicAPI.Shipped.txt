@@ -122,10 +122,17 @@ Polhem.Api.Contracts.Form.IFormApiConnector.ProgId.get -> string!
 Polhem.Api.Contracts.Form.IFormApiConnector.SaveAsync(System.Data.DataSet! dataSet, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.ISaveResponse!>!
 Polhem.Api.Contracts.Form.IFormApiConnectorFactory
 Polhem.Api.Contracts.Form.IFormApiConnectorFactory.Create(string! progId) -> Polhem.Api.Contracts.Form.IFormApiConnector!
+Polhem.Api.Contracts.Form.IGetCompanyAccessRequest
+Polhem.Api.Contracts.Form.IGetCompanyAccessRequest.RowId.get -> System.Guid
+Polhem.Api.Contracts.Form.IGetCompanyAccessResponse
+Polhem.Api.Contracts.Form.IGetCompanyAccessResponse.Companies.get -> System.Collections.Generic.List<Polhem.Definition.Identity.AccountCompanyAccess!>!
 Polhem.Api.Contracts.Form.IGetDataRequest
 Polhem.Api.Contracts.Form.IGetDataRequest.RowId.get -> System.Guid
 Polhem.Api.Contracts.Form.IGetDataResponse
 Polhem.Api.Contracts.Form.IGetDataResponse.DataSet.get -> System.Data.DataSet?
+Polhem.Api.Contracts.Form.IGetGroupAccountsRequest
+Polhem.Api.Contracts.Form.IGetGroupAccountsResponse
+Polhem.Api.Contracts.Form.IGetGroupAccountsResponse.Accounts.get -> System.Collections.Generic.List<Polhem.Definition.Identity.GroupAccountSummary!>!
 Polhem.Api.Contracts.Form.IGetListRequest
 Polhem.Api.Contracts.Form.IGetListRequest.Filter.get -> Polhem.Definition.Filters.FilterNode?
 Polhem.Api.Contracts.Form.IGetListRequest.Paging.get -> Polhem.Definition.Paging.PagingOptions?
@@ -147,6 +154,11 @@ Polhem.Api.Contracts.Form.IGetUserQueriesRequest
 Polhem.Api.Contracts.Form.IGetUserQueriesResponse
 Polhem.Api.Contracts.Form.IGetUserQueriesResponse.DefaultRowId.get -> System.Guid
 Polhem.Api.Contracts.Form.IGetUserQueriesResponse.Table.get -> System.Data.DataTable?
+Polhem.Api.Contracts.Form.IGroupAccessConnector
+Polhem.Api.Contracts.Form.IGroupAccessConnector.GetCompanyAccessAsync(System.Guid rowId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.IGetCompanyAccessResponse!>!
+Polhem.Api.Contracts.Form.IGroupAccessConnector.GetGroupAccountsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.IGetGroupAccountsResponse!>!
+Polhem.Api.Contracts.Form.IGroupAccessConnector.SetCompanyAccessAsync(System.Guid rowId, System.Collections.Generic.IEnumerable<string!>! addedCompanyIds, System.Collections.Generic.IEnumerable<string!>! removedCompanyIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.ISetCompanyAccessResponse!>!
+Polhem.Api.Contracts.Form.IGroupAccessConnector.SetGroupAccountEnabledAsync(System.Guid rowId, bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.ISetGroupAccountEnabledResponse!>!
 Polhem.Api.Contracts.Form.IResetUserPasswordRequest
 Polhem.Api.Contracts.Form.IResetUserPasswordRequest.NewPassword.get -> string!
 Polhem.Api.Contracts.Form.IResetUserPasswordRequest.RowId.get -> System.Guid
@@ -163,10 +175,19 @@ Polhem.Api.Contracts.Form.ISaveUserQueryRequest.Name.get -> string!
 Polhem.Api.Contracts.Form.ISaveUserQueryRequest.RowId.get -> System.Guid
 Polhem.Api.Contracts.Form.ISaveUserQueryResponse
 Polhem.Api.Contracts.Form.ISaveUserQueryResponse.RowId.get -> System.Guid
+Polhem.Api.Contracts.Form.ISetCompanyAccessRequest
+Polhem.Api.Contracts.Form.ISetCompanyAccessRequest.AddedCompanyIds.get -> string![]!
+Polhem.Api.Contracts.Form.ISetCompanyAccessRequest.RemovedCompanyIds.get -> string![]!
+Polhem.Api.Contracts.Form.ISetCompanyAccessRequest.RowId.get -> System.Guid
+Polhem.Api.Contracts.Form.ISetCompanyAccessResponse
 Polhem.Api.Contracts.Form.ISetDefaultUserQueryRequest
 Polhem.Api.Contracts.Form.ISetDefaultUserQueryRequest.RowId.get -> System.Guid
 Polhem.Api.Contracts.Form.ISetDefaultUserQueryResponse
 Polhem.Api.Contracts.Form.ISetDefaultUserQueryResponse.DefaultRowId.get -> System.Guid
+Polhem.Api.Contracts.Form.ISetGroupAccountEnabledRequest
+Polhem.Api.Contracts.Form.ISetGroupAccountEnabledRequest.Enabled.get -> bool
+Polhem.Api.Contracts.Form.ISetGroupAccountEnabledRequest.RowId.get -> System.Guid
+Polhem.Api.Contracts.Form.ISetGroupAccountEnabledResponse
 Polhem.Api.Contracts.Form.IUserPasswordConnector
 Polhem.Api.Contracts.Form.IUserPasswordConnector.ResetUserPasswordAsync(System.Guid rowId, string! newPassword, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Api.Contracts.Form.IResetUserPasswordResponse!>!
 Polhem.Api.Contracts.Form.IUserQueryConnector
@@ -177,11 +198,26 @@ Polhem.Api.Contracts.Form.IUserQueryConnector.SetDefaultUserQueryAsync(System.Gu
 Polhem.Api.Contracts.IExecFuncRequest
 Polhem.Api.Contracts.IExecFuncRequest.FuncId.get -> string!
 Polhem.Api.Contracts.IExecFuncResponse
+Polhem.Api.Contracts.System.IAddCompanyRequest
+Polhem.Api.Contracts.System.IAddCompanyRequest.AdministratorId.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.AdministratorName.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.AdministratorPassword.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.CompanyDatabaseId.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.CompanyId.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.CompanyName.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyRequest.TenantId.get -> string!
+Polhem.Api.Contracts.System.IAddCompanyResponse
+Polhem.Api.Contracts.System.IAddCompanyResponse.CompanyId.get -> string!
 Polhem.Api.Contracts.System.IAddOperatorRequest
 Polhem.Api.Contracts.System.IAddOperatorRequest.OperatorId.get -> string!
 Polhem.Api.Contracts.System.IAddOperatorRequest.OperatorName.get -> string!
 Polhem.Api.Contracts.System.IAddOperatorRequest.Password.get -> string!
 Polhem.Api.Contracts.System.IAddOperatorResponse
+Polhem.Api.Contracts.System.IAddTenantRequest
+Polhem.Api.Contracts.System.IAddTenantRequest.TenantId.get -> string!
+Polhem.Api.Contracts.System.IAddTenantRequest.TenantName.get -> string!
+Polhem.Api.Contracts.System.IAddTenantResponse
+Polhem.Api.Contracts.System.IAddTenantResponse.TenantId.get -> string!
 Polhem.Api.Contracts.System.IChangeOperatorPasswordRequest
 Polhem.Api.Contracts.System.IChangeOperatorPasswordRequest.CurrentPassword.get -> string!
 Polhem.Api.Contracts.System.IChangeOperatorPasswordRequest.NewPassword.get -> string!
@@ -241,6 +277,15 @@ Polhem.Api.Contracts.System.IGetLanguageResponse.Xml.get -> string?
 Polhem.Api.Contracts.System.IListApiKeysRequest
 Polhem.Api.Contracts.System.IListApiKeysResponse
 Polhem.Api.Contracts.System.IListApiKeysResponse.ApiKeys.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Security.ApiKeySummary!>!
+Polhem.Api.Contracts.System.IListCompaniesRequest
+Polhem.Api.Contracts.System.IListCompaniesResponse
+Polhem.Api.Contracts.System.IListCompaniesResponse.AvailableDatabaseIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Polhem.Api.Contracts.System.IListCompaniesResponse.Companies.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.CompanySummary!>!
+Polhem.Api.Contracts.System.IListCompaniesResponse.IsMultiTenant.get -> bool
+Polhem.Api.Contracts.System.IListTenantsRequest
+Polhem.Api.Contracts.System.IListTenantsResponse
+Polhem.Api.Contracts.System.IListTenantsResponse.IsMultiTenant.get -> bool
+Polhem.Api.Contracts.System.IListTenantsResponse.Tenants.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.TenantSummary!>!
 Polhem.Api.Contracts.System.ILoginRequest
 Polhem.Api.Contracts.System.ILoginRequest.ClientPublicKey.get -> string!
 Polhem.Api.Contracts.System.ILoginRequest.CompanyId.get -> string!
@@ -282,6 +327,14 @@ Polhem.Api.Contracts.System.IPingResponse.ServerTime.get -> System.DateTime
 Polhem.Api.Contracts.System.IPingResponse.Status.get -> string!
 Polhem.Api.Contracts.System.IPingResponse.TraceId.get -> string?
 Polhem.Api.Contracts.System.IPingResponse.Version.get -> string?
+Polhem.Api.Contracts.System.IRenameCompanyRequest
+Polhem.Api.Contracts.System.IRenameCompanyRequest.CompanyId.get -> string!
+Polhem.Api.Contracts.System.IRenameCompanyRequest.CompanyName.get -> string!
+Polhem.Api.Contracts.System.IRenameCompanyResponse
+Polhem.Api.Contracts.System.IRenameTenantRequest
+Polhem.Api.Contracts.System.IRenameTenantRequest.TenantId.get -> string!
+Polhem.Api.Contracts.System.IRenameTenantRequest.TenantName.get -> string!
+Polhem.Api.Contracts.System.IRenameTenantResponse
 Polhem.Api.Contracts.System.IResetOperatorPasswordRequest
 Polhem.Api.Contracts.System.IResetOperatorPasswordRequest.OperatorId.get -> string!
 Polhem.Api.Contracts.System.IResetOperatorPasswordRequest.Password.get -> string!
@@ -308,3 +361,15 @@ Polhem.Api.Contracts.System.ISetApiKeyExpiryRequest.SysId.get -> string!
 Polhem.Api.Contracts.System.ISetApiKeyExpiryResponse
 Polhem.Api.Contracts.System.ISetApiKeyExpiryResponse.ExpiredAt.get -> System.DateTime?
 Polhem.Api.Contracts.System.ISetApiKeyExpiryResponse.SysId.get -> string!
+Polhem.Api.Contracts.System.ISetCompanyEnabledRequest
+Polhem.Api.Contracts.System.ISetCompanyEnabledRequest.CompanyId.get -> string!
+Polhem.Api.Contracts.System.ISetCompanyEnabledRequest.Enabled.get -> bool
+Polhem.Api.Contracts.System.ISetCompanyEnabledResponse
+Polhem.Api.Contracts.System.ISetCompanyTenantRequest
+Polhem.Api.Contracts.System.ISetCompanyTenantRequest.CompanyId.get -> string!
+Polhem.Api.Contracts.System.ISetCompanyTenantRequest.TenantId.get -> string!
+Polhem.Api.Contracts.System.ISetCompanyTenantResponse
+Polhem.Api.Contracts.System.ISetTenantHeadCompanyRequest
+Polhem.Api.Contracts.System.ISetTenantHeadCompanyRequest.HeadCompanyId.get -> string!
+Polhem.Api.Contracts.System.ISetTenantHeadCompanyRequest.TenantId.get -> string!
+Polhem.Api.Contracts.System.ISetTenantHeadCompanyResponse

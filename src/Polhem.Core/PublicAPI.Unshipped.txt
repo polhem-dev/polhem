@@ -1,4 +1,1 @@
 #nullable enable
-Polhem.Core.ISysInfoConfiguration.IsMultiTenant.get -> bool
-Polhem.Core.ISysInfoConfiguration.IsMultiTenant.set -> void
-static Polhem.Core.SysInfo.IsMultiTenant.get -> bool
