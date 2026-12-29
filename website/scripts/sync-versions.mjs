@@ -5,11 +5,11 @@
 // is `true` (or a count, to list another number of them): the deployment and the pull request check set it
 // (.github/workflows/docs-*.yml). Without it the site has only the current documents, which is what `npm start` wants.
 //
-// No release tag holds the site itself, so a released version is the `docs/` of its tag shown in the current site: this
-// script extracts each tag's files into generated/versions/<tag>/ and runs sync-docs.mjs over them. Nothing it writes is
-// tracked by git: versions.json, versioned_docs/, versioned_sidebars/ and the zh-TW copies are rewritten on every run,
-// and removed when DOCS_VERSIONS is not set. docusaurus.config.js reads versions.json to give each version its label
-// and path. Only the current documents have the API reference and llms.txt.
+// The site itself always comes from the current checkout, also where a tag holds a copy of it: a released version is the
+// `docs/` of its tag shown in the current site. This script extracts each tag's files into generated/versions/<tag>/ and
+// runs sync-docs.mjs over them. Nothing it writes is tracked by git: versions.json, versioned_docs/, versioned_sidebars/
+// and the zh-TW copies are rewritten on every run, and removed when DOCS_VERSIONS is not set. docusaurus.config.js reads
+// versions.json to give each version its label and path. The API reference is generated for the current checkout alone.
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

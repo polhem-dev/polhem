@@ -6,13 +6,13 @@ const repoUrl = 'https://github.com/polhem-dev/polhem';
 const siteUrl = 'https://docs.polhem.dev';
 const baseUrl = '/polhem/';
 
-// The order of the documents in llms.txt and llms-full.txt: the index, getting started and the tutorials first, the
+// The order of the documents of one version in an llms file: the index, getting started and the tutorials first, the
 // release notes last.
-const llmsOrder = [
-  'generated/docs/README.md',
-  'generated/docs/getting-started/**',
-  'generated/docs/tutorials/**',
-  'generated/docs/!(changelogs)/**',
+const llmsOrder = (docsDir) => [
+  `${docsDir}/README.md`,
+  `${docsDir}/getting-started/**`,
+  `${docsDir}/tutorials/**`,
+  `${docsDir}/!(changelogs)/**`,
 ];
 
 // The API reference (scripts/sync-api.mjs) is English only, so its docs instance is built in the English locale
@@ -23,8 +23,8 @@ const buildsApi = (process.env.DOCUSAURUS_CURRENT_LOCALE ?? apiLocale) === apiLo
 // The released versions of the documents, newest first, written by scripts/sync-versions.mjs from the release tags (none
 // unless DOCS_VERSIONS is set; the site lists the latest release only). The latest release is the default at /docs, so
 // a reader sees the documents of the packages on NuGet. The current documents of main, which may describe what is not
-// released yet, are built too, at /docs/next under a banner that says so, because the tutorials exist in them alone;
-// they are not offered in a version menu. An older release, when more are listed, is at /docs/<major.minor> under a
+// released yet, are built too, at /docs/next under a banner that says so; one footer link leads to them, and they are not
+// offered in a version menu. An older release, when more are listed, is at /docs/<major.minor> under a
 // banner that says it is an older version. Without releases the current documents are the only version, at /docs.
 const versionsFile = new URL('./versions.json', import.meta.url);
 const releases = fs.existsSync(versionsFile) ? JSON.parse(fs.readFileSync(versionsFile, 'utf8')) : [];
@@ -41,10 +41,10 @@ const docsVersions = {
     ]),
   ),
 };
-// Where the current documents are served, relative to the base URL. The tutorials exist in them alone (no release tag
-// holds them yet), so every link to the tutorials goes there.
+// Where the current documents are served, relative to the base URL.
 const currentDocsRoute = latestRelease ? 'docs/next' : 'docs';
-const tutorialsPath = `/${currentDocsRoute}/tutorials`;
+// The folder of the documents served at /docs, which llms.txt and llms-full.txt list.
+const defaultDocsDir = latestRelease ? `versioned_docs/version-${latestRelease}` : 'generated/docs';
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -57,8 +57,6 @@ const config = {
   organizationName: 'polhem-dev',
   projectName: 'polhem',
   trailingSlash: false,
-
-  customFields: { tutorialsPath },
 
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
@@ -128,9 +126,10 @@ const config = {
     [
       'docusaurus-plugin-llms',
       {
-        // The plugin writes the markdown copy of a page only when an llms file lists it, so each release gets an index
-        // of its own, llms-<major.minor>.txt, and "Copy page" works on every version. llms.txt and llms-full.txt are the
-        // current documents, the version with the tutorials, as the API reference is.
+        // llms.txt and llms-full.txt are the documents served at /docs, the latest release, so a language model reads
+        // what the packages on NuGet do. The plugin writes the markdown copy of a page only when an llms file lists it, so
+        // every other version gets an index of its own, llms-next.txt for the current documents and
+        // llms-<major.minor>.txt for an older release, and "Copy page" works on every version.
         docsDir: [
           { path: 'generated/docs', routeBasePath: currentDocsRoute, label: 'Docs' },
           ...releases.map((name) => ({
@@ -146,8 +145,9 @@ const config = {
         customLLMFiles: [
           {
             filename: 'llms.txt',
-            includePatterns: ['generated/docs/**', ...(buildsApi ? ['generated/api/index.md', 'generated/api/*/index.md'] : [])],
-            orderPatterns: llmsOrder,
+            ...(latestRelease ? { description: `The documents of Polhem ${latestRelease}, the latest release.` } : {}),
+            includePatterns: [`${defaultDocsDir}/**`, ...(buildsApi ? ['generated/api/index.md', 'generated/api/*/index.md'] : [])],
+            orderPatterns: llmsOrder(defaultDocsDir),
             fullContent: false,
             rootContent: buildsApi
               ? `Every type of the API reference is listed in [llms-api.txt](${siteUrl}${baseUrl}llms-api.txt).`
@@ -155,17 +155,30 @@ const config = {
           },
           {
             filename: 'llms-full.txt',
-            includePatterns: ['generated/docs/**'],
-            ignorePatterns: ['generated/docs/changelogs/**'],
-            orderPatterns: llmsOrder,
+            ...(latestRelease ? { description: `The documents of Polhem ${latestRelease}, the latest release.` } : {}),
+            includePatterns: [`${defaultDocsDir}/**`],
+            ignorePatterns: [`${defaultDocsDir}/changelogs/**`],
+            orderPatterns: llmsOrder(defaultDocsDir),
             fullContent: true,
           },
-          ...releases.map((name) => ({
+          ...(latestRelease
+            ? [
+                {
+                  filename: 'llms-next.txt',
+                  title: 'Polhem, unreleased',
+                  description: 'The documents of the main branch, which may describe what is not released yet.',
+                  includePatterns: ['generated/docs/**'],
+                  orderPatterns: llmsOrder('generated/docs'),
+                  fullContent: false,
+                },
+              ]
+            : []),
+          ...releases.slice(1).map((name) => ({
             filename: `llms-${name.split('.').slice(0, 2).join('.')}.txt`,
             title: `Polhem ${name}`,
             description: `The documents of Polhem ${name}.`,
             includePatterns: [`versioned_docs/version-${name}/**`],
-            orderPatterns: llmsOrder.map((pattern) => pattern.replace('generated/docs', `versioned_docs/version-${name}`)),
+            orderPatterns: llmsOrder(`versioned_docs/version-${name}`),
             fullContent: false,
           })),
           ...(buildsApi
@@ -173,7 +186,8 @@ const config = {
                 {
                   filename: 'llms-api.txt',
                   title: 'Polhem API reference',
-                  description: 'The public types of each Polhem package, generated from their XML documentation comments.',
+                  description:
+                    'The public types of each Polhem package, generated from their XML documentation comments. Built from the main branch, so it can contain members that are not released yet.',
                   includePatterns: ['generated/api/**'],
                   fullContent: false,
                 },
@@ -223,9 +237,9 @@ const config = {
       navbar: {
         title: 'Polhem',
         items: [
-          // A plain link, not the tutorials sidebar: the releases have no tutorials, and a sidebar item would look for it
-          // in the version of the page. The tutorials of the current documents are the ones to read.
-          { to: tutorialsPath, activeBaseRegex: `${tutorialsPath}(/|$)`, position: 'left', label: 'Tutorials' },
+          // A plain link, not the tutorials sidebar: a sidebar item looks for it in the version of the page, and a
+          // release from before the tutorials were written has none.
+          { to: '/docs/tutorials', activeBaseRegex: '/docs/tutorials(/|$)', position: 'left', label: 'Tutorials' },
           { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs' },
           buildsApi
             ? { type: 'docSidebar', docsPluginId: 'api', sidebarId: 'api', position: 'left', label: 'API' }
@@ -233,10 +247,10 @@ const config = {
               // would otherwise be put in front of it. Such a link counts as external, so `target` keeps it in the same
               // tab and `html` in place of `label` leaves out the external-link icon.
               { href: `pathname://${baseUrl}api`, autoAddBaseUrl: false, target: '_self', position: 'left', html: 'API' },
-          { href: `${repoUrl}/tree/main/apps/Polhem.Northwind`, position: 'left', label: 'Samples' },
+          { href: `${repoUrl}/tree/main/samples`, position: 'left', label: 'Samples' },
           { type: 'docSidebar', sidebarId: 'changelog', position: 'left', label: 'Changelog' },
           { type: 'search', position: 'right' },
-          // Only the releases are offered; the current documents are reached through the tutorials.
+          // Only the releases are offered; the current documents are reached through the footer.
           ...(releases.length > 1
             ? [{ type: 'docsVersionDropdown', position: 'right', dropdownActiveClassDisabled: true, versions: releases }]
             : []),
@@ -250,9 +264,11 @@ const config = {
           {
             title: 'Learn',
             items: [
-              { label: 'Tutorials', to: tutorialsPath },
+              { label: 'Tutorials', to: '/docs/tutorials' },
               { label: 'Getting Started', to: '/docs/getting-started' },
               { label: 'Docs', to: '/docs' },
+              // Without releases the current documents are the ones at /docs.
+              ...(latestRelease ? [{ label: 'Unreleased documents', to: `/${currentDocsRoute}` }] : []),
             ],
           },
           {

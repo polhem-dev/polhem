@@ -23,6 +23,10 @@
     "message": "文件",
     "description": "The label of footer link with label=Docs linking to /docs"
   },
+  "link.item.label.Unreleased documents": {
+    "message": "尚未發佈的文件",
+    "description": "The label of footer link with label=Unreleased documents linking to /docs/next"
+  },
   "link.item.label.Live demo": {
     "message": "線上 demo",
     "description": "The label of footer link with label=Live demo linking to https://polhem-northwind.onrender.com/"

@@ -18,6 +18,9 @@
 //   - The razor `_Imports` classes the Razor generator declares in each Blazor package are not part of the API and are
 //     left out.
 //
+// The reference follows the checkout it is built from, which for the published site is main, while the site's documents are
+// the latest release's. The index pages say so (UNRELEASED_NOTE).
+//
 // The reference is English only. The site builds the `api` docs instance in English alone, and the other locales
 // link to the English pages (see docusaurus.config.js). Everything this script writes is ignored by git.
 
@@ -38,6 +41,8 @@ const sidebarFile = path.join(websiteDir, 'generated', 'api-sidebars.json');
 const LEARN = 'https://learn.microsoft.com/dotnet/api/';
 const NUGET = 'https://www.nuget.org/packages/';
 const GITHUB_TREE = 'https://github.com/polhem-dev/polhem/tree/main/';
+const UNRELEASED_NOTE =
+  'This reference is built from the main branch, so it can contain members that are not released yet.';
 const KINDS = [
   ['Class', 'Classes'],
   ['Struct', 'Structs'],
@@ -267,6 +272,8 @@ function writePages(packages, types) {
     'The public types of each Polhem package, generated from their XML documentation comments. Each type has a page',
     'with its members; each package page lists its namespaces and types.',
     '',
+    UNRELEASED_NOTE,
+    '',
   ];
 
   for (const pkg of packages) {
@@ -282,6 +289,8 @@ function writePages(packages, types) {
       pkg.description,
       '',
       `[NuGet](${NUGET}${pkg.name}) · [Source](${GITHUB_TREE}src/${pkg.name})`,
+      '',
+      UNRELEASED_NOTE,
       '',
     ];
     const namespaces = [...new Set(pkgTypes.map((t) => t.namespace))].sort(compareOrdinal);
