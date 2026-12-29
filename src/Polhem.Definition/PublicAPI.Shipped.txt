@@ -485,6 +485,18 @@ Polhem.Definition.IDatabaseSettingsProvider
 Polhem.Definition.IDatabaseSettingsProvider.Get() -> Polhem.Definition.Settings.DatabaseSettings!
 Polhem.Definition.IDatabaseSettingsProvider.GetItem(string! databaseId) -> Polhem.Definition.Settings.DatabaseItem!
 Polhem.Definition.IDatabaseSettingsProvider.ValidateRequired() -> void
+Polhem.Definition.Identity.AccountCompanyAccess
+Polhem.Definition.Identity.AccountCompanyAccess.AccountCompanyAccess() -> void
+Polhem.Definition.Identity.AccountCompanyAccess.CompanyId.get -> string!
+Polhem.Definition.Identity.AccountCompanyAccess.CompanyId.set -> void
+Polhem.Definition.Identity.AccountCompanyAccess.CompanyName.get -> string!
+Polhem.Definition.Identity.AccountCompanyAccess.CompanyName.set -> void
+Polhem.Definition.Identity.AccountCompanyAccess.Enabled.get -> bool
+Polhem.Definition.Identity.AccountCompanyAccess.Enabled.set -> void
+Polhem.Definition.Identity.AccountCompanyAccess.Granted.get -> bool
+Polhem.Definition.Identity.AccountCompanyAccess.Granted.set -> void
+Polhem.Definition.Identity.AccountCompanyAccess.IsHeadCompany.get -> bool
+Polhem.Definition.Identity.AccountCompanyAccess.IsHeadCompany.set -> void
 Polhem.Definition.Identity.CompanyInfo
 Polhem.Definition.Identity.CompanyInfo.AllowedCurrencies.get -> Polhem.Definition.Numbers.CompanyAllowedCurrencies!
 Polhem.Definition.Identity.CompanyInfo.AllowedCurrencies.init -> void
@@ -505,6 +517,12 @@ Polhem.Definition.Identity.CompanyInfo.GetAllowedCurrencies(Polhem.Definition.Se
 Polhem.Definition.Identity.CompanyInfo.GetCashRounding(string! currencyCode, Polhem.Definition.Settings.CurrencySettings! currencySettings) -> decimal
 Polhem.Definition.Identity.CompanyInfo.GetDecimals(Polhem.Definition.Numbers.NumberKind kind) -> int
 Polhem.Definition.Identity.CompanyInfo.GetKey() -> string!
+Polhem.Definition.Identity.CompanyInfo.HeadCompanyDatabaseId.get -> string!
+Polhem.Definition.Identity.CompanyInfo.HeadCompanyDatabaseId.init -> void
+Polhem.Definition.Identity.CompanyInfo.IsHeadCompany.get -> bool
+Polhem.Definition.Identity.CompanyInfo.IsHeadCompany.init -> void
+Polhem.Definition.Identity.CompanyInfo.IsInGroup.get -> bool
+Polhem.Definition.Identity.CompanyInfo.IsInGroup.init -> void
 Polhem.Definition.Identity.CompanyInfo.NumberFormats.get -> Polhem.Definition.Numbers.CompanyNumberFormats!
 Polhem.Definition.Identity.CompanyInfo.NumberFormats.init -> void
 Polhem.Definition.Identity.CompanyListItem
@@ -528,14 +546,32 @@ Polhem.Definition.Identity.CompanyRolePermissions.ModelMembers.get -> System.Col
 Polhem.Definition.Identity.CompanyRolePermissions.ModelRules.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRuleRow!>!
 Polhem.Definition.Identity.CompanyRolePermissions.Models.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.PermissionModelRow!>!
 Polhem.Definition.Identity.CompanyRolePermissions.UserRoles.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.UserRoleRow!>!
+Polhem.Definition.Identity.CompanySummary
+Polhem.Definition.Identity.CompanySummary.CompanyDatabaseId.get -> string!
+Polhem.Definition.Identity.CompanySummary.CompanyDatabaseId.set -> void
+Polhem.Definition.Identity.CompanySummary.CompanyId.get -> string!
+Polhem.Definition.Identity.CompanySummary.CompanyId.set -> void
+Polhem.Definition.Identity.CompanySummary.CompanyName.get -> string!
+Polhem.Definition.Identity.CompanySummary.CompanyName.set -> void
+Polhem.Definition.Identity.CompanySummary.CompanySummary() -> void
+Polhem.Definition.Identity.CompanySummary.Enabled.get -> bool
+Polhem.Definition.Identity.CompanySummary.Enabled.set -> void
+Polhem.Definition.Identity.CompanySummary.IsHeadCompany.get -> bool
+Polhem.Definition.Identity.CompanySummary.IsHeadCompany.set -> void
+Polhem.Definition.Identity.CompanySummary.TenantId.get -> string!
+Polhem.Definition.Identity.CompanySummary.TenantId.set -> void
 Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.DeploymentAction.ManageApiKey = 1 -> Polhem.Definition.Identity.DeploymentAction
+Polhem.Definition.Identity.DeploymentAction.ManageCompany = 7 -> Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.DeploymentAction.ManageDatabase = 6 -> Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.DeploymentAction.ManageDefinition = 5 -> Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.DeploymentAction.ManageOperator = 4 -> Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.DeploymentAction.None = 0 -> Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.DeploymentAction.ReadCrossCompanyLog = 3 -> Polhem.Definition.Identity.DeploymentAction
 Polhem.Definition.Identity.DeploymentAction.ReadDbAnomalyLog = 2 -> Polhem.Definition.Identity.DeploymentAction
+Polhem.Definition.Identity.DeploymentTenancy
+Polhem.Definition.Identity.DeploymentTenancy.DeploymentTenancy(bool isMultiTenant) -> void
+Polhem.Definition.Identity.DeploymentTenancy.IsMultiTenant.get -> bool
 Polhem.Definition.Identity.EmployeeContext
 Polhem.Definition.Identity.EmployeeContext.<Clone>$() -> Polhem.Definition.Identity.EmployeeContext!
 Polhem.Definition.Identity.EmployeeContext.Deconstruct(out System.Guid UserRowId, out System.Guid EmployeeRowId, out System.Guid DeptRowId) -> void
@@ -547,6 +583,20 @@ Polhem.Definition.Identity.EmployeeContext.EmployeeRowId.init -> void
 Polhem.Definition.Identity.EmployeeContext.Equals(Polhem.Definition.Identity.EmployeeContext? other) -> bool
 Polhem.Definition.Identity.EmployeeContext.UserRowId.get -> System.Guid
 Polhem.Definition.Identity.EmployeeContext.UserRowId.init -> void
+Polhem.Definition.Identity.GroupAccountSummary
+Polhem.Definition.Identity.GroupAccountSummary.AccountEnabled.get -> bool
+Polhem.Definition.Identity.GroupAccountSummary.AccountEnabled.set -> void
+Polhem.Definition.Identity.GroupAccountSummary.Enabled.get -> bool
+Polhem.Definition.Identity.GroupAccountSummary.Enabled.set -> void
+Polhem.Definition.Identity.GroupAccountSummary.GroupAccountSummary() -> void
+Polhem.Definition.Identity.GroupAccountSummary.RoleNames.get -> string![]!
+Polhem.Definition.Identity.GroupAccountSummary.RoleNames.set -> void
+Polhem.Definition.Identity.GroupAccountSummary.RowId.get -> System.Guid
+Polhem.Definition.Identity.GroupAccountSummary.RowId.set -> void
+Polhem.Definition.Identity.GroupAccountSummary.UserId.get -> string!
+Polhem.Definition.Identity.GroupAccountSummary.UserId.set -> void
+Polhem.Definition.Identity.GroupAccountSummary.UserName.get -> string!
+Polhem.Definition.Identity.GroupAccountSummary.UserName.set -> void
 Polhem.Definition.Identity.ICompanyAuthorizationService
 Polhem.Definition.Identity.ICompanyAuthorizationService.Can(Polhem.Definition.Identity.SessionCompanyScope! companyScope, string! modelId, Polhem.Definition.Settings.PermissionActions action) -> bool
 Polhem.Definition.Identity.ICompanyAuthorizationService.Can(System.Guid accessToken, string! modelId, Polhem.Definition.Settings.PermissionActions action) -> bool
@@ -699,6 +749,16 @@ Polhem.Definition.Identity.SessionUser.UserName.get -> string!
 Polhem.Definition.Identity.SessionUser.UserName.set -> void
 Polhem.Definition.Identity.SessionUser.UserRowId.get -> System.Guid
 Polhem.Definition.Identity.SessionUser.UserRowId.set -> void
+Polhem.Definition.Identity.TenantSummary
+Polhem.Definition.Identity.TenantSummary.CompanyCount.get -> int
+Polhem.Definition.Identity.TenantSummary.CompanyCount.set -> void
+Polhem.Definition.Identity.TenantSummary.HeadCompanyId.get -> string!
+Polhem.Definition.Identity.TenantSummary.HeadCompanyId.set -> void
+Polhem.Definition.Identity.TenantSummary.TenantId.get -> string!
+Polhem.Definition.Identity.TenantSummary.TenantId.set -> void
+Polhem.Definition.Identity.TenantSummary.TenantName.get -> string!
+Polhem.Definition.Identity.TenantSummary.TenantName.set -> void
+Polhem.Definition.Identity.TenantSummary.TenantSummary() -> void
 Polhem.Definition.Identity.UserInfo
 Polhem.Definition.Identity.UserInfo.Culture.get -> string!
 Polhem.Definition.Identity.UserInfo.Culture.set -> void
@@ -1495,6 +1555,8 @@ Polhem.Definition.Settings.CommonConfiguration.DefaultLanguage.get -> string!
 Polhem.Definition.Settings.CommonConfiguration.DefaultLanguage.set -> void
 Polhem.Definition.Settings.CommonConfiguration.IsDebugMode.get -> bool
 Polhem.Definition.Settings.CommonConfiguration.IsDebugMode.set -> void
+Polhem.Definition.Settings.CommonConfiguration.IsMultiTenant.get -> bool
+Polhem.Definition.Settings.CommonConfiguration.IsMultiTenant.set -> void
 Polhem.Definition.Settings.CommonConfiguration.Version.get -> string!
 Polhem.Definition.Settings.CommonConfiguration.Version.set -> void
 Polhem.Definition.Settings.ComposedPermissionModels
@@ -1566,6 +1628,7 @@ Polhem.Definition.Settings.DatabaseSettings
 Polhem.Definition.Settings.DatabaseSettings.Clone() -> Polhem.Definition.Settings.DatabaseSettings!
 Polhem.Definition.Settings.DatabaseSettings.CreateTime.get -> System.DateTime
 Polhem.Definition.Settings.DatabaseSettings.DatabaseSettings() -> void
+Polhem.Definition.Settings.DatabaseSettings.GetDatabaseIds(string! categoryId) -> System.Collections.Generic.IReadOnlyList<string!>!
 Polhem.Definition.Settings.DatabaseSettings.Items.get -> Polhem.Definition.Settings.DatabaseItemCollection?
 Polhem.Definition.Settings.DatabaseSettings.ItemsSpecified.get -> bool
 Polhem.Definition.Settings.DatabaseSettings.ObjectFilePath.get -> string!
@@ -2006,6 +2069,7 @@ const Polhem.Definition.Identity.CompanyInfo.CompanyIdMaxLength = 10 -> int
 const Polhem.Definition.Identity.OperatorInfo.CompanyPlaceholder = "*" -> string!
 const Polhem.Definition.Identity.OperatorInfo.OperatorIdMaxLength = 20 -> int
 const Polhem.Definition.Identity.OperatorInfo.OperatorNameMaxLength = 50 -> int
+const Polhem.Definition.Identity.TenantSummary.TenantNameMaxLength = 50 -> int
 const Polhem.Definition.Identity.UserInfo.UserIdMaxLength = 20 -> int
 const Polhem.Definition.Language.FormSchemaLocalizer.FieldCaptionKeyFormat = "Field.{0}.Caption" -> string!
 const Polhem.Definition.Language.FormSchemaLocalizer.RuleMessageKeyFormat = "Rule.{0}.Message" -> string!
@@ -2024,8 +2088,17 @@ const Polhem.Definition.Language.PolhemMessages.AuditLogAnomalyReadDenied = "Pol
 const Polhem.Definition.Language.PolhemMessages.AuditLogChangeNotFound = "PolhemMessages.AuditLog.ChangeNotFound" -> string!
 const Polhem.Definition.Language.PolhemMessages.AuditLogReadDenied = "PolhemMessages.AuditLog.ReadDenied" -> string!
 const Polhem.Definition.Language.PolhemMessages.CompanyAccessDenied = "PolhemMessages.Company.AccessDenied" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyAdministratorIdInvalid = "PolhemMessages.Company.AdministratorIdInvalid" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyAdministratorNameTooLong = "PolhemMessages.Company.AdministratorNameTooLong" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyAlreadyExists = "PolhemMessages.Company.AlreadyExists" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyCurrencyNotListed = "PolhemMessages.Company.CurrencyNotListed" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyDatabaseHoldsAccounts = "PolhemMessages.Company.DatabaseHoldsAccounts" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyDatabaseNotAvailable = "PolhemMessages.Company.DatabaseNotAvailable" -> string!
 const Polhem.Definition.Language.PolhemMessages.CompanyInfoUnavailable = "PolhemMessages.Company.InfoUnavailable" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyInvalidId = "PolhemMessages.Company.InvalidId" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyNameInvalid = "PolhemMessages.Company.NameInvalid" -> string!
 const Polhem.Definition.Language.PolhemMessages.CompanyNotEntered = "PolhemMessages.Company.NotEntered" -> string!
+const Polhem.Definition.Language.PolhemMessages.CompanyNotFound = "PolhemMessages.Company.NotFound" -> string!
 const Polhem.Definition.Language.PolhemMessages.EmployeeUserLinked = "PolhemMessages.Employee.UserLinked" -> string!
 const Polhem.Definition.Language.PolhemMessages.EmployeeUserUnknown = "PolhemMessages.Employee.UserUnknown" -> string!
 const Polhem.Definition.Language.PolhemMessages.FieldValueChangeRelationNotFound = "PolhemMessages.FieldValueChange.RelationNotFound" -> string!
@@ -2067,8 +2140,26 @@ const Polhem.Definition.Language.PolhemMessages.SessionAccessTokenInvalid = "Pol
 const Polhem.Definition.Language.PolhemMessages.SessionAccessTokenRequired = "PolhemMessages.Session.AccessTokenRequired" -> string!
 const Polhem.Definition.Language.PolhemMessages.SessionExpired = "PolhemMessages.Session.Expired" -> string!
 const Polhem.Definition.Language.PolhemMessages.SessionNotFound = "PolhemMessages.Session.NotFound" -> string!
+const Polhem.Definition.Language.PolhemMessages.TenantAlreadyExists = "PolhemMessages.Tenant.AlreadyExists" -> string!
+const Polhem.Definition.Language.PolhemMessages.TenantCompanyIsHead = "PolhemMessages.Tenant.CompanyIsHead" -> string!
+const Polhem.Definition.Language.PolhemMessages.TenantCompanyNotInTenant = "PolhemMessages.Tenant.CompanyNotInTenant" -> string!
+const Polhem.Definition.Language.PolhemMessages.TenantGrantsExist = "PolhemMessages.Tenant.GrantsExist" -> string!
+const Polhem.Definition.Language.PolhemMessages.TenantHeadUnavailable = "PolhemMessages.Tenant.HeadUnavailable" -> string!
+const Polhem.Definition.Language.PolhemMessages.TenantInvalidId = "PolhemMessages.Tenant.InvalidId" -> string!
+const Polhem.Definition.Language.PolhemMessages.TenantNameInvalid = "PolhemMessages.Tenant.NameInvalid" -> string!
+const Polhem.Definition.Language.PolhemMessages.TenantNotFound = "PolhemMessages.Tenant.NotFound" -> string!
+const Polhem.Definition.Language.PolhemMessages.TenantRequired = "PolhemMessages.Tenant.Required" -> string!
+const Polhem.Definition.Language.PolhemMessages.TenantSingleOnly = "PolhemMessages.Tenant.SingleOnly" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserDeleteRefused = "PolhemMessages.User.DeleteRefused" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserDisablesSelf = "PolhemMessages.User.DisablesSelf" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantCompanyUnknown = "PolhemMessages.User.GrantCompanyUnknown" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantIdTaken = "PolhemMessages.User.GrantIdTaken" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantNotFound = "PolhemMessages.User.GrantNotFound" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantRolesLeft = "PolhemMessages.User.GrantRolesLeft" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantTakenBack = "PolhemMessages.User.GrantTakenBack" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantsHeadOnly = "PolhemMessages.User.GrantsHeadOnly" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantsNotForHead = "PolhemMessages.User.GrantsNotForHead" -> string!
+const Polhem.Definition.Language.PolhemMessages.UserGrantsUnavailable = "PolhemMessages.User.GrantsUnavailable" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserIdChanged = "PolhemMessages.User.IdChanged" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserIdDuplicated = "PolhemMessages.User.IdDuplicated" -> string!
 const Polhem.Definition.Language.PolhemMessages.UserNotMaintained = "PolhemMessages.User.NotMaintained" -> string!
@@ -2091,6 +2182,13 @@ const Polhem.Definition.Language.PolhemUIText.CollectionKeyDuplicate = "Collecti
 const Polhem.Definition.Language.PolhemUIText.CollectionKeyMissing = "CollectionKeyMissing" -> string!
 const Polhem.Definition.Language.PolhemUIText.CollectionKeyTaken = "CollectionKeyTaken" -> string!
 const Polhem.Definition.Language.PolhemUIText.CollectionSummary = "CollectionSummary" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccess = "CompanyAccess" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessDisabled = "CompanyAccessDisabled" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessGranted = "CompanyAccessGranted" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessHead = "CompanyAccessHead" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessHint = "CompanyAccessHint" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessRemovePrompt = "CompanyAccessRemovePrompt" -> string!
+const Polhem.Definition.Language.PolhemUIText.CompanyAccessTitle = "CompanyAccessTitle" -> string!
 const Polhem.Definition.Language.PolhemUIText.ConfirmNewPassword = "ConfirmNewPassword" -> string!
 const Polhem.Definition.Language.PolhemUIText.CriteriaAny = "CriteriaAny" -> string!
 const Polhem.Definition.Language.PolhemUIText.CriteriaContains = "CriteriaContains" -> string!
@@ -2126,6 +2224,18 @@ const Polhem.Definition.Language.PolhemUIText.FilterColumn = "FilterColumn" -> s
 const Polhem.Definition.Language.PolhemUIText.FilterFrom = "FilterFrom" -> string!
 const Polhem.Definition.Language.PolhemUIText.FilterInvalid = "FilterInvalid" -> string!
 const Polhem.Definition.Language.PolhemUIText.FilterTo = "FilterTo" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountDisable = "GroupAccountDisable" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountDisabled = "GroupAccountDisabled" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountDisabledByHead = "GroupAccountDisabledByHead" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountEnable = "GroupAccountEnable" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountId = "GroupAccountId" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountName = "GroupAccountName" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountNoRoles = "GroupAccountNoRoles" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountRoles = "GroupAccountRoles" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountStatus = "GroupAccountStatus" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccounts = "GroupAccounts" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountsEmpty = "GroupAccountsEmpty" -> string!
+const Polhem.Definition.Language.PolhemUIText.GroupAccountsHint = "GroupAccountsHint" -> string!
 const Polhem.Definition.Language.PolhemUIText.ListFiltered = "ListFiltered" -> string!
 const Polhem.Definition.Language.PolhemUIText.ListRowsLimited = "ListRowsLimited" -> string!
 const Polhem.Definition.Language.PolhemUIText.LiveComputationStopped = "LiveComputationStopped" -> string!
@@ -2215,7 +2325,9 @@ const Polhem.Definition.SysProgIds.PermissionModel = "PermissionModel" -> string
 const Polhem.Definition.SysProgIds.Role = "Role" -> string!
 const Polhem.Definition.SysProgIds.System = "System" -> string!
 const Polhem.Definition.SysProgIds.User = "User" -> string!
+const Polhem.Definition.SystemActions.AddCompany = "AddCompany" -> string!
 const Polhem.Definition.SystemActions.AddOperator = "AddOperator" -> string!
+const Polhem.Definition.SystemActions.AddTenant = "AddTenant" -> string!
 const Polhem.Definition.SystemActions.ChangeOperatorPassword = "ChangeOperatorPassword" -> string!
 const Polhem.Definition.SystemActions.ChangePassword = "ChangePassword" -> string!
 const Polhem.Definition.SystemActions.CreateApiKey = "CreateApiKey" -> string!
@@ -2233,16 +2345,27 @@ const Polhem.Definition.SystemActions.GetFormLayout = "GetFormLayout" -> string!
 const Polhem.Definition.SystemActions.GetFormSchema = "GetFormSchema" -> string!
 const Polhem.Definition.SystemActions.GetLanguage = "GetLanguage" -> string!
 const Polhem.Definition.SystemActions.ListApiKeys = "ListApiKeys" -> string!
+const Polhem.Definition.SystemActions.ListCompanies = "ListCompanies" -> string!
+const Polhem.Definition.SystemActions.ListTenants = "ListTenants" -> string!
 const Polhem.Definition.SystemActions.Login = "Login" -> string!
 const Polhem.Definition.SystemActions.Logout = "Logout" -> string!
 const Polhem.Definition.SystemActions.OperatorLogin = "OperatorLogin" -> string!
 const Polhem.Definition.SystemActions.Ping = "Ping" -> string!
+const Polhem.Definition.SystemActions.RenameCompany = "RenameCompany" -> string!
+const Polhem.Definition.SystemActions.RenameTenant = "RenameTenant" -> string!
 const Polhem.Definition.SystemActions.ResetOperatorPassword = "ResetOperatorPassword" -> string!
 const Polhem.Definition.SystemActions.SaveCustomizePluginSettings = "SaveCustomizePluginSettings" -> string!
 const Polhem.Definition.SystemActions.SaveDefine = "SaveDefine" -> string!
 const Polhem.Definition.SystemActions.SetApiKeyEnabled = "SetApiKeyEnabled" -> string!
 const Polhem.Definition.SystemActions.SetApiKeyExpiry = "SetApiKeyExpiry" -> string!
+const Polhem.Definition.SystemActions.SetCompanyEnabled = "SetCompanyEnabled" -> string!
+const Polhem.Definition.SystemActions.SetCompanyTenant = "SetCompanyTenant" -> string!
+const Polhem.Definition.SystemActions.SetTenantHeadCompany = "SetTenantHeadCompany" -> string!
+const Polhem.Definition.UserActions.GetCompanyAccess = "GetCompanyAccess" -> string!
+const Polhem.Definition.UserActions.GetGroupAccounts = "GetGroupAccounts" -> string!
 const Polhem.Definition.UserActions.ResetUserPassword = "ResetUserPassword" -> string!
+const Polhem.Definition.UserActions.SetCompanyAccess = "SetCompanyAccess" -> string!
+const Polhem.Definition.UserActions.SetGroupAccountEnabled = "SetGroupAccountEnabled" -> string!
 override Polhem.Definition.Collections.ListItem.ToString() -> string!
 override Polhem.Definition.Collections.Parameter.ToString() -> string!
 override Polhem.Definition.Collections.Property.ToString() -> string!

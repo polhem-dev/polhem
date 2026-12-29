@@ -1,4 +1,7 @@
 #nullable enable
+Polhem.Web.Blazor.Mud.Components.CompanyAccessDialog
+Polhem.Web.Blazor.Mud.Components.CompanyAccessDialog.CompanyAccessDialog() -> void
+Polhem.Web.Blazor.Mud.Components.CompanyAccessDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Polhem.Web.Blazor.Mud.Components.ConfirmDialog
 Polhem.Web.Blazor.Mud.Components.ConfirmDialog.ConfirmDialog() -> void
 Polhem.Web.Blazor.Mud.Components.ConfirmDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
@@ -12,6 +15,8 @@ Polhem.Web.Blazor.Mud.Components.FocusedButton.OnClick.get -> Microsoft.AspNetCo
 Polhem.Web.Blazor.Mud.Components.FocusedButton.OnClick.set -> void
 Polhem.Web.Blazor.Mud.Components.FormPage
 Polhem.Web.Blazor.Mud.Components.FormPage.FormPage() -> void
+Polhem.Web.Blazor.Mud.Components.GroupAccountsPage
+Polhem.Web.Blazor.Mud.Components.GroupAccountsPage.GroupAccountsPage() -> void
 Polhem.Web.Blazor.Mud.Components.NamePromptDialog
 Polhem.Web.Blazor.Mud.Components.NamePromptDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Polhem.Web.Blazor.Mud.Components.NamePromptDialog.NamePromptDialog() -> void
@@ -66,6 +71,12 @@ Polhem.Web.Blazor.Mud.Controls.GridControl.GridControl() -> void
 Polhem.Web.Blazor.Mud.Controls.UserQueryBar
 Polhem.Web.Blazor.Mud.Controls.UserQueryBar.UserQueryBar() -> void
 Polhem.Web.Blazor.Mud.DependencyInjection.PolhemMudServiceCollectionExtensions
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddCompanyDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddCompanyDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddCompanyDialog.PolhemShellAddCompanyDialog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddTenantDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddTenantDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellAddTenantDialog.PolhemShellAddTenantDialog() -> void
 Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeyExpiryDialog
 Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeyExpiryDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeyExpiryDialog.PolhemShellApiKeyExpiryDialog() -> void
@@ -75,6 +86,17 @@ Polhem.Web.Blazor.Mud.Shell.PolhemShellAuditLog
 Polhem.Web.Blazor.Mud.Shell.PolhemShellAuditLog.PolhemShellAuditLog() -> void
 Polhem.Web.Blazor.Mud.Shell.PolhemShellChangePassword
 Polhem.Web.Blazor.Mud.Shell.PolhemShellChangePassword.PolhemShellChangePassword() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellChangeTenantDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellChangeTenantDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellChangeTenantDialog.PolhemShellChangeTenantDialog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellCompanies
+Polhem.Web.Blazor.Mud.Shell.PolhemShellCompanies.PolhemShellCompanies() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellEditTenantDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellEditTenantDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellEditTenantDialog.PolhemShellEditTenantDialog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellHeadCompanyDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellHeadCompanyDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellHeadCompanyDialog.PolhemShellHeadCompanyDialog() -> void
 Polhem.Web.Blazor.Mud.Shell.PolhemShellIssueApiKeyDialog
 Polhem.Web.Blazor.Mud.Shell.PolhemShellIssueApiKeyDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Polhem.Web.Blazor.Mud.Shell.PolhemShellIssueApiKeyDialog.PolhemShellIssueApiKeyDialog() -> void
@@ -86,8 +108,13 @@ Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorConsole
 Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorConsole.PolhemShellOperatorConsole() -> void
 Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorSignIn
 Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorSignIn.PolhemShellOperatorSignIn() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellRenameCompanyDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellRenameCompanyDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellRenameCompanyDialog.PolhemShellRenameCompanyDialog() -> void
 Polhem.Web.Blazor.Mud.Shell.PolhemShellSignIn
 Polhem.Web.Blazor.Mud.Shell.PolhemShellSignIn.PolhemShellSignIn() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellTenants
+Polhem.Web.Blazor.Mud.Shell.PolhemShellTenants.PolhemShellTenants() -> void
 Polhem.Web.Blazor.Mud.Theming.PolhemMudProviders
 Polhem.Web.Blazor.Mud.Theming.PolhemMudProviders.IsDarkMode.get -> bool
 Polhem.Web.Blazor.Mud.Theming.PolhemMudProviders.IsDarkMode.set -> void
@@ -105,9 +132,11 @@ static Polhem.Web.Blazor.Mud.Theming.PolhemMudTheme.CreateDefault() -> MudBlazor
 virtual Polhem.Web.Blazor.Mud.Controls.Editors.DateEdit.FixDay.get -> int?
 virtual Polhem.Web.Blazor.Mud.Controls.Editors.DateEdit.ModifierClass.get -> string!
 virtual Polhem.Web.Blazor.Mud.Controls.Editors.DateEdit.OpenTo.get -> MudBlazor.OpenTo
+~override Polhem.Web.Blazor.Mud.Components.CompanyAccessDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Components.ConfirmDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Components.FocusedButton.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Components.FormPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Components.GroupAccountsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Components.NamePromptDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Components.PasswordDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Components.PolhemLoginPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
@@ -131,14 +160,22 @@ virtual Polhem.Web.Blazor.Mud.Controls.Editors.DateEdit.OpenTo.get -> MudBlazor.
 ~override Polhem.Web.Blazor.Mud.Controls.GridColumnFilter.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Controls.GridControl.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Controls.UserQueryBar.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellAddCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellAddTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeyExpiryDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellApiKeys.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellAuditLog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellChangePassword.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellChangeTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellCompanies.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellEditTenantDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellHeadCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellIssueApiKeyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellLayout.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellNavMenu.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorConsole.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorSignIn.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellRenameCompanyDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Shell.PolhemShellSignIn.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellTenants.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Polhem.Web.Blazor.Mud.Theming.PolhemMudProviders.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

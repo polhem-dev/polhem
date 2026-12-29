@@ -147,6 +147,8 @@ Polhem.Core.ISysInfoConfiguration.AllowedTypeNamespaces.get -> string!
 Polhem.Core.ISysInfoConfiguration.AllowedTypeNamespaces.set -> void
 Polhem.Core.ISysInfoConfiguration.IsDebugMode.get -> bool
 Polhem.Core.ISysInfoConfiguration.IsDebugMode.set -> void
+Polhem.Core.ISysInfoConfiguration.IsMultiTenant.get -> bool
+Polhem.Core.ISysInfoConfiguration.IsMultiTenant.set -> void
 Polhem.Core.ISysInfoConfiguration.Version.get -> string!
 Polhem.Core.ISysInfoConfiguration.Version.set -> void
 Polhem.Core.ITagProperty
@@ -298,6 +300,7 @@ static Polhem.Core.SysInfo.AllowedTypeNamespaces.get -> System.Collections.Gener
 static Polhem.Core.SysInfo.Initialize(Polhem.Core.ISysInfoConfiguration! configuration) -> void
 static Polhem.Core.SysInfo.IsDebugMode.get -> bool
 static Polhem.Core.SysInfo.IsDebugMode.set -> void
+static Polhem.Core.SysInfo.IsMultiTenant.get -> bool
 static Polhem.Core.SysInfo.IsTypeNameAllowed(string! typeName) -> bool
 static Polhem.Core.SysInfo.Version.get -> string!
 static Polhem.Core.ValueUtilities.CBool(object! value, bool defaultValue = false) -> bool
