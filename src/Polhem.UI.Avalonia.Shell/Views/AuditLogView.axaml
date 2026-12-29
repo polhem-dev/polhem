@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Polhem.UI.Avalonia.Shell.ViewModels"
+             xmlns:v="clr-namespace:Polhem.UI.Avalonia.Shell.Views"
              xmlns:op="clr-namespace:Polhem.UI.Avalonia.Shell.Operators"
              xmlns:core="using:Polhem.UI.Core.Operators"
              xmlns:l="clr-namespace:Polhem.UI.Avalonia.Shell.Localization"
@@ -35,7 +36,7 @@
       </StackPanel>
       <StackPanel Classes="filter" x:Name="CompanyFilter" IsVisible="{Binding HasCompanyAndUser}">
         <TextBlock Classes="caption" Text="{l:ShellText Operator_Company}" />
-        <ComboBox ItemsSource="{Binding Companies}" SelectedItem="{Binding Company, Mode=TwoWay}" />
+        <v:OperatorComboBox ItemsSource="{Binding Companies}" SelectedItem="{Binding Company, Mode=TwoWay}" />
       </StackPanel>
       <StackPanel Classes="filter" IsVisible="{Binding HasCompanyAndUser}">
         <TextBlock Classes="caption" Text="{l:ShellText Operator_UserId}" />
@@ -43,7 +44,7 @@
       </StackPanel>
       <StackPanel Classes="filter">
         <TextBlock Classes="caption" Text="{Binding KindLabel}" />
-        <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind, Mode=TwoWay}" />
+        <v:OperatorComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind, Mode=TwoWay}" />
       </StackPanel>
       <Button x:Name="SearchButton" VerticalAlignment="Bottom" Margin="0,0,0,8" IsDefault="True" Content="{l:ShellText Operator_Search}"
               Command="{Binding SearchCommand}" IsEnabled="{Binding IsNotBusy}" Classes="Primary" Theme="{DynamicResource SolidButton}" />

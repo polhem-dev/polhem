@@ -1,10 +1,15 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Polhem.UI.Avalonia.Shell.Localization;
 using Polhem.UI.Avalonia.Shell.ViewModels;
 using Polhem.UI.Avalonia.Shell.Views;
+using Polhem.UI.Avalonia.Themes;
 
 namespace Polhem.UI.Avalonia.Shell.UnitTests;
 
@@ -121,13 +126,97 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
         view.AddButton.Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
-        var tenant = Assert.IsType<ComboBox>(TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement());
+        var tenant = Assert.IsAssignableFrom<ComboBox>(TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement());
         tenant.SelectedIndex = 1;
         Dispatcher.UIThread.RunJobs();
 
         Assert.Contains("b – Subsidiary B", VisibleTexts(window));
         window.Close();
     });
+
+    [Fact]
+    [DisplayName("The mouse wheel does not change the chosen tenant of a new company, and scrolls what is around it")]
+    public Task HostedCompanies_AddWheelOverTenant_KeepsTenantAndScrolls() => session.RunAsync(() =>
+    {
+        var server = new FakeOperatorConsoleServer();
+        server.ServeSeveralTenants();
+        var window = Show(CreateConsole(server), 1000);
+        window.Height = 300;
+        var view = window.GetVisualDescendants().OfType<CompaniesView>().Single();
+        view.AddButton.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        var tenant = Assert.IsAssignableFrom<ComboBox>(TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement());
+        tenant.SelectedIndex = 0;
+        Dispatcher.UIThread.RunJobs();
+        var scroll = tenant.FindAncestorOfType<ScrollViewer>()!;
+
+        window.MouseWheel(tenant.TranslatePoint(new Point(20, 10), window)!.Value, new Vector(0, -1));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(tenant.IsFocused);
+        Assert.Equal(0, tenant.SelectedIndex);
+        Assert.True(scroll.Offset.Y > 0);
+        window.Close();
+    });
+
+    [Fact]
+    [DisplayName("Every combo box on the pages of the operator console is the one whose selection the mouse wheel does not change")]
+    public Task ComboBoxes_AllPages_AreOperatorComboBoxes() => session.RunAsync(() =>
+    {
+        var server = new FakeOperatorConsoleServer();
+        server.ServeSeveralTenants();
+        var vm = CreateConsole(server);
+        var window = Show(vm, 1000);
+        List<ComboBox> boxes = [.. window.GetVisualDescendants().OfType<ComboBox>()];
+        foreach (var show in new[] { vm.ShowTenantsCommand, vm.ShowApiKeysCommand, vm.ShowAuditLogCommand })
+        {
+            show.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            boxes.AddRange(window.GetVisualDescendants().OfType<ComboBox>());
+        }
+
+        Assert.NotEmpty(boxes);
+        Assert.All(boxes, box => Assert.IsType<OperatorComboBox>(box));
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [DisplayName("The badge of a head company has a text contrast of at least 4.5 in the dark and the light theme")]
+    public Task HeadCompanyBadge_Theme_IsReadable(bool dark) => session.RunAsync(() =>
+    {
+        var application = Application.Current!;
+        VisualStudioTheme.Apply(application);
+        application.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        var window = Show(CreateConsole(), 1000);
+
+        var badge = window.GetVisualDescendants().OfType<Border>().First(b => b.IsEffectivelyVisible && b.Classes.Contains("headcompany"));
+        var text = Assert.IsType<TextBlock>(badge.Child);
+
+        Assert.InRange(Contrast(badge.Background, text.Foreground), 4.5, 21);
+        window.Close();
+    });
+
+    // The contrast ratio of WCAG 2.
+    private static double Contrast(IBrush? first, IBrush? second)
+    {
+        double a = Luminance(first), b = Luminance(second);
+        return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+    }
+
+    private static double Luminance(IBrush? brush)
+    {
+        var solid = Assert.IsAssignableFrom<ISolidColorBrush>(brush);
+        Assert.Equal((255, 1d), (solid.Color.A, solid.Opacity));
+        return 0.2126 * Linear(solid.Color.R) + 0.7152 * Linear(solid.Color.G) + 0.0722 * Linear(solid.Color.B);
+    }
+
+    private static double Linear(byte channel)
+    {
+        var value = channel / 255d;
+        return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+    }
 
     [Fact]
     [DisplayName("The add dialog opens over a disabled page with the focus in the company id and masks both passwords")]

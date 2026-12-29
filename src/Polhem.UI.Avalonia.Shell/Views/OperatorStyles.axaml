@@ -68,8 +68,9 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="HorizontalAlignment" Value="Left" />
   </Style>
+  <!-- The text color, because the primary color is hard to read on this background in the dark theme. -->
   <Style Selector="Border.headcompany > TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+    <Setter Property="Foreground" Value="{DynamicResource SemiColorText0}" />
     <Setter Property="FontSize" Value="12" />
   </Style>
   <Style Selector="Border.notice">

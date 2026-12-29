@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Polhem.UI.Avalonia.Shell.ViewModels"
+             xmlns:v="clr-namespace:Polhem.UI.Avalonia.Shell.Views"
              xmlns:op="clr-namespace:Polhem.UI.Avalonia.Shell.Operators"
              xmlns:l="clr-namespace:Polhem.UI.Avalonia.Shell.Localization"
              x:Class="Polhem.UI.Avalonia.Shell.Views.CompaniesView"
@@ -62,7 +63,7 @@
               </UniformGrid>
               <StackPanel Spacing="4">
                 <TextBlock Classes="caption" Text="{l:ShellText Operator_Database}" />
-                <ComboBox ItemsSource="{Binding DatabaseIds}" SelectedItem="{Binding DatabaseId, Mode=TwoWay}" />
+                <v:OperatorComboBox ItemsSource="{Binding DatabaseIds}" SelectedItem="{Binding DatabaseId, Mode=TwoWay}" />
               </StackPanel>
               <Border BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                 <TextBlock Classes="caption" Text="{l:ShellText Operator_CompanyAdministrator}" />
@@ -102,7 +103,7 @@
       <StackPanel Spacing="8">
         <StackPanel Spacing="4">
           <TextBlock Classes="caption" Text="{l:ShellText Operator_Tenant}" />
-          <ComboBox Classes="tenant" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}" />
+          <v:OperatorComboBox Classes="tenant" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}" />
         </StackPanel>
         <Border Classes="notice" IsVisible="{Binding IsChosen}">
           <StackPanel Spacing="4">
@@ -139,7 +140,7 @@
           <TextBlock Text="{l:ShellText Operator_HeadSet}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
           <StackPanel Spacing="4">
             <TextBlock Classes="caption" Text="{l:ShellText Operator_CompanyHead}" />
-            <ComboBox ItemsSource="{Binding HeadChoices}" SelectedItem="{Binding Head, Mode=TwoWay}" IsEnabled="{Binding IsNotBusy}" />
+            <v:OperatorComboBox ItemsSource="{Binding HeadChoices}" SelectedItem="{Binding Head, Mode=TwoWay}" IsEnabled="{Binding IsNotBusy}" />
           </StackPanel>
           <TextBlock Classes="caption" Text="{l:ShellText Operator_HeadSetHint}" />
           <TextBlock Classes="status" Classes.error="{Binding IsError}" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -164,7 +165,7 @@
       </Border>
       <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
         <WrapPanel ItemSpacing="8" LineSpacing="8">
-          <ComboBox x:Name="TenantFilter" Width="220" ItemsSource="{Binding TenantChoices}" SelectedItem="{Binding Tenant, Mode=TwoWay}"
+          <v:OperatorComboBox x:Name="TenantFilter" Width="220" ItemsSource="{Binding TenantChoices}" SelectedItem="{Binding Tenant, Mode=TwoWay}"
                     IsVisible="{Binding HasTenants}" AutomationProperties.Name="{l:ShellText Operator_Tenant}" />
           <TextBox x:Name="SearchBox" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="{l:ShellText Operator_KeySearch}" Width="220" />
         </WrapPanel>
