@@ -78,14 +78,18 @@ internal static class SettingsXmlEditor
         return true;
     }
 
-    /// <summary>Adds a <c>ProgramItem</c> for the ProgId when none exists.</summary>
+    /// <summary>
+    /// Adds a <c>ProgramItem</c> for the ProgId when none exists, offering the actions of a maintenance form. A program
+    /// that declares no <c>Actions</c> is refused to every user. An existing entry keeps what it declares.
+    /// </summary>
     /// <returns><see langword="true"/> when the document changed.</returns>
     public static bool AddProgramItem(XDocument document, string progId, string displayName)
     {
         var items = Child(document.Root!, "Items");
         if (items.Elements("ProgramItem").Any(e => Is(e, "ProgId", progId, StringComparison.OrdinalIgnoreCase)))
             return false;
-        items.Add(new XElement("ProgramItem", new XAttribute("ProgId", progId), new XAttribute("DisplayName", displayName)));
+        items.Add(new XElement("ProgramItem", new XAttribute("ProgId", progId), new XAttribute("DisplayName", displayName),
+            new XAttribute("Actions", "Create Read Update Delete")));
         return true;
     }
 

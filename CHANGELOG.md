@@ -24,6 +24,7 @@ Details and migration steps: [docs/en/changelogs/1.18.0.md](docs/en/changelogs/1
 - The head company of a group lets its accounts into the other companies of its tenant, which list them on a page of their own and can disable them; the companies may share a database or not.
 - An upgrade on SQL Server can shorten or retype a column that an index uses.
 - The mouse wheel no longer changes the value of a closed drop-down, a number box or a calendar date box in the Avalonia controls.
+- A form imported from Excel is registered with its actions, so it is no longer refused to every user.
 
 ## [1.17.0] - 2026-12-24
 

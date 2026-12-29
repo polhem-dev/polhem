@@ -1,3 +1,4 @@
+using Polhem.Definition;
 using Polhem.Definition.Spreadsheet;
 
 namespace Polhem.Cli;
@@ -124,6 +125,11 @@ internal static class FormsCommand
         }
         FormImporter.Apply(plan);
         Console.WriteLine($"Imported '{read.Content!.Schema.ProgId}' into {root}: {plan.Files.Count(f => f.Writes)} file(s) written.");
+        if (plan.Files.Any(f => f.Writes && f.Path == new PathOptions { DefinePath = root }.GetProgramSettingsFilePath()))
+        {
+            Console.WriteLine("The form is new here: nobody can open it until a role holds its grants. Restart the host, then grant them in");
+            Console.WriteLine("the Role form, or run 'db seed-admin --company <id>' again to give them to the administrator role.");
+        }
         return ExitCodes.Success;
     }
 
@@ -252,6 +258,9 @@ internal static class FormsCommand
         writer.WriteLine("and registers the form in DbCategorySettings, ProgramSettings, MenuSettings and the zh-TW");
         writer.WriteLine("language files. A workbook of either language is read the same way. Nothing is written when the");
         writer.WriteLine("workbook or the form has an error.");
+        writer.WriteLine();
+        writer.WriteLine("A new form is registered with the actions Create, Read, Update and Delete. No role is granted them:");
+        writer.WriteLine("do that in the Role form, or run 'db seed-admin --company <id>' again for the administrator role.");
         writer.WriteLine();
         writer.WriteLine("Options:");
         writer.WriteLine("  --define <dir>       The definition folder to write to. Required.");

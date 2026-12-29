@@ -108,6 +108,22 @@ namespace Polhem.Cli.UnitTests
         }
 
         [Fact]
+        [DisplayName("Importing a new form says that a role needs its grants; importing it again does not")]
+        public void Import_NewForm_SaysRolesNeedGrants()
+        {
+            var workbook = Path.Combine(_root, "Order.xlsx");
+            var define = Path.Combine(_root, "Define");
+            Assert.Equal(ExitCodes.Success,
+                ConsoleCapture.Run("forms", "export", "Order", "--define", NorthwindDefine, "--out", workbook).ExitCode);
+
+            var first = ConsoleCapture.Run("forms", "import", workbook, "--define", define).Out;
+            var second = ConsoleCapture.Run("forms", "import", workbook, "--define", define).Out;
+
+            Assert.Contains("db seed-admin --company <id>", first, StringComparison.Ordinal);
+            Assert.DoesNotContain("db seed-admin", second, StringComparison.Ordinal);
+        }
+
+        [Fact]
         [DisplayName("forms import --dry-run lists the files and writes none of them")]
         public void Import_DryRun_WritesNothing()
         {
