@@ -411,8 +411,8 @@ rerun `prepare` (pointed at the dedicated schema).
 > **Running this SQL leaves traces, and they do not look like something a person did.** It deletes only the accounts and
 > the company, not `ft_customer`, so what you see afterwards is "the hundred thousand rows of load test data are still
 > there, but the accounts that seeded them are gone". That is easily misread as the test suite having deleted the
-> accounts. In fact no test deletes rows of the `loadtest` company; the tests that delete accounts delete their own, by
-> row id. To tell: rows in `ft_customer` with `sys_company_id = 'loadtest'` and no such company in `st_company` mean
+> accounts. In fact no test deletes rows of the `loadtest` company; the tests that delete accounts delete
+> their own. To tell: rows in `ft_customer` with `sys_company_id = 'loadtest'` and no such company in `st_company` mean
 > this was run. (The length of `st_user.password` no longer tells: an earlier version of this SQL set it to 40.)
 
 ## Deep pagination: the cost of `OFFSET` grows with the page number, and none of the four escapes it

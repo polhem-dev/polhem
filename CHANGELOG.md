@@ -11,7 +11,7 @@ it affects and how to migrate. The format follows [Keep a Changelog](https://kee
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.6,1.7)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-052](maintainers/adr/adr-052-breaking-changes-in-1-x-minors.md).
 
-## [Unreleased]
+## [1.18.0] - 2026-12-29
 
 Details and migration steps: [docs/en/changelogs/1.18.0.md](docs/en/changelogs/1.18.0.md)
 
@@ -19,12 +19,15 @@ Details and migration steps: [docs/en/changelogs/1.18.0.md](docs/en/changelogs/1
 - **Breaking:** Every company belongs to a tenant (`st_tenant`); run `db upgrade` before starting the new version, and set `IsMultiTenant` first when the deployment serves several customers.
 - **Breaking (wire):** `CompanyInfo` carries `IsInGroup` and `IsHeadCompany`, and the wire gains the messages of companies and tenants.
 - **Breaking:** Grants in `st_user_access` count only in a company group, for accounts of its head company, and no form may write them.
+- **Breaking:** `ILoginAttemptTracker` receives ids of up to 50 characters in a company group.
 - The operator console of the Avalonia and Blazor shells opens on a company page that lists, adds, renames, disables and enables companies.
 - One deployment can serve several customers as separate tenants, and a tenant with a head company is a company group; operators manage tenants and head companies in the console or through the API.
 - The head company of a group lets its accounts into the other companies of its tenant, which list them on a page of their own and can disable them; the companies may share a database or not.
 - An upgrade on SQL Server can shorten or retype a column that an index uses.
 - On SQLite, a row that got its row id from the column default can be opened; the upgrade rebuilds each table with a row id once.
 - The log tables have an index on `log_time`, and a user name can have 50 characters.
+- `Polhem.Api.Core` moves to MessagePack 3.2.0 for its security fixes; an application that references a lower version itself has to raise it.
+- The operator console warns before the first enabled API key closes the API to clients without one.
 - The mouse wheel no longer changes the value of a closed drop-down, a number box or a calendar date box in the Avalonia controls.
 - A form imported from Excel is registered with its actions, so it is no longer refused to every user.
 
