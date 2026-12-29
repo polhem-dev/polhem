@@ -73,7 +73,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
 
             Assert.Equal("n", Assert.IsType<TextBox>(Row(grid, nameof(PropertyGridSample.Name)).Editor).Text);
             Assert.True(Assert.IsType<CheckBox>(Row(grid, nameof(PropertyGridSample.Enabled)).Editor).IsChecked);
-            Assert.Equal(7m, Assert.IsType<NumericUpDown>(Row(grid, nameof(PropertyGridSample.Count)).Editor).Value);
+            Assert.Equal(7m, Assert.IsType<WheelSafeNumericUpDown>(Row(grid, nameof(PropertyGridSample.Count)).Editor).Value);
             Assert.Contains("1", CollectionSummary(Row(grid, nameof(PropertyGridSample.Items))).Text);
             Assert.Equal("child", Assert.IsType<TextBlock>(Row(grid, nameof(PropertyGridSample.Child)).Editor).Text);
         }

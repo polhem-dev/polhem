@@ -28,11 +28,11 @@
     <WrapPanel DockPanel.Dock="Top">
       <StackPanel Classes="filter">
         <TextBlock Classes="caption" Text="{l:ShellText Operator_From}" />
-        <CalendarDatePicker SelectedDate="{Binding FromDay, Mode=TwoWay}" />
+        <e:WheelSafeCalendarDatePicker SelectedDate="{Binding FromDay, Mode=TwoWay}" />
       </StackPanel>
       <StackPanel Classes="filter">
         <TextBlock Classes="caption" Text="{l:ShellText Operator_To}" />
-        <CalendarDatePicker SelectedDate="{Binding ToDay, Mode=TwoWay}" />
+        <e:WheelSafeCalendarDatePicker SelectedDate="{Binding ToDay, Mode=TwoWay}" />
       </StackPanel>
       <StackPanel Classes="filter" x:Name="CompanyFilter" IsVisible="{Binding HasCompanyAndUser}">
         <TextBlock Classes="caption" Text="{l:ShellText Operator_Company}" />

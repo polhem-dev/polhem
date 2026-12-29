@@ -109,7 +109,7 @@ namespace Polhem.UI.Avalonia.Controls
         private static NumericUpDown CreateNumericEditor(Type propertyType, bool isReadOnly)
         {
             var (minimum, maximum, format) = PropertyGridMetadata.GetNumericRange(propertyType);
-            var editor = new NumericUpDown
+            var editor = new WheelSafeNumericUpDown
             {
                 Minimum = minimum,
                 Maximum = maximum,
