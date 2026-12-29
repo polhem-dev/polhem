@@ -65,9 +65,13 @@ namespace Polhem.Db.Providers.Sqlite
 
         /// <summary>
         /// The default that generates a new GUID, used only for the row id column. SQLite has no native UUID
-        /// generator; a hex-of-randomblob expression is a unique-but-not-strictly-v4 surrogate.
+        /// generator, so random hex digits stand in for one: unique, but not a strict version 4 GUID.
+        /// They are written with hyphens because a GUID is stored as text here, and the driver writes a
+        /// <see cref="Guid"/> parameter with hyphens: without them, no query by row id matches the row.
         /// </summary>
-        internal const string NewGuidExpression = "(hex(randomblob(16)))";
+        internal const string NewGuidExpression = 
+            "(hex(randomblob(4))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||" +
+            "hex(randomblob(2))||'-'||hex(randomblob(6)))";
 
         /// <summary>
         /// Gets the built-in default of a field: <see cref="NewGuidExpression"/> for the row id column, otherwise

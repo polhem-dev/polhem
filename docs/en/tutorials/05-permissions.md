@@ -74,8 +74,8 @@ it in chapter 8. Create `roles.sql` in the project folder:
 [roles.sql](../../../samples/Tutorial/Step05/roles.sql#assignments "snippet")
 
 - Every row names its company in `sys_company_id`. A row without it belongs to no company and is ignored.
-- `sys_rowid` identifies a row. The script writes it with hyphens, as the framework does: SQLite's default for the column
-  has none, and the `Role` form could not open such a role.
+- `sys_rowid` identifies a row. The script writes it in uppercase with hyphens, as the framework does: SQLite compares row ids
+  as text, and the `Role` form could not open a role whose id is written another way.
 - `sys_master_rowid` holds the row id of the role. It is what puts the grants and the users under their role in the form.
 - A user role names the account by its row id, `st_user.sys_rowid`, so the assignment reads it from `st_user`.
 - A grant is one action on one model. The clerk reads the master data, and creates, reads and updates orders; the

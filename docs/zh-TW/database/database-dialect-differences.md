@@ -1,4 +1,4 @@
-<!-- source: en/database/database-dialect-differences.md blob: 0a849ce5992a04c73b5987a566f05531a8efc32f -->
+<!-- source: en/database/database-dialect-differences.md blob: 4883efd138309e981d389beacec31449b349a94c -->
 # 資料庫方言差異（DDL）
 
 [English](../../en/database/database-dialect-differences.md) · [← 文件索引](../README.md)
@@ -57,7 +57,7 @@ Polhem 由單一份 `TableSchema` 定義產生 DDL（CREATE TABLE / ALTER TABLE�
 | `Date` | `getutcdate()` | `(NOW() AT TIME ZONE 'UTC')` | `(UTC_DATE())` | `TRUNC(SYS_EXTRACT_UTC(SYSTIMESTAMP))` | `(datetime('now', 'start of day'))` |
 | `DateTime` | `getutcdate()` | `(NOW() AT TIME ZONE 'UTC')` | `(UTC_TIMESTAMP(6))` | `SYS_EXTRACT_UTC(SYSTIMESTAMP)` | `CURRENT_TIMESTAMP` |
 | `Guid` | `'00000000-0000-0000-0000-000000000000'` | `'00000000-0000-0000-0000-000000000000'` | `'00000000-0000-0000-0000-000000000000'` | `HEXTORAW('00000000000000000000000000000000')` | `'00000000-0000-0000-0000-000000000000'` |
-| 名為 `sys_rowid` 的 `Guid` | `newid()` | `gen_random_uuid()` | `(UUID())` | `SYS_GUID()` | `(hex(randomblob(16)))` |
+| 名為 `sys_rowid` 的 `Guid` | `newid()` | `gen_random_uuid()` | `(UUID())` | `SYS_GUID()` | 以連字號連接的隨機十六進位字元 |
 | `Binary`、`AutoIncrement` | *（無）* | *（無）* | *（無）* | *（無）* | *（無）* |
 
 SQL Server 會在輸出的運算式外再包一層括號（`DEFAULT (N'')`）。
@@ -72,7 +72,7 @@ SQL Server 會在輸出的運算式外再包一層括號（`DEFAULT (N'')`）。
 - **`Date` 預設值只保留日期**。SQL Server 與 PostgreSQL 的 `DATE` 本身就會捨去時間；Oracle 的 `DATE` 會保留時間，所以用 `TRUNC` 截到當天零點；SQLite 沒有日期型別，預設值寫入的是儲存日期時繫結的文字（`yyyy-MM-dd 00:00:00`）。因此取用預設值的資料列，以當天篩選時能比對得到。較早版本的 Polhem 在 Oracle 或 SQLite 建立的欄位帶著舊預設值（同時存入時間）；讀回時會被視為差異，所以下一次升級會把它換成目前的預設值：Oracle 就地修改，SQLite 則重建資料表。資料列的值都會保留，包括舊預設值存入的時間。
 - **只有 `sys_rowid` 會產生 GUID**。其他 `Guid` 欄都是關聯（`user_rowid`、`dept_rowid`、`sys_master_rowid`）或由呼叫端提供的值，而框架把 `Guid.Empty` 視為「沒有關聯」。所以寫入資料時沒有列出這類欄位（種子、自寫的 INSERT，或 `ALTER TABLE ADD COLUMN` 回填的既有資料列），得到的是空 GUID，而不是指向不存在資料的關聯。
 - **Polhem 1.16 以前建立的 Guid 欄**帶著產生 GUID 的預設值。下一次升級會把它換成空 GUID：SQL Server、PostgreSQL、MySQL 與 Oracle 就地修改，SQLite 則重建資料表。資料列的值都會保留，所以曾經取用舊預設值的資料列，仍存著一個不指向任何資料的 GUID；框架無法得知欄位關聯到哪張表，找出並清除這些值須由應用程式自行處理。
-- **SQLite** 無原生 UUID 產生器；`hex(randomblob(16))` 是「唯一但非嚴格 v4」的替代，對 row id 已足夠。
+- **SQLite** 無原生 UUID 產生器，預設值以連字號連接數組隨機的十六進位字元：唯一但非嚴格 v4，對 row id 已足夠。連字號不可省略，因為 SQLite 以文字比對 GUID，而 `Guid` 參數帶有連字號。
 - **Boolean 字面值**：框架的標準形式是 `"1"` / `"0"`。PostgreSQL 的 `BOOLEAN` 欄不接受這兩者，故 PG 方言在輸出 SQL 的邊界將其轉為 `TRUE` / `FALSE`。其他方言皆接受 `1` / `0`。
 
 ### 明確的 `DefaultValue`

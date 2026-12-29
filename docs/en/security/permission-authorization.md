@@ -142,8 +142,8 @@ INSERT INTO st_user_role (sys_company_id, user_rowid, role_id) VALUES ('acme', '
 `scope = Inherit (0)` defers to the model's per-action default (section 1).
 
 These rows take effect as they are, but the `Role` form lists a role's grants and users by `sys_master_rowid`, the
-`sys_rowid` of the role, so set it as well for rows that people maintain in the form. On SQLite also write `sys_rowid`
-yourself, in uppercase with hyphens: the column's default has no hyphens, and the form does not find such a row.
+`sys_rowid` of the role, so set it as well for rows that people maintain in the form. When you write
+`sys_rowid` yourself on SQLite, use uppercase with hyphens, as the framework does: it compares row ids as text.
 [Tutorial 5](../tutorials/05-permissions.md) has a complete script.
 
 A new deployment starts with one role: `db seed-admin` creates `Administrator` in the company it seeds, assigns it to

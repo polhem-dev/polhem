@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/05-permissions.md blob: ba58e0f2f739585b4f8de7eca9338893bdcacbb9 -->
+<!-- source: en/tutorials/05-permissions.md blob: e6edb4324708b3bcd945380c54526c5fe11c850b -->
 # 權限：助理與唯讀帳號
 
 [English](../../en/tutorials/05-permissions.md)
@@ -62,7 +62,7 @@ dotnet run -- db seed-admin --company northwind --user viewer --name Viewer --no
 [roles.sql](../../../samples/Tutorial/Step05/roles.sql#assignments "snippet")
 
 - 每一列都以 `sys_company_id` 標出所屬公司。沒有標出的資料列不屬於任何公司，會被忽略。
-- `sys_rowid` 識別一筆資料列。指令碼和框架一樣，寫入帶連字號的值：SQLite 的欄位預設值沒有連字號，`Role` 表單會無法開啟這樣的角色。
+- `sys_rowid` 識別一筆資料列。指令碼和框架一樣，寫入大寫並帶連字號的值：SQLite 以文字比對 row id，換成其他寫法，`Role` 表單會無法開啟這樣的角色。
 - `sys_master_rowid` 存放角色的 row id。有了它，授權與使用者才會出現在表單中所屬的角色底下。
 - 使用者角色以帳號的 row id（`st_user.sys_rowid`）指向帳號，所以指派時從 `st_user` 讀出它。
 - 一筆授權是一個模型上的一個動作。助理讀取基本資料，並新增、讀取與更新訂單；檢視者兩者都只能讀取。除了 `admin`，沒有人能刪除。

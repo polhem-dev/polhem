@@ -189,15 +189,15 @@ namespace Polhem.Db.UnitTests
         }
 
         [Fact]
-        [DisplayName("A Guid field uses hex(randomblob(16)) as the default")]
-        public void GetCommandText_Guid_DefaultHexRandomblob()
+        [DisplayName("The row id field defaults to random hex digits written with hyphens")]
+        public void GetCommandText_RowId_DefaultsToHyphenatedRandomHex()
         {
             var schema = BuildSchema(FieldDbType.Guid);
             var builder = new SqliteCreateTableCommandBuilder();
 
             string sql = builder.GetCommandText(schema);
 
-            Assert.Contains("DEFAULT (hex(randomblob(16)))", sql);
+            Assert.Contains("DEFAULT (hex(randomblob(4))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(2))||'-'||hex(randomblob(6)))", sql);
         }
 
         #endregion
