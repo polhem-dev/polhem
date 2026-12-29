@@ -66,7 +66,7 @@ namespace Polhem.Definition.Spreadsheet.UnitTests
             var menu = File.ReadAllText(PathOf("MenuSettings.xml"));
             Assert.Contains("<MenuFolder Id=\"sales\" Caption=\"Sales\"", menu, StringComparison.Ordinal);
             Assert.Contains("Id=\"quote\" Caption=\"Quotes\"", menu, StringComparison.Ordinal);
-            Assert.Contains("ProgId=\"Quote\" DisplayName=\"Quotes\"", File.ReadAllText(PathOf("ProgramSettings.xml")), StringComparison.Ordinal);
+            Assert.Contains("ProgId=\"Quote\" DisplayName=\"Quotes\" Actions=\"Create Read Update Delete\"", File.ReadAllText(PathOf("ProgramSettings.xml")), StringComparison.Ordinal);
             Assert.Contains("Key=\"Field.ref_customer_id.Caption\" Value=\"客戶代號\"",
                 File.ReadAllText(PathOf("Language", "zh-TW", "Quote.Language.xml")), StringComparison.Ordinal);
             var menuTexts = File.ReadAllText(PathOf("Language", "zh-TW", "Menu.Language.xml"));
@@ -166,8 +166,27 @@ namespace Polhem.Definition.Spreadsheet.UnitTests
 
             var lines = File.ReadAllLines(PathOf("ProgramSettings.xml"));
             Assert.Contains("    <ProgramItem ProgId=\"Order\" DisplayName=\"Orders\" />", lines);
-            Assert.Contains("    <ProgramItem ProgId=\"Quote\" DisplayName=\"Quotes\" />", lines);
+            Assert.Contains("    <ProgramItem ProgId=\"Quote\" DisplayName=\"Quotes\" Actions=\"Create Read Update Delete\" />", lines);
             Assert.Equal("</ProgramSettings>", lines[^1]);
+        }
+
+        [Fact]
+        [DisplayName("A form that is already registered keeps the actions its entry declares")]
+        public void Import_RegisteredForm_KeepsDeclaredActions()
+        {
+            const string existing = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <ProgramSettings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+                  <Items>
+                    <ProgramItem ProgId="Quote" DisplayName="Quotes" Actions="Read" />
+                  </Items>
+                </ProgramSettings>
+                """;
+            File.WriteAllText(PathOf("ProgramSettings.xml"), existing);
+
+            FormImporter.Apply(FormImporter.Plan(Quote(), Options()));
+
+            Assert.Equal(existing, File.ReadAllText(PathOf("ProgramSettings.xml")));
         }
 
         private const string HandTunedTable = """

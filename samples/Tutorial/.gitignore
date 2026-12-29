@@ -22,9 +22,15 @@
 /*/Define/FormSchema/Department.FormSchema.xml
 /*/Define/FormSchema/Employee.FormSchema.xml
 /*/Define/FormSchema/AuditRule.FormSchema.xml
+/*/Define/FormSchema/PermissionModel.FormSchema.xml
+/*/Define/FormSchema/Role.FormSchema.xml
+/*/Define/FormSchema/User.FormSchema.xml
 /*/Define/FormLayout/Department.FormLayout.xml
 /*/Define/FormLayout/Employee.FormLayout.xml
 /*/Define/FormLayout/AuditRule.FormLayout.xml
+/*/Define/FormLayout/PermissionModel.FormLayout.xml
+/*/Define/FormLayout/Role.FormLayout.xml
+/*/Define/FormLayout/User.FormLayout.xml
 /*/northwind.db*
 # The production settings and secrets of chapter 8; the .example files beside them are committed.
 /*/.env
