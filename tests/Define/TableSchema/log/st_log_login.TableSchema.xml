@@ -28,5 +28,10 @@
 				<IndexField FieldName="sys_rowid" />
 			</IndexFields>
 		</DbTableIndex>
+		<DbTableIndex Name="ix_st_log_login_log_time">
+			<IndexFields>
+				<IndexField FieldName="log_time" />
+			</IndexFields>
+		</DbTableIndex>
 	</Indexes>
 </TableSchema>

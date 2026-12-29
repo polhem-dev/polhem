@@ -37,5 +37,10 @@
 				<IndexField FieldName="row_key" />
 			</IndexFields>
 		</DbTableIndex>
+		<DbTableIndex Name="ix_st_log_change_log_time">
+			<IndexFields>
+				<IndexField FieldName="log_time" />
+			</IndexFields>
+		</DbTableIndex>
 	</Indexes>
 </TableSchema>
