@@ -29,10 +29,16 @@ the head, not to the Polhem packages.
 | iOS | `Polhem.UI.Avalonia` with `Avalonia.iOS` | Remote |
 | Android | `Polhem.UI.Avalonia` with `Avalonia.Android` | Remote |
 | Blazor Server | `Polhem.Web.Blazor.Mud` on `Polhem.Web.Blazor.Server` | Local by default, or Remote |
-| Blazor Server | `Polhem.Web.Blazor.Fluent` on `Polhem.Web.Blazor.Server` | Local by default, or Remote |
 | Blazor WebAssembly | `Polhem.Web.Blazor.Mud` on `Polhem.Web.Blazor.Wasm` | Remote |
-| Blazor WebAssembly | `Polhem.Web.Blazor.Fluent` on `Polhem.Web.Blazor.Wasm` | Remote |
 | A client with no .NET (JavaScript, TypeScript, …) | — | Remote, speaking JSON-RPC directly; see [JSON-RPC Frontend Integration](../api/jsonrpc-frontend-integration.md) |
+
+Which front end to choose:
+
+| You are building | Use |
+|------------------|-----|
+| A native desktop, iOS or Android application | Avalonia |
+| A desktop application that also offers its interface on the web, from the same UI project | Avalonia, adding its browser head |
+| An application that is a web site first | Blazor Server or Blazor WebAssembly |
 
 - **Remote** means the head calls the JSON-RPC endpoint of a backend host over HTTP. **Local** means the head also
   builds the backend's services (`AddPolhemFramework`), assigns the resulting provider to
@@ -53,11 +59,10 @@ the head, not to the Polhem packages.
   circuit sends the same key. The Northwind Blazor Server head runs the Northwind backend in Local mode and switches
   to Remote by configuration; see
   [`apps/Polhem.Northwind`](../../../apps/Polhem.Northwind/README.md#web-client-blazor-server) and, for the components
-  on their own, [`samples/Blazor.Mud.DemoCenter`](../../../samples/Blazor.Mud.DemoCenter/README.md) and
-  [`samples/Blazor.Fluent.DemoCenter`](../../../samples/Blazor.Fluent.DemoCenter/README.md).
-- **One site can serve several Blazor heads.** The Northwind demo site runs its Fluent UI Blazor Server head as a
-  second Blazor app in the MudBlazor head's process, mounted with `app.Map("/fluent", ...)`, beside the three
-  WebAssembly bundles; see [`apps/Polhem.Northwind`](../../../apps/Polhem.Northwind/README.md#web-client-blazor-server-fluent-ui).
+  on their own, [`samples/Blazor.Mud.DemoCenter`](../../../samples/Blazor.Mud.DemoCenter/README.md).
+- **One site can serve several heads.** The Northwind demo site serves the Avalonia and Blazor WebAssembly bundles beside
+  its Blazor Server head; see
+  [`apps/Polhem.Northwind`](../../../apps/Polhem.Northwind/README.md#all-the-web-clients-in-one-site-the-demo-environment).
 - **Blazor WebAssembly** runs its components in the browser and only calls a backend over HTTP. The project's SDK default,
   `TrimMode=partial`, is the supported configuration below. The browser has no RSA, so calls are `Encoded` rather than
   encrypted, and methods that require `ApiProtectionLevel.Encrypted` are refused. See

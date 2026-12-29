@@ -39,10 +39,8 @@ Polhem Framework 是一套採用 **N-Tier + Clean Architecture + MVVM** 混合�
 
 | 前端 | 網址 |
 |------|------|
-| Blazor Server，MudBlazor | <https://polhem-northwind.onrender.com/> |
-| Blazor WebAssembly，MudBlazor | <https://polhem-northwind.onrender.com/wasm/> |
-| Blazor Server，Fluent UI | <https://polhem-northwind.onrender.com/fluent/> |
-| Blazor WebAssembly，Fluent UI | <https://polhem-northwind.onrender.com/fluent-wasm/> |
+| Blazor Server | <https://polhem-northwind.onrender.com/> |
+| Blazor WebAssembly | <https://polhem-northwind.onrender.com/wasm/> |
 | Avalonia（WebAssembly） | <https://polhem-northwind.onrender.com/web/> |
 
 帳號密碼都是 `demo`（唯讀帳號是 `demo-ro`，密碼一樣是 `demo`）。網站放在免費主機上，閒置一段時間後第一次開啟要等大約一分鐘，服務重啟後資料會回到初始狀態。
@@ -115,7 +113,6 @@ dotnet add package Polhem.Db
 | [Polhem.UI.Avalonia.Shell](https://www.nuget.org/packages/Polhem.UI.Avalonia.Shell) | 現成的 Avalonia 前端：連線、登入公司，並開啟伺服器選單上的每張表單。桌面、瀏覽器、iOS 與 Android head 共用；應用程式繼承 `ShellApplication` 即可。 |
 | [Polhem.Web.Blazor](https://www.nuget.org/packages/Polhem.Web.Blazor) | Blazor head 的共用層（元件與欄位編輯器基底、`BlazorUserContext`），不含 UI 框架與宿主。 |
 | [Polhem.Web.Blazor.Mud](https://www.nuget.org/packages/Polhem.Web.Blazor.Mud) | Blazor head 的 MudBlazor UI 套件：表單頁、版面、Grid、欄位編輯器、對話框與外殼。 |
-| [Polhem.Web.Blazor.Fluent](https://www.nuget.org/packages/Polhem.Web.Blazor.Fluent) | Blazor head 的 Fluent UI 套件，頁面與行為都和 MudBlazor 套件相同。 |
 | [Polhem.Web.Blazor.Server](https://www.nuget.org/packages/Polhem.Web.Blazor.Server) | Blazor head 的 Blazor Server 宿主：Local 或 Remote 模式的 circuit client，以及外殼的註冊與語系端點。 |
 | [Polhem.Web.Blazor.Wasm](https://www.nuget.org/packages/Polhem.Web.Blazor.Wasm) | Blazor head 的 Blazor WebAssembly 宿主：遠端 client 與外殼的語系切換。 |
 
@@ -133,7 +130,7 @@ dotnet add package Polhem.Db
 | [Polhem.Cli](https://www.nuget.org/packages/Polhem.Cli) | `dotnet tool install -g Polhem.Cli` <br/>升版：`dotnet tool update -g Polhem.Cli` | 框架 CLI，命令名 `dotnet polhem`：materialize 框架預設的定義檔、產生 `SystemSettings.xml` 所用的受保護金鑰，以及處理表單活頁簿。各命令見 [Polhem.Cli README](tools/Polhem.Cli/README.zh-TW.md)；`dotnet polhem --help` 會列出它們。 |
 | [Polhem.DefineEditor](https://www.nuget.org/packages/Polhem.DefineEditor) | `dotnet tool install Polhem.DefineEditor`（本機工具） | 定義檔的桌面編輯器，命令名 `dotnet polhem-define [DefinePath]`；可從 Excel 活頁簿匯入表單，或與 Claude 對話從文件草擬表單。見 [DefineEditor README](tools/DefineEditor/README.zh-TW.md)。 |
 | [Polhem.DbManager](https://www.nuget.org/packages/Polhem.DbManager) | `dotnet tool install -g Polhem.DbManager` | 資料庫管理工具，命令名 `polhem-db`：依定義資料夾建立、檢查與升級資料庫，支援所有資料庫，不需要專案。DefineEditor 需要時會執行它。見 [DbManager README](tools/DbManager/README.zh-TW.md)。 |
-| [Polhem.Templates](https://www.nuget.org/packages/Polhem.Templates) | `dotnet new install Polhem.Templates` | 建立新 Polhem 應用程式的 `dotnet new` 範本：`polhem-avalonia`，以及使用 MudBlazor 或 Fluent UI 的 Blazor Server 與 Blazor WebAssembly 網站。見 [Polhem.Templates README](tools/Polhem.Templates/README.zh-TW.md)。 |
+| [Polhem.Templates](https://www.nuget.org/packages/Polhem.Templates) | `dotnet new install Polhem.Templates` | 建立新 Polhem 應用程式的 `dotnet new` 範本：`polhem-avalonia`，以及使用 MudBlazor 的 Blazor Server 與 Blazor WebAssembly 網站。見 [Polhem.Templates README](tools/Polhem.Templates/README.zh-TW.md)。 |
 
 ## 🚀 Quick Start
 
@@ -150,7 +147,7 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor
 
 ## 🌟 完整示範應用 — Polhem.Northwind
 
-[`apps/Polhem.Northwind`](apps/Polhem.Northwind/README.zh-TW.md) 是最完整的示範應用：經典 Northwind 進銷存案例，**幾乎完全由定義組成**（主檔表單、含 lookup 的主從訂單、僅一個手寫商業物件，其餘皆 XML）。同一套共用 `Polhem.Northwind.UI` 跑在 **四個 Avalonia head** —— Desktop、Browser（WASM）、iOS、Android —— 連同一個 JSON-RPC 後端。另有 **四個 Blazor head** —— Server 與 WebAssembly，各有 MudBlazor 與 Fluent UI 版本 —— 以同一份定義開啟同樣的表單。
+[`apps/Polhem.Northwind`](apps/Polhem.Northwind/README.zh-TW.md) 是最完整的示範應用：經典 Northwind 進銷存案例，**幾乎完全由定義組成**（主檔表單、含 lookup 的主從訂單、僅一個手寫商業物件，其餘皆 XML）。同一套共用 `Polhem.Northwind.UI` 跑在 **四個 Avalonia head** —— Desktop、Browser（WASM）、iOS、Android —— 連同一個 JSON-RPC 後端。另有 **兩個 Blazor head** —— Server 與 WebAssembly —— 以同一份定義開啟同樣的表單。
 
 四個 Avalonia head 渲染同一張訂單表單 —— 同一份定義、同一套控件，差別只在最外層的平台殼：
 
@@ -172,7 +169,6 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor
 |------|------|------|
 | Avalonia | [`Avalonia.DemoCenter`](samples/Avalonia.DemoCenter/README.zh-TW.md) | 依主題分類的控制項 demo center：導覽樹（主題 → 案例）+ Demo/Source 分頁 + 淺色/深色工具列；涵蓋資料繫結、唯讀必填、FormMode、Layout、Grid、原生 vs 繼承比對（`Polhem.UI.Avalonia`，Semi.Avalonia 佈景，無後端） |
 | Blazor | [`Blazor.Mud.DemoCenter`](samples/Blazor.Mud.DemoCenter/README.zh-TW.md) | 同樣的主題與案例，使用 `Polhem.Web.Blazor.Mud`（MudBlazor，無後端） |
-| Blazor | [`Blazor.Fluent.DemoCenter`](samples/Blazor.Fluent.DemoCenter/README.zh-TW.md) | 同樣的主題與案例，使用 `Polhem.Web.Blazor.Fluent`（Fluent UI，無後端） |
 
 ## 從 Bee.NET 遷移
 

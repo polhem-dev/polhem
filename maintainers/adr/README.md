@@ -81,7 +81,7 @@ understanding why the design is the way it is.
 | [058](adr-058-field-value-change-callback.md) | A field change can call back its own form's BO, which returns the values for the rest of the row | ✅ Accepted |
 | [059](adr-059-blazor-shared-layer.md) | The Blazor head splits into a shared layer, UI packages and host packages | ✅ Accepted |
 | [060](adr-060-mudblazor-first-ui-package.md) | MudBlazor is the first Blazor UI package, with no generic UI abstraction | ✅ Accepted |
-| [061](adr-061-fluent-ui-second-ui-package.md) | Fluent UI is the second Blazor UI package | ✅ Accepted |
+| [061](adr-061-fluent-ui-second-ui-package.md) | Fluent UI is the second Blazor UI package | 🔁 Superseded |
 | [062](adr-062-row-level-tenancy.md) | Row-level tenancy: companies sharing a company database | ✅ Accepted, partially superseded (`st_user` moves to the company database by ADR-071) |
 | [063](adr-063-one-company-scope-per-request.md) | One request reads the session's company scope once and passes the snapshot down | ✅ Accepted, partially superseded (switching company within a session by ADR-071) |
 | [064](adr-064-document-form-drafting.md) | A form can be drafted from paper documents through a conversation with an AI model, behind `IChatClient` | ✅ Accepted |
@@ -92,3 +92,4 @@ understanding why the design is the way it is.
 | [069](adr-069-settings-from-the-common-database.md) | A backend host can read `SystemSettings` and `DatabaseSettings` from its common database | ✅ Accepted |
 | [070](adr-070-permission-models-bound-to-progids-at-run-time.md) | Functions join permission models at run time, the way users join roles | ✅ Accepted |
 | [071](adr-071-user-accounts-owned-by-a-company.md) | User accounts live in the company database, owned by one company, and a session belongs to one company | ✅ Accepted |
+| [072](adr-072-mudblazor-only-blazor-ui-package.md) | MudBlazor is the only Blazor UI package; the split into shared layer, UI package and host stays | ✅ Accepted |

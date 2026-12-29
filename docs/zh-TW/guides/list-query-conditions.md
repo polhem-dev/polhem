@@ -1,4 +1,4 @@
-<!-- source: en/guides/list-query-conditions.md blob: 9670d446d9aa0c9d15506a754ac731056a922af0 -->
+<!-- source: en/guides/list-query-conditions.md blob: c1ee00dac3d6cbf84f5f871649ff308a0a1cb923 -->
 # 清單查詢條件
 
 [English](../../en/guides/list-query-conditions.md) · [← 文件索引](../README.md)
@@ -22,7 +22,7 @@
 
 ## 1. 使用者看到的畫面
 
-表單有可查詢欄位時，Avalonia 的 `ListView` 與 Blazor 的 `FormPage`（MudBlazor 與 Fluent UI）工具列會出現**查詢**按鈕。按下後開啟查詢窗格，使用者逐條加入條件：
+表單有可查詢欄位時，Avalonia 的 `ListView` 與 Blazor 的 `FormPage` 工具列會出現**查詢**按鈕。按下後開啟查詢窗格，使用者逐條加入條件：
 **加入條件**列出欄位；每一列上方是欄位和移除鈕，下方是運算子（欄位有多種時才出現）和值。**搜尋**（或按 Enter）會帶著
 條件讀取清單的第一頁；**清除**會移除條件並重新讀取整份清單。
 
@@ -119,7 +119,7 @@ DefineEditor 用與 `ListFields` 相同的欄位挑選器編輯這個屬性，Ex
 | `QueryCriteria`、`CriteriaRow` | `Polhem.UI.Core` | 條件列，值已經轉成欄位的型別 |
 | `GetListFilterConverter` | `Polhem.UI.Core` | 把條件列轉成清單請求的 `FilterNode` |
 | `CriteriaPanel` | `Polhem.UI.Avalonia` | 編輯條件列的 Avalonia 控件 |
-| `CriteriaPanelBase` | `Polhem.Web.Blazor` | Blazor 查詢窗格的規則；`Polhem.Web.Blazor.Mud` 與 `Polhem.Web.Blazor.Fluent` 的 `CriteriaPanel` 分別用 MudBlazor 與 Fluent UI 畫出來 |
+| `CriteriaPanelBase` | `Polhem.Web.Blazor` | Blazor 查詢窗格的規則；`Polhem.Web.Blazor.Mud` 的 `CriteriaPanel` 用 MudBlazor 畫出來 |
 | `ColumnFilterCriteria` | `Polhem.UI.Core` | 把清單的欄頭篩選存成 `QueryCriteria` 的條件列 |
 
 ```csharp

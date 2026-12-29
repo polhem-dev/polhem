@@ -1,4 +1,4 @@
-<!-- source: en/guides/development-cookbook.md blob: b959f8c61576b6ad205fd2af95e229185e776425 -->
+<!-- source: en/guides/development-cookbook.md blob: 45ae2664d6749f994e07241e97aa203eba8cff7d -->
 # 端到端開發指引
 
 [English](../../en/guides/development-cookbook.md) · [← 文件索引](../README.md)
@@ -782,8 +782,8 @@ _cacheNotify.Touch($"CompanyInfo:{companyId}", transaction, databaseType);
 │   → 參考下方「Polhem.UI.* head」章節
 │
 ├── Blazor Server（ASP.NET Core server-rendered）
-│   → 在 Polhem.Web.Blazor.Server 上使用 UI 套件（Polhem.Web.Blazor.Mud 或
-│     Polhem.Web.Blazor.Fluent），connector 以 circuit 為 scope
+│   → 在 Polhem.Web.Blazor.Server 上使用 Polhem.Web.Blazor.Mud，
+│     connector 以 circuit 為 scope
 │   → 參考下方「Blazor Server」章節
 │
 ├── Blazor WebAssembly（在瀏覽器中執行）
@@ -795,8 +795,8 @@ _cacheNotify.Touch($"CompanyInfo:{companyId}", transaction, databaseType);
     → 參考 JSON-RPC 前端整合指引
 ```
 
-> 框架的 UI 套件：Avalonia 用 `Polhem.UI.Avalonia`；Blazor 用 `Polhem.Web.Blazor.Mud` 或
-> `Polhem.Web.Blazor.Fluent`，搭配 `Polhem.Web.Blazor.Server` 或
+> 框架的 UI 套件：Avalonia 用 `Polhem.UI.Avalonia`；Blazor 用 `Polhem.Web.Blazor.Mud`，
+> 搭配 `Polhem.Web.Blazor.Server` 或
 > [`Polhem.Web.Blazor.Wasm`](../../../src/Polhem.Web.Blazor.Wasm/README.zh-TW.md) 宿主。其他 .NET 前端（例如
 > WinForms、WPF）沒有對應的框架 UI 套件，直接使用 `Polhem.UI.ApiBridge`（`ClientInfo`）或 `Polhem.Api.Client`。
 > 沒有 .NET 的 client 依 [JSON-RPC 前端整合指引](../api/jsonrpc-frontend-integration.md)。

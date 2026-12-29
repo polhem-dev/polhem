@@ -4,6 +4,9 @@
 
 **Accepted (2026-11-01)**
 
+> **Update (2026-12-29)**: [ADR-072](adr-072-mudblazor-only-blazor-ui-package.md) removed the second UI package,
+> `Polhem.Web.Blazor.Fluent`, so MudBlazor is the only one.
+
 ## Context
 
 The Blazor head drew its controls in plain HTML, with a stylesheet of its own. Keeping that up meant building a date

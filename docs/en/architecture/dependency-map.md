@@ -32,7 +32,7 @@ graph BT
     ApiClient["<b>API client</b><br/>Api.Client"]
     FrontShared["<b>Shared front end</b><br/>UI.Core, UI.ApiBridge"]
     Avalonia["<b>Avalonia front end</b><br/>UI.Avalonia,<br/>UI.Avalonia.Shell"]
-    Web["<b>Web front end</b><br/>Web.Blazor, .Mud, .Fluent,<br/>.Server, .Wasm"]
+    Web["<b>Web front end</b><br/>Web.Blazor, .Mud,<br/>.Server, .Wasm"]
   end
   subgraph DesignSide ["Design time"]
     Authoring["<b>Definition authoring</b><br/>Definition.Drafting"]
@@ -250,7 +250,6 @@ graph BT
   subgraph Web ["Web front end"]
     BlazorShared["Polhem.Web.Blazor"]
     BlazorMud["Polhem.Web.Blazor.Mud"]
-    BlazorFluent["Polhem.Web.Blazor.Fluent"]
     BlazorSrv["Polhem.Web.Blazor.Server"]
     BlazorWasm["Polhem.Web.Blazor.Wasm"]
   end
@@ -262,7 +261,6 @@ graph BT
   BlazorShared --> UICore
   BlazorShared --> Expressions
   BlazorMud --> BlazorShared
-  BlazorFluent --> BlazorShared
   BlazorSrv --> BlazorShared
   BlazorWasm --> BlazorShared
 
@@ -318,7 +316,6 @@ graph BT
 | Polhem.Hosting | Microsoft.Extensions.DependencyInjection.Abstractions 10.x, Microsoft.Extensions.Hosting.Abstractions 10.x, Microsoft.Extensions.Logging.Abstractions 10.x, Polhem.JsonRpc.Server, Polhem.JsonRpc.Payload.Server, Polhem.JsonRpc.Payload |
 | Polhem.Web.Blazor | Microsoft.AspNetCore.Components.Web 10.x |
 | Polhem.Web.Blazor.Mud | MudBlazor 9.x |
-| Polhem.Web.Blazor.Fluent | Microsoft.FluentUI.AspNetCore.Components 5.x |
 | Polhem.Web.Blazor.Server | `FrameworkReference: Microsoft.AspNetCore.App`, Polhem.JsonRpc.Payload |
 | Polhem.UI.Avalonia | Avalonia 12.x, Avalonia.Controls.DataGrid 12.x |
 | Polhem.Api.Client | Polhem.JsonRpc.Payload.Client |
@@ -374,4 +371,4 @@ Not part of the `src/` library graph above — these ship as `dotnet tool` packa
 - **`Polhem.UI.*` family criterion**: every front end references `Polhem.UI.Core`, so referencing it no longer decides the family. What decides it is whether the package builds on the single-user model, where one process serves one signed-in user and the services come from the process-wide `UIServices.Provider` (and, with a backend, from `Polhem.UI.ApiBridge`).
   - Single-user → `Polhem.UI.*` (current: `Polhem.UI.Core`, `Polhem.UI.ApiBridge`, `Polhem.UI.Avalonia`, `Polhem.UI.Avalonia.Shell`; future: `Polhem.UI.WinForms`, `Polhem.UI.Wpf`, etc.)
   - Serves several users from one process, with its own state management → independent family prefix (e.g. `Polhem.Web.Blazor.*`). The Blazor head used to stay away from `Polhem.UI.Core` because that package held the process-wide `ClientInfo`; that state now lives in `Polhem.UI.ApiBridge`, so the Blazor head references `Polhem.UI.Core` for the shared value rules but must not use `UIServices` or reference `Polhem.UI.ApiBridge`. `UIServicesUsageGateTests` (`tests/Polhem.Web.Blazor.Server.UnitTests`) fails when it does.
-- The **Web frontend layer** is three kinds of package: the shared `Polhem.Web.Blazor`, a UI package (`Polhem.Web.Blazor.Mud`, `Polhem.Web.Blazor.Fluent`) and a host package (`Polhem.Web.Blazor.Server`, `Polhem.Web.Blazor.Wasm`); an application chooses one UI package and one host package, and the two do not reference each other ([adr-059](../../../maintainers/adr/adr-059-blazor-shared-layer.md)). All but the WebAssembly host are Razor Class Libraries; the WebAssembly host is a plain class library that a Blazor WebAssembly project references. The shared layer depends on `Polhem.Api.Client`, on `Polhem.UI.Core` for the value rules it shares with the native heads, and on `Polhem.Expressions` for the live preview of computed fields. The Blazor Server host chooses the transport in `AddPolhemBlazor`: `UseRemoteProvider` (each circuit's `PolhemApiClient` calls over HTTP) or `UseLocalProvider` (in process, for trusted users only, which also needs `AddPolhemFramework` on the same service collection). The WebAssembly host is always remote.
+- The **Web frontend layer** is three kinds of package: the shared `Polhem.Web.Blazor`, the UI package `Polhem.Web.Blazor.Mud` and a host package (`Polhem.Web.Blazor.Server`, `Polhem.Web.Blazor.Wasm`); an application references the UI package and one host package, and the two do not reference each other ([adr-059](../../../maintainers/adr/adr-059-blazor-shared-layer.md)). All but the WebAssembly host are Razor Class Libraries; the WebAssembly host is a plain class library that a Blazor WebAssembly project references. The shared layer depends on `Polhem.Api.Client`, on `Polhem.UI.Core` for the value rules it shares with the native heads, and on `Polhem.Expressions` for the live preview of computed fields. The Blazor Server host chooses the transport in `AddPolhemBlazor`: `UseRemoteProvider` (each circuit's `PolhemApiClient` calls over HTTP) or `UseLocalProvider` (in process, for trusted users only, which also needs `AddPolhemFramework` on the same service collection). The WebAssembly host is always remote.

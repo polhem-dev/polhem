@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/platform-support.md blob: 6d846c3b7205a30d7545d7358a2edb8294453ce7 -->
+<!-- source: en/getting-started/platform-support.md blob: 985f917a74e3ef75d4e7cbe4d849175240e30556 -->
 # 平台支援
 
 [English](../../en/getting-started/platform-support.md) · [← 文件索引](../README.md)
@@ -28,10 +28,16 @@
 | iOS | `Polhem.UI.Avalonia` 搭配 `Avalonia.iOS` | Remote |
 | Android | `Polhem.UI.Avalonia` 搭配 `Avalonia.Android` | Remote |
 | Blazor Server | `Polhem.Web.Blazor.Server` 上的 `Polhem.Web.Blazor.Mud` | 預設 Local，或 Remote |
-| Blazor Server | `Polhem.Web.Blazor.Server` 上的 `Polhem.Web.Blazor.Fluent` | 預設 Local，或 Remote |
 | Blazor WebAssembly | `Polhem.Web.Blazor.Wasm` 上的 `Polhem.Web.Blazor.Mud` | Remote |
-| Blazor WebAssembly | `Polhem.Web.Blazor.Wasm` 上的 `Polhem.Web.Blazor.Fluent` | Remote |
 | 沒有 .NET 的用戶端（JavaScript、TypeScript…） | — | Remote，直接使用 JSON-RPC；見 [JSON-RPC 前端整合指引](../api/jsonrpc-frontend-integration.md) |
+
+如何選擇前端：
+
+| 要做的是 | 使用 |
+|----------|------|
+| 原生的桌面、iOS 或 Android 應用程式 | Avalonia |
+| 桌面應用程式，同時以同一個 UI 專案在網頁上提供相同的介面 | Avalonia，另加它的瀏覽器 head |
+| 以網站為主的應用程式 | Blazor Server 或 Blazor WebAssembly |
 
 - **Remote** 表示 head 透過 HTTP 呼叫後端主機的 JSON-RPC 端點。**Local** 表示 head 也自行建立後端的服務
   （`AddPolhemFramework`），把產生的 provider 指定給 `ClientInfo.LocalServiceProvider`，並在行程內呼叫後端。
@@ -48,11 +54,9 @@
   JSON-RPC 錯誤 `-32600` 拒絕第一個呼叫。`PolhemBlazorOptions` 的 remarks 詳細說明 Local 會略過哪些檢查，以及為何每個 circuit
   送出同一個 key。Northwind 的 Blazor Server head 以 Local 模式執行 Northwind 後端，並可經設定切換為 Remote；見
   [`apps/Polhem.Northwind`](../../../apps/Polhem.Northwind/README.zh-TW.md#網頁前端blazor-server)，單獨看元件則見
-  [`samples/Blazor.Mud.DemoCenter`](../../../samples/Blazor.Mud.DemoCenter/README.zh-TW.md) 與
-  [`samples/Blazor.Fluent.DemoCenter`](../../../samples/Blazor.Fluent.DemoCenter/README.zh-TW.md)。
-- **一個網站可以提供多個 Blazor head。** Northwind demo 網站把 Fluent UI 的 Blazor Server head 當成第二個 Blazor app，以
-  `app.Map("/fluent", ...)` 掛在 MudBlazor head 的行程裡，旁邊還有三個 WebAssembly bundle；見
-  [`apps/Polhem.Northwind`](../../../apps/Polhem.Northwind/README.zh-TW.md#網頁前端blazor-serverfluent-ui)。
+  [`samples/Blazor.Mud.DemoCenter`](../../../samples/Blazor.Mud.DemoCenter/README.zh-TW.md)。
+- **一個網站可以提供多個 head。** Northwind demo 網站在 Blazor Server head 之外，也提供 Avalonia 與 Blazor WebAssembly 的
+  bundle；見 [`apps/Polhem.Northwind`](../../../apps/Polhem.Northwind/README.zh-TW.md#所有網頁前端放在同一個網站demo-環境)。
 - **Blazor WebAssembly** 的元件在瀏覽器中執行，只透過 HTTP 呼叫後端。這類專案的 SDK 預設 `TrimMode=partial`，正是下文支援的設定。
   瀏覽器沒有 RSA，所以呼叫是 `Encoded` 而非加密，要求 `ApiProtectionLevel.Encrypted` 的方法會被拒絕。專案設定與其他和 Blazor Server
   的差異見 [`Polhem.Web.Blazor.Wasm`](../../../src/Polhem.Web.Blazor.Wasm/README.zh-TW.md)。

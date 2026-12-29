@@ -6,15 +6,13 @@ web case is a **Browser (WASM) head** (`.UseBrowser` vs `.UseDesktop` are symmet
 
 Since 2026-10-27 there is also a **Blazor Server head, `Polhem.Northwind.Blazor`**, and the backend itself (business
 objects, repository, seeder, seed data) is the class library **`Polhem.Northwind.Backend`**, which the JSON-RPC host and
-the Blazor head both run. See "Blazor Server head" below. The other Blazor heads came after it:
-**`Polhem.Northwind.BlazorWasm`** (WebAssembly, MudBlazor), **`Polhem.Northwind.BlazorFluent`** (Blazor Server, Fluent
-UI) and **`Polhem.Northwind.BlazorFluentWasm`** (WebAssembly, Fluent UI). See "Blazor WebAssembly head" and "The Fluent
-UI heads" below.
+the Blazor head both run. See "Blazor Server head" below. **`Polhem.Northwind.BlazorWasm`** (WebAssembly) came after it;
+see "Blazor WebAssembly head" below. Two more heads on Fluent UI were removed with that package on 2026-12-29 (ADR-072).
 
 polhem's CI does not build the Northwind solution (see [test-ci-release.md](test-ci-release.md)): apart from the
-projects that `tests/Polhem.Northwind.Backend.UnitTests` references (the backend, and the Blazor Server head with the
-Fluent UI head it mounts), if **this copy** breaks, nobody will tell you. **Where the heads get built today**: the other
-in-repo heads (Desktop, Browser, iOS, Android and the two WebAssembly heads) are built only by hand, with the commands
+projects that `tests/Polhem.Northwind.Backend.UnitTests` references (the backend and the Blazor
+Server head), if **this copy** breaks, nobody will tell you. **Where the heads get built today**: the other
+in-repo heads (Desktop, Browser, iOS, Android and Blazor WebAssembly) are built only by hand, with the commands
 in test-ci-release.md and below. The standalone copy, whose CI built it against the published packages, is archived (see
 "The standalone repository is archived" below). The unit test projects of the packages a head ships run under
 `-p:DynamicCodeSupport=false` in the mobile AOT gate of `build-ci.yml`, which covers the no-dynamic-code half but builds
@@ -181,8 +179,8 @@ both heads.** Checking needs a real browser and a real input method: the preview
 - **The shell is the package's, not the head's.** Sign-in, top bar, menu, language switch and its `/culture` endpoint
   come from the packages (`Polhem.Web.Blazor.Mud.Shell` and `Polhem.Web.Blazor.Server.Shell`); the head keeps its
   options in `Program.cs`, two pages and a body-only `app.css`. A change to how the shell looks or behaves goes into the
-  package, where the sites generated from the Blazor Server templates
-  (`tools/Polhem.Templates/content/polhem-blazor-server`, and `-fluent`) pick it up too.
+  package, where the sites generated from the Blazor Server template
+  (`tools/Polhem.Templates/content/polhem-blazor-server`) pick it up too.
 - **The sign-in belongs to the circuit.** A reload, a typed URL or a new tab is a new circuit and shows the sign-in
   again. The language is fixed per circuit too, so it is picked on the sign-in screen (a culture cookie and a reload);
   the account's own culture is not applied afterwards.
@@ -205,24 +203,24 @@ both heads.** Checking needs a real browser and a real input method: the preview
   `CompactViewportObserver.razor.js` in `Polhem.Web.Blazor.Server`. Delete that project's `bin/` and `obj/`.
 - **The seed is too small to test volume**: lists fit on one page. Insert rows into the local `northwind.db` to test
   the paging, the phone cards' next page and their limit, then delete the file.
+- **A reload on a deep link logs 404s for the stylesheets and scripts** (`/wasm/form/_content/...`). The preload scanner
+  resolves them against the page's address before the written `<base>` exists; the page then loads them again against the
+  base and works. Seen on 2026-11-03, not fixed.
 - `BlazorWebAssemblyLoadAllGlobalizationData` is set because the default ICU data follows the browser's language. One
   publish without it, on an English browser, still showed Traditional Chinese text and `1996/7/4` dates, so no failure was
   reproduced; that publish was over an earlier output folder, which may have kept the larger ICU file.
 
-## The Fluent UI heads
+## Two Blazor apps in one process
 
-- **`Polhem.Northwind.BlazorFluent` is a Razor class library that the Blazor Server head mounts with `app.Map`.** A
-  second `Microsoft.NET.Sdk.Web` project referenced by the first fails the build with `MSB4018` ("An item with the
-  same key", for `blazor.web.js`), because both publish the framework's static assets. Both heads' `Routes.razor` name
-  `typeof(Routes).Assembly`: `typeof(Program)` is ambiguous (`CS0436`) once both projects have a top-level `Program`.
+The Fluent UI heads did this until 2026-12-29. Nothing in the repository does now; these are what it took:
+
+- **Make the mounted head a Razor class library and mount it with `app.Map`.** A second `Microsoft.NET.Sdk.Web` project
+  referenced by the first fails the build with `MSB4018` ("An item with the same key", for `blazor.web.js`), because both
+  publish the framework's static assets. Both heads' `Routes.razor` need `typeof(Routes).Assembly`: `typeof(Program)` is
+  ambiguous (`CS0436`) once both projects have a top-level `Program`.
 - **The mounted head writes its `<base>` from the request's path base**, and its branch needs its own `UseRouting`,
-  `UseAntiforgery` and `UseEndpoints`, so its circuit hub sits at `/fluent/_blazor`. The demo's connection rate limit
-  strips that prefix before it looks for `/_blazor`.
-- **The two heads share one `PolhemShellOptions` and the culture cookie (path `/`).** The sign-in link list leaves out
-  the link to the page's own base address, which is what lets one list serve both.
-- **A reload on a WASM head's deep link logs 404s for its stylesheets and scripts** (`/wasm/form/_content/...`), on the
-  MudBlazor head as well. The preload scanner resolves them against the page's address before the written `<base>`
-  exists; the page then loads them again against the base and works. Seen on 2026-11-03, not fixed.
+  `UseAntiforgery` and `UseEndpoints`, so its circuit hub sits under that path. A rate limit on `/_blazor` has to strip the
+  prefix first.
 
 ## The back key (shared UI)
 

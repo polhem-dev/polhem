@@ -364,7 +364,7 @@ System field names are the constants of `SysFields` (`Polhem.Definition`). A tab
 
 ### Web Frontend (`Polhem.Web.Blazor.*`)
 
-The Blazor head is built from three kinds of package: the shared `Polhem.Web.Blazor` (the component bases, which bind the `FormDataObject` of `Polhem.UI.Core`), a UI package, `Polhem.Web.Blazor.Mud` or `Polhem.Web.Blazor.Fluent` (`FormLayoutPresenter`, the field editors, `GridControl`), and a host. The host is `Polhem.Web.Blazor.Server`, with a DI-scoped `PolhemApiClient` so each SignalR circuit carries its own AccessToken, or `Polhem.Web.Blazor.Wasm`, which runs in the browser and calls the server over HTTP.
+The Blazor head is built from three kinds of package: the shared `Polhem.Web.Blazor` (the component bases, which bind the `FormDataObject` of `Polhem.UI.Core`), the UI package `Polhem.Web.Blazor.Mud` (`FormLayoutPresenter`, the field editors, `GridControl`), and a host. The host is `Polhem.Web.Blazor.Server`, with a DI-scoped `PolhemApiClient` so each SignalR circuit carries its own AccessToken, or `Polhem.Web.Blazor.Wasm`, which runs in the browser and calls the server over HTTP.
 
 | English | 中文 | Description |
 |---------|------|-------------|

@@ -10,8 +10,8 @@ An application does not use this package alone. It references one host package, 
 
 ## Contents
 
-The component bases (the types ending in `Base`) are public because the components of `.Mud` and `.Fluent` derive
-from them. Apart from their parameters, their members serve those packages only (ADR-059 decision 4): an application
+The component bases (the types ending in `Base`) are public because the components of `.Mud` derive
+from them. Apart from their parameters, their members serve that package only (ADR-059 decision 4): an application
 uses the components, not the bases. New field editors are the exception and derive from `FieldEditorBase`. The list below names the main types, not every base.
 
 - `FormLiveComputation` (`Polhem.Web.Blazor.DataObjects`). The components bind the `FormDataObject` of
@@ -70,7 +70,7 @@ supplies the form value rules every head shares (`FormValueBinding`, the element
 resolver) among the rest of its contracts and rules. Its process-wide parts are off limits: a Blazor Server site serves
 several users from one process, so the Blazor packages must not use `UIServices` or reference `Polhem.UI.ApiBridge`,
 both of which hold one user per process. `UIServicesUsageGateTests` (`tests/Polhem.Web.Blazor.Server.UnitTests`)
-reads the references of this package, the Server host and both UI packages and fails when one does. The WebAssembly
+reads the references of this package, the Server host and the UI package and fails when one does. The WebAssembly
 host is not in that scan: `POLHEM9001` keeps `Polhem.UI.ApiBridge` out of it, and nothing checks its use of
 `UIServices`. See
 [ADR-054](../../maintainers/adr/adr-054-front-end-decoupled-from-api-client.md).

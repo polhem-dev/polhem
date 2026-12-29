@@ -1,4 +1,4 @@
-<!-- source: en/architecture/dependency-map.md blob: b7ac85944d0a0d4cf28a4cadba4e80e09f9dcfba -->
+<!-- source: en/architecture/dependency-map.md blob: 65ec601cc2b7a039811fe3b03faf51ad90d89c12 -->
 # 專案相依性全景圖
 
 [English](../../en/architecture/dependency-map.md) · [← 文件索引](../README.md)
@@ -30,7 +30,7 @@ graph BT
     ApiClient["<b>API 用戶端</b><br/>Api.Client"]
     FrontShared["<b>前端共通</b><br/>UI.Core, UI.ApiBridge"]
     Avalonia["<b>Avalonia 前端</b><br/>UI.Avalonia,<br/>UI.Avalonia.Shell"]
-    Web["<b>Web 前端</b><br/>Web.Blazor, .Mud, .Fluent,<br/>.Server, .Wasm"]
+    Web["<b>Web 前端</b><br/>Web.Blazor, .Mud,<br/>.Server, .Wasm"]
   end
   subgraph DesignSide ["設計期"]
     Authoring["<b>定義撰寫</b><br/>Definition.Drafting"]
@@ -241,7 +241,6 @@ graph BT
   subgraph Web ["Web 前端"]
     BlazorShared["Polhem.Web.Blazor"]
     BlazorMud["Polhem.Web.Blazor.Mud"]
-    BlazorFluent["Polhem.Web.Blazor.Fluent"]
     BlazorSrv["Polhem.Web.Blazor.Server"]
     BlazorWasm["Polhem.Web.Blazor.Wasm"]
   end
@@ -253,7 +252,6 @@ graph BT
   BlazorShared --> UICore
   BlazorShared --> Expressions
   BlazorMud --> BlazorShared
-  BlazorFluent --> BlazorShared
   BlazorSrv --> BlazorShared
   BlazorWasm --> BlazorShared
 
@@ -308,7 +306,6 @@ graph BT
 | Polhem.Hosting | Microsoft.Extensions.DependencyInjection.Abstractions 10.x、Microsoft.Extensions.Hosting.Abstractions 10.x、Microsoft.Extensions.Logging.Abstractions 10.x、Polhem.JsonRpc.Server、Polhem.JsonRpc.Payload.Server、Polhem.JsonRpc.Payload |
 | Polhem.Web.Blazor | Microsoft.AspNetCore.Components.Web 10.x |
 | Polhem.Web.Blazor.Mud | MudBlazor 9.x |
-| Polhem.Web.Blazor.Fluent | Microsoft.FluentUI.AspNetCore.Components 5.x |
 | Polhem.Web.Blazor.Server | `FrameworkReference: Microsoft.AspNetCore.App`、Polhem.JsonRpc.Payload |
 | Polhem.UI.Avalonia | Avalonia 12.x、Avalonia.Controls.DataGrid 12.x |
 | Polhem.Api.Client | Polhem.JsonRpc.Payload.Client |
@@ -361,4 +358,4 @@ graph BT
 - **`Polhem.UI.*` family 判別準則**：所有前端都引用 `Polhem.UI.Core`，所以是否引用它已不能決定 family。決定的是套件是否建立在單一使用者模型上：一個 process 服務一位已登入使用者，服務來自整個 process 共用的 `UIServices.Provider`（有後端時再加上 `Polhem.UI.ApiBridge`）。
   - 單一使用者 → 歸 `Polhem.UI.*`（目前：`Polhem.UI.Core`、`Polhem.UI.ApiBridge`、`Polhem.UI.Avalonia`、`Polhem.UI.Avalonia.Shell`；未來：`Polhem.UI.WinForms`、`Polhem.UI.Wpf` 等同理）
   - 一個 process 服務多位使用者、自有狀態管理 → 走獨立 family prefix（如 `Polhem.Web.Blazor.*`）。Blazor 端過去不引用 `Polhem.UI.Core`，是因為該套件持有整個 process 共用的 `ClientInfo`；這份狀態已移到 `Polhem.UI.ApiBridge`，所以 Blazor 端現在為了共用的值規則引用 `Polhem.UI.Core`，但不得使用 `UIServices`，也不得引用 `Polhem.UI.ApiBridge`。違反時 `UIServicesUsageGateTests`（`tests/Polhem.Web.Blazor.Server.UnitTests`）會失敗。
-- **Web 前端層**由三種套件組成：共用的 `Polhem.Web.Blazor`、UI 套件（`Polhem.Web.Blazor.Mud`、`Polhem.Web.Blazor.Fluent`）與宿主套件（`Polhem.Web.Blazor.Server`、`Polhem.Web.Blazor.Wasm`）；應用程式各選一個 UI 套件和宿主套件，兩者互不參考（[adr-059](../../../maintainers/adr/adr-059-blazor-shared-layer.md)）。除了 WebAssembly 宿主之外都是 Razor Class Library；WebAssembly 宿主是一般的類別庫，由 Blazor WebAssembly 專案參考。共用層相依 `Polhem.Api.Client`，為了與 native 各端共用的值規則相依 `Polhem.UI.Core`，並為了計算欄位的即時預覽相依 `Polhem.Expressions`。Blazor Server 宿主在 `AddPolhemBlazor` 選擇傳輸方式：`UseRemoteProvider`（每個 circuit 的 `PolhemApiClient` 經 HTTP 呼叫），或 `UseLocalProvider`（in-process 呼叫，僅限受信任的使用者，且須在同一個 service collection 上呼叫 `AddPolhemFramework`）。WebAssembly 宿主一律遠端呼叫。
+- **Web 前端層**由三種套件組成：共用的 `Polhem.Web.Blazor`、UI 套件 `Polhem.Web.Blazor.Mud` 與宿主套件（`Polhem.Web.Blazor.Server`、`Polhem.Web.Blazor.Wasm`）；應用程式參考 UI 套件和一個宿主套件，兩者互不參考（[adr-059](../../../maintainers/adr/adr-059-blazor-shared-layer.md)）。除了 WebAssembly 宿主之外都是 Razor Class Library；WebAssembly 宿主是一般的類別庫，由 Blazor WebAssembly 專案參考。共用層相依 `Polhem.Api.Client`，為了與 native 各端共用的值規則相依 `Polhem.UI.Core`，並為了計算欄位的即時預覽相依 `Polhem.Expressions`。Blazor Server 宿主在 `AddPolhemBlazor` 選擇傳輸方式：`UseRemoteProvider`（每個 circuit 的 `PolhemApiClient` 經 HTTP 呼叫），或 `UseLocalProvider`（in-process 呼叫，僅限受信任的使用者，且須在同一個 service collection 上呼叫 `AddPolhemFramework`）。WebAssembly 宿主一律遠端呼叫。

@@ -176,7 +176,7 @@ that needs no workload.
 
 ### Needs a real browser: `[BrowserFact]` / `[BrowserTheory]`
 
-`tests/Polhem.Web.Blazor.BrowserTests` holds abstract tests that drive the installed Chrome through Playwright, and `tests/Polhem.Web.Blazor.Mud.BrowserTests` and `tests/Polhem.Web.Blazor.Fluent.BrowserTests` run them over their test pages. They cover behavior bUnit cannot run: script, focus and whether a browser fires `change`. Both attributes skip on a machine without Chrome and fail at launch in CI; a data-driven browser test uses `[BrowserTheory]`, not `[Theory]`, which would fail instead of skipping. Use them only for that kind of behavior; everything else stays in bUnit. To add network delay use `SlowTcpProxy`, not Playwright's `RouteWebSocketAsync`, which lost Blazor's messages when tried on 2026-11-01.
+`tests/Polhem.Web.Blazor.BrowserTests` holds abstract tests that drive the installed Chrome through Playwright, and `tests/Polhem.Web.Blazor.Mud.BrowserTests` runs them over its test pages. They cover behavior bUnit cannot run: script, focus and whether a browser fires `change`. Both attributes skip on a machine without Chrome and fail at launch in CI; a data-driven browser test uses `[BrowserTheory]`, not `[Theory]`, which would fail instead of skipping. Use them only for that kind of behavior; everything else stays in bUnit. To add network delay use `SlowTcpProxy`, not Playwright's `RouteWebSocketAsync`, which lost Blazor's messages when tried on 2026-11-01.
 
 `tests/Polhem.Web.Blazor.Wasm.BrowserTests` is the one browser test that is not about UI: it publishes
 `tests/Polhem.Web.Blazor.Wasm.WireApp` (a publish, because only a publish trims), serves it beside a JSON-RPC backend on

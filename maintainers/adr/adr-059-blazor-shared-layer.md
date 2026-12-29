@@ -4,6 +4,9 @@
 
 **Accepted (2026-11-01)**
 
+> **Update (2026-12-29)**: [ADR-072](adr-072-mudblazor-only-blazor-ui-package.md) removed `Polhem.Web.Blazor.Fluent`, so
+> `Polhem.Web.Blazor.Mud` is the only UI package. The split described here stays.
+
 ## Context
 
 `Polhem.Web.Blazor.Server` holds three things in one package: the state and rules of forms and editors, controls drawn

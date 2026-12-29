@@ -1,4 +1,4 @@
-<!-- source: en/reference/terminology.md blob: ebd5b3d6dce805f0c4e20b919bab393e037e5acc -->
+<!-- source: en/reference/terminology.md blob: e1e52709d92e7dea1512795c31799639bc0c1f71 -->
 # Polhem 框架專有名詞中英文對照表
 
 [English](../../en/reference/terminology.md) · [← 文件索引](../README.md)
@@ -363,7 +363,7 @@
 
 ### Web 前端（`Polhem.Web.Blazor.*`）
 
-Blazor head 由三種套件組成：共用的 `Polhem.Web.Blazor`（元件基底，綁定 `Polhem.UI.Core` 的 `FormDataObject`）、UI 套件 `Polhem.Web.Blazor.Mud` 或 `Polhem.Web.Blazor.Fluent`（`FormLayoutPresenter`、欄位編輯器、`GridControl`），以及宿主。宿主是 `Polhem.Web.Blazor.Server`（以 DI scope 的 `PolhemApiClient` 讓每個 SignalR circuit 各自持有 AccessToken），或 `Polhem.Web.Blazor.Wasm`（在瀏覽器中執行，透過 HTTP 呼叫伺服器）。
+Blazor head 由三種套件組成：共用的 `Polhem.Web.Blazor`（元件基底，綁定 `Polhem.UI.Core` 的 `FormDataObject`）、UI 套件 `Polhem.Web.Blazor.Mud`（`FormLayoutPresenter`、欄位編輯器、`GridControl`），以及宿主。宿主是 `Polhem.Web.Blazor.Server`（以 DI scope 的 `PolhemApiClient` 讓每個 SignalR circuit 各自持有 AccessToken），或 `Polhem.Web.Blazor.Wasm`（在瀏覽器中執行，透過 HTTP 呼叫伺服器）。
 
 | 英文名稱 | 中文名稱 | 說明 |
 |----------|----------|------|

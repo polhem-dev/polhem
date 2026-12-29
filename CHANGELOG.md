@@ -11,6 +11,14 @@ it affects and how to migrate. The format follows [Keep a Changelog](https://kee
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.6,1.7)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-052](maintainers/adr/adr-052-breaking-changes-in-1-x-minors.md).
 
+## [Unreleased]
+
+Details and migration steps: [docs/en/changelogs/1.19.0.md](docs/en/changelogs/1.19.0.md)
+
+- **Breaking:** `Polhem.Web.Blazor.Fluent` and the Fluent UI templates are removed; `Polhem.Web.Blazor.Mud` is the only Blazor UI package.
+- **Breaking:** `GridEditorScript` loses its replay delay parameter and no longer looks for an input inside a web component.
+- DefineEditor previews layouts on Avalonia and MudBlazor only.
+
 ## [1.18.0] - 2026-12-29
 
 Details and migration steps: [docs/en/changelogs/1.18.0.md](docs/en/changelogs/1.18.0.md)

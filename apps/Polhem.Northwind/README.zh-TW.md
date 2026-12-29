@@ -27,10 +27,8 @@
 
 | 前端 | 網址 |
 |------|------|
-| Blazor Server，MudBlazor | <https://polhem-northwind.onrender.com/> |
-| Blazor WebAssembly，MudBlazor | <https://polhem-northwind.onrender.com/wasm/> |
-| Blazor Server，Fluent UI | <https://polhem-northwind.onrender.com/fluent/> |
-| Blazor WebAssembly，Fluent UI | <https://polhem-northwind.onrender.com/fluent-wasm/> |
+| Blazor Server | <https://polhem-northwind.onrender.com/> |
+| Blazor WebAssembly | <https://polhem-northwind.onrender.com/wasm/> |
 | Avalonia（WebAssembly） | <https://polhem-northwind.onrender.com/web/> |
 
 帳號密碼都是 `demo`（唯讀帳號是 `demo-ro`，密碼一樣是 `demo`）。每個前端的登入畫面都有連結通往其他前端；Blazor head 的登入畫面下方還有一行連到這個 repo。網站放在免費主機上，閒置一段時間後第一次開啟要等大約一分鐘，服務重啟後資料會回到初始狀態。
@@ -109,12 +107,6 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor
 - **登入狀態存在瀏覽器分頁的連線裡。** 重新載入頁面或開新分頁都要重新登入。
 - 殼層（登入、由 `MenuSettings.xml` 產生的選單、所有表單共用的一個路由頁面）是這個 head 自己的程式碼；表單則是框架的 `FormPage`。
 
-### 網頁前端（Blazor Server，Fluent UI）
-
-**`Polhem.Northwind.BlazorFluent`** 以 [`Polhem.Web.Blazor.Fluent`](../../src/Polhem.Web.Blazor.Fluent/README.zh-TW.md) 呈現相同的表單。
-它是 Razor 類別庫，不是獨立的網站：上面的 Blazor Server head 把它掛在 `/fluent/`，作為同一個行程裡的第二個 Blazor app，
-兩者共用後端、登入設定與語言 cookie。執行那個 head 後開 <http://localhost:5300/fluent/>。
-
 ### 網頁前端（Blazor WebAssembly）
 
 **`Polhem.Northwind.BlazorWasm`** 以 `Polhem.Web.Blazor.Wasm` 宿主上的同一個 `Polhem.Web.Blazor.Mud` 套件呈現同一批表單：
@@ -123,9 +115,6 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor
 ```bash
 # Blazor WebAssembly head（http://localhost:5600）
 dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.BlazorWasm
-
-# Fluent UI 版的同一個 head（http://localhost:5700）
-dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.BlazorFluentWasm
 ```
 
 端點與 API key 在 `wwwroot/appsettings*.json`；端點留空代表頁面同一來源的 `/api`。server 的開發用 CORS 政策允許這個 port 呼叫它。
@@ -134,26 +123,26 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.BlazorFluentWasm
 
 ### 所有網頁前端放在同一個網站（Demo 環境）
 
-以 `Demo` 環境執行 Blazor head 時，它還會在 `/api` 提供 JSON-RPC 端點，並提供三個發佈好的 WASM bundle，全部在同一個行程、
+以 `Demo` 環境執行 Blazor head 時，它還會在 `/api` 提供 JSON-RPC 端點，並提供兩個發佈好的 WASM bundle，全部在同一個行程、
 同一個來源。各前端放在哪個路徑，見 [`Shared/NorthwindDemoSite.cs`](Shared/NorthwindDemoSite.cs)，這個檔案連結進網站上的每個 head。公開 demo 網站就是這個形態：WASM head 呼叫
-`/api` 不需要 CORS 政策，所有前端讀同一個 `northwind.db`，在一邊存的資料其他前端看得到。
+`/api` 不需要 CORS 政策，所有前端讀同一個 `northwind.db`，在一邊存的資料其他前端看得到。Fluent UI head 已在 1.19.0 移除，
+它們原本的路徑會轉到對應的 MudBlazor head。
 
 ```bash
 # 1. 先發佈 WASM head（需要 wasm-tools workload）
 dotnet publish apps/Polhem.Northwind/Polhem.Northwind.Browser -c Release -o artifacts/northwind-browser
 dotnet publish apps/Polhem.Northwind/Polhem.Northwind.BlazorWasm -c Release -o artifacts/northwind-blazor-wasm
-dotnet publish apps/Polhem.Northwind/Polhem.Northwind.BlazorFluentWasm -c Release -o artifacts/northwind-fluent-wasm
 
 # 2. 以 Demo 環境執行 Blazor head（http://localhost:5400）
 dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor --launch-profile Demo
 ```
 
-開 <http://localhost:5400/>；每個前端的登入畫面都有連結通往另外四個，而且只在這個網站上出現。Avalonia head 會在新分頁開啟，
+開 <http://localhost:5400/>；每個前端的登入畫面都有連結通往另外兩個，而且只在這個網站上出現。Avalonia head 會在新分頁開啟，
 因為它的殼層一律透過瀏覽器的 launcher 開連結；它在 `/web/` 底下提供時，會預填同源的 `/api` 端點。
-`Northwind:BrowserBundle`、`Northwind:BlazorWasmBundle` 與 `Northwind:FluentWasmBundle` 指定 bundle 資料夾（各發佈輸出的
+`Northwind:BrowserBundle` 與 `Northwind:BlazorWasmBundle` 指定 bundle 資料夾（各發佈輸出的
 `wwwroot`）；`Demo` launch profile 已指向上面指令的輸出，任一資料夾裡沒有 `index.html` 時 host 會拒絕啟動。
 
-因為所有帳號的密碼都是公開的，Demo 環境也照公開網站的方式運作：登入失敗不會鎖住帳號、錯誤回應只帶固定訊息而不帶例外內容、`/api` 與 Blazor 連線的建立（兩個 Blazor Server head 都算）依用戶端位址限速（位址取自
+因為所有帳號的密碼都是公開的，Demo 環境也照公開網站的方式運作：登入失敗不會鎖住帳號、錯誤回應只帶固定訊息而不帶例外內容、`/api` 與 Blazor 連線的建立依用戶端位址限速（位址取自
 主機前方 Cloudflare 節點的 `CF-Connecting-IP` 標頭），`/api` 不接受批次請求與超過 1 MB 的內容。維運人員管理的是整個安裝，所以部署裡只要有任何維運帳號（`db operator add`），主機就拒絕啟動。細節在 `Demo/NorthwindDemo.cs`。
 
 訪客不能在那裡變更共用帳號，以及這些帳號所依賴的設定，不論變更來自前端還是直接呼叫 `/api`：`demo`、`demo-tw`、`demo-ro` 與 `asia`
@@ -505,9 +494,7 @@ apps/Polhem.Northwind/
 ├── Polhem.Northwind.Backend/        兩個 host 共用的後端：OrderBO、它的 Repository、seeder 與種子資料
 ├── Polhem.Northwind.Server/         後端的 JSON-RPC host，給 Avalonia 與 Blazor WebAssembly head 使用
 ├── Polhem.Northwind.Blazor/         Blazor Server head（Polhem.Web.Blazor.Mud），在同一個行程執行後端
-├── Polhem.Northwind.BlazorFluent/   改用 Polhem.Web.Blazor.Fluent 的同一個應用程式，由 Polhem.Northwind.Blazor 掛在自己的路徑下
 ├── Polhem.Northwind.BlazorWasm/     Blazor WebAssembly head（Polhem.Web.Blazor.Mud），是 server 的 JSON-RPC client
-├── Polhem.Northwind.BlazorFluentWasm/  同一個 Blazor WebAssembly head，改用 Polhem.Web.Blazor.Fluent
 ├── Shared/                          公開示範網站上各前端的路徑與它們之間的連結，以及 Blazor head 加上「由 Polhem 打造」那行的版面
 ├── Polhem.Northwind.UI/             NorthwindApp：demo 給共用殼（Polhem.UI.Avalonia.Shell）的選項
 ├── Polhem.Northwind.Desktop/        桌面進入點（Avalonia.Desktop）
