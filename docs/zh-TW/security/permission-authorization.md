@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: b57d48cc25625a2a38a4a02a217d92d85f60767a -->
+<!-- source: en/security/permission-authorization.md blob: d27201fc6fe7f0fa5e72397f93325cea280bfc2a -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -192,6 +192,7 @@ session 會記住登入時使用的是哪一組密碼。登入進行到一半時
 在[公司集團](../database/database-settings-guide.md#56-租戶與公司集團)中，由總公司決定它的帳號可以進入同一個租戶的哪些公司。
 總公司的 `User` 表單清單對擁有 `Update` 的使用者顯示**可進入的公司**，開啟列出各公司的對話框：勾選代表讓該帳號進入；取消勾選會先詢問，
 再刪除授權、移除該帳號在那家公司的角色，並結束它在那裡的 session。員工資料保留。
+帳號與授權的存放位置見[部署情境](../guides/deployment-scenarios.md#1-四種情境)的圖。
 
 集團的其他公司，在選單的 `User` 表單之後有**集團帳號**頁，供擁有該表單 `Read` 的使用者使用。它列出可以進入的帳號，以及它們在這家公司的角色。
 擁有 `Update` 的使用者可以停用或啟用帳號的進入權；停用會結束它在這裡的 session，角色保留。總公司看得到已停用，但不能替它啟用。

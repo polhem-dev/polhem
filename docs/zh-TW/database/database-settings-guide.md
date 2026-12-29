@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: a294d634181b1e2268bdc64530ce537c71b1fb79 -->
+<!-- source: en/database/database-settings-guide.md blob: 785c6a72120d21e5d748cd185c2c870736b7f9fb -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -527,7 +527,10 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 **停用總公司**會結束它的帳號在其他公司的 session，重新啟用之前也不再讓這些帳號進入。其他公司自己的帳號不受影響。
 
 總公司可以讓它的帳號進入其他公司（見[權限與授權指南](../security/permission-authorization.md#讓總公司的帳號進入其他公司)）。
-集團的公司可以共用一個公司資料庫、各有自己的資料庫，或兩者混用：
+集團的公司可以共用一個公司資料庫、各有自己的資料庫，或兩者混用。下圖是各種情況的帳號存放位置，並列出不屬於集團的公司作為對照；
+如何選擇與設定見[部署情境](../guides/deployment-scenarios.md)。
+
+![四種情境。集團共用一個公司資料庫時，總公司的帳號與授權紀錄都在該資料庫，使用者可進入公司 a 與 b。集團的公司各有資料庫時，帳號與授權在總公司的資料庫，a 與 b 的資料庫存放不含密碼的副本。單一公司使用專屬資料庫時，有自己的帳號，沒有授權紀錄。互不相關的公司共用資料庫時，各有自己的帳號，也看不到對方的帳號。](../guides/images/deployment-scenarios.svg)
 
 | 資料 | 存放位置 |
 |------|----------|

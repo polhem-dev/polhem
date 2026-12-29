@@ -544,7 +544,11 @@ enabled. The other companies' own accounts are not affected.
 
 The head company can let its accounts into the other companies
 ([Permission & Authorization Guide](../security/permission-authorization.md#let-the-head-companys-accounts-into-other-companies)).
-The companies of a group may share a company database, have one each, or mix the two:
+The companies of a group may share a company database, have one each, or mix the two. The figure shows where the accounts are in
+each case, with companies outside a group for comparison; [Deployment Scenarios](../guides/deployment-scenarios.md) explains how to
+choose and set up each one.
+
+![Four scenarios. In a group with one shared company database, the head company's account and its grants are in that database and let the user into companies a and b. In a group with a database for each company, the account and its grants are in the head company's database, and the databases of a and b hold a copy without a password. A single company with its own database has its own accounts and no grants. Unrelated companies sharing a database each have their own accounts and do not see each other's.](../guides/images/deployment-scenarios.svg)
 
 | Data | Where it is |
 |------|-------------|

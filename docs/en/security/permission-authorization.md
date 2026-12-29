@@ -209,6 +209,7 @@ password or its hash.
 In a [company group](../database/database-settings-guide.md#56-tenants-and-company-groups), the head company decides which other companies of its tenant its accounts may enter. The list of the `User` form has **Company access** there, for
 a user with `Update`. It opens a dialog of the companies: ticking one lets the account in, and clearing one, after a question,
 deletes the grant, removes the account's roles in that company and ends its sessions there. The employee record stays.
+[Deployment Scenarios](../guides/deployment-scenarios.md#1-the-four-scenarios) has a figure of where the accounts and the grants are stored.
 
 Every other company of the group has a **Group accounts** page after the `User` form in the menu, for a user with `Read` on it.
 It lists the accounts let in with their roles in that company. A user with `Update` disables or enables an account's access;
