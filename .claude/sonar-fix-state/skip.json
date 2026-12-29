@@ -96,14 +96,6 @@
       "reason": "Rule S1192 is not in .claude/rules/sonarcloud.md, so /sonar-fix does not fix it automatically.",
       "lastAttempt": "2026-11-20"
     },
-    "AaH0OxitN1SI7xa-rusm": {
-      "rule": "csharpsquid:S6618",
-      "component": "src/Polhem.Web.Blazor.Fluent/Controls/CriteriaPanel.razor",
-      "line": 91,
-      "attempts": 0,
-      "reason": "Rule S6618 is not in .claude/rules/sonarcloud.md, so /sonar-fix does not fix it automatically.",
-      "lastAttempt": "2026-11-20"
-    },
     "AaH0OxdxN1SI7xa-rusV": {
       "rule": "csharpsquid:S107",
       "component": "src/Polhem.Definition/Forms/FormExpressionCalculator.Aggregates.cs",

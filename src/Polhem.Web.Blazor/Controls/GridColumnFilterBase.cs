@@ -18,7 +18,7 @@ namespace Polhem.Web.Blazor.Controls
     /// <see cref="ColumnFilterCriteria.CanRead"/> and, when it cannot be read, shows an error and sends nothing; the
     /// conditions change only through the host, which reads the list again. Clearing applies an empty entry. Escape closes the panel and drops what was
     /// typed and not applied. <c>GridColumnFilterBehaviorTests</c> (tests/Polhem.Web.Blazor.BehaviorTests) checks these
-    /// rules; the MudBlazor and Fluent UI packages each run it over their own filter.
+    /// rules; each UI package runs it over its own filter.
     /// </remarks>
     public abstract class GridColumnFilterBase : ComponentBase
     {
@@ -103,7 +103,7 @@ namespace Polhem.Web.Blazor.Controls
         internal string Text(string key) => PolhemUIText.Get(PolhemBlazorText.GetLocalizer(Services), key);
 
         /// <summary>Opens the panel, filled with what was entered before, or closes it.</summary>
-        internal virtual void Toggle()
+        internal void Toggle()
         {
             IsOpen = !IsOpen;
             IsInvalid = false;

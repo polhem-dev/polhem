@@ -20,7 +20,6 @@
     <InternalsVisibleTo Include="Polhem.UI.Avalonia.Shell.UnitTests" />
     <InternalsVisibleTo Include="Polhem.Web.Blazor" />
     <InternalsVisibleTo Include="Polhem.Web.Blazor.Mud" />
-    <InternalsVisibleTo Include="Polhem.Web.Blazor.Fluent" />
     <InternalsVisibleTo Include="Polhem.UI.Core.UnitTests" />
     <InternalsVisibleTo Include="Polhem.UI.Avalonia.UnitTests" />
   </ItemGroup>

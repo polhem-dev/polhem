@@ -14,13 +14,12 @@ namespace Polhem.Web.Blazor.Server.UnitTests
     /// </remarks>
     public class BlazorAsyncSurfaceTests
     {
-        // The shared layer, the host and the UI packages are one async surface to a caller. `FormDataObject` is in
+        // The shared layer, the host and the UI package are one async surface to a caller. `FormDataObject` is in
         // `Polhem.UI.Core`, whose surface UIAsyncSurfaceTests in Polhem.UI.Avalonia.UnitTests scans.
         private static IEnumerable<MethodInfo> Methods()
             => AsyncSurface.Methods(typeof(Polhem.Web.Blazor.Components.FormPageBase).Assembly)
                 .Concat(AsyncSurface.Methods(typeof(Polhem.Web.Blazor.Server.DependencyInjection.PolhemBlazorOptions).Assembly))
-                .Concat(AsyncSurface.Methods(typeof(Polhem.Web.Blazor.Mud.Controls.GridControl).Assembly))
-                .Concat(AsyncSurface.Methods(typeof(Polhem.Web.Blazor.Fluent.Controls.GridControl).Assembly));
+                .Concat(AsyncSurface.Methods(typeof(Polhem.Web.Blazor.Mud.Controls.GridControl).Assembly));
 
         public static TheoryData<string> AsyncMembers()
         {

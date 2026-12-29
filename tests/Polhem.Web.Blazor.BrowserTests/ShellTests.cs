@@ -194,7 +194,7 @@ namespace Polhem.Web.Blazor.BrowserTests
             await page.Keyboard.PressAsync("Enter");
 
             await Assertions.Expect(page.Locator(".polhem-password-dialog__error")).ToBeVisibleAsync();
-            // MudBlazor's focus trap moves it to the first box, Fluent UI leaves it where it was.
+            // Which box has the focus depends on the UI package: MudBlazor's focus trap moves it to the first one.
             await Assertions.Expect(page.Locator(".polhem-password-dialog__form input:focus")).ToHaveCountAsync(1);
         }
 

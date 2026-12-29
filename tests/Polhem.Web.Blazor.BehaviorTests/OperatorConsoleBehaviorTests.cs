@@ -95,7 +95,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             return cut;
         }
 
-        // A Fluent button is a custom element whose own script submits the form, which bUnit does not run.
+        // The accept button sits outside the form and names it in its `form` attribute, so the form is submitted directly.
         private static void Accept(IRenderedComponent<ContainerFragment> cut)
         {
             var form = cut.Find(".polhem-operator-dialog__accept").GetAttribute("form");

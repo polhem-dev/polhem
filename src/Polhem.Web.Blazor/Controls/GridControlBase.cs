@@ -213,11 +213,6 @@ namespace Polhem.Web.Blazor.Controls
         /// <remarks>The editor script lets a key through to an open popup instead of the grid.</remarks>
         internal virtual string? OpenPopupSelector => null;
 
-        /// <summary>
-        /// Gets how long the editor script waits before it replays keys typed ahead into a new editor; zero by default.
-        /// </summary>
-        internal virtual int ReplayDelayMilliseconds => 0;
-
         /// <summary>Gets the script that holds keys typed before a cell's editor arrives and focuses the editor.</summary>
         /// <exception cref="InvalidOperationException">
         /// The grid has no <see cref="OpenPopupSelector"/>, or it was created outside a renderer.
@@ -225,8 +220,7 @@ namespace Polhem.Web.Blazor.Controls
         internal GridEditorScript Script
             => _script ??= new GridEditorScript(
                 JS ?? throw new InvalidOperationException("The grid's editor script needs a renderer's JavaScript runtime."),
-                OpenPopupSelector ?? throw new InvalidOperationException("The grid declares no OpenPopupSelector, so it has no editor script."),
-                ReplayDelayMilliseconds);
+                OpenPopupSelector ?? throw new InvalidOperationException("The grid declares no OpenPopupSelector, so it has no editor script."));
 
         /// <summary>Gets the data object the grid is bound to, or <c>null</c>.</summary>
         internal FormDataObject? BoundDataObject => DataObject ?? Scope?.DataObject;

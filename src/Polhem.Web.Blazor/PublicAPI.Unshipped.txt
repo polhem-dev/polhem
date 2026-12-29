@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*Polhem.Web.Blazor.Controls.GridEditorScript.GridEditorScript(Microsoft.JSInterop.IJSRuntime! js, string! openPopupSelector, int replayDelayMilliseconds = 0) -> void
+Polhem.Web.Blazor.Controls.GridEditorScript.GridEditorScript(Microsoft.JSInterop.IJSRuntime! js, string! openPopupSelector) -> void
