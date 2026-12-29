@@ -35,39 +35,11 @@ public class PolhemBlazorServerTemplateTests
     }
 
     [Fact]
-    [DisplayName("polhem-blazor-server with the Fluent UI library generates an application that builds")]
-    public void Generate_Fluent_Builds()
+    [DisplayName("The generated site starts on a new SQLite database and serves its page and the UI package's stylesheet")]
+    public async Task Generate_StartsAndServesThePage()
     {
-        var output = Generate("Sqlite", "--ui", "fluent");
-
-        _fx.Run(output, "build", "Acme.Erp.slnx",
-            $"-p:RestoreAdditionalProjectFallbackFolders={TemplatePackageFixture.GlobalPackages}");
-    }
-
-    // The UI library is chosen by conditional blocks in several files; a block left out of one of them would leave the
-    // other library's package, namespace or stylesheet behind.
-    [Theory]
-    [InlineData("mud", "Mud", "Fluent")]
-    [InlineData("fluent", "Fluent", "Mud")]
-    [DisplayName("The generated site references only the chosen UI library")]
-    public void Generate_EachUi_ReferencesOnlyItsLibrary(string ui, string library, string otherLibrary)
-    {
-        var output = Generate("SqlServer", "--ui", ui);
-
-        var site = Path.Combine(output, "src", "Acme.Erp.Web");
-        Assert.Contains($"Include=\"Polhem.Web.Blazor.{library}\"", File.ReadAllText(Path.Combine(site, "Acme.Erp.Web.csproj")),
-            StringComparison.Ordinal);
-        Assert.All(Directory.GetFiles(site, "*", SearchOption.AllDirectories),
-            file => Assert.DoesNotContain(otherLibrary, File.ReadAllText(file), StringComparison.Ordinal));
-    }
-
-    [Theory]
-    [InlineData("mud", "_content/Polhem.Web.Blazor.Mud/polhem-mud.css")]
-    [InlineData("fluent", "_content/Polhem.Web.Blazor.Fluent/polhem-fluent.css")]
-    [DisplayName("The generated site starts on a new SQLite database and serves its page and the UI library's stylesheet")]
-    public async Task Generate_EachUi_StartsAndServesThePage(string ui, string stylesheet)
-    {
-        var output = Generate("Sqlite", "--ui", ui);
+        const string stylesheet = "_content/Polhem.Web.Blazor.Mud/polhem-mud.css";
+        var output = Generate("Sqlite");
         var project = Path.Combine("src", "Acme.Erp.Web", "Acme.Erp.Web.csproj");
         _fx.Run(output, "build", project,
             $"-p:RestoreAdditionalProjectFallbackFolders={TemplatePackageFixture.GlobalPackages}");
@@ -80,22 +52,6 @@ public class PolhemBlazorServerTemplateTests
         Assert.Contains(stylesheet, page, StringComparison.Ordinal);
         using var response = await site.Client.GetAsync(new Uri("/" + stylesheet, UriKind.Relative));
         Assert.True(response.IsSuccessStatusCode, $"GET /{stylesheet} returned {(int)response.StatusCode}:\n{site.Output}");
-    }
-
-    [Fact]
-    [DisplayName("polhem-blazor-server-fluent generates what polhem-blazor-server generates with the Fluent UI library")]
-    public void GenerateFluentTemplate_EqualsTheFluentChoice()
-    {
-        var chosen = Generate("SqlServer", "--ui", "fluent");
-        var derived = Path.Combine(_fx.Root, $"blazor-fluent-{Guid.NewGuid():N}");
-        _fx.Run(_fx.Root, "new", "polhem-blazor-server-fluent", "--name", "Acme.Erp", "--output", derived,
-            "--database", "SqlServer", "--no-restore", "--debug:custom-hive", _fx.Hive);
-
-        var chosenFiles = GeneratedOutput.Files(chosen, Path.Combine("src", "Acme.Erp.Web"));
-        var derivedFiles = GeneratedOutput.Files(derived, Path.Combine("src", "Acme.Erp.Web"));
-        Assert.NotEmpty(chosenFiles);
-        Assert.Equal(chosenFiles.Keys.Order(StringComparer.Ordinal), derivedFiles.Keys.Order(StringComparer.Ordinal));
-        Assert.All(chosenFiles, file => Assert.Equal(file.Value, derivedFiles[file.Key]));
     }
 
     [Fact]

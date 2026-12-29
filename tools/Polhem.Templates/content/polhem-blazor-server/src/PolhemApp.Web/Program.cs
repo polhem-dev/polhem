@@ -19,11 +19,7 @@ using Polhem.Definition.Database;
 using Polhem.Hosting.DependencyInjection;
 using Polhem.Hosting.Database;
 using Polhem.Web.Blazor.Server.DependencyInjection;
-#if (ui == "fluent")
-using Polhem.Web.Blazor.Fluent.DependencyInjection;
-#else
 using Polhem.Web.Blazor.Mud.DependencyInjection;
-#endif
 using PolhemApp.Web.Components;
 
 #if (database == "SqlServer")
@@ -71,11 +67,7 @@ builder.Services.AddPolhemShell(shell =>
     // The language of the sign-in screen until the viewer picks another one.
     shell.DefaultCulture = "POLHEM_DEFAULT_LANGUAGE";
 });
-#if (ui == "fluent")
-builder.Services.AddPolhemFluent();
-#else
 builder.Services.AddPolhemMud();
-#endif
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 

@@ -109,19 +109,18 @@ dotnet run --project tools/DefineEditor/Polhem.DefineEditor.csproj -- path/to/De
 預覽標題列選擇表單的繪製方式：
 
 - **Avalonia**：以框架的 Avalonia 控制項繪製，與桌面或行動應用程式的呈現相同（見上圖）。
-- **MudBlazor** 與 **Fluent UI**：以 `Polhem.Web.Blazor.Mud` 或 `Polhem.Web.Blazor.Fluent` 的元件繪製，與採用該套件的
-  網頁應用程式呈現相同。
+- **MudBlazor**：以 `Polhem.Web.Blazor.Mud` 的元件繪製，與網頁應用程式的呈現相同。
 
 ![同一份 Order 版面以 MudBlazor 預覽繪製](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-mud.png)
 
-標題列右側的按鈕對每種引擎都有效：**檢視模式**、**手機寬度** 與 **欄位名稱**（在空白欄位顯示欄位名稱）。手機寬度把預覽縮到手機的寬度：
+標題列右側的按鈕對兩種引擎都有效：**檢視模式**、**手機寬度** 與 **欄位名稱**（在空白欄位顯示欄位名稱）。手機寬度把預覽縮到手機的寬度：
 
-| Avalonia | MudBlazor | Fluent UI |
-|:---:|:---:|:---:|
-| ![手機寬度的 Avalonia 預覽](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-avalonia-phone.png) | ![手機寬度的 MudBlazor 預覽](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-mud-phone.png) | ![手機寬度的 Fluent UI 預覽](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-fluent-phone.png) |
+| Avalonia | MudBlazor |
+|:---:|:---:|
+| ![手機寬度的 Avalonia 預覽](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-avalonia-phone.png) | ![手機寬度的 MudBlazor 預覽](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-mud-phone.png) |
 
 - 預覽都不帶資料，也不需要後端。
-- 兩種網頁預覽在作業系統的網頁引擎中執行（Windows 為 WebView2、macOS 為 WKWebView、Linux 為 WebKitGTK）。要在真正的瀏覽器
+- 網頁預覽在作業系統的網頁引擎中執行（Windows 為 WebView2、macOS 為 WKWebView、Linux 為 WebKitGTK）。要在真正的瀏覽器
   做最終確認，用地球按鈕（**在瀏覽器預覽**）在預設瀏覽器開啟同一個頁面；尚未存檔的修改也會同步。頁面由編輯器自己在
   127.0.0.1 提供，網址帶隨機 token。
 - 要讓預覽更寬，可以隱藏側欄（⌘B / Ctrl+B）。

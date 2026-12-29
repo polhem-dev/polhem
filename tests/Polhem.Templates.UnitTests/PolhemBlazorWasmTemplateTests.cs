@@ -14,12 +14,10 @@ public class PolhemBlazorWasmTemplateTests
 
     public PolhemBlazorWasmTemplateTests(TemplatePackageFixture fx) => _fx = fx;
 
-    private string Generate(string database, params string[] options) => GenerateFrom("polhem-blazor-wasm", database, options);
-
-    private string GenerateFrom(string template, string database, params string[] options)
+    private string Generate(string database, params string[] options)
     {
         var output = Path.Combine(_fx.Root, $"wasm-{database}-{Guid.NewGuid():N}");
-        _fx.Run(_fx.Root, ["new", template, "--name", "Acme.Erp", "--output", output, "--database", database,
+        _fx.Run(_fx.Root, ["new", "polhem-blazor-wasm", "--name", "Acme.Erp", "--output", output, "--database", database,
             "--no-restore", "--debug:custom-hive", _fx.Hive, .. options]);
         return output;
     }
@@ -29,26 +27,22 @@ public class PolhemBlazorWasmTemplateTests
 
     // The database blocks of the server are the ones TemplateContentTests keeps equal across templates, and the other
     // templates build them for every database, so one database is enough here.
-    [Theory]
-    [InlineData("mud")]
-    [InlineData("fluent")]
-    [DisplayName("polhem-blazor-wasm generates an application that builds with each UI library")]
-    public void Generate_EachUi_Builds(string ui)
+    [Fact]
+    [DisplayName("polhem-blazor-wasm generates an application that builds")]
+    public void Generate_Builds()
     {
-        var output = Generate("Sqlite", "--ui", ui);
+        var output = Generate("Sqlite");
 
         // Both projects set TreatWarningsAsErrors, so a warning, a NuGet audit warning included, fails the build.
         Build(output, "Acme.Erp.slnx");
     }
 
     // CI installs no workload; a WebAssembly publish without wasm-tools must still succeed.
-    [Theory]
-    [InlineData("mud")]
-    [InlineData("fluent")]
+    [Fact]
     [DisplayName("The generated server publishes with the browser client in it")]
-    public void Generate_EachUi_PublishesTheClientWithTheServer(string ui)
+    public void Generate_PublishesTheClientWithTheServer()
     {
-        var output = Generate("Sqlite", "--ui", ui);
+        var output = Generate("Sqlite");
         var publish = Path.Combine(output, "publish");
 
         _fx.Run(output, "publish", Path.Combine("src", "Acme.Erp.Server", "Acme.Erp.Server.csproj"), "--configuration", "Release",
@@ -86,23 +80,6 @@ public class PolhemBlazorWasmTemplateTests
         var client = File.ReadAllText(Path.Combine(output, "src", "Acme.Erp.Client", "Acme.Erp.Client.csproj"));
         Assert.Contains($"Include=\"Polhem.Web.Blazor.Wasm\" Version=\"{_fx.PackageVersion}\"", client, StringComparison.Ordinal);
         Assert.Contains($"Include=\"Polhem.Web.Blazor.Mud\" Version=\"{_fx.PackageVersion}\"", client, StringComparison.Ordinal);
-    }
-
-    // The UI library is chosen by conditional blocks in several files; a block left out of one of them would leave the
-    // other library's package, namespace or stylesheet behind.
-    [Theory]
-    [InlineData("mud", "Mud", "Fluent")]
-    [InlineData("fluent", "Fluent", "Mud")]
-    [DisplayName("The generated browser client references only the chosen UI library")]
-    public void Generate_EachUi_ReferencesOnlyItsLibrary(string ui, string library, string otherLibrary)
-    {
-        var output = Generate("SqlServer", "--ui", ui);
-
-        var client = Path.Combine(output, "src", "Acme.Erp.Client");
-        Assert.Contains($"Include=\"Polhem.Web.Blazor.{library}\"",
-            File.ReadAllText(Path.Combine(client, "Acme.Erp.Client.csproj")), StringComparison.Ordinal);
-        Assert.All(Directory.GetFiles(client, "*", SearchOption.AllDirectories),
-            file => Assert.DoesNotContain(otherLibrary, File.ReadAllText(file), StringComparison.Ordinal));
     }
 
     [Fact]
@@ -151,27 +128,11 @@ public class PolhemBlazorWasmTemplateTests
     }
 
     [Fact]
-    [DisplayName("polhem-blazor-wasm-fluent generates what polhem-blazor-wasm generates with the Fluent UI library")]
-    public void GenerateFluentTemplate_EqualsTheFluentChoice()
-    {
-        var chosen = Generate("SqlServer", "--ui", "fluent");
-        var derived = GenerateFrom("polhem-blazor-wasm-fluent", "SqlServer");
-
-        var server = Path.Combine("src", "Acme.Erp.Server");
-        var chosenFiles = GeneratedOutput.Files(chosen, server);
-        var derivedFiles = GeneratedOutput.Files(derived, server);
-        Assert.NotEmpty(chosenFiles);
-        Assert.Equal(chosenFiles.Keys.Order(StringComparer.Ordinal), derivedFiles.Keys.Order(StringComparer.Ordinal));
-        Assert.All(chosenFiles, file => Assert.Equal(file.Value, derivedFiles[file.Key]));
-    }
-
-    [Theory]
-    [InlineData("mud", "_content/Polhem.Web.Blazor.Mud/polhem-mud.css")]
-    [InlineData("fluent", "_content/Polhem.Web.Blazor.Fluent/polhem-fluent.css")]
     [DisplayName("The generated server starts on a new SQLite database and serves the browser client and the API from one origin")]
-    public async Task Generate_EachUi_ServesTheClientAndTheApi(string ui, string stylesheet)
+    public async Task Generate_ServesTheClientAndTheApi()
     {
-        var output = Generate("Sqlite", "--ui", ui);
+        const string stylesheet = "_content/Polhem.Web.Blazor.Mud/polhem-mud.css";
+        var output = Generate("Sqlite");
         var project = Path.Combine("src", "Acme.Erp.Server", "Acme.Erp.Server.csproj");
         Build(output, project);
         _fx.Run(output, "run", "--project", project, "--no-build", "--", "db", "create");

@@ -17,8 +17,8 @@ window.polhemBrowserPreview = {
 
     // The editor and the page share no object, only the layout's order: a part is named by its position among the
     // sections or the details, and a field or a column by its position in it (PreviewTarget). The classes are the
-    // ones both form presenters and grids draw. A column's header class sits on the header cell in the MudBlazor grid
-    // and on an element inside it in the Fluent UI grid, so a column is found and outlined by the cell that holds it.
+    // ones the form presenter and the grid draw. A column is found and outlined by the header cell that carries the
+    // header class or holds it.
     followClicks: function (dotnet) {
         this.dotnet = dotnet;
         if (this.following) return;

@@ -18,11 +18,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageReference Include="Polhem.Web.Blazor.Wasm" Version="POLHEM_PACKAGE_VERSION" />
-<!--#if (ui == "fluent") -->
-    <PackageReference Include="Polhem.Web.Blazor.Fluent" Version="POLHEM_PACKAGE_VERSION" />
-<!--#else -->
     <PackageReference Include="Polhem.Web.Blazor.Mud" Version="POLHEM_PACKAGE_VERSION" />
-<!--#endif -->
   </ItemGroup>
 
 </Project>

@@ -99,7 +99,7 @@ public partial class FormLayoutPreview : UserControl
             return;
         }
 
-        if (document.IsWebPreview)
+        if (document.IsMudPreview)
         {
             ClearRenderedParts();
             // The web page renders from the snapshot published above; the Avalonia controls stay empty meanwhile.

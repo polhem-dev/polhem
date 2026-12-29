@@ -82,7 +82,7 @@ public partial class FormLayoutPreview
 
     private void OnPreviewPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_document is { IsWebPreview: false } document && e.Source is Visual source && LayoutObjectAt(source) is { } target)
+        if (_document is { IsMudPreview: false } document && e.Source is Visual source && LayoutObjectAt(source) is { } target)
             document.SelectNodeFor(target);
     }
 
@@ -129,7 +129,7 @@ public partial class FormLayoutPreview
 
     private void ShowSelectionOutline()
     {
-        var part = _document is { IsPreviewView: true, IsWebPreview: false, SelectedTreeNode: { IsFolder: false, Value: { } value } }
+        var part = _document is { IsPreviewView: true, IsMudPreview: false, SelectedTreeNode: { IsFolder: false, Value: { } value } }
             ? PartFor(value)
             : null;
         if (ReferenceEquals(part, _outlinedPart)) return;
