@@ -360,7 +360,7 @@ namespace Polhem.Northwind.Backend.UnitTests
                 File.WriteAllText(Path.Combine(bundle, "index.html"), string.Empty);
                 var builder = WebApplication.CreateBuilder(
                 [
-                    $"--Northwind:BrowserBundle={bundle}", $"--Northwind:BlazorWasmBundle={bundle}", $"--Northwind:FluentWasmBundle={bundle}",
+                    $"--Northwind:BrowserBundle={bundle}", $"--Northwind:BlazorWasmBundle={bundle}",
                 ]);
                 builder.Services.AddSingleton<IBoTypeResolver>(_ => _services.GetRequiredService<IBoTypeResolver>());
 
