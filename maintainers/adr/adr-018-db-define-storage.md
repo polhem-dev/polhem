@@ -50,7 +50,7 @@ IDefineStorage` (which also implements `ICustomizeDefineReader`), placed in `Pol
    `Touch("<typeof(T).Name>:<define_key>")` in the same transaction → invalidation is routed to the matching cache
    automatically.
 
-3. **`define_key` matches the cache's Remove key**: composite keys use **`.`** (`TableSchema` → `"common.st_user"`,
+3. **`define_key` matches the cache's Remove key**: composite keys use **`.`** (`TableSchema` → `"common.st_company"`,
    `Language` → `"zh-TW.common"`), consistent with the internal key encoding of `TableSchemaCache` /
    `LanguageResourceCache`; otherwise cross-node invalidation cannot find the key. (The original text said
    `TryEvict(group, entity)`; that API was removed by the change described in ADR-017's "Implementation evolution".)

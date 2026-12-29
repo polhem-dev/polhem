@@ -20,13 +20,16 @@ write. That includes which class serves each progId.
 - `Polhem.Northwind.Backend/` — `NorthwindBackend`, `NorthwindCredentials`, `NorthwindSchemaSeeder`, business objects
 - `Define/` — the settings tree, including `ProgramSettings.xml`
 
+`tools/Polhem.Templates/content/polhem-avalonia/src/PolhemApp.Server/` — the minimal host this skill's bootstrap
+follows, without a seeder.
+
 > Before you start, always open `Polhem.Northwind.Server/Program.cs` + `NorthwindBackend.cs` side by side. Interface
 > members and element names change between versions; the app compiles against the current ones.
 
 ## Not applicable (use another skill)
 
-- Need **DB scope (common/company/log), company context, seeder** →
-  **`polhem-app-scaffold`** (it builds on this skill's template and only adds those three parts)
+- Need **business tables and their DB scope (common/company/log), several companies, a seeder** →
+  **`polhem-app-scaffold`** (it builds on this skill's template and only adds those parts)
 - Need **ERP definition-driven form CRUD** (`GetList`/`Save`/`Delete` on `FormBusinessObject`) →
   same as above; this skill's BO axis is the minimal `BusinessObject`
 - **Adding a form** to an app that is already wired up → **`polhem-add-form`**
@@ -69,7 +72,7 @@ Web project (`Microsoft.NET.Sdk.Web`, `net10.0`). Add the packages (with central
 <PackageReference Include="Polhem.JsonRpc.AspNetCore" />  <!-- the POST /api endpoint -->
 <PackageReference Include="Polhem.Business" />         <!-- BO base classes -->
 <PackageReference Include="Polhem.Db" />               <!-- data access / dialect -->
-<PackageReference Include="Polhem.Hosting" />          <!-- AddPolhemFramework -->
+<PackageReference Include="Polhem.Hosting" />          <!-- AddPolhemBackend, the db commands -->
 <PackageReference Include="Microsoft.Data.Sqlite" />
 ```
 
@@ -77,43 +80,30 @@ Check the SQLite native bundle that `Microsoft.Data.Sqlite` pulls in for known v
 `SQLitePCLRaw.bundle_e_sqlite3` if needed; `apps/Polhem.Northwind/Polhem.Northwind.Backend/Polhem.Northwind.Backend.csproj` shows the
 current choice.
 
-### 2. `Program.cs` + backend bootstrap
+### 2. `Program.cs`
 
-`Program.cs` is minimal; the real wiring is wrapped in an `XxxBackend` static class (copy `NorthwindBackend.cs`).
-**Both initialization stages are required**:
+`AddPolhemBackend` locates `Define/`, writes the framework's default definitions it lacks, reads the settings and
+registers the framework:
 
 ```csharp
 // Program.cs
-var builder = WebApplication.CreateBuilder(args);
-builder.AddXxxBackend();                       // see below
-builder.Services.AddJsonRpcServer();           // on the options AddPolhemFramework registered
-builder.Services.AddPolhemApiKeyGateCheck();   // startup log while no API key is issued
-var app = builder.Build();
-app.UseXxxBackend();                           // create the tables / seed, before the host starts
-app.MapJsonRpc("/api");
-app.Run();
-```
-
-The core order in `AddXxxBackend`:
-```csharp
-var paths = new PathOptions { DefinePath = ResolveDefinePath() };   // walk up to find Define/SystemSettings.xml
-Defaults.MaterializeTo(paths.DefinePath, ...);                      // framework TableSchemas the host needs
 DbProviderRegistry.Register(DatabaseType.SQLite, new SqliteProviderFactory(SqliteFactory.Instance));
 DbDialectRegistry.Register(DatabaseType.SQLite, new SqliteDialectFactory());
-var settings = SystemSettingsLoader.Load(paths);
-SysInfo.Initialize(settings.CommonConfiguration);
-builder.Services.AddPolhemFramework(settings.BackendConfiguration, paths, new PolhemFrameworkOptions
-{
-    // Dev only: a key file created on first start. Production reads POLHEM_MASTER_KEY (the default) or a vault.
-    MasterKeyProvider = new FileMasterKeyProvider(Path.Combine(paths.DefinePath, "Master.key"), autoCreate: true),
-});
-builder.Services.AddPolhemPayload(settings.CommonConfiguration.ApiPayloadOptions,   // compressor + encryptor
-                                  settings.CommonConfiguration.IsDebugMode);
-// Nothing else to register: ProgramSettings.xml decides which class serves each progId.
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddPolhemBackend();
+builder.Services.AddJsonRpcServer();           // on the options AddPolhemBackend registered
+builder.Services.AddPolhemApiKeyGateCheck();   // startup log while no API key is issued
+var app = builder.Build();
+if (DatabaseCommandLine.TryRun(app.Services, args) is int exitCode) return exitCode;   // `dotnet run -- db ...`
+app.MapJsonRpc("/api");
+app.Run();
+return 0;
 ```
 
-For the full template (with `ResolveDefinePath`, the materialized tables, master key fallback) see
-`references/backend-bootstrap.md`.
+The `using` lines, what `AddPolhemBackend` does, the development master key and the database commands are in
+`references/backend-bootstrap.md`. A host that needs the steps one by one calls `SystemSettingsLoader.Load`,
+`SysInfo.Initialize`, `AddPolhemPayload` and `AddPolhemFramework` itself (`src/Polhem.Hosting/README.md`).
 
 ### 3. No controller
 
@@ -125,24 +115,32 @@ framework's checks.
 
 `Program.cs` walks up from `AppContext.BaseDirectory` to find the folder containing `SystemSettings.xml`. The role and
 **minimal content** of each file are in `references/define-config.md`. Key points:
-- `SystemSettings.xml` — compressor / encryptor, master key source, **`<AllowedTypeNamespaces>`** (needed when your
-  own types travel in Encoded / Encrypted payloads). The body codec is **not** set here (adr-044).
-- `DatabaseSettings.xml` — a `DatabaseItem` with `Id="common"` is required; point it at a SQLite file.
-- `DbCategorySettings.xml`, `TableSchema/` (including the framework tables the host uses).
+- `SystemSettings.xml` — compressor / encryptor, **`<AllowedTypeNamespaces>`** (needed when your own
+  types travel in Encoded / Encrypted payloads). The body codec is **not** set here (adr-044).
+- `DatabaseSettings.xml` — one `DatabaseItem` each for `common` (that exact `Id` is required), `company` and `log`; for
+  development all three can name the same SQLite file.
+- `DbCategorySettings.xml`, `TableSchema/` — the framework's own are written on the first run; add your tables to them.
 - `ProgramSettings.xml` — the server-side registry: progId → BO class (and repository class).
 - `MenuSettings.xml` — only when a UI head shows a menu.
 
-### 5. Login
+### 5. Databases, the first account and sign-in
 
-`System.Login` works out of the box against the framework's `st_user` table: the default
-`SystemBusinessObject.AuthenticateUser` verifies the password hash and reads the display name. Whatever you do about
-credentials, Login also reads the user's locale from `st_user` and writes the session to `st_session`, so **both
-tables must exist** (the demos materialize and create them).
+```bash
+dotnet run -- db create
+dotnet run -- db upgrade
+dotnet run -- db seed-admin --company demo     # prompts for the password of the account `admin`
+```
 
-To start without password hashing or user maintenance, replace the credential check only: subclass
-`SystemBusinessObject`, override `AuthenticateUser(LoginArgs, out string userName)`, and bind the reserved progId
-`System` to your subclass in `ProgramSettings.xml`. The resolver accepts a subclass of the framework's type for a
-reserved progId. Full code in `references/business-object.md`.
+`System.Login` then works with the company `demo`, the user `admin` and that password. **Every sign-in names a
+company**: `Login` finds the company in `st_company` (common database), checks the account in `st_user` of that
+company's database, reads its roles and employee there, and writes the session to `st_session` (common database). A
+session never changes company. Do not hand-write these tables or rows; `db upgrade` builds every table
+`DbCategorySettings.xml` registers, and `db seed-admin` writes a company and an account that can sign in.
+
+To check the password against something else, such as a directory service, subclass `SystemBusinessObject`, override
+`AuthenticateUser(LoginArgs, CompanyInfo)`, and bind the reserved progId `System` to your subclass in
+`ProgramSettings.xml`. The override replaces the password check only: it still returns the row id of an `st_user`
+account the company can see. Full code in `references/business-object.md`.
 
 ### 6. Custom Business Object
 
@@ -195,8 +193,8 @@ var r = await new XxxApiConnector(client).GetLevelsAsync();
 
 ## Pitfalls (these will stall you for a long time)
 
-- **`AddPolhemPayload` is easy to miss**: it applies the compressor and encryptor named in `SystemSettings.xml`, and
-  `AddPolhemFramework` does not read them. Miss it and the built-in defaults (gzip, aes-cbc-hmac) apply whatever the
+- **`AddPolhemPayload` is easy to miss in a host that does not use `AddPolhemBackend`**: it applies the compressor and
+  encryptor named in `SystemSettings.xml`, and `AddPolhemFramework` does not read them. Miss it and the built-in defaults (gzip, aes-cbc-hmac) apply whatever the
   file says. It does **not** choose the body codec: each request declares that, and a request that declares none
   is MessagePack (adr-044, `rules/serialization.md`).
 - **Every action must be marked `[ApiAccessControl]`**: `ApiAccessValidator` rejects a method with no attribute on
@@ -227,15 +225,15 @@ var r = await new XxxApiConnector(client).GetLevelsAsync();
 
 ## Verification
 
-1. `dotnet run --project <server>` (note the dev port).
-2. Call `System.Ping` + your first action. For a Public action a `curl` with a Plain body works; a small console app (`Polhem.Api.Client`, see the probe at the
+1. Run the three `db` commands of step 5, then `dotnet run --project <server>` (note the dev port).
+2. Call `System.Ping`, sign in with `LoginAsync(companyId, userId, password)`, and call your first action. For a Public action a `curl` with a Plain body works; a small console app (`Polhem.Api.Client`, see the probe at the
    end of `references/client.md`) also covers Encoded / Encrypted calls, whose envelope is impractical to build by
    hand.
 3. Then connect the real frontend / mobile head.
 
 ## references/
 
-- `backend-bootstrap.md` — full template for `Program.cs` + `XxxBackend` (walk-up, materialize, master key).
+- `backend-bootstrap.md` — full `Program.cs`, the development master key, and the `db` commands up to a first sign-in.
 - `define-config.md` — the role of each Define XML file + minimal content you can paste.
 - `business-object.md` — full code for the BO / args / result / the custom credential check.
 - `client.md` — how to call `Polhem.Api.Client`, endpoints, the probe, and deserialization notes for mobile.

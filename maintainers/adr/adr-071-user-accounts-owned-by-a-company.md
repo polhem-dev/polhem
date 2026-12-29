@@ -273,9 +273,13 @@ a way through the API without a session, which is what this decision removes.
 *Added 2026-12-22.*
 
 Each server caches the sessions it serves, so deleting the `st_session` row ends a session only where nothing is cached.
-Three things end a session before its expiry: its own sign-out, an end of every session of an account, and an end of an
-account's sessions in one company. `ISessionRepository` has a method for each (`DeleteSession` and the two
-`DeleteUserSessions`), and `DeleteOperatorSessions` for an operator.
+A session ends before its expiry by its own sign-out, by an end of every session of an account or of an account's
+sessions in one company, by a change of the account's password, or because its company, or the head company that owns
+its account, was disabled; an operator's sessions end when the account is disabled or gets a new password.
+`ISessionRepository` has a method for each of these.
+
+*(Revised 2026-12-28: disabling a company was not listed. It ends every session in the company, and for a head company
+also the sessions of its accounts in the companies they were granted to.)*
 
 - **`st_session` names the account.** `user_rowid` and `company_id`, indexed together, hold the account and the company
   of each session; an operator's row holds the `st_operator` row id and `*`. They repeat what the seed holds, so that

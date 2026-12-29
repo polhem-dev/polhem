@@ -94,7 +94,8 @@ Connection ID naming rule `common_{dbtype_lower}` (produced by `TestDbConvention
   `POLHEM_TEST_REQUIRED_DATABASES`, and `RequiredTestDatabaseGateTests` (`tests/Polhem.Db.UnitTests`) fails when one
   of them has no connection string under the name `TestDbConventions` derives.
 
-`DbGlobalFixture` supports several DBs side by side and is fault tolerant: for each one it detects the env var,
+`SharedDbFixture` (over `SharedDatabaseState`) supports several DBs side by side and is fault tolerant: for each one it
+detects the env var,
 verifies the connection, builds the schema and writes the seed. A failure in one DB only skips that DB.
 
 **Use for**: pure database dependencies (queries, schema, Repository/BO).
@@ -136,8 +137,9 @@ private ApiKeyRepository CreateRepo(DatabaseType databaseType)
   but the act step uses a `CreateRepo()` without dbType. **Passing vacuously** like this is worse than no test: the
   assertion always holds, and it stays green even if the logic under test is removed entirely.
 
-The BO layer (`SystemBusinessObject*`) cannot bypass the router; it is provided by DI. Those tests are about common
-scope, one provider is enough, and **the gate is marked `SQLServer`**. Do not mark it `SQLite`, which would split the
+The BO layer (`SystemBusinessObject*`) cannot bypass the router; it is provided by DI. Those tests use the
+common and company scopes, both bound by DI; one provider is enough, and **the gate is marked
+`SQLServer`**. Do not mark it `SQLite`, which would split the
 skip condition from the database that actually runs.
 
 > Runtime inventory on 2026-09-08: of 73 test classes declaring `[DbFact]`, 20 targeted the wrong database.

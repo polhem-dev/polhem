@@ -260,7 +260,7 @@ with the current code:
   of methods exempt from the Bearer header was removed: a request without an `Authorization` header is an anonymous
   call, and the method's declared `ApiAccessRequirement` decides whether it is admitted. A missing, unknown or expired
   access token on a method that needs one is answered with JSON-RPC `Unauthorized` (-32001) through
-  `AuthenticationRequiredException` (`src/Polhem.Base/Exceptions/AuthenticationRequiredException.cs`), not with an
+  `AuthenticationRequiredException` (`src/Polhem.Core/Exceptions/AuthenticationRequiredException.cs`), not with an
   HTTP 401.
 - **2026-09-27: Plain requests carry typed filter and parameter values.** Object-typed filter and parameter values in
   a `Plain` request are bound by their JSON kind (string, integer, decimal, boolean, array) by
@@ -275,3 +275,7 @@ with the current code:
   has moved on: the client lives in its own repository,
   [`polhem-connector-js`](https://github.com/polhem-dev/polhem-connector-js), which also covers the encrypted path
   that [ADR-044](adr-044-payload-codec-negotiation.md) opened.
+- **2026-12-21: the session methods and the password level.** [ADR-071](adr-071-user-accounts-owned-by-a-company.md)
+  removed `System.EnterCompany` and `System.LeaveCompany` from the table in "The full API surface callable from JS front
+  ends"; `Login` takes the company. The methods that change or reset a company account's password are `Encoded`, not
+  `Encrypted` as this ADR's examples suggest, because a WebAssembly client has no session key (ADR-071 decision 13).

@@ -15,31 +15,38 @@ other file builds normally**, and `[all-db]` in the title of a documentation-onl
 themselves are checked by `docs-check.yml`, which always runs.
 
 **Why the push filter exists**: samples/ are demos and docs/ are documents; changes to either do not affect the
-correctness of the NuGet packages, and this saves runner time.
+correctness of the NuGet packages, and this saves runner time. The tutorial chapters are the exception, because CI
+builds them.
 
-**Day-to-day effect**: every change reaches `main` through a pull request (`maintainers/branch-protection-setup.md`),
-so the pull request's own run is the check. After a pull request that touches only `samples/**` or `docs/**` is
-merged, **the push to `main` starts no Build CI run**: there is nothing to wait for and nothing for `/ci-watch` to look
-at. SonarCloud scans `main` in a workflow of its own, once a week or when dispatched, whatever a merge touched.
-(If the same merge touches both src/ and samples/, CI runs.)
+**Day-to-day effect**: every change reaches `main` through a pull request (`maintainers/branch-protection-setup.md`), so
+the pull request's own run is the check. After a pull request that touches only `docs/**` or `samples/**` (other than
+`samples/Tutorial/**`, which is in the filter) is merged, **the push to `main` starts no Build CI run**: there is
+nothing to wait for and nothing for `/ci-watch` to look at. SonarCloud scans `main` in a workflow of its own, once a
+week or when dispatched, whatever a merge touched. (If the same merge touches both src/ and samples/, CI runs.)
 
-### ⚠️ The related gap: three solutions are never built at all
+### ⚠️ The related gap: three solutions are not built as a whole
 
-`tools/` / `samples/` / `apps/` are **neither in `Polhem.slnx` nor in the push path filter**, and no CI step builds
-their solutions (`tools/Polhem.Tools.slnx`, `samples/Polhem.Samples.slnx`, the Northwind slnx), so "local
-`dotnet build Polhem.slnx` + `./test.sh` all green" **does not mean they still compile**, and CI will not find out for
-you either.
+No CI step builds `tools/Polhem.Tools.slnx`, `samples/Polhem.Samples.slnx` or the Northwind slnx, and none of their
+projects is in `Polhem.slnx`, so "local `dotnet build Polhem.slnx` + `./test.sh` all green" **does not mean they all
+still compile**. `apps/`, `tools/` and `samples/` (`samples/Tutorial/**` aside) are not in the push path filter either.
 
-**`tools/Polhem.LoadTests` and `tools/Polhem.Cli` are the exceptions for "compiling"**: each has a unit test project in
-`Polhem.slnx` that points to it with a `ProjectReference`, so it gets built along with it and goes red on the spot if it
-does not compile. `build-ci.yml` also packs `Polhem.Cli` in Release (its comment explains why that step builds it
-itself). **But the exception stops at compiling**: SonarCloud still cannot see their source code; the reason is in this
-file's section § A 0 from Sonar may mean "not looked at" rather than "clean". Do not extend it to the rest of `tools/`
-(`tools/DefineEditor`, for one); no CI step builds those.
+**Some of their projects are compiled all the same**, and go red on the spot when they break:
+
+- A project that a test project in `Polhem.slnx` points to with a `ProjectReference` is built along with it, and so is
+  what it references. To see which: `grep -rnE "(tools|apps|samples).*csproj" tests --include="*.csproj"`. It finds the
+  dotnet tools (DefineEditor included), the load tests, and the Northwind backend with its Blazor Server head.
+- `build-ci.yml` packs the published packages under `tools/` in Release (its comment explains why those steps build them
+  themselves).
+- `build-ci.yml` builds the tutorial chapters (`samples/Tutorial/Tutorial.slnx`).
+
+**What is left out** is the demo centers under `samples/`, and the Northwind heads and the JSON-RPC host that no test
+project references. **And "compiled" is all the exception gives**: SonarCloud still cannot see the source code of
+`tools/`; the reason is in this file's section § A 0 from Sonar may mean "not looked at" rather than "clean".
 
 **Instance**: after `BackendComponents.EnterpriseObjectService` was deleted, leftover axaml bindings in
 `tools/DefineEditor` caused AVLN2000. Both local and CI were green, until `tools/Polhem.Tools.slnx` was built by hand
-and it blew up.
+and it blew up. (DefineEditor had no test project in `Polhem.slnx` then; the projects left out above still fail this
+way.)
 
 **When deleting or renaming any public type/member, these three solutions must also be built**:
 
@@ -68,6 +75,9 @@ installed), and `TemplatePackageFixture` copies it into its temporary folder. Mo
 change to `global.json`, made together with whatever its analyzers report.
 
 ## A wrongly chosen test fixture misjudged as flaky
+
+> `LeaveCompanyJsonRpcRoundTripTests` and `EnterCompanyJsonRpcRoundTripTests` have since been removed with the two
+> methods (ADR-071). The lesson stands.
 
 **Symptom**: `LogoutJsonRpcRoundTripTests` / `LeaveCompanyJsonRpcRoundTripTests` occasionally go red in CI; the
 assertion `Assert.Null(response.Error)` fails, and the actual value is the masked `-32000 Internal server error`.
@@ -221,8 +231,8 @@ False Positive, because SonarCloud cannot see it.
 
 ## The step most easily missed when adding a published package
 
-This applies to every published package, including the ones under `tools/` (today `tools/Polhem.Cli`, a dotnet
-tool), not only the ones under `src/`.
+This applies to every published package, including the ones under `tools/` (dotnet tools and the template package;
+`nuget-publish.yml` names them), not only the ones under `src/`.
 
 The build-and-pack step of `.github/workflows/nuget-publish.yml` and the pack step of `build-ci.yml` **enumerate
 the projects one by one; they are not a glob**. If a new package is left out:

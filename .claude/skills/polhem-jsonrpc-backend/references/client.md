@@ -13,7 +13,7 @@ action as a typed method:
 ```csharp
 using Polhem.Api.Client;
 using Polhem.Api.Client.Connectors;
-using Polhem.Api.Core.Messages;   // PayloadFormat
+using Polhem.JsonRpc.Payload;     // PayloadFormat
 
 public sealed class XxxApiConnector : ApiConnector
 {
@@ -68,7 +68,8 @@ await sys.InitializeAsync();        // adopt the server's compressor / encryptor
 ## Calls that require login
 
 ```csharp
-await sys.LoginAsync("demo", "demo");   // signs the client in: token, session key and time zone
+// Company id, user id and password; `demo` and `admin` are what `db seed-admin --company demo` created.
+await sys.LoginAsync("demo", "admin", password);    // signs the client in: token, session key and time zone
 var game = new XxxApiConnector(client);
 var r = await game.SomeAuthedActionAsync();         // wraps ExecuteAsync<T>(..., PayloadFormat.Encrypted, ...)
 ```
@@ -77,6 +78,7 @@ var r = await game.SomeAuthedActionAsync();         // wraps ExecuteAsync<T>(...
   client's `Session` (`PolhemApiClient.Session`). Every connector of that client, created before or after, then
   calls as the signed-in user and can send `Encrypted`; without a session key, `Encrypted` is downgraded to
   `Encoded`.
+- The session belongs to that company. To work in another one, sign out and sign in to it.
 - The Encrypted format relies on TLS against an active man-in-the-middle (`SystemApiConnector.InitializeAsync`
   remarks). Use HTTPS outside development.
 

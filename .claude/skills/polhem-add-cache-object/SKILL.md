@@ -203,7 +203,9 @@ to register the cache anywhere**:
 In other words, invalidation is **pulled by the entry itself** (pull), not pushed to the container (push). That is why a
 new cache does not need to be registered in any array.
 
-**The only thing you add is the bump point**: the BO/Repository that writes the database data calls `ICacheNotifyService.Touch("<CacheGroup>:<key>", transaction, databaseType)` **within the same transaction**, so the next poller round clears it. If there is no management interface that writes the configuration, the bump point waits until that management BO is built (line B's `CompanyRolePermissions` is in this state).
+**The only thing you add is the bump point**: the BO/Repository that writes the database data calls `ICacheNotifyService.Touch("<CacheGroup>:<key>", transaction, databaseType)` **within the same transaction**, so the next poller round clears it.
+
+**Exception: data in another database than the cache-notify table.** That table is in common, so no transaction covers both when the cached data is in a company database. The bump then runs in a transaction of its own **after** the change has committed: `RolePermissionRepository.NotifyPermissionsChanged` for `CompanyRolePermissions`, which the role, user and permission model BOs reach through `PermissionFormSupport.InvalidatePermissions`, and `AuditRuleRepository.NotifyRulesChanged` for `CompanyAuditRules`. The BO evicts its own process's entry first and logs a failed announcement instead of failing the save.
 
 ---
 
@@ -264,7 +266,7 @@ Put check / lookup logic in **the POCO's methods** where possible (such as `Comp
 7. **Choosing single vs keyed wrongly**: one object for the whole thing uses `ObjectCache<T>`; many instances use `KeyObjectCache<T>` with `T : IKeyObject`.
 8. **`IDE0028` collection initialisation**: `new List<string>()` as a field / local initialiser must be changed to the collection expression `[]` (net10 + strict build).
 9. **A POCO mutated after it is put in the cache**: cache contents are shared and must not be mutated (see `.claude/rules/definition.md`); for per-session changes, `Clone()` first.
-10. **cache-notify bump point not in the same transaction**: `Touch` must be in the same transaction as the configuration write; otherwise the write succeeds but the notify is missing, or the notify lands but the write rolls back.
+10. **cache-notify bump point not in the same transaction**: `Touch` must be in the same transaction as the configuration write; otherwise the write succeeds but the notify is missing, or the notify lands but the write rolls back. The exception is data in a company database, whose bump follows the commit (see the bump point above).
 
 ## Full checklist
 

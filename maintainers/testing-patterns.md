@@ -40,9 +40,11 @@ public void ToClrType_ValidType_ReturnsExpectedType(DefineType defineType, Type 
 
 ### Needs a database: `[DbFact(DatabaseType)]`
 
-Write one test per `DatabaseType`. The connection ID is `common_{dbtype_lower}` (produced by
-`TestDbConventions.GetDatabaseId`), and `DbAccess` comes from the fixture's `IDbAccessFactory` through
-`NewDbAccess`; a test does not construct `DbAccess` itself:
+Write one test per `DatabaseType`. The connection ID is `{category}_{dbtype_lower}`, produced by
+`TestDbConventions.GetDatabaseId`: with the database type alone it is the common database, and a table of another
+category needs the category as well (`GetDatabaseId(DatabaseType.SQLServer, DbCategoryIds.Company)` for `st_user`). Each
+category is a database of its own except on Oracle, so the wrong one fails with a missing table. `DbAccess` comes from
+the fixture's `IDbAccessFactory` through `NewDbAccess`; a test does not construct `DbAccess` itself:
 
 ```csharp
 public class MyDbTests : IClassFixture<SharedDbFixture>
@@ -55,7 +57,7 @@ public class MyDbTests : IClassFixture<SharedDbFixture>
     public void Execute_SqlServer_ReturnsDataTable()
     {
         var dbAccess = _fx.NewDbAccess(TestDbConventions.GetDatabaseId(DatabaseType.SQLServer));
-        var result = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, "SELECT sys_id FROM st_user"));
+        var result = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, "SELECT sys_id FROM st_company"));
         Assert.NotNull(result.Table);
     }
 
@@ -64,7 +66,7 @@ public class MyDbTests : IClassFixture<SharedDbFixture>
     public void Execute_PostgreSQL_ReturnsDataTable()
     {
         var dbAccess = _fx.NewDbAccess(TestDbConventions.GetDatabaseId(DatabaseType.PostgreSQL));
-        var result = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, "SELECT sys_id FROM st_user"));
+        var result = dbAccess.Execute(new DbCommandSpec(DbCommandKind.DataTable, "SELECT sys_id FROM st_company"));
         Assert.NotNull(result.Table);
     }
 }

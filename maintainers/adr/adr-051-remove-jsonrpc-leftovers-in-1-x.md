@@ -2,11 +2,14 @@
 
 ## Status
 
-**Accepted (2026-10-06)**
+**Accepted (2026-10-06)**, decision 5 amended by [ADR-052](adr-052-breaking-changes-in-1-x-minors.md)
 
 Amends [ADR-049](adr-049-jsonrpc-packages-in-1-2.md), which kept `Polhem.Api.Core.Messages.PayloadFormat`, and is a
 fourth exception to semantic versioning within 1.x, after [ADR-048](adr-048-rename-base-to-core-in-1-1.md), ADR-049 and
 [ADR-050](adr-050-jsonrpc-1-1-wire-break-in-1-3.md).
+
+[ADR-052](adr-052-breaking-changes-in-1-x-minors.md) replaces the last sentence of decision 5: a breaking change in a
+1.x minor version no longer needs an ADR of its own.
 
 ## Context
 

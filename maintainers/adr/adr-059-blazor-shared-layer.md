@@ -106,4 +106,4 @@ has no RSA, so its calls are `Encoded`, and `ApiAccessValidator` refuses them fo
 
 ## Shared behavior tests
 
-`tests/Polhem.Web.Blazor.BehaviorTests` holds abstract tests of what a UI package's editors and grid must do. The library references the shared layer and no UI package. Each UI package's test project derives from them and supplies how to find and operate its controls, as `tests/Polhem.Web.Blazor.Server.UnitTests/Behavior` does for the HTML controls.
+`tests/Polhem.Web.Blazor.BehaviorTests` holds abstract tests of what a UI package's editors and grid must do. The library references the shared layer and no UI package. Each UI package's test project derives from them and supplies how to find and operate its controls, as `tests/Polhem.Web.Blazor.Mud.UnitTests` does for MudBlazor.

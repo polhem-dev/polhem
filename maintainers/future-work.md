@@ -105,19 +105,22 @@ the accounts themselves are managed only by the host's `db operator` command.
 | Operation | Method | Status |
 |------|------|------|
 | Issue an API key | `SystemBO.CreateApiKey` | Delivered; the operator console calls it, a script has no entry point. A client needs an operator's session, in process as well |
-| List, disable, set expiry | `SystemBO.ListApiKeys` / `SetApiKeyEnabled` / `SetApiKeyExpiry` | Delivered; the operator console calls them, a script has no entry point. Authorization is the same as issuing |
+| List, disable, set expiry of API keys | `SystemBO.ListApiKeys` / `SetApiKeyEnabled` / `SetApiKeyExpiry` | Delivered; the operator console calls them, a script has no entry point. Authorization is the same as issuing |
+| Manage companies and tenants | `SystemBO.ListCompanies` / `AddCompany` / `ListTenants` / `AddTenant` and the methods next to them (`SystemBusinessObject.Company.cs`, `.Tenant.cs`) | Delivered; the operator console calls them, a script has no entry point. Authorization is the same as issuing |
 
-**Two candidate homes**:
+**Candidate homes**:
 
 | Home | Trade-off |
 |------|------|
-| `dotnet polhem apikey ...` / `dotnet polhem admin ...` | A CLI is naturally a deployment-time tool and can go into scripts. But `tools/Polhem.Cli` currently declares only `Polhem.Definition` (its transitive closure is `Polhem.Definition` + `Polhem.Core`; since ADR-038 it no longer includes `Polhem.Expressions`). Reaching the DB means pulling in `Polhem.Business` and the repositories as well. **This is the main decision of this item**: it turns the CLI from a "definition file tool" into "an operations tool that must reach a database" |
-| Add a tab to DefineEditor | Already a local Avalonia tool with a DI host. But its role is editing definition files, and keys and the administrator flag live in the DB, not in definition files |
+| `dotnet polhem apikey ...` / `dotnet polhem admin ...` | A CLI is naturally a deployment-time tool and can go into scripts. But `tools/Polhem.Cli` references only `Polhem.Definition` and `Polhem.Definition.Spreadsheet` (since ADR-038 its closure no longer includes `Polhem.Expressions`). Reaching the DB means pulling in `Polhem.Business` and the repositories as well. **This is the main decision of this item**: it turns the CLI from a "definition file tool" into "an operations tool that must reach a database" |
+| `tools/DbManager` (the `polhem-db` dotnet tool) | Published, made for deployment time, and it already references `Polhem.Hosting`, `Polhem.Db` and the database providers, so the dependency cost is paid. But it works on a deployment's databases; these operations need an operator's session as well |
+| Add a tab to DefineEditor | Already a local Avalonia tool with a DI host. But its role is editing definition files, and keys, companies and tenants live in the DB, not in definition files |
 
 **How more consumers change the trade-off**: the cost in the CLI cell (pulling `Polhem.Business` and the repositories
 into `tools/Polhem.Cli`) is **one-time**. Once connected, each new deployment-time operation is just one more
-subcommand. Paying that dependency cost for a single feature looked heavy; now that issuing, listing, disabling,
-setting expiry and assigning the administrator have all been delivered, amortizing it is much more reasonable.
+subcommand. Paying that dependency cost for a single feature looked heavy; now that the operations
+on API keys, companies and tenants have all been delivered, amortizing it is much more reasonable. In `tools/DbManager`
+that cost does not arise.
 Conversely, the "wrong role" problem in the DefineEditor cell only grows as consumers are added: its tab would
 gradually become an operations panel unrelated to definition files.
 
@@ -197,8 +200,9 @@ checkout, so check first whether its results still leave `tools/` out.
 not know afterwards whether the change really took effect.
 
 **What to wait for**: no hurry. Most of `tools/` does not ship (`IsPackable=false` in `tools/Directory.Build.props`),
-so the risk of the scan missing it is lower than for `src/`. The exception is `tools/Polhem.Cli`, which overrides it
-and is published as a dotnet tool; its code is outside the scan too. But **every claim that "some Sonar rule is clean in `tools/`" is false**. Until it is brought
+so the risk of the scan missing it is lower than for `src/`. The exceptions are the projects that
+override it and are published (the `tools/` entries of `.github/workflows/nuget-publish.yml`); their code is outside the
+scan too. But **every claim that "some Sonar rule is clean in `tools/`" is false**. Until it is brought
 in, such a claim only counts after running the local reproduction in that gotchas file (temporarily add
 `SonarAnalyzer.CSharp` and build once).
 
@@ -352,11 +356,11 @@ serious than the storage cost of a somewhat larger rate table.
 
 ### Known limitations and items to review
 
-- **Consolidated group reports have no shared basis**: once rates are fully per company, two companies in the same
-  group maintain their own, and consolidation does not reconcile (that is exactly why SAP puts them at the client
-  level). This framework currently has no "group" level.
-  This is a **known limitation**; when it is really needed, the answer is **adding a level**, not moving rates back to
-  the system level.
+- **Consolidated group reports have no shared basis**: once rates are fully per company, two companies in the same group
+  maintain their own, and consolidation does not reconcile (that is exactly why SAP puts them at the client level). This
+  framework has that level since ADR-071: a tenant with a head company is a group. No exchange rate is attached to it.
+  This is a **known limitation**; when it is really needed, the answer is **keeping rates at the tenant level**, not
+  moving them back to the system level.
 - **Whether the fixed 5 places of `NumberKind.ExchangeRate` are enough depends on the quotation direction**: if
   documents always store the direct quotation "1 foreign currency = n local currency" (TWD/USD = 31.50000), 5 places
   are enough for the great majority of pairs; only extreme currencies such as IDR and VND need a factor mechanism like

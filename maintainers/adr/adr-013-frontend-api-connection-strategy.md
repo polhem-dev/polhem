@@ -192,3 +192,12 @@ v4.4 and is kept to show the context of the decision.
 - **1.13.0: connectors come from the client.** `ClientInfo.CreateFormApiConnector` and `CreateAuditLogApiConnector`,
   one-line wrappers over `ClientInfo.ApiClient`, were removed; the native family calls `ClientInfo.ApiClient.Form(progId)`
   and `ClientInfo.ApiClient.AuditLog`.
+
+### 2026-10-16: the front end is decoupled from the client
+
+[ADR-054](adr-054-front-end-decoupled-from-api-client.md) moved several types that the section above places elsewhere:
+
+- `ClientInfo`, `FileEndpointStorage` and the endpoint and API key storage abstractions are in `Polhem.UI.ApiBridge`
+  (`src/Polhem.UI.ApiBridge/`), no longer in `Polhem.UI.Core`.
+- `ElementCapabilityResolver` is back in `Polhem.UI.Core` (`src/Polhem.UI.Core/Permissions/`).
+- `IUIViewService` was removed.

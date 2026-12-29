@@ -2,7 +2,14 @@
 
 ## Status
 
-**Accepted (2026-10-20)**
+**Accepted (2026-10-20)**, partially superseded
+
+[ADR-071](adr-071-user-accounts-owned-by-a-company.md) replaces most of decision 4. `SeedAdministrator` writes the
+company to common and the account to that company's own database, so one transaction no longer covers both and no access
+row is needed. The account is not a deployment administrator: `--no-deployment-admin` and `SetDeploymentAdmin` are gone,
+and `db operator` creates the operator accounts that took over that part. The seed also gives the account the
+`Administrator` role with every grant, unless `--no-admin-role` is given. An existing company, account or password is
+still never replaced, and the password still comes from the environment variable or a prompt.
 
 ## Context
 

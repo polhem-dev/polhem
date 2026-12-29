@@ -180,3 +180,8 @@ the current code:
   the whole encrypted pipeline. [ADR-044](adr-044-payload-codec-negotiation.md) made the body codec a per-request
   choice, so a JS client can declare the JSON codec and use `Encrypted`. The protection levels of `Save`, `Delete` and
   `ExecFunc` are unchanged (`Public`).
+- **2026-12-21: the methods changed with [ADR-071](adr-071-user-accounts-owned-by-a-company.md).** `EnterCompany`,
+  `LeaveCompany` and `SetDeploymentAdmin` are gone, and the API key methods are called by a deployment operator instead
+  of a deployment administrator. The methods added since for passwords, accounts, companies and tenants declare
+  `UniqueSequence` as well (for example `ChangePassword`, `ResetUserPassword`, `AddCompany`). The lists above are those
+  of their dates; the current set is in the baseline of `BoApiSurfaceTests`.

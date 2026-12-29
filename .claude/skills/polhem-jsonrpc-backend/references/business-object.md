@@ -94,51 +94,58 @@ define-config.md. `ProgramSettingsBoTypeResolver` reads it; its remarks describe
 
 ## Custom credential check (optional)
 
-By default `System.Login` checks the password against the hash stored in `st_user`, so a seeded user with a hashed
-password needs no code. To skip password hashing in a demo, override the check and nothing else. Login still reads
-the user's locale from `st_user` and writes `st_session`, so both tables must exist either way.
+By default `System.Login` checks the password against the hash stored in `st_user` of the company's database. An account
+created by `db seed-admin` signs in without any code, a demo included (backend-bootstrap.md).
 
-### Credentials
-
-```csharp
-namespace Xxx.Server.Auth;
-
-public static class XxxCredentials
-{
-    public const string UserId = "demo";
-    public const string Password = "demo";
-    public const string DisplayName = "Demo User";
-}
-```
+Override the check only when the password is kept somewhere else, such as a directory service. The account itself still
+comes from `st_user`: the override returns its row id, or `Guid.Empty` to refuse. `Login` then binds the session to the
+company through that row, reads the account's roles, employee and locale from the company's database, and refuses an
+account that is disabled or that the company cannot see, whatever the override answered. So a constant credential with
+no matching account cannot sign in.
 
 ### Authenticating System BO
 
 ```csharp
-using Polhem.Business.System;
-using Polhem.Definition;
+using Polhem.Business.System;                       // SystemBusinessObject, LoginArgs
+using Polhem.Definition;                             // IBusinessObjectContext
+using Polhem.Definition.Identity;                    // CompanyInfo
+using Polhem.Repository.Abstractions.Factories;      // IRepositoryFactory
+using Polhem.Repository.Abstractions.System;         // ICompanyUserRepository
 
 namespace Xxx.Server.Auth;
+
+// Your own service, registered in Program.cs.
+public interface IXxxDirectory
+{
+    bool Verify(string userId, string password);
+}
 
 public sealed class XxxAuthenticatingSystemBusinessObject : SystemBusinessObject
 {
     public XxxAuthenticatingSystemBusinessObject(IBusinessObjectContext ctx, Guid accessToken, string progId, bool isLocalCall = false)
         : base(ctx, accessToken, progId, isLocalCall) { }
 
-    protected override bool AuthenticateUser(LoginArgs args, out string userName)
+    protected override Guid AuthenticateUser(LoginArgs args, CompanyInfo company)
     {
-        if (args is { UserId: XxxCredentials.UserId, Password: XxxCredentials.Password })
-        {
-            userName = XxxCredentials.DisplayName;
-            return true;
-        }
-        userName = string.Empty;
-        return false;
+        // Ask the directory first, for every id, so an id without an account does not return early.
+        if (!Services.GetRequiredService<IXxxDirectory>().Verify(args.UserId, args.Password))
+            return Guid.Empty;
+
+        // An account the company owns, or one its group's head company granted to it.
+        var account = Services.GetRequiredService<IRepositoryFactory>().Create<ICompanyUserRepository>()
+            .FindAccount(company.CompanyDatabaseId, company.CompanyId, args.UserId);
+
+        // The database may match an id that differs by more than letter case; the lockout counts those apart.
+        return account is not null && string.Equals(account.UserId, args.UserId, StringComparison.OrdinalIgnoreCase)
+            ? account.RowId
+            : Guid.Empty;
     }
 }
 ```
 
-Read the WARNING on `SystemBusinessObject.AuthenticateUser` before writing a real override: an unknown user and a
-wrong password must stay indistinguishable, in the message and in the response time.
+Read the WARNING remarks on `SystemBusinessObject.AuthenticateUser` before writing a real override: an unknown user and a
+wrong password must stay indistinguishable to the caller, and an override that does not call the base limits failed
+attempts across the companies of a group itself.
 
 ### Binding
 
@@ -156,5 +163,5 @@ The full list is `SystemActions` (`src/Polhem.Definition/SystemActions.cs`) with
 - `System.Ping` (anonymous, no API key required) → health check
 - `System.GetCommonConfiguration` (anonymous) → the payload options a remote client adopts
   (`SystemApiConnector.InitializeAsync`)
-- `System.Login` (anonymous) → exchanges username/password for an `AccessToken` (Guid) + a per-session encryption key
+- `System.Login` (anonymous) → exchanges a company id, user id and password for an `AccessToken` (Guid) + a per-session encryption key
 - Later calls carry `Authorization: Bearer <token>`

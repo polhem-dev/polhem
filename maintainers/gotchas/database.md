@@ -23,7 +23,7 @@ whatever `AllowNull` says, and without `DEFAULT ''`; `ValueUtilities.CStr(null)`
 only ever see an empty string, and `OracleTableSchemaProvider` reads such columns back as `AllowNull = false` so the
 schema diff stays stable. The `AllowNull="true"` stopgap is no longer needed; see `.claude/rules/database.md`.
 
-## `DefaultValue` written as the type's built-in default → the schema comparison always reports "needs upgrade"
+## `DefaultValue` written as the type's built-in default → the schema comparison always reports "needs upgrade" (fixed)
 
 **Symptom**: after adding a column with `DbType="Boolean" DefaultValue="0"`, `TableSchemaBuilder` **always**
 reports a change for that table (at the time as `DbUpgradeAction.Upgrade`; today `CompareToDiff` returns a
@@ -32,9 +32,9 @@ default constraint, even right after the upgrade has run and the column and defa
 Three tests that expect "structure in sync, so no change / empty string / false" (`TableSchemaBuilderTests`) failed
 in a row because of it.
 
-**Root cause**: the read-back side **normalizes a default that equals the built-in default to an empty string**.
-`SqlTableSchemaProvider.ParseDBDefaultValue` first strips the `((0))` stored by SQL Server down to `0`, then compares it
-with `SqlSchemaSyntax.GetDefaultValueExpression(FieldDbType.Boolean)`, which is also `"0"`, and returns
+**Root cause** (as it was): the read-back side **normalizes a default that equals the built-in default to an empty
+string**. `SqlTableSchemaProvider.ParseDBDefaultValue` first strips the `((0))` stored by SQL Server down to `0`, then
+compares it with `SqlSchemaSyntax.GetDefaultValueExpression(FieldDbType.Boolean)`, which is also `"0"`, and returns
 `string.Empty` when they match. So the DB side reads `""` while the definition side has `"0"`, and
 `IsEquals(oldField.DefaultValue, newField.DefaultValue)` in `SqlTableAlterCommandBuilder` never holds, so every
 comparison asks for the constraint to be rebuilt.
@@ -43,14 +43,10 @@ comparison asks for the constraint to be rebuilt.
 built-in `"0"`, so the read-back side keeps `"1"` as it is and both sides agree. **It only hits when "the explicitly
 written value happens to equal the built-in default"**: `0` for numeric types and Boolean, the empty string for String.
 
-**Fix**: **do not write `DefaultValue="0"` explicitly**. The built-in default is already 0, and the DDL generation side
-(`SqlSchemaSyntax`, the same shape in the other providers) outputs `DEFAULT (0)` when `DefaultValue` is empty. It
-covers both CREATE and ALTER ADD, and existing rows are filled with 0 just the same. Omitting it produces exactly the
-same DDL, without creating this permanent diff.
-
-> The more fundamental fix is to apply the same normalization to both sides of the comparison, but that would change
-> the diff behavior of every provider. Until then, when adding a column, remember: "if the default equals the
-> built-in value, do not write it".
+**Fix (landed 2026-10-20)**: `TableSchemaComparer.NormalizeDefault` applies the same normalization to the definition
+side, for every dialect, so a definition may write the built-in default out: the framework's own do, for example
+`is_projection` of `st_user`. `UpgradeIdempotencyGateTests` (`tests/Polhem.Db.UnitTests`) checks on every database that
+nothing is left to upgrade after an upgrade.
 
 > **There are two more entries with the same family of symptoms in this file**: Oracle's nullability projection (see
 > above) and SQLite's description difference (see below).
@@ -387,33 +383,37 @@ test fixture fails with
 (`InvalidOperationException` is not a `DbException`, `RunStep` does not catch it, and the whole Oracle setup aborts).
 
 **Root cause**: `databaseNamePrefix` has no effect on Oracle: all the tables live under the single `testuser` schema
-(see the comment in `.runsettings`). The load test uses the `st_user` from `apps/Polhem.Northwind/Define` (`password`
-length 200), the unit tests use the one from `tests/Define` (length 40), and they overwrite each other.
+(see the comment in `.runsettings`). The load test uses the definitions of `apps/Polhem.Northwind/Define`, the unit
+tests those of `tests/Define`, and each upgrades the same tables to its own. Where a column is shorter in one of the
+two, that side has to narrow it and stops. At the time it was `st_user.password`, 200 in the first and 40 in the second.
+It is 200 in both now, but nothing keeps the two folders equal.
 
 **Fix (since 2026-09-08)**: use a **dedicated schema**, and stop letting the two share one. The tool now blocks
 connection strings that cannot be isolated by database name; the remedy is to set `POLHEM_LOADTEST_CONNSTR_ORACLE` to
 a user reserved for load tests. The setup steps are in [`maintainers/load-testing.md`](../load-testing.md).
 
-**Use the recovery SQL below only when it has "already been hit"** (that is, on a machine that ran load tests before
-the dedicated schema existed). It deletes the `loadtest_user_%` and `loadtest` company rows one by one, and changes
-`st_user.password` back to 40:
+**Use the recovery SQL below only when it has "already been hit"** (that is, on a schema that a load test and the unit
+tests shared). It deletes the load test accounts, which `st_user.sys_company_id` ties to the `loadtest` company, and
+then the company:
 
 ```sql
-delete from st_user_company where company_rowid in (select sys_rowid from st_company where sys_id='loadtest');
-delete from st_company where sys_id='loadtest';
-delete from st_user where sys_id like 'loadtest_user_%';
+delete from st_user where sys_company_id = 'loadtest' and sys_id like 'loadtest_user_%';
+delete from st_company where sys_id = 'loadtest';
 commit;
-alter table st_user modify (password varchar2(40 char));
 ```
 
-The `loadtest_user_%` rows must be deleted first: their password hashes are 79 characters, and without deleting them
-you get `ORA-01441`. To load test again after that, just rerun `prepare` (pointed at the dedicated schema).
+It changes no column. If the error still names one, the database holds a longer column than the definition of the unit
+tests: compare that table in `tests/Define` and `apps/Polhem.Northwind/Define`, and shorten the column by hand only
+after deleting the rows whose values do not fit; otherwise Oracle refuses with `ORA-01441`. Do not shorten
+`st_user.password`: a password hash is 79 characters, and the definition has 200. To load test again after that, just
+rerun `prepare` (pointed at the dedicated schema).
 
-> **Running this SQL leaves traces, and they do not look like something a person did.** It deletes only the accounts,
-> not `ft_customer`, so what you see afterwards is "the hundred thousand rows of load test data are still there, but
-> the accounts that seeded them are gone". That is easily misread as the test suite having deleted the accounts. In
-> fact nothing in `tests/` has a `DELETE` / `TRUNCATE` / `DROP` that could do this. To tell: **look at the length of
-> `st_user.password`**; 40 means this was run (the load test definition has 200).
+> **Running this SQL leaves traces, and they do not look like something a person did.** It deletes only the accounts and
+> the company, not `ft_customer`, so what you see afterwards is "the hundred thousand rows of load test data are still
+> there, but the accounts that seeded them are gone". That is easily misread as the test suite having deleted the
+> accounts. In fact no test deletes rows of the `loadtest` company; the tests that delete accounts delete their own, by
+> row id. To tell: rows in `ft_customer` with `sys_company_id = 'loadtest'` and no such company in `st_company` mean
+> this was run. (The length of `st_user.password` no longer tells: an earlier version of this SQL set it to 40.)
 
 ## Deep pagination: the cost of `OFFSET` grows with the page number, and none of the four escapes it
 

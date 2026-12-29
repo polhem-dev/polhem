@@ -350,7 +350,8 @@ the current code:
   one transaction (`src/Polhem.Repository/AuditLog/AuditLogWriteRepository.cs`).
 - **2026-09-27: names on the read and write sides.** The read-side business object is now `AuditLogBusinessObject`
   (`src/Polhem.Business/AuditLog/`), still under the reserved progId `AuditLog`; its database anomaly queries require a
-  deployment administrator (`DeploymentAction.ReadDbAnomalyLog`) rather than the company-scoped `AuditLog` read
-  permission. The no-op writer is `NullLogWriter`, and the terminal sink behind the background and synchronous writers is
-  the public, replaceable `IAuditLogSink` (`src/Polhem.Hosting/Audit/`). The log tables store a token fingerprint (`token_fingerprint`) instead
-  of the access token.
+  deployment administrator (`DeploymentAction.ReadDbAnomalyLog`; since
+  [ADR-071](adr-071-user-accounts-owned-by-a-company.md), a deployment operator) rather than the company-scoped
+  `AuditLog` read permission. The no-op writer is `NullLogWriter`, and the terminal sink behind the background and
+  synchronous writers is the public, replaceable `IAuditLogSink` (`src/Polhem.Hosting/Audit/`). The log tables store a
+  token fingerprint (`token_fingerprint`) instead of the access token.

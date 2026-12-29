@@ -119,6 +119,10 @@ through its FormSchema. Under decision 1 that binding is company data that the c
 resolves the capabilities through the composed models and sends them keyed by ProgId; the sensitivity-category models,
 which no function belongs to, stay keyed by model id. The client never needs the membership table.
 
+> Implemented in 1.17.0: the ProgId capabilities are `ILoginResponse.ProgramCapabilities`, next to `Capabilities` keyed
+> by model id. `IEnterCompanyResponse`, which "today" above refers to, went with `EnterCompany`
+> ([ADR-071](adr-071-user-accounts-owned-by-a-company.md)).
+
 ### 8. Unguarded forms become refused, in a minor version, with no switch
 
 A form whose FormSchema names no model is open to every authenticated user today. Under decision 3 it is refused until a

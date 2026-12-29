@@ -12,8 +12,8 @@
 
 **The prefix is not tied to a DB location.** The decisive example: `st_department` / `st_employee` are owned by the
 framework (needed by the record-scope and organization tree features) yet live in the **company database**; the
-permission tables `st_role` / `st_role_grant` / `st_user_role` are the same, and `user_rowid` logically points across
-databases to `st_user.sys_rowid` in common. "st_ in common, ft_ in company" is only a common combination, not a rule.
+accounts (`st_user`) and the permission tables `st_role` / `st_role_grant` / `st_user_role` are the same.
+"st_ in common, ft_ in company" is only a common combination, not a rule.
 The authoritative list is `docs/en/reference/framework-reserved-names.md`.
 
 `FormSchema.CategoryId` (and `DbCategory.Id`, `DatabaseItem.CategoryId`) **is not a free-form string**:
@@ -24,8 +24,8 @@ report an invalid value in a definition file at build time.
 - **`company`** = data that is separate per company. **Business tables (`ft_*`) and the application organization
   tables (`st_department`/`st_employee`) must all be company.** The router goes
   `session.CompanyId → ICompanyInfoService.Get → CompanyInfo.CompanyDatabaseId`.
-- **`common`** = framework tables shared across companies (`st_session`, `st_cache_notify`). The router resolves the
-  common scope to the literal database id `common` (`RepositoryDatabaseRouter`), so `DatabaseSettings` needs a
+- **`common`** = framework tables shared across companies (`st_company`, `st_session`, `st_cache_notify`). The router
+  resolves the common scope to the literal database id `common` (`RepositoryDatabaseRouter`), so `DatabaseSettings` needs a
   `DatabaseItem` whose `Id` is `common`. `IDatabaseSettingsProvider.ValidateRequired` checks that, and a host built
   with `AddPolhemFramework` calls it at startup (`DatabaseSettingsValidationService` in `Polhem.Hosting`), so a
   missing item stops the host before the first request. A process that does not start an `IHost` (a unit-test service
