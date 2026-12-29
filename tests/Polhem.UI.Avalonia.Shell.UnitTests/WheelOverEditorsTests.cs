@@ -75,6 +75,48 @@ public class WheelOverEditorsTests(HeadlessSessionFixture session)
         window.Close();
     });
 
+    [Fact]
+    [DisplayName("The mouse wheel over a property grid number box keeps the number and scrolls, and its buttons still step it")]
+    public Task PropertyGridNumber_Wheel_KeepsValueAndScrolls() => session.RunAsync(() =>
+    {
+        var subject = new NumberSubject { Count = 5 };
+        var grid = new PropertyGridControl { SelectedObject = subject };
+        var scroll = ShowInScroll(grid, out var window);
+        var number = grid.GetVisualDescendants().OfType<NumericUpDown>().Single();
+
+        Wheel(window, number.GetVisualDescendants().OfType<TextBox>().Single());
+
+        Assert.True(number.IsKeyboardFocusWithin);
+        Assert.Equal(5, subject.Count);
+        Assert.True(scroll.Offset.Y > 0);
+
+        var spinner = number.GetVisualDescendants().OfType<ButtonSpinner>().Single();
+        spinner.RaiseEvent(new SpinEventArgs(Spinner.SpinEvent, SpinDirection.Increase));
+
+        Assert.Equal(6, subject.Count);
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [DisplayName("The mouse wheel over a number box without buttons or a calendar date box keeps the value and scrolls")]
+    public Task WheelSafeBox_Wheel_KeepsValueAndScrolls(bool isNumber) => session.RunAsync(() =>
+    {
+        var number = new WheelSafeNumericUpDown { Value = 5, ShowButtonSpinner = false };
+        var date = new WheelSafeCalendarDatePicker { SelectedDate = new DateTime(2026, 1, 5, 0, 0, 0, DateTimeKind.Unspecified) };
+        Control box = isNumber ? number : date;
+        var scroll = ShowInScroll(box, out var window);
+
+        Wheel(window, box.GetVisualDescendants().OfType<TextBox>().First());
+
+        Assert.True(box.IsKeyboardFocusWithin);
+        Assert.Equal(5, number.Value);
+        Assert.Equal(5, date.SelectedDate!.Value.Day);
+        Assert.True(scroll.Offset.Y > 0);
+        window.Close();
+    });
+
     private static ScrollViewer ShowInScroll(Control control, out Window window)
     {
         control.Width = 300;
@@ -106,5 +148,10 @@ public class WheelOverEditorsTests(HeadlessSessionFixture session)
     private sealed class Subject
     {
         public DayOfWeek Day { get; set; }
+    }
+
+    private sealed class NumberSubject
+    {
+        public int Count { get; set; }
     }
 }

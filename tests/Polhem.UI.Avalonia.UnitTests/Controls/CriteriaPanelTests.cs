@@ -4,6 +4,7 @@ using Avalonia.LogicalTree;
 using Polhem.Core.Data;
 using Polhem.Definition.Collections;
 using Polhem.UI.Avalonia.Controls;
+using Polhem.UI.Avalonia.Controls.Editors;
 using Polhem.UI.Core.Criteria;
 
 namespace Polhem.UI.Avalonia.UnitTests.Controls
@@ -66,7 +67,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
             operatorBox.SelectedIndex = 1;
 
             Assert.Equal(CriteriaOperator.Equal, row.Operator);
-            Assert.Single(panel.GetLogicalDescendants().OfType<CalendarDatePicker>());
+            Assert.Single(panel.GetLogicalDescendants().OfType<WheelSafeCalendarDatePicker>());
         }
 
         [Fact]
@@ -75,7 +76,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls
         {
             var panel = BoundPanel();
             var row = panel.AddRow(s_date);
-            var pickers = panel.GetLogicalDescendants().OfType<CalendarDatePicker>().ToArray();
+            var pickers = panel.GetLogicalDescendants().OfType<WheelSafeCalendarDatePicker>().ToArray();
 
             pickers[0].SelectedDate = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Unspecified);
             pickers[1].SelectedDate = new DateTime(2026, 11, 17, 0, 0, 0, DateTimeKind.Unspecified);

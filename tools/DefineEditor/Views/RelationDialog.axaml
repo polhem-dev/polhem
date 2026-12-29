@@ -4,6 +4,7 @@
         xmlns:svc="using:Polhem.DefineEditor.Services"
         xmlns:conv="using:Polhem.DefineEditor.Converters"
         xmlns:loc="using:Polhem.DefineEditor.Markup"
+        xmlns:editors="clr-namespace:Polhem.UI.Avalonia.Controls.Editors;assembly=Polhem.UI.Avalonia"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="600"
@@ -120,7 +121,7 @@
                     <DataGridTemplateColumn Header="{loc:Loc Relation_NewFieldType}" Width="140">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="svc:RelationSetupRow">
-                                <ComboBox ItemsSource="{x:Static vm:RelationDialogViewModel.NewFieldTypes}"
+                                <editors:WheelSafeComboBox ItemsSource="{x:Static vm:RelationDialogViewModel.NewFieldTypes}"
                                           SelectedItem="{Binding NewFieldType, Mode=TwoWay}"
                                           IsVisible="{Binding CreatesField}" HorizontalAlignment="Stretch"/>
                             </DataTemplate>

@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Polhem.UI.Avalonia.Shell" />
+    <InternalsVisibleTo Include="Polhem.DefineEditor" />
     <InternalsVisibleTo Include="Polhem.UI.Avalonia.Shell.UnitTests" />
     <InternalsVisibleTo Include="Polhem.UI.Avalonia.UnitTests" />
   </ItemGroup>

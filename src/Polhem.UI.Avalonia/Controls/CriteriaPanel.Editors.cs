@@ -55,7 +55,7 @@ namespace Polhem.UI.Avalonia.Controls
             switch (row.Field.Kind)
             {
                 case CriteriaFieldKind.Number:
-                    var number = new NumericUpDown
+                    var number = new WheelSafeNumericUpDown
                     {
                         Value = current as decimal?,
                         ShowButtonSpinner = false,
@@ -90,7 +90,7 @@ namespace Polhem.UI.Avalonia.Controls
             }
         }
 
-        private static CalendarDatePicker NewDatePicker(DateOnly? day, string watermark) => new()
+        private static WheelSafeCalendarDatePicker NewDatePicker(DateOnly? day, string watermark) => new()
         {
             SelectedDate = day?.ToDateTime(TimeOnly.MinValue),
             Width = 150,

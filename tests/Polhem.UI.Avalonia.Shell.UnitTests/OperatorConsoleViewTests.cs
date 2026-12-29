@@ -161,23 +161,27 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
     });
 
     [Fact]
-    [DisplayName("Every combo box on the pages of the operator console is the one whose selection the mouse wheel does not change")]
-    public Task ComboBoxes_AllPages_AreWheelSafe() => session.RunAsync(() =>
+    [DisplayName("Every combo box and calendar date box on the pages of the operator console is one that the mouse wheel does not change")]
+    public Task ChoiceAndDateBoxes_AllPages_AreWheelSafe() => session.RunAsync(() =>
     {
         var server = new FakeOperatorConsoleServer();
         server.ServeSeveralTenants();
         var vm = CreateConsole(server);
         var window = Show(vm, 1000);
         List<ComboBox> boxes = [.. window.GetVisualDescendants().OfType<ComboBox>()];
+        List<CalendarDatePicker> dates = [];
         foreach (var show in new[] { vm.ShowTenantsCommand, vm.ShowApiKeysCommand, vm.ShowAuditLogCommand })
         {
             show.Execute(null);
             Dispatcher.UIThread.RunJobs();
             boxes.AddRange(window.GetVisualDescendants().OfType<ComboBox>());
+            dates.AddRange(window.GetVisualDescendants().OfType<CalendarDatePicker>());
         }
 
         Assert.NotEmpty(boxes);
         Assert.All(boxes, box => Assert.IsType<WheelSafeComboBox>(box));
+        Assert.NotEmpty(dates);
+        Assert.All(dates, date => Assert.IsType<WheelSafeCalendarDatePicker>(date));
         window.Close();
     });
 
