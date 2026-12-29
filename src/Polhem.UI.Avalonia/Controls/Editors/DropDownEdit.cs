@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Polhem.Definition.Collections;
@@ -161,6 +162,13 @@ namespace Polhem.UI.Avalonia.Controls.Editors
         {
             base.OnDetachedFromLogicalTree(e);
             _binder.NotifyDetached();
+        }
+
+        /// <inheritdoc />
+        protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+        {
+            // The wheel would change the value of a closed box that has the focus. Left unhandled, it scrolls the form.
+            if (IsDropDownOpen) { base.OnPointerWheelChanged(e); }
         }
 
         private void RefreshFromSource()

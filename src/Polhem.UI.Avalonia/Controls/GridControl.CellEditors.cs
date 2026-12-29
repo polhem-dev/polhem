@@ -64,7 +64,7 @@ namespace Polhem.UI.Avalonia.Controls
                 && ResolveFormField(fieldName)?.ListItems is { Count: > 0 } items)
             {
                 var options = items.ToList();
-                var combo = new ComboBox
+                var combo = new WheelSafeComboBox
                 {
                     ItemsSource = options,
                     // Same selection-box pitfall as DropDownEdit: a recycling template
