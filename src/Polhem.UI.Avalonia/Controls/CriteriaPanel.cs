@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Polhem.Definition.Language;
+using Polhem.UI.Avalonia.Controls.Editors;
 using Polhem.UI.Core.Criteria;
 
 namespace Polhem.UI.Avalonia.Controls
@@ -255,7 +256,7 @@ namespace Polhem.UI.Avalonia.Controls
             var operators = row.Field.Operators.Count > 1 ? row.Field.Operators : s_noOperators;
             if (operators.Count > 0)
             {
-                var operatorBox = new ComboBox
+                var operatorBox = new WheelSafeComboBox
                 {
                     ItemsSource = operators.Select(OperatorText).ToArray(),
                     SelectedIndex = IndexOf(operators, row.Operator),

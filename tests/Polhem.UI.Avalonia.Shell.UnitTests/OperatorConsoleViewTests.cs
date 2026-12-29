@@ -7,6 +7,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Polhem.UI.Avalonia.Shell.Localization;
+using Polhem.UI.Avalonia.Controls.Editors;
 using Polhem.UI.Avalonia.Shell.ViewModels;
 using Polhem.UI.Avalonia.Shell.Views;
 using Polhem.UI.Avalonia.Themes;
@@ -161,7 +162,7 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
 
     [Fact]
     [DisplayName("Every combo box on the pages of the operator console is the one whose selection the mouse wheel does not change")]
-    public Task ComboBoxes_AllPages_AreOperatorComboBoxes() => session.RunAsync(() =>
+    public Task ComboBoxes_AllPages_AreWheelSafe() => session.RunAsync(() =>
     {
         var server = new FakeOperatorConsoleServer();
         server.ServeSeveralTenants();
@@ -176,7 +177,7 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
         }
 
         Assert.NotEmpty(boxes);
-        Assert.All(boxes, box => Assert.IsType<OperatorComboBox>(box));
+        Assert.All(boxes, box => Assert.IsType<WheelSafeComboBox>(box));
         window.Close();
     });
 

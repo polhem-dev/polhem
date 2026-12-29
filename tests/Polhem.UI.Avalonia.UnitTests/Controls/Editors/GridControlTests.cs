@@ -9,6 +9,7 @@ using Polhem.Core.Data;
 using Polhem.Definition;
 using Polhem.Definition.Forms;
 using Polhem.Definition.Layouts;
+using Polhem.UI.Avalonia.Controls.Editors;
 using Polhem.UI.Avalonia.Controls;
 using Polhem.UI.Core.DataObjects;
 using Polhem.Tests.Shared;
@@ -817,7 +818,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Editors
 
             var method = typeof(GridControl).GetMethod(
                 "BuildCellEditor", BindingFlags.NonPublic | BindingFlags.Instance);
-            var combo = Assert.IsType<ComboBox>(method!.Invoke(
+            var combo = Assert.IsType<WheelSafeComboBox>(method!.Invoke(
                 grid, new object?[] { rowView, new LayoutColumn("type", "Type", ControlType.DropDownEdit) }));
 
             var selected = Assert.IsType<Polhem.Definition.Collections.ListItem>(combo.SelectedItem);

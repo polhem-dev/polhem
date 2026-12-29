@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Polhem.Definition.Language;
+using Polhem.UI.Avalonia.Controls.Editors;
 using Polhem.UI.Core.Lists;
 
 namespace Polhem.UI.Avalonia.Controls
@@ -31,7 +32,7 @@ namespace Polhem.UI.Avalonia.Controls
 
             _positionLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
 
-            _pageSizeBox = new ComboBox { ItemsSource = s_pageSizes, SelectedIndex = 0 };
+            _pageSizeBox = new WheelSafeComboBox { ItemsSource = s_pageSizes, SelectedIndex = 0 };
             _pageSizeBox.SelectionChanged += (_, _) =>
             {
                 if (!_isUpdating && _pageSizeBox.SelectedItem is int pageSize)

@@ -160,7 +160,7 @@ namespace Polhem.UI.Avalonia.Controls
 
         private ComboBox BuildBooleanEditor(CriteriaRow row)
         {
-            var box = new ComboBox
+            var box = new WheelSafeComboBox
             {
                 ItemsSource = new[] { UIText.Get(PolhemUIText.CriteriaAny), UIText.Get(PolhemUIText.True), UIText.Get(PolhemUIText.False) },
                 SelectedIndex = row.Value switch { true => 1, false => 2, _ => 0 },

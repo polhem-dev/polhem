@@ -155,7 +155,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Editors
             Assert.Equal("Open", Assert.IsType<TextBlock>(host.Content).Text);
 
             Press(host);
-            var combo = Assert.IsType<ComboBox>(host.Content);
+            var combo = Assert.IsType<WheelSafeComboBox>(host.Content);
             combo.SelectedIndex = 1;
             combo.IsDropDownOpen = true;
             combo.IsDropDownOpen = false;
@@ -172,7 +172,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Editors
             var host = Assert.IsType<ContentControl>(Cell(fixture, "Status"));
 
             Press(host);
-            var combo = Assert.IsType<ComboBox>(host.Content);
+            var combo = Assert.IsType<WheelSafeComboBox>(host.Content);
             combo.IsDropDownOpen = false;
             combo.MaxDropDownHeight = 100;
 
@@ -201,7 +201,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Editors
             var status = Assert.IsType<ContentControl>(Cell(fixture, "Status"));
             var shipDate = Assert.IsType<ContentControl>(Cell(fixture, "Ship date"));
             Press(status);
-            Assert.IsType<ComboBox>(status.Content);
+            Assert.IsType<WheelSafeComboBox>(status.Content);
 
             Press(shipDate);
 
