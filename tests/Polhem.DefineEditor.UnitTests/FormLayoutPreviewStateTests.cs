@@ -89,13 +89,12 @@ namespace Polhem.DefineEditor.UnitTests
             Assert.True(_document.ShowPreviewFieldNames);
             Assert.Equal(FormLayoutPreviewEngine.Avalonia, _document.PreviewEngine);
             Assert.True(_document.IsAvaloniaPreview);
-            Assert.False(_document.IsWebPreview);
+            Assert.False(_document.IsMudPreview);
         }
 
         [Theory]
         [InlineData(FormLayoutPreviewEngine.Avalonia, FormLayoutPreviewEngine.Mud)]
         [InlineData(FormLayoutPreviewEngine.Mud, FormLayoutPreviewEngine.Avalonia)]
-        [InlineData(FormLayoutPreviewEngine.Fluent, FormLayoutPreviewEngine.Mud)]
         [DisplayName("Choosing an engine in the preview's switch sets PreviewEngine and notifies which segment is selected")]
         public void SetPreviewEngine_SelectsTheSegment(FormLayoutPreviewEngine engine, FormLayoutPreviewEngine from)
         {
@@ -109,31 +108,14 @@ namespace Polhem.DefineEditor.UnitTests
             Assert.Equal(engine, _document.PreviewEngine);
             Assert.Equal(engine == FormLayoutPreviewEngine.Avalonia, _document.IsAvaloniaPreview);
             Assert.Equal(engine == FormLayoutPreviewEngine.Mud, _document.IsMudPreview);
-            Assert.Equal(engine == FormLayoutPreviewEngine.Fluent, _document.IsFluentPreview);
             Assert.Contains(nameof(FormLayoutDocumentViewModel.IsAvaloniaPreview), notified);
             Assert.Contains(nameof(FormLayoutDocumentViewModel.IsMudPreview), notified);
-            Assert.Contains(nameof(FormLayoutDocumentViewModel.IsFluentPreview), notified);
-            Assert.Contains(nameof(FormLayoutDocumentViewModel.IsWebPreview), notified);
-        }
-
-        [Theory]
-        [InlineData(FormLayoutPreviewEngine.Avalonia, false, BrowserPreviewUi.Mud)]
-        [InlineData(FormLayoutPreviewEngine.Mud, true, BrowserPreviewUi.Mud)]
-        [InlineData(FormLayoutPreviewEngine.Fluent, true, BrowserPreviewUi.Fluent)]
-        [DisplayName("Both Blazor engines are web previews, and each names the package its page draws with")]
-        public void PreviewEngine_WebPreviewAndItsPackage(FormLayoutPreviewEngine engine, bool web, BrowserPreviewUi ui)
-        {
-            _document.PreviewEngine = engine;
-
-            Assert.Equal(web, _document.IsWebPreview);
-            Assert.Equal(ui, _document.PreviewWebUi);
         }
 
         [Theory]
         [InlineData(FormLayoutPreviewEngine.Avalonia, false)]
         [InlineData(FormLayoutPreviewEngine.Mud, true)]
-        [InlineData(FormLayoutPreviewEngine.Fluent, true)]
-        [DisplayName("Open in browser runs only beside a web preview, and tells the button when that changes")]
+        [DisplayName("Open in browser runs only beside the web preview, and tells the button when that changes")]
         public void OpenInBrowserCommand_RunsOnlyForAWebPreview(FormLayoutPreviewEngine engine, bool canOpen)
         {
             _document.PreviewEngine = engine == FormLayoutPreviewEngine.Avalonia ? FormLayoutPreviewEngine.Mud : FormLayoutPreviewEngine.Avalonia;
@@ -150,9 +132,9 @@ namespace Polhem.DefineEditor.UnitTests
         [DisplayName("A layout opened with an engine, the one chosen last, starts its preview with that engine")]
         public void Load_WithPreviewEngine_StartsWithIt()
         {
-            var document = FormLayoutDocumentViewModel.Load(_document.FilePath, previewEngine: FormLayoutPreviewEngine.Fluent);
+            var document = FormLayoutDocumentViewModel.Load(_document.FilePath, previewEngine: FormLayoutPreviewEngine.Mud);
 
-            Assert.Equal(FormLayoutPreviewEngine.Fluent, document.PreviewEngine);
+            Assert.Equal(FormLayoutPreviewEngine.Mud, document.PreviewEngine);
         }
 
         [Fact]
@@ -171,20 +153,6 @@ namespace Polhem.DefineEditor.UnitTests
             using var client = new HttpClient();
             var html = await client.GetStringAsync(url);
             Assert.Contains("id=\"preview-remark\"", html, StringComparison.Ordinal);
-        }
-
-        [Theory]
-        [InlineData(FormLayoutPreviewEngine.Mud, "ui=mud")]
-        [InlineData(FormLayoutPreviewEngine.Fluent, "ui=fluent")]
-        [DisplayName("The preview URL names the package of the web preview showing, so a browser opens the same page")]
-        public async Task PublishBrowserPreviewAsync_UrlNamesThePackage(FormLayoutPreviewEngine engine, string query)
-        {
-            await using var host = new BrowserPreviewHost(new BrowserPreviewHub(), static () => CultureInfo.GetCultureInfo("en"));
-            _document.PreviewEngine = engine;
-
-            var url = await _document.PublishBrowserPreviewAsync(host);
-
-            Assert.Equal("?" + query, url.Query);
         }
 
         [Fact]
@@ -254,8 +222,7 @@ namespace Polhem.DefineEditor.UnitTests
             var url = await _document.PublishBrowserPreviewAsync(host);
 
             using var client = new HttpClient();
-            // The URL already names the package in its query, so the canvas joins it.
-            var html = await client.GetStringAsync(canvas.Length == 0 ? url : new Uri(url.AbsoluteUri + "&" + canvas));
+            var html = await client.GetStringAsync(canvas.Length == 0 ? url : new Uri(url.AbsoluteUri + "?" + canvas));
 
             Assert.Contains("browser-preview-canvas", html, StringComparison.Ordinal);
             Assert.Equal(dark, html.Contains("browser-preview-canvas--dark", StringComparison.Ordinal));

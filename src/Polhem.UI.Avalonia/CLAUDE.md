@@ -33,9 +33,9 @@ controls + a composed GridControl + a FormView/ListView View layer + the lookup 
 - **When evaluating structure or naming decisions, do not object on the grounds of "aligning with Blazor"**:
   Avalonia is the leading reference implementation and may deliberately diverge; its decisions are rather the
   template Blazor will follow later.
-- The other UI family is **Blazor**: the shared layer `Polhem.Web.Blazor`, the UI packages
-  (`Polhem.Web.Blazor.Mud`, `Polhem.Web.Blazor.Fluent`) and the Server and WebAssembly hosts. "Port to another UI
-  family" means putting the rule in the Blazor shared layer, so both UI packages and both hosts get it
+- The other UI family is **Blazor**: the shared layer `Polhem.Web.Blazor`, the UI package
+  `Polhem.Web.Blazor.Mud`, and the Server and WebAssembly hosts. "Port to another UI
+  family" means putting the rule in the Blazor shared layer, so both hosts get it
   (`.claude/rules/blazor.md`).
 - **Head-agnostic logic goes to `Polhem.UI.Core`**, which every front end references, Blazor included:
   `FormDataObject` (`Polhem.UI.Core.DataObjects`) and its value rules, `FormValueBinding` and `FormDataGuard`, live

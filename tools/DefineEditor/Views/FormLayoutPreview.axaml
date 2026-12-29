@@ -27,16 +27,9 @@
                             AutomationProperties.Name="{loc:Loc Preview_Mud}">
                         <TextBlock Text="{loc:Loc Preview_Mud}" VerticalAlignment="Center"/>
                     </Button>
-                    <Button Classes="toolbar-icon view-switch" Classes.selected="{Binding IsFluentPreview}"
-                            Command="{Binding SetPreviewEngineCommand}" CommandParameter="{x:Static vm:FormLayoutPreviewEngine.Fluent}"
-                            ToolTip.Tip="{loc:Loc Preview_FluentTooltip}"
-                            AutomationProperties.Name="{loc:Loc Preview_Fluent}">
-                        <TextBlock Text="{loc:Loc Preview_Fluent}" VerticalAlignment="Center"/>
-                    </Button>
                 </StackPanel>
-                <!-- The options every engine follows, as icon toggles with tooltips; then, for a web preview only, the
-                     browser, which opens the same page in another window. The Avalonia preview has no page, so from
-                     there the button could not say which package it opens. -->
+                <!-- The options every engine follows, as icon toggles with tooltips; then, for the web preview only, the
+                     browser, which opens the same page in another window. The Avalonia preview has no page. -->
                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="2">
                     <ToggleButton Classes="toolbar-icon" IsChecked="{Binding IsPreviewViewMode}"
                                   ToolTip.Tip="{loc:Loc Preview_ViewMode}"
@@ -54,7 +47,7 @@
                         <PathIcon Data="{StaticResource IconPreviewFieldNames}"/>
                     </ToggleButton>
                     <Button Classes="toolbar-icon" Margin="10,0,0,0" Command="{Binding OpenInBrowserCommand}"
-                            IsVisible="{Binding IsWebPreview}"
+                            IsVisible="{Binding IsMudPreview}"
                             ToolTip.Tip="{loc:Loc FormLayout_OpenInBrowserTooltip}"
                             AutomationProperties.Name="{loc:Loc FormLayout_OpenInBrowser}">
                         <PathIcon Data="{StaticResource IconBrowser}"/>
@@ -69,14 +62,14 @@
             <Panel>
                 <!-- The canvas belongs to the editor and the sheet on it to the application, so the form stands apart from
                      the editor's own controls. -->
-                <Border Classes="preview-canvas" IsVisible="{Binding !IsWebPreview}">
+                <Border Classes="preview-canvas" IsVisible="{Binding !IsMudPreview}">
                     <ScrollViewer x:Name="PreviewScroller" HorizontalScrollBarVisibility="Disabled">
                         <Border x:Name="PreviewSheet" Classes="preview-sheet">
                             <controls:FormLayoutPresenter x:Name="LayoutPresenter"/>
                         </Border>
                     </ScrollViewer>
                 </Border>
-                <views:WebPreviewPane x:Name="WebPane" IsVisible="{Binding IsWebPreview}"/>
+                <views:WebPreviewPane x:Name="WebPane" IsVisible="{Binding IsMudPreview}"/>
             </Panel>
         </DockPanel>
     </DockPanel>

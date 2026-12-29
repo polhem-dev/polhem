@@ -1,10 +1,6 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-#if (ui == "fluent")
-using Polhem.Web.Blazor.Fluent.DependencyInjection;
-#else
 using Polhem.Web.Blazor.Mud.DependencyInjection;
-#endif
 using Polhem.Web.Blazor.Wasm.DependencyInjection;
 using PolhemApp.Client;
 
@@ -29,11 +25,7 @@ builder.Services.AddPolhemShell(shell =>
     // The language of the sign-in screen until the viewer picks another one.
     shell.DefaultCulture = "POLHEM_DEFAULT_LANGUAGE";
 });
-#if (ui == "fluent")
-builder.Services.AddPolhemFluent();
-#else
 builder.Services.AddPolhemMud();
-#endif
 
 var host = builder.Build();
 // Starts the page in the language picked on the sign-in screen, then in the browser's, then in the default.

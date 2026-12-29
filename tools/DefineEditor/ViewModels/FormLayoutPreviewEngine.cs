@@ -2,9 +2,8 @@ namespace Polhem.DefineEditor.ViewModels;
 
 /// <summary>What draws the FormLayout editor's live preview.</summary>
 /// <remarks>
-/// The members are stored by name in <see cref="Services.UserSettings.FormLayoutPreviewEngine"/>. A setting written
-/// before the web preview was split into its two packages says <c>Web</c>, which
-/// <see cref="Services.DocumentViewModelFactory"/> reads as <see cref="Mud"/>.
+/// The members are stored by name in <see cref="Services.UserSettings.FormLayoutPreviewEngine"/>. The older names
+/// <c>Web</c> and <c>Fluent</c> are read by <see cref="Services.DocumentViewModelFactory"/> as <see cref="Mud"/>.
 /// </remarks>
 public enum FormLayoutPreviewEngine
 {
@@ -16,10 +15,4 @@ public enum FormLayoutPreviewEngine
     /// inside the editor by the system's web engine.
     /// </summary>
     Mud,
-
-    /// <summary>
-    /// The browser preview page drawn with the Fluent UI package (<c>Polhem.Web.Blazor.Fluent</c>), shown in a web view
-    /// inside the editor by the system's web engine.
-    /// </summary>
-    Fluent,
 }

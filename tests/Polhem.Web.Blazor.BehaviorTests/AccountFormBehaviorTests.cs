@@ -68,7 +68,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         private static IElement? Command(IRenderedComponent<ContainerFragment> cut, string key)
-            => cut.FindAll(".polhem-form-page__toolbar button, .polhem-form-page__toolbar fluent-button")
+            => cut.FindAll(".polhem-form-page__toolbar button")
                 .FirstOrDefault(b => b.TextContent.Trim() == PolhemUIText.Get(PolhemBlazorText.GetLocalizer(null), key));
 
         private void EnterPasswords(IRenderedComponent<ContainerFragment> cut, string password, string confirmation)

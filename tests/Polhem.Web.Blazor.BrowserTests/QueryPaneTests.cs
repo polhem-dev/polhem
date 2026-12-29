@@ -88,8 +88,7 @@ namespace Polhem.Web.Blazor.BrowserTests
         {
             var page = await OpenPaneAsync(_fixture.Address);
             await AddNameAsync(page);
-            // The drop-down's options are not something both packages expose to a role query (Fluent UI sets the role
-            // through element internals), but both mark the open drop-down as expanded.
+            // How a drop-down exposes its options depends on the UI package, but an open one is marked as expanded.
             var expanded = page.Locator(".polhem-criteria-row [aria-expanded='true']");
 
             await page.Locator(".polhem-criteria-row__operator").ClickAsync();

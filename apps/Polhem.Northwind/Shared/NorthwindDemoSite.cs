@@ -14,14 +14,8 @@ internal static class NorthwindDemoSite
     /// <summary>Where the Blazor Server head on MudBlazor is served: the site's root.</summary>
     public const string BlazorServerPath = "/";
 
-    /// <summary>Where the Blazor Server head on Fluent UI is served.</summary>
-    public const string FluentServerPath = "/fluent";
-
     /// <summary>Where the Blazor WebAssembly head on MudBlazor is served.</summary>
     public const string BlazorWasmPath = "/wasm";
-
-    /// <summary>Where the Blazor WebAssembly head on Fluent UI is served.</summary>
-    public const string FluentWasmPath = "/fluent-wasm";
 
     /// <summary>Where the Avalonia browser head is served.</summary>
     public const string BrowserPath = "/web";
@@ -37,9 +31,16 @@ internal static class NorthwindDemoSite
     [
         ("MudBlazor · Blazor Server", BlazorServerPath),
         ("MudBlazor · WebAssembly", BlazorWasmPath + "/"),
-        ("Fluent UI · Blazor Server", FluentServerPath + "/"),
-        ("Fluent UI · WebAssembly", FluentWasmPath + "/"),
         ("Avalonia · WebAssembly", BrowserPath + "/"),
+    ];
+
+    /// <summary>
+    /// Gets the paths of the heads the site no longer serves, each with the address that takes its visitors.
+    /// </summary>
+    public static IReadOnlyList<(string Path, string Target)> RemovedHeads { get; } =
+    [
+        ("/fluent", BlazorServerPath),
+        ("/fluent-wasm", BlazorWasmPath + "/"),
     ];
 
     /// <summary>Returns whether <paramref name="pagePath"/> is under the front end served at <paramref name="path"/>.</summary>

@@ -39,10 +39,8 @@ No install needed: the [Polhem.Northwind](https://github.com/polhem-dev/polhem/b
 
 | Front end | Link |
 |-----------|------|
-| Blazor Server, MudBlazor | <https://polhem-northwind.onrender.com/> |
-| Blazor WebAssembly, MudBlazor | <https://polhem-northwind.onrender.com/wasm/> |
-| Blazor Server, Fluent UI | <https://polhem-northwind.onrender.com/fluent/> |
-| Blazor WebAssembly, Fluent UI | <https://polhem-northwind.onrender.com/fluent-wasm/> |
+| Blazor Server | <https://polhem-northwind.onrender.com/> |
+| Blazor WebAssembly | <https://polhem-northwind.onrender.com/wasm/> |
 | Avalonia (WebAssembly) | <https://polhem-northwind.onrender.com/web/> |
 
 Sign in with `demo` / `demo`, or `demo-ro` / `demo` for the read-only account. It runs on a free host, so the first visit after a quiet spell can take about a minute, and the data resets when the service restarts.
@@ -117,7 +115,6 @@ dotnet add package Polhem.Db
 | [Polhem.UI.Avalonia.Shell](https://www.nuget.org/packages/Polhem.UI.Avalonia.Shell) | A ready-made Avalonia front end for a Polhem backend: connect, sign in to a company, and open every form of the server's menu. Shared by the desktop, browser, iOS and Android heads; an application derives from `ShellApplication`. |
 | [Polhem.Web.Blazor](https://www.nuget.org/packages/Polhem.Web.Blazor) | The shared layer of the Blazor head (the component and field editor bases, `BlazorUserContext`), with no UI framework or host. |
 | [Polhem.Web.Blazor.Mud](https://www.nuget.org/packages/Polhem.Web.Blazor.Mud) | The MudBlazor UI package of the Blazor head: the form page, record layout, grid, field editors, dialogs and shell. |
-| [Polhem.Web.Blazor.Fluent](https://www.nuget.org/packages/Polhem.Web.Blazor.Fluent) | The Fluent UI package of the Blazor head, with the same pages and behavior as the MudBlazor one. |
 | [Polhem.Web.Blazor.Server](https://www.nuget.org/packages/Polhem.Web.Blazor.Server) | The Blazor Server host of the Blazor head: the circuit client in Local or Remote mode, and the shell's registration and culture endpoint. |
 | [Polhem.Web.Blazor.Wasm](https://www.nuget.org/packages/Polhem.Web.Blazor.Wasm) | The Blazor WebAssembly host of the Blazor head: the remote client and the shell's language switch. |
 
@@ -135,7 +132,7 @@ dotnet add package Polhem.Db
 | [Polhem.Cli](https://www.nuget.org/packages/Polhem.Cli) | `dotnet tool install -g Polhem.Cli` <br/>Upgrade: `dotnet tool update -g Polhem.Cli` | Framework CLI invoked as `dotnet polhem`: it materialises the framework's default define files, generates protected keys for `SystemSettings.xml` and works with form workbooks. The commands are in the [Polhem.Cli README](https://github.com/polhem-dev/polhem/blob/main/tools/Polhem.Cli/README.md); `dotnet polhem --help` lists them. |
 | [Polhem.DefineEditor](https://www.nuget.org/packages/Polhem.DefineEditor) | `dotnet tool install Polhem.DefineEditor` (local tool) | Desktop editor for the definition files, invoked as `dotnet polhem-define [DefinePath]`; imports forms from Excel workbooks, or drafts them from documents with Claude. See the [DefineEditor README](https://github.com/polhem-dev/polhem/blob/main/tools/DefineEditor/README.md). |
 | [Polhem.DbManager](https://www.nuget.org/packages/Polhem.DbManager) | `dotnet tool install -g Polhem.DbManager` | Database manager invoked as `polhem-db`: creates, checks and upgrades the databases a definition folder describes, for every supported database, without a project. DefineEditor runs it on demand. See the [DbManager README](https://github.com/polhem-dev/polhem/blob/main/tools/DbManager/README.md). |
-| [Polhem.Templates](https://www.nuget.org/packages/Polhem.Templates) | `dotnet new install Polhem.Templates` | `dotnet new` templates for a new Polhem application: `polhem-avalonia`, and Blazor Server and Blazor WebAssembly sites on MudBlazor or Fluent UI. See the [Polhem.Templates README](https://github.com/polhem-dev/polhem/blob/main/tools/Polhem.Templates/README.md). |
+| [Polhem.Templates](https://www.nuget.org/packages/Polhem.Templates) | `dotnet new install Polhem.Templates` | `dotnet new` templates for a new Polhem application: `polhem-avalonia`, and Blazor Server and Blazor WebAssembly sites on MudBlazor. See the [Polhem.Templates README](https://github.com/polhem-dev/polhem/blob/main/tools/Polhem.Templates/README.md). |
 
 
 ## 🚀 Quick Start
@@ -153,7 +150,7 @@ Ready to build your own? [Getting Started](https://github.com/polhem-dev/polhem/
 
 ## 🌟 Featured demo — Polhem.Northwind
 
-[`apps/Polhem.Northwind`](https://github.com/polhem-dev/polhem/blob/main/apps/Polhem.Northwind/README.md) is the flagship demo: the classic Northwind inventory case built almost entirely from definitions (master files, master-detail orders with lookups, exactly one hand-written business object — everything else is XML). The same shared `Polhem.Northwind.UI` runs on **four Avalonia heads** — Desktop, Browser (WASM), iOS, and Android — against one JSON-RPC server. **Four Blazor heads** — Server and WebAssembly, each on MudBlazor and on Fluent UI — open the same forms from the same definitions.
+[`apps/Polhem.Northwind`](https://github.com/polhem-dev/polhem/blob/main/apps/Polhem.Northwind/README.md) is the flagship demo: the classic Northwind inventory case built almost entirely from definitions (master files, master-detail orders with lookups, exactly one hand-written business object — everything else is XML). The same shared `Polhem.Northwind.UI` runs on **four Avalonia heads** — Desktop, Browser (WASM), iOS, and Android — against one JSON-RPC server. **Two Blazor heads** — Server and WebAssembly — open the same forms from the same definitions.
 
 The same Order form rendered by each Avalonia head — same definitions, same controls, only the platform shell differs:
 
@@ -175,7 +172,6 @@ The control demo centers live in-repo under [`samples/`](https://github.com/polh
 |----------|------|-------|
 | Avalonia | [`Avalonia.DemoCenter`](https://github.com/polhem-dev/polhem/blob/main/samples/Avalonia.DemoCenter/README.md) | Topic-oriented control demo center: a navigation tree (topic → case), Demo/Source tabs and a Light/Dark toolbar; covers data binding, read-only/required, FormMode, layout, grid, native-vs-inherited parity (`Polhem.UI.Avalonia` on Semi.Avalonia, no backend) |
 | Blazor | [`Blazor.Mud.DemoCenter`](https://github.com/polhem-dev/polhem/blob/main/samples/Blazor.Mud.DemoCenter/README.md) | The same topics and cases over `Polhem.Web.Blazor.Mud` (MudBlazor, no backend) |
-| Blazor | [`Blazor.Fluent.DemoCenter`](https://github.com/polhem-dev/polhem/blob/main/samples/Blazor.Fluent.DemoCenter/README.md) | The same topics and cases over `Polhem.Web.Blazor.Fluent` (Fluent UI, no backend) |
 
 
 ## Migrating from Bee.NET

@@ -10,6 +10,14 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 > 版號自 2.0.0 起依循[語意化版本](https://semver.org/lang/zh-TW/)。引用套件時請使用不跨 minor 版的範圍，例如
 > `[1.6,1.7)`，不要用 `1.*`。這項政策與理由見 [ADR-052](maintainers/adr/adr-052-breaking-changes-in-1-x-minors.md)。
 
+## [Unreleased]
+
+詳細內容與遷移步驟：[docs/zh-TW/changelogs/1.19.0.md](docs/zh-TW/changelogs/1.19.0.md)
+
+- **破壞性：** 移除 `Polhem.Web.Blazor.Fluent` 與 Fluent UI 範本；`Polhem.Web.Blazor.Mud` 是唯一的 Blazor UI 套件。
+- **破壞性：** `GridEditorScript` 移除重播延遲參數，也不再尋找 web component 內的輸入欄。
+- DefineEditor 只以 Avalonia 與 MudBlazor 預覽版面。
+
 ## [1.18.0] - 2026-12-29
 
 詳細內容與遷移步驟：[docs/zh-TW/changelogs/1.18.0.md](docs/zh-TW/changelogs/1.18.0.md)

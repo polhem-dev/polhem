@@ -112,8 +112,6 @@
   <data name="Preview_Engine" xml:space="preserve"><value>預覽引擎</value></data>
   <data name="Preview_Mud" xml:space="preserve"><value>MudBlazor</value></data>
   <data name="Preview_MudTooltip" xml:space="preserve"><value>在編輯器內以網頁檢視繪製預覽，使用 MudBlazor 元件，與採用 Polhem.Web.Blazor.Mud 的網頁應用程式顯示表單的方式相同；尚未存檔的修改與預覽選項都會同步。</value></data>
-  <data name="Preview_Fluent" xml:space="preserve"><value>Fluent UI</value></data>
-  <data name="Preview_FluentTooltip" xml:space="preserve"><value>在編輯器內以網頁檢視繪製預覽，使用 Fluent UI 元件，與採用 Polhem.Web.Blazor.Fluent 的網頁應用程式顯示表單的方式相同；尚未存檔的修改與預覽選項都會同步。</value></data>
   <data name="Preview_WebUnavailable" xml:space="preserve"><value>這台電腦無法執行 Web 預覽：{0}</value></data>
   <data name="Preview_WebLoadFailed" xml:space="preserve"><value>Web 預覽無法載入頁面。</value></data>
   <data name="Status_BrowserPreviewFailed" xml:space="preserve"><value>瀏覽器預覽無法啟動：{0}</value></data>

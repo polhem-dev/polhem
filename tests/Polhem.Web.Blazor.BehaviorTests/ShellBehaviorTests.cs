@@ -557,7 +557,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             var cut = RenderLayout(options =>
             {
                 options.SignInLinksTitle = "Other front ends";
-                options.SignInLinks.Add(new PolhemShellLink("Fluent UI", "/fluent/"));
+                options.SignInLinks.Add(new PolhemShellLink("Avalonia", "/web/"));
                 options.SignInLinks.Add(new PolhemShellLink("WebAssembly", "/wasm/"));
             });
 
@@ -565,8 +565,8 @@ namespace Polhem.Web.Blazor.BehaviorTests
             Assert.Equal("Other front ends", nav.GetAttribute("aria-label"));
             Assert.Equal("Other front ends", cut.Find(".polhem-shell-signin__links-title").TextContent.Trim());
             var links = cut.FindAll("a.polhem-shell-signin__link");
-            Assert.Equal(["Fluent UI", "WebAssembly"], links.Select(a => a.TextContent.Trim()));
-            Assert.Equal(["/fluent/", "/wasm/"], links.Select(a => a.GetAttribute("href")));
+            Assert.Equal(["Avalonia", "WebAssembly"], links.Select(a => a.TextContent.Trim()));
+            Assert.Equal(["/web/", "/wasm/"], links.Select(a => a.GetAttribute("href")));
         }
 
         [Fact]
@@ -577,11 +577,11 @@ namespace Polhem.Web.Blazor.BehaviorTests
             {
                 options.SignInLinks.Add(new PolhemShellLink("This one", "/"));
                 options.SignInLinks.Add(new PolhemShellLink("Also this one", "http://LOCALHOST/"));
-                options.SignInLinks.Add(new PolhemShellLink("Fluent UI", "/fluent/"));
+                options.SignInLinks.Add(new PolhemShellLink("Avalonia", "/web/"));
             });
 
             var links = cut.FindAll("a.polhem-shell-signin__link");
-            Assert.Equal(["Fluent UI"], links.Select(a => a.TextContent.Trim()));
+            Assert.Equal(["Avalonia"], links.Select(a => a.TextContent.Trim()));
         }
 
         [Fact]

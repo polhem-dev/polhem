@@ -5,26 +5,27 @@ using Polhem.DefineEditor.ViewModels;
 namespace Polhem.DefineEditor.UnitTests
 {
     /// <summary>
-    /// How the preview engine stored in the user's settings is read back, including the name written before the web
-    /// preview offered a second package.
+    /// How the preview engine stored in the user's settings is read back, including the names earlier
+    /// versions wrote.
     /// </summary>
     public class PreviewEngineSettingTests
     {
         [Theory]
         [InlineData("Avalonia", FormLayoutPreviewEngine.Avalonia)]
         [InlineData("Mud", FormLayoutPreviewEngine.Mud)]
-        [InlineData("Fluent", FormLayoutPreviewEngine.Fluent)]
         [DisplayName("A stored engine name reads back as that engine")]
         public void ParsePreviewEngine_KnownName_ReturnsThatEngine(string name, FormLayoutPreviewEngine expected)
         {
             Assert.Equal(expected, DocumentViewModelFactory.ParsePreviewEngine(name));
         }
 
-        [Fact]
-        [DisplayName("The Web engine of an older setting reads as MudBlazor, the package it drew with")]
-        public void ParsePreviewEngine_LegacyWeb_ReturnsMud()
+        [Theory]
+        [InlineData("Web")]
+        [InlineData("Fluent")]
+        [DisplayName("The web engines of an older setting read as MudBlazor, the web preview there is now")]
+        public void ParsePreviewEngine_LegacyWebEngine_ReturnsMud(string name)
         {
-            Assert.Equal(FormLayoutPreviewEngine.Mud, DocumentViewModelFactory.ParsePreviewEngine("Web"));
+            Assert.Equal(FormLayoutPreviewEngine.Mud, DocumentViewModelFactory.ParsePreviewEngine(name));
         }
 
         [Theory]

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 namespace Polhem.Web.Blazor.BrowserTests
@@ -44,8 +45,10 @@ namespace Polhem.Web.Blazor.BrowserTests
                 await page.RouteAsync(url => url.Contains(EditorModule, StringComparison.Ordinal), async route =>
                 {
                     var response = await route.FetchAsync().ConfigureAwait(false);
-                    string script = (await response.TextAsync().ConfigureAwait(false))
-                        .Replace("export async function focusEditor(", "async function focusEditorNow(", StringComparison.Ordinal);
+                    // Renames the module's own function whether or not it is async; a name left in place would clash with
+                    // the export added below and stop the module from loading.
+                    string script = Regex.Replace(await response.TextAsync().ConfigureAwait(false),
+                        @"export (async )?function focusEditor\(", "$1function focusEditorNow(", RegexOptions.None, TimeSpan.FromSeconds(1));
                     await route.FulfillAsync(new RouteFulfillOptions { Response = response, Body = script + LateFocus }).ConfigureAwait(false);
                 }).ConfigureAwait(false);
             }

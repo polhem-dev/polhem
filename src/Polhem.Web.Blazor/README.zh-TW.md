@@ -8,7 +8,7 @@
 
 ## 內容
 
-元件基底（名稱以 `Base` 結尾的型別）之所以公開，是因為 `.Mud` 與 `.Fluent` 的元件繼承它們。除了參數之外，它們的成員只供這兩個
+元件基底（名稱以 `Base` 結尾的型別）之所以公開，是因為 `.Mud` 的元件繼承它們。除了參數之外，它們的成員只供這個
 套件使用（ADR-059 決策 4）：應用程式使用的是元件，不是基底。新的欄位編輯器是例外，繼承 `FieldEditorBase`。以下列出主要型別，並非所有基底。
 
 - `FormLiveComputation`（`Polhem.Web.Blazor.DataObjects`）。元件綁定的是各 head 共用、位於
@@ -61,7 +61,7 @@
 共用的表單值規則（`FormValueBinding`、元素能力解析器）以及其他合約與規則。它的行程層級部分不可使用：Blazor
 Server 網站在同一行程服務多位使用者，因此 Blazor 套件不得使用 `UIServices`，也不得參考 `Polhem.UI.ApiBridge`，兩者都在
 每個行程只持有一位使用者。`UIServicesUsageGateTests`（`tests/Polhem.Web.Blazor.Server.UnitTests`）會讀取本套件、Server 宿主與
-兩個 UI 套件的參考，違反時測試失敗。WebAssembly 宿主不在這項掃描內：`POLHEM9001` 讓它無法參考 `Polhem.UI.ApiBridge`，但沒有任何
+UI 套件的參考，違反時測試失敗。WebAssembly 宿主不在這項掃描內：`POLHEM9001` 讓它無法參考 `Polhem.UI.ApiBridge`，但沒有任何
 機制檢查它是否使用 `UIServices`。見 [ADR-054](../../maintainers/adr/adr-054-front-end-decoupled-from-api-client.md)。
 
 ## 授權

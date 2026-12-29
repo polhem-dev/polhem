@@ -11,14 +11,14 @@ namespace Polhem.Web.Blazor.Server.UnitTests
     /// <remarks>
     /// <c>POLHEM9001</c> does not govern this project: its direct references include ASP.NET Core, which an allowlist
     /// would have to name in full. This reads the graph from this test assembly's own <c>.deps.json</c>. The test project
-    /// references the MudBlazor and Fluent UI packages itself, so they are in that file, and a reference from the host
+    /// references the MudBlazor package itself, so it is in that file, and a reference from the host
     /// would show under the host's own entry.
     /// </remarks>
     public class BlazorServerHostDependencyGateTests
     {
         private static readonly string[] s_forbiddenPrefixes =
         [
-            "MudBlazor", "Microsoft.FluentUI", "DevExpress", "Polhem.Web.Blazor.Mud", "Polhem.Web.Blazor.Fluent",
+            "MudBlazor", "Microsoft.FluentUI", "DevExpress", "Polhem.Web.Blazor.Mud",
             "Polhem.Web.Blazor.Wasm",
         ];
 

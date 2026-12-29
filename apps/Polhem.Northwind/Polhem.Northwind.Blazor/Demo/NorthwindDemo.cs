@@ -18,12 +18,12 @@ using Polhem.Hosting.DependencyInjection;
 namespace Polhem.Northwind.Blazor.Demo;
 
 /// <summary>
-/// The public demo site: the two Blazor Server heads of this host, the JSON-RPC endpoint and the published WASM
-/// bundles in one process, so every front end shares one origin, one set of definitions and one database.
+/// The public demo site: the Blazor Server head of this host, the JSON-RPC endpoint and the published WASM bundles
+/// in one process, so every front end shares one origin, one set of definitions and one database.
 /// </summary>
 /// <remarks>
 /// It is switched on by running the host in the <see cref="EnvironmentName"/> environment
-/// (<c>ASPNETCORE_ENVIRONMENT=Demo</c>), so the development host keeps serving the Blazor Server heads alone. Serving
+/// (<c>ASPNETCORE_ENVIRONMENT=Demo</c>), so the development host keeps serving the Blazor Server head alone. Serving
 /// the bundles same-origin is what lets the WASM heads reach <see cref="ApiPath"/> without a CORS policy. Where each
 /// front end is served is <see cref="NorthwindDemoSite"/>.
 /// </remarks>
@@ -38,8 +38,6 @@ public static class NorthwindDemo
     private const string BundleKey = "Northwind.BrowserBundle";
 
     private const string BlazorWasmBundleKey = "Northwind.BlazorWasmBundle";
-
-    private const string FluentWasmBundleKey = "Northwind.FluentWasmBundle";
 
     private const string MasterKeyVariable = "POLHEM_MASTER_KEY";
 
@@ -76,9 +74,8 @@ public static class NorthwindDemo
     /// replace what the backend set up.
     /// </param>
     /// <remarks>
-    /// The bundle directories are <c>Northwind:BrowserBundle</c>, <c>Northwind:BlazorWasmBundle</c> and
-    /// <c>Northwind:FluentWasmBundle</c>, resolved against the content root, and default to <c>browser</c>,
-    /// <c>blazor-wasm</c> and <c>fluent-wasm</c> under it. Each is the <c>wwwroot</c> folder that <c>dotnet publish</c>
+    /// The bundle directories are <c>Northwind:BrowserBundle</c> and <c>Northwind:BlazorWasmBundle</c>, resolved
+    /// against the content root, and default to <c>browser</c> and <c>blazor-wasm</c> under it. Each is the <c>wwwroot</c> folder that <c>dotnet publish</c>
     /// writes for its head. A missing bundle stops the host here rather than turning every request for it into a 404.
     /// </remarks>
     public static void AddNorthwindDemo(this WebApplicationBuilder builder)
@@ -87,8 +84,6 @@ public static class NorthwindDemo
 
         string bundle = ResolveBundle(builder, "BrowserBundle", "browser", "Polhem.Northwind.Browser");
         string blazorWasmBundle = ResolveBundle(builder, "BlazorWasmBundle", "blazor-wasm", "Polhem.Northwind.BlazorWasm");
-        string fluentWasmBundle = ResolveBundle(builder, "FluentWasmBundle", "fluent-wasm",
-            "Polhem.Northwind.BlazorFluentWasm");
 
         // `dotnet run` serves the framework's and the packages' static files (`_framework/blazor.web.js`,
         // `_content/...`) from the build output only when static web assets are on, which the host does by itself
@@ -98,7 +93,6 @@ public static class NorthwindDemo
         // Registered through a factory so the container disposes the provider with the host.
         builder.Services.AddKeyedSingleton<IFileProvider>(BundleKey, (_, _) => new PhysicalFileProvider(bundle));
         builder.Services.AddKeyedSingleton<IFileProvider>(BlazorWasmBundleKey, (_, _) => new PhysicalFileProvider(blazorWasmBundle));
-        builder.Services.AddKeyedSingleton<IFileProvider>(FluentWasmBundleKey, (_, _) => new PhysicalFileProvider(fluentWasmBundle));
 
         // The rate limit counts HTTP requests. It holds because the framework refuses JSON-RPC batches by default;
         // turning them on here would let one request carry many calls.
@@ -230,10 +224,7 @@ public static class NorthwindDemo
     /// </remarks>
     private static bool IsBlazorConnectionStart(HttpContext context)
     {
-        // The Fluent UI head is mounted under its own path, and so is its hub.
         var path = context.Request.Path;
-        if (path.StartsWithSegments(NorthwindDemoSite.FluentServerPath, out var remaining))
-            path = remaining;
         if (path.StartsWithSegments("/_blazor/negotiate"))
             return true;
         if (!path.StartsWithSegments("/_blazor"))
@@ -257,10 +248,8 @@ public static class NorthwindDemo
     }
 
     /// <summary>
-    /// Serves the WASM bundles under <see cref="NorthwindDemoSite.BrowserPath"/>,
-    /// <see cref="NorthwindDemoSite.BlazorWasmPath"/> and <see cref="NorthwindDemoSite.FluentWasmPath"/> and maps the
-    /// JSON-RPC endpoint at
-    /// <see cref="ApiPath"/>.
+    /// Serves the WASM bundles under <see cref="NorthwindDemoSite.BrowserPath"/> and
+    /// <see cref="NorthwindDemoSite.BlazorWasmPath"/> and maps the JSON-RPC endpoint at <see cref="ApiPath"/>.
     /// </summary>
     /// <param name="app">The built web application, after the Northwind backend has been seeded.</param>
     /// <remarks>
@@ -280,9 +269,31 @@ public static class NorthwindDemo
         app.UseBrowserBundle(NorthwindDemoSite.BrowserPath, app.Services.GetRequiredKeyedService<IFileProvider>(BundleKey));
         app.UseBrowserBundle(NorthwindDemoSite.BlazorWasmPath,
             app.Services.GetRequiredKeyedService<IFileProvider>(BlazorWasmBundleKey), hasClientRoutes: true);
-        app.UseBrowserBundle(NorthwindDemoSite.FluentWasmPath,
-            app.Services.GetRequiredKeyedService<IFileProvider>(FluentWasmBundleKey), hasClientRoutes: true);
+        app.UseRemovedHeadRedirects();
         app.MapJsonRpc(ApiPath);
+    }
+
+    /// <summary>
+    /// Sends the addresses of the removed Fluent UI heads to the MudBlazor head of the same kind, so that links to them
+    /// keep working.
+    /// </summary>
+    /// <param name="app">The application.</param>
+    /// <remarks>
+    /// The target is always the head's start page. IMPORTANT: do not append the rest of the requested path; an address
+    /// such as <c>/fluent//example.com</c> would then redirect to another site.
+    /// </remarks>
+    internal static void UseRemovedHeadRedirects(this IApplicationBuilder app)
+    {
+        app.Use((context, next) =>
+        {
+            foreach (var (path, target) in NorthwindDemoSite.RemovedHeads)
+            {
+                if (!context.Request.Path.StartsWithSegments(path)) continue;
+                context.Response.Redirect(target, permanent: true);
+                return Task.CompletedTask;
+            }
+            return next(context);
+        });
     }
 
     /// <summary>

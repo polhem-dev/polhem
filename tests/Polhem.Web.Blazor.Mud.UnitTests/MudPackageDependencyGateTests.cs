@@ -12,7 +12,7 @@ namespace Polhem.Web.Blazor.Mud.UnitTests
     {
         private static readonly string[] s_forbiddenPrefixes =
         [
-            "Polhem.Web.Blazor.Server", "Polhem.Web.Blazor.Wasm", "Polhem.Web.Blazor.Fluent", "Microsoft.FluentUI", "DevExpress",
+            "Polhem.Web.Blazor.Server", "Polhem.Web.Blazor.Wasm", "Microsoft.FluentUI", "DevExpress",
             "Microsoft.AspNetCore.Components.WebAssembly",
         ];
 

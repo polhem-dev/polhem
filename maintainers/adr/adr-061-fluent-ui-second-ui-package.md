@@ -2,7 +2,8 @@
 
 ## Status
 
-**Accepted (2026-11-03)**
+**Superseded by [ADR-072](adr-072-mudblazor-only-blazor-ui-package.md) (2026-12-29)**: `Polhem.Web.Blazor.Fluent` was
+removed in 1.19.0. The rest of this record describes the package as it was. Accepted on 2026-11-03.
 
 ## Context
 

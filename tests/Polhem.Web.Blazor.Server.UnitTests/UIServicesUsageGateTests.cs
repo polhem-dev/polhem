@@ -24,7 +24,6 @@ namespace Polhem.Web.Blazor.Server.UnitTests
             typeof(Polhem.Web.Blazor.Components.FormPageBase).Assembly.Location,
             typeof(Polhem.Web.Blazor.Server.DependencyInjection.PolhemBlazorOptions).Assembly.Location,
             typeof(Polhem.Web.Blazor.Mud.Controls.GridControl).Assembly.Location,
-            typeof(Polhem.Web.Blazor.Fluent.Controls.GridControl).Assembly.Location,
         ];
 
         private static string[] TypeReferences(MetadataReader reader)

@@ -1,4 +1,4 @@
-<!-- source: en/guides/migrating-from-bee-net.md blob: 6ac8d60b6f49fb79ac764fec654b8cc9ab16bd48 -->
+<!-- source: en/guides/migrating-from-bee-net.md blob: a6b788f03763e9701b0db27dfad88651745f4bd6 -->
 # 從 Bee.NET 遷移
 
 [English](../../en/guides/migrating-from-bee-net.md) · [← 文件索引](../README.md)
@@ -60,7 +60,7 @@ Bee.NET 4.33.0 改名之後，再加上 [CHANGELOG](../../../CHANGELOG.zh-TW.md)
 | 主金鑰的預設環境變數 | `BEE_MASTER_KEY` | `POLHEM_MASTER_KEY` | 啟動時找不到主金鑰。設定 `POLHEM_MASTER_KEY`，或在宿主的設定區段 `Polhem:MasterKeySource` 寫明變數名稱。`SystemSettings.xml` 中留下的 `MasterKeySource`（`dotnet bee defines materialize` 寫出的預設檔就有）會讓載入失敗，必須移除 |
 | `.editorconfig`、`#pragma warning`、`NoWarn` 與 `[SuppressMessage]` 中的 analyzer 診斷代號 | `BEE1001` | `POLHEM1001`（數字不變） | 設定被靜默忽略 |
 | 定義檔檢查用的 MSBuild 屬性 | `BeeDefinitionFilesGlob`、`BeeRequireDefinitionFiles`、`BeeAnalyzeDefinitionFiles` | `PolhemDefinitionFilesGlob`、`PolhemRequireDefinitionFiles`、`PolhemAnalyzeDefinitionFiles` | 設定被靜默忽略，改用預設值 |
-| Blazor 元件的 CSS class | `bee-dynamic-form`、`bee-dynamic-grid`、`bee-form-page`、`bee-login-panel` | `polhem-form-layout`、`polhem-grid`、`polhem-form-page`、`polhem-login-panel`（表單版面與表格由 UI 套件 `Polhem.Web.Blazor.Mud` 或 `Polhem.Web.Blazor.Fluent` 繪製） | 自訂的樣式規則不再套用 |
+| Blazor 元件的 CSS class | `bee-dynamic-form`、`bee-dynamic-grid`、`bee-form-page`、`bee-login-panel` | `polhem-form-layout`、`polhem-grid`、`polhem-form-page`、`polhem-login-panel`（表單版面與表格由 UI 套件 `Polhem.Web.Blazor.Mud` 繪製） | 自訂的樣式規則不再套用 |
 | logging category，例如 `Logging:LogLevel` 底下的篩選 | `Bee.Api.AspNetCore` | `Polhem.Hosting.ApiKeys.ApiKeyGateWarningService` | 篩選不再符合 |
 | `SerializationErrorData.FilePath` 這個 `Exception.Data` 的 key | `Bee.FilePath` | `Polhem.FilePath` | 讀取該 key 的程式碼找不到值 |
 

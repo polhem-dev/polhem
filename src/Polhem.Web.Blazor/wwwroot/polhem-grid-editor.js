@@ -125,27 +125,14 @@ function focusTextWhenRendered(row, attempts) {
     }
 }
 
-// An input can sit in a web component's open shadow root, where a selector from outside does not reach it.
 function findInput(editor) {
-    if (!editor) return null;
-    const direct = editor.querySelector('input:not([type=checkbox]), textarea, select, input, [role=combobox]');
-    if (direct) return direct;
-    for (const element of editor.querySelectorAll('*')) {
-        const inner = element.shadowRoot?.querySelector('input, textarea');
-        if (inner) return inner;
-    }
-    return null;
+    return editor?.querySelector('input:not([type=checkbox]), textarea, select, input, [role=combobox]') ?? null;
 }
 
-export async function focusEditor(editor, cell, openPopupSelector, replayDelay) {
+export function focusEditor(editor, cell, openPopupSelector) {
     // The user clicked on while this editor was on its way, and the cell now focused has its own editor coming.
     if (isTextCell(document.activeElement) && isOpening()) return;
-    let input = findInput(editor);
-    // A web component can add its input a moment after it renders.
-    for (let frame = 0; !input && frame < 10; frame++) {
-        await new Promise(requestAnimationFrame);
-        input = findInput(editor);
-    }
+    const input = findInput(editor);
     if (!input) {
         openingSince = 0;
         const pendingClick = queue.find(item => item.click);
@@ -178,42 +165,33 @@ export async function focusEditor(editor, cell, openPopupSelector, replayDelay) 
             input.value = original;
             event.stopPropagation();
             close();
-        } else if (event.key === 'Enter' && commitsOnEnter && !isOpening()
+        } else if (event.key === 'Enter' && commitsOnEnter
             && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
-            // While keys are still being replayed the Enter waits in the queue behind them, and the replay commits.
             event.preventDefault();
             event.stopPropagation();
             commitAndClose();
         }
     }, true);
 
-    const replay = () => {
-        openingSince = 0;
-        const leaveAt = queue.findIndex(item => item.tab || item.click || item.enter);
-        const typed = (leaveAt < 0 ? queue : queue.slice(0, leaveAt)).map(item => item.text).join('');
-        const pendingLeave = leaveAt < 0 ? null : queue[leaveAt];
-        queue = leaveAt < 0 ? [] : queue.slice(leaveAt + 1);
-        if (typed.length > 0 && !input.readOnly) {
-            // WARNING: never set `value` here. A value set from script does not fire `change` when the input is left, so the
-            // text would show and then be lost. Inserted text counts as typing.
-            document.execCommand('insertText', false, typed);
+    openingSince = 0;
+    const leaveAt = queue.findIndex(item => item.tab || item.click || item.enter);
+    const typed = (leaveAt < 0 ? queue : queue.slice(0, leaveAt)).map(item => item.text).join('');
+    const pendingLeave = leaveAt < 0 ? null : queue[leaveAt];
+    queue = leaveAt < 0 ? [] : queue.slice(leaveAt + 1);
+    if (typed.length > 0 && !input.readOnly) {
+        // WARNING: never set `value` here. A value set from script does not fire `change` when the input is left, so the
+        // text would show and then be lost. Inserted text counts as typing.
+        document.execCommand('insertText', false, typed);
+    }
+    if (pendingLeave?.enter && commitsOnEnter) {
+        commitAndClose();
+    } else if (pendingLeave && !pendingLeave.enter) {
+        input.blur();
+        if (pendingLeave.click) {
+            followClick(pendingLeave);
+        } else {
+            const next = nextStop(editor, pendingLeave.backwards);
+            next?.focus();
         }
-        if (pendingLeave?.enter && commitsOnEnter) {
-            commitAndClose();
-        } else if (pendingLeave && !pendingLeave.enter) {
-            input.blur();
-            if (pendingLeave.click) {
-                followClick(pendingLeave);
-            } else {
-                const next = nextStop(editor, pendingLeave.backwards);
-                next?.focus();
-            }
-        }
-    };
-    // Keys pressed during the delay stay in the queue, because `openingSince` is still set.
-    if (replayDelay > 0) {
-        setTimeout(replay, replayDelay);
-    } else {
-        replay();
     }
 }

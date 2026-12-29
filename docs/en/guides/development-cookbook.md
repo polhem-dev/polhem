@@ -814,12 +814,12 @@ What kind of frontend are you building?
 │   → See "Polhem.UI.* heads" below
 │
 ├── Blazor Server (ASP.NET Core server-rendered)
-│   → Use a UI package (Polhem.Web.Blazor.Mud or Polhem.Web.Blazor.Fluent) on
-│     Polhem.Web.Blazor.Server, with circuit-scoped connectors
+│   → Use Polhem.Web.Blazor.Mud on Polhem.Web.Blazor.Server, with
+│     circuit-scoped connectors
 │   → See "Blazor Server" below
 │
 ├── Blazor WebAssembly (runs in the browser)
-│   → Use the same UI packages on Polhem.Web.Blazor.Wasm, which calls the server over HTTP
+│   → Use the same UI package on Polhem.Web.Blazor.Wasm, which calls the server over HTTP
 │   → See the Polhem.Web.Blazor.Wasm README
 │
 └── No .NET (JavaScript, TypeScript, …)
@@ -827,8 +827,8 @@ What kind of frontend are you building?
     → See JSON-RPC Frontend Integration
 ```
 
-> The framework's UI packages are `Polhem.UI.Avalonia` for Avalonia, and `Polhem.Web.Blazor.Mud` or
-> `Polhem.Web.Blazor.Fluent` for Blazor, on the `Polhem.Web.Blazor.Server` or
+> The framework's UI packages are `Polhem.UI.Avalonia` for Avalonia, and `Polhem.Web.Blazor.Mud` for
+> Blazor, on the `Polhem.Web.Blazor.Server` or
 > [`Polhem.Web.Blazor.Wasm`](../../../src/Polhem.Web.Blazor.Wasm/README.md) host. Any other .NET frontend, such as
 > WinForms or WPF, has no framework UI package and uses `Polhem.UI.ApiBridge` (`ClientInfo`) or `Polhem.Api.Client`
 > directly. A client without .NET follows [JSON-RPC Frontend Integration](../api/jsonrpc-frontend-integration.md).

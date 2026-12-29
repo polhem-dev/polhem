@@ -3,27 +3,24 @@
 **English** | [繁體中文](README.zh-TW.md)
 
 `dotnet new` templates for [Polhem](https://github.com/polhem-dev/polhem). Each template is named after the front end
-of the application it creates (`polhem-<front end>`, with `-fluent` for the Fluent UI version of a Blazor front end);
-the database is an option of the template.
+of the application it creates (`polhem-<front end>`); the database is an option of the template.
 
 ```bash
 dotnet new install Polhem.Templates
 dotnet new polhem-avalonia -n Acme.Erp --database SqlServer
 dotnet new polhem-blazor-server -n Acme.Erp --database SqlServer
-dotnet new polhem-blazor-wasm-fluent -n Acme.Erp --database Sqlite
+dotnet new polhem-blazor-wasm -n Acme.Erp --database Sqlite
 ```
 
 | Template | Name in VS Code | Creates |
 |----------|-----------------|---------|
 | [`polhem-avalonia`](#polhem-avalonia) | **Polhem App (Avalonia)** | A JSON-RPC server and an Avalonia desktop client, optionally browser, iOS and Android clients |
 | [`polhem-blazor-server`](#polhem-blazor-server) | **Polhem App (Blazor Server, MudBlazor)** | One Blazor Server site on MudBlazor that runs the backend in its own process |
-| [`polhem-blazor-server-fluent`](#polhem-blazor-server) | **Polhem App (Blazor Server, Fluent UI)** | The same site on Fluent UI |
 | [`polhem-blazor-wasm`](#polhem-blazor-wasm) | **Polhem App (Blazor WebAssembly, MudBlazor)** | A JSON-RPC server and a Blazor WebAssembly client on MudBlazor, served from one origin |
-| [`polhem-blazor-wasm-fluent`](#polhem-blazor-wasm) | **Polhem App (Blazor WebAssembly, Fluent UI)** | The same server and client on Fluent UI |
 
 In VS Code with the C# Dev Kit, the templates are listed under **New .NET Project** by those names. The C# Dev Kit
 creates the application with the default options; to choose others, run `dotnet new` in a terminal and open the
-folder it creates. That is why the UI library of a Blazor front end is a template of its own rather than an option.
+folder it creates.
 
 Install the templates from the package, as above, or from a `.nupkg` file (`dotnet new install <path>.nupkg`).
 Installing a template from its folder under `content/` is not supported: the files every template shares
@@ -93,10 +90,7 @@ and the forms). There is no separate server to start, and no API endpoint until 
 | `Define/`, `Excel/`, `.config/dotnet-tools.json` | As in `polhem-avalonia` |
 | `.vscode/` | Tasks **Polhem: Initialize database**, **Polhem: Upgrade database** and **Polhem: Open DefineEditor**, and the F5 launch **Web** |
 
-`polhem-blazor-server-fluent` creates the same site on [Fluent UI](../../src/Polhem.Web.Blazor.Fluent/README.md). It
-behaves as the MudBlazor site does, with the differences that package's README lists.
-
-Their options are `--database`, `--company`, `--db-password` and `--default-language`, as in `polhem-avalonia`; the
+The options are `--database`, `--company`, `--db-password` and `--default-language`, as in `polhem-avalonia`; the
 default language is also the language of the sign-in screen until the viewer picks another.
 
 The pages call the backend in the same process, so their calls are trusted local calls: the forms check the signed-in
@@ -108,7 +102,6 @@ user's permissions, but the system calls a remote client may not make are open t
 Creates an application with a [Blazor WebAssembly](../../src/Polhem.Web.Blazor.Wasm/README.md) front end on
 MudBlazor: a JSON-RPC server that also serves the browser client, so the page and the API share one origin. There is
 no CORS to set up, F5 starts one process, and publishing the server publishes the client with it.
-`polhem-blazor-wasm-fluent` creates the same application on [Fluent UI](../../src/Polhem.Web.Blazor.Fluent/README.md).
 
 | Path | Content |
 |------|---------|
@@ -117,7 +110,7 @@ no CORS to set up, F5 starts one process, and publishing the server publishes th
 | `Define/`, `Excel/`, `.config/dotnet-tools.json` | As in `polhem-avalonia` |
 | `.vscode/` | Tasks **Polhem: Initialize database**, **Polhem: Upgrade database** and **Polhem: Open DefineEditor**, and the F5 launch **Server** |
 
-Their options are those of `polhem-blazor-server`. The client and the server need no workload: the .NET SDK builds and
+The options are those of `polhem-blazor-server`. The client and the server need no workload: the .NET SDK builds and
 publishes them.
 
 The client calls the API as any remote client does, so its calls are checked as remote calls. What differs from the

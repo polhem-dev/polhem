@@ -46,15 +46,6 @@ The sign-in belongs to the browser tab: the access token is kept in memory only,
 sign-in screen again. The language is picked
 on the sign-in screen, before signing in.
 
-<!--#if (ui == "fluent") -->
-## Fluent UI
-
-The browser client is built on [Polhem.Web.Blazor.Fluent](https://github.com/polhem-dev/polhem/blob/main/src/Polhem.Web.Blazor.Fluent/README.md),
-the Fluent UI package of the Polhem Blazor head. It behaves as the MudBlazor package does, with the differences its
-README lists. The one that matters most for a page of your own: a dialog renders where it is placed, so it does not
-see the `FormScope` around it.
-
-<!--#endif -->
 ## The browser client calls the API like any remote client
 
 Everything the browser client does goes through the server's JSON-RPC API, which checks each call as it checks a

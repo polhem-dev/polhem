@@ -43,13 +43,13 @@ public static class DocumentViewModelFactory
     /// <see cref="FormLayoutPreviewEngine.Avalonia"/> for anything unknown.
     /// </summary>
     /// <remarks>
-    /// <c>Web</c>, written before the web preview offered a second package, reads as
-    /// <see cref="FormLayoutPreviewEngine.Mud"/>, the package it drew with then.
+    /// Two names of earlier versions read as <see cref="FormLayoutPreviewEngine.Mud"/>, the web preview there is now:
+    /// <c>Web</c>, written before the web preview offered a second package, and <c>Fluent</c>, that second package.
     /// </remarks>
     /// <param name="name">The name stored in the user's settings.</param>
     public static FormLayoutPreviewEngine ParsePreviewEngine(string? name)
     {
-        if (string.Equals(name, LegacyWebEngineName, StringComparison.Ordinal))
+        if (name is LegacyWebEngineName or LegacyFluentEngineName)
             return FormLayoutPreviewEngine.Mud;
         return Enum.TryParse<FormLayoutPreviewEngine>(name, out var engine) && Enum.IsDefined(engine)
             ? engine
@@ -57,6 +57,7 @@ public static class DocumentViewModelFactory
     }
 
     private const string LegacyWebEngineName = "Web";
+    private const string LegacyFluentEngineName = "Fluent";
 
     private static DocumentViewModelBase LoadOrFallback(DefineNode node, Func<DocumentViewModelBase> loader)
     {

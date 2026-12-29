@@ -27,10 +27,8 @@ Master-data forms, master-detail orders with three lookups, framework organizati
 
 | Front end | Link |
 |-----------|------|
-| Blazor Server, MudBlazor | <https://polhem-northwind.onrender.com/> |
-| Blazor WebAssembly, MudBlazor | <https://polhem-northwind.onrender.com/wasm/> |
-| Blazor Server, Fluent UI | <https://polhem-northwind.onrender.com/fluent/> |
-| Blazor WebAssembly, Fluent UI | <https://polhem-northwind.onrender.com/fluent-wasm/> |
+| Blazor Server | <https://polhem-northwind.onrender.com/> |
+| Blazor WebAssembly | <https://polhem-northwind.onrender.com/wasm/> |
 | Avalonia (WebAssembly) | <https://polhem-northwind.onrender.com/web/> |
 
 Sign in with `demo` / `demo`, or `demo-ro` / `demo` for the read-only account. Each sign-in screen links to the other front ends, and on the Blazor heads a line under it links to this repository. It runs on a free host, so the first visit after a quiet spell can take about a minute, and the data resets when the service restarts.
@@ -116,13 +114,6 @@ Avalonia heads:
 - The shell (sign-in, the menu from `MenuSettings.xml`, one routed page for every form) is this head's own code;
   the forms are the framework's `FormPage`.
 
-### Web client (Blazor Server, Fluent UI)
-
-**`Polhem.Northwind.BlazorFluent`** renders the same forms with [`Polhem.Web.Blazor.Fluent`](../../src/Polhem.Web.Blazor.Fluent/README.md).
-It is a Razor class library rather than a site of its own: the Blazor Server head above mounts it under `/fluent/`,
-as a second Blazor app in its process, so both share the backend, the sign-in options and the language cookie. Run
-that head and open <http://localhost:5300/fluent/>.
-
 ### Web client (Blazor WebAssembly)
 
 **`Polhem.Northwind.BlazorWasm`** renders the same forms with the same `Polhem.Web.Blazor.Mud` package on the
@@ -132,9 +123,6 @@ running server above:
 ```bash
 # Blazor WebAssembly head (http://localhost:5600)
 dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.BlazorWasm
-
-# The same head on Fluent UI (http://localhost:5700)
-dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.BlazorFluentWasm
 ```
 
 The endpoint and the API key are in `wwwroot/appsettings*.json`; an empty endpoint means `/api` on the page's own origin.
@@ -144,30 +132,30 @@ language is picked on the sign-in screen, and a reload signs out. See
 
 ### All the web clients in one site (the Demo environment)
 
-Run the Blazor head in the `Demo` environment and it also serves the JSON-RPC endpoint at `/api` and the three
+Run the Blazor head in the `Demo` environment and it also serves the JSON-RPC endpoint at `/api` and the two
 published WASM bundles, all from one process and one origin. Where each front end is served is
 [`Shared/NorthwindDemoSite.cs`](Shared/NorthwindDemoSite.cs), a file linked into every head of the site. This is the shape of the public demo site: the WASM heads reach `/api` without a CORS policy, and every front
-end reads the same `northwind.db`, so a record saved in one shows in the others.
+end reads the same `northwind.db`, so a record saved in one shows in the others. The paths of the Fluent UI heads, removed in
+1.19.0, redirect to the MudBlazor ones.
 
 ```bash
 # 1. Publish the WASM heads once (needs the wasm-tools workload)
 dotnet publish apps/Polhem.Northwind/Polhem.Northwind.Browser -c Release -o artifacts/northwind-browser
 dotnet publish apps/Polhem.Northwind/Polhem.Northwind.BlazorWasm -c Release -o artifacts/northwind-blazor-wasm
-dotnet publish apps/Polhem.Northwind/Polhem.Northwind.BlazorFluentWasm -c Release -o artifacts/northwind-fluent-wasm
 
 # 2. Blazor head in the Demo environment (http://localhost:5400)
 dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor --launch-profile Demo
 ```
 
-Open <http://localhost:5400/>; the sign-in screen of each front end links to the other four, and only on this site.
+Open <http://localhost:5400/>; the sign-in screen of each front end links to the other two, and only on this site.
 The Avalonia head opens them in a new tab, as its shell opens every link through the browser's launcher, and it
-pre-fills the same-origin `/api` endpoint when it is served under `/web/`. `Northwind:BrowserBundle`,
-`Northwind:BlazorWasmBundle` and `Northwind:FluentWasmBundle` name the bundle folders (the `wwwroot` of each publish
+pre-fills the same-origin `/api` endpoint when it is served under `/web/`. `Northwind:BrowserBundle`
+and `Northwind:BlazorWasmBundle` name the bundle folders (the `wwwroot` of each publish
 output); the `Demo` launch profile points them at the commands above, and the host refuses to start when a folder has
 no `index.html`.
 
 Because every account's password is public there, the Demo environment also behaves like a public site: failed sign-ins never lock an account,
-error responses carry the fixed messages rather than exception text, `/api` and the opening of a Blazor connection (on either Blazor Server head) are
+error responses carry the fixed messages rather than exception text, `/api` and the opening of a Blazor connection are
 rate-limited per client address (read from the `CF-Connecting-IP` header of the Cloudflare edge in front of the host), and `/api` refuses
 batches and bodies over 1 MB. Since an operator manages the installation, the host also refuses to start while the
 deployment has any operator account (`db operator add`). `Demo/NorthwindDemo.cs` has the details.
@@ -535,9 +523,7 @@ apps/Polhem.Northwind/
 ├── Polhem.Northwind.Backend/        the backend both hosts run: OrderBO, its repository, the seeder and seed data
 ├── Polhem.Northwind.Server/         JSON-RPC host of the backend, for the Avalonia and Blazor WebAssembly heads
 ├── Polhem.Northwind.Blazor/         Blazor Server head (Polhem.Web.Blazor.Mud), running the backend in process
-├── Polhem.Northwind.BlazorFluent/   the same application on Polhem.Web.Blazor.Fluent, mounted by Polhem.Northwind.Blazor under its own path
 ├── Polhem.Northwind.BlazorWasm/     Blazor WebAssembly head (Polhem.Web.Blazor.Mud), a JSON-RPC client of the server
-├── Polhem.Northwind.BlazorFluentWasm/  the same Blazor WebAssembly head on Polhem.Web.Blazor.Fluent
 ├── Shared/                          the paths of the front ends on the public demo site and the links between them, and the Blazor heads' layout with its "Built with Polhem" line
 ├── Polhem.Northwind.UI/             NorthwindApp: the demo's options for the shared shell (Polhem.UI.Avalonia.Shell)
 ├── Polhem.Northwind.Desktop/        desktop entry point (Avalonia.Desktop)

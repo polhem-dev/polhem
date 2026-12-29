@@ -131,20 +131,19 @@ selected node in a dialog.
 The header of the preview chooses how the form is drawn:
 
 - **Avalonia**: with the framework's Avalonia controls, the way a desktop or mobile app shows it (above).
-- **MudBlazor** and **Fluent UI**: with the components of `Polhem.Web.Blazor.Mud` or `Polhem.Web.Blazor.Fluent`, the
-  way a web app built on that package shows it.
+- **MudBlazor**: with the components of `Polhem.Web.Blazor.Mud`, the way a web app shows it.
 
 ![The same Order layout drawn by the MudBlazor preview](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-mud.png)
 
-The buttons at the right of the header apply to every engine: **View mode**, **Phone width** and **Field names**
+The buttons at the right of the header apply to both engines: **View mode**, **Phone width** and **Field names**
 (each field's name in its empty box). Phone width narrows the preview to a phone's:
 
-| Avalonia | MudBlazor | Fluent UI |
-|:---:|:---:|:---:|
-| ![Avalonia preview at phone width](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-avalonia-phone.png) | ![MudBlazor preview at phone width](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-mud-phone.png) | ![Fluent UI preview at phone width](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-fluent-phone.png) |
+| Avalonia | MudBlazor |
+|:---:|:---:|
+| ![Avalonia preview at phone width](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-avalonia-phone.png) | ![MudBlazor preview at phone width](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/layout-mud-phone.png) |
 
-- No preview has data, and none needs a backend.
-- The two web previews run in the operating system's web engine (WebView2 on Windows, WKWebView on macOS, WebKitGTK
+- Neither preview has data or needs a backend.
+- The web preview runs in the operating system's web engine (WebView2 on Windows, WKWebView on macOS, WebKitGTK
   on Linux). For the final check in a real browser, the globe button (**Open in browser**) opens the same page in the
   default browser; unsaved edits follow along. The editor serves that page itself on 127.0.0.1, with a random token in
   the address.
