@@ -34,7 +34,7 @@ namespace Polhem.UI.Core
         IReadOnlyDictionary<string, PermissionActions>? ProgramCapabilities => null;
 
         /// <summary>
-        /// Gets the company the user entered, or <c>null</c> when none is entered.
+        /// Gets the company the user signed in to, or <c>null</c> when there is none.
         /// </summary>
         CompanyInfo? Company { get; }
 

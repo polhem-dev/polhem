@@ -15,7 +15,7 @@ namespace Polhem.Repository.Abstractions.System
         /// </summary>
         /// <param name="databaseId">The company database id.</param>
         /// <param name="companyId">The company whose rows are read; a company database may hold several companies.</param>
-        /// <param name="userRowId">The user row id (common <c>st_user.sys_rowid</c>).</param>
+        /// <param name="userRowId">The user row id (<c>st_user.sys_rowid</c>).</param>
         EmployeeRow? GetByUserRowId(string databaseId, string companyId, Guid userRowId);
 
         /// <summary>

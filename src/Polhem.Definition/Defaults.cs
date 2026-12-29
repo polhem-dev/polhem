@@ -31,7 +31,7 @@ public static class Defaults
     /// <summary>
     /// Lists the relative paths of every embedded framework default file. Paths
     /// use forward slashes regardless of the host OS (e.g.
-    /// <c>"TableSchema/common/st_user.TableSchema.xml"</c>).
+    /// <c>"TableSchema/company/st_user.TableSchema.xml"</c>).
     /// </summary>
     public static IReadOnlyList<string> ListEmbedded()
     {

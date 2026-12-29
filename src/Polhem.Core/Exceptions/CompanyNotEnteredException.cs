@@ -13,7 +13,8 @@ namespace Polhem.Core.Exceptions
     /// <para>
     /// The JSON-RPC transport surfaces this via <c>CompanyNotEntered</c>
     /// (HTTP 409 Conflict semantics); the client reconstructs it from that code so callers can
-    /// <c>catch (CompanyNotEnteredException)</c> and send the user to company selection.
+    /// <c>catch (CompanyNotEnteredException)</c> and return the user to sign-in, where the
+    /// company is given: a session never changes company.
     /// This is a recoverable protocol state, not a business message: it must not be shown to the
     /// user verbatim.
     /// </para>

@@ -8,8 +8,8 @@ using Polhem.Web.Blazor.Identity;
 namespace Polhem.Web.Blazor.Shell
 {
     /// <summary>
-    /// The state of the shell's layout, which a UI package draws: the sign-in screen until the user has entered a
-    /// company, then a top bar, the server's menu and the routed page.
+    /// The state of the shell's layout, which a UI package draws: the sign-in screen until the user has signed in to
+    /// a company, then a top bar, the server's menu and the routed page.
     /// </summary>
     /// <remarks>
     /// On the operator page (<see cref="PolhemShellOperatorHome.Route"/>) it draws the deployment operator's sign-in

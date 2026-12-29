@@ -11,7 +11,7 @@ namespace Polhem.Definition
     public enum DbScope
     {
         /// <summary>
-        /// Shared cross-company database (e.g. <c>st_user</c>, <c>st_session</c>).
+        /// Shared cross-company database (e.g. <c>st_company</c>, <c>st_session</c>).
         /// Resolved to the fixed databaseId <c>"common"</c>; does not require a session.
         /// </summary>
         Common,

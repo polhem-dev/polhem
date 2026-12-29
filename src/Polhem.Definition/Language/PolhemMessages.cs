@@ -49,9 +49,9 @@ namespace Polhem.Definition.Language
         /// <summary>An executable function requires a signed-in caller; argument 0 is the function id.</summary>
         public const string FuncAuthenticationRequired = Namespace + ".Func.AuthenticationRequired";
 
-        /// <summary>The user may not enter the requested company.</summary>
+        /// <summary>The user may not work in the requested company.</summary>
         public const string CompanyAccessDenied = Namespace + ".Company.AccessDenied";
-        /// <summary>The call needs a company and the session has not entered one.</summary>
+        /// <summary>The call needs a company and the session has none.</summary>
         public const string CompanyNotEntered = Namespace + ".Company.NotEntered";
         /// <summary>The session's company information cannot be read.</summary>
         public const string CompanyInfoUnavailable = Namespace + ".Company.InfoUnavailable";

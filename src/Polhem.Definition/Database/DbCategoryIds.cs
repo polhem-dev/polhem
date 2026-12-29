@@ -28,7 +28,7 @@ namespace Polhem.Definition.Database
     public static class DbCategoryIds
     {
         /// <summary>
-        /// Common database — shared system tables (e.g., st_user, st_session).
+        /// Common database — shared system tables (e.g., st_company, st_session).
         /// </summary>
         public const string Common = "common";
 
