@@ -271,11 +271,11 @@ Two load-path rules are security-relevant rather than architectural:
   that satisfies token validation. Any new writer must authenticate for itself or be confined to
   trusted callers — which is why `SystemBusinessObject.CreateSession` is `LocalOnly` and serves only the accounts the host lists.
 
-**Ending a session** goes through the notify table of the next section. `ISessionRepository.DeleteSession`,
-`DeleteUserSessions` (an account, or an account in one company) and `DeleteOperatorSessions` delete the `st_session` rows
-and announce each one, in a transaction per session, under `SessionInfo:` plus the hash that keys the row. The announcement never
-holds the access token. The other processes refuse the session after their next poll. The methods for an account and an
-operator call back with the storage key of each session they ended; pass `ISessionInfoService.RemoveByStorageKey`, so
+**Ending a session** goes through the notify table of the next section. `ISessionRepository.DeleteSession`
+and the methods beside it that end the sessions of an account, a company or an operator (such as `DeleteUserSessions`,
+`DeleteCompanySessions` and `DeleteOperatorSessions`) delete the `st_session` rows and announce each one, in a transaction per session, under `SessionInfo:` plus the hash that keys the row. The announcement never
+holds the access token. The other processes refuse the session after their next poll. The methods that can end several
+sessions call back with the storage key of each session they ended; pass `ISessionInfoService.RemoveByStorageKey`, so
 that the calling process drops each one at once. These keys are never used again, so the expired session cleanup deletes
 their rows after two days.
 
@@ -401,6 +401,7 @@ a cache uses the framework default of a **20-minute sliding** window with negati
 | `CompanyAuditRulesCache` | `companyId` | `GetCompanyAuditRules` | Per-company audit-rule snapshot |
 | `ApiKeyCache` | key identifier | `GetApiKey` | **60-minute absolute**; negative window **1 minute**, in a capped set |
 | `ApiKeyGateCache` | single fixed key | `GetApiKeyGateState` | **60-minute absolute**; shares `ApiKeyInfo`'s cache group so key changes invalidate the gate too |
+| `OperatorInfoCache` | operator's row id | `GetOperatorInfo` | **5-minute absolute**; an operator session is valid only while its account is enabled |
 
 ---
 

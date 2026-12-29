@@ -90,7 +90,7 @@ dotnet add package Polhem.Db
 |---|---|
 | [Polhem.Core](https://www.nuget.org/packages/Polhem.Core) | Core utilities such as serialization, encryption, and general-purpose helpers. |
 | [Polhem.Definition](https://www.nuget.org/packages/Polhem.Definition) | Defines system-wide structured types including FormSchema, field schemas, and layout configurations. |
-| [Polhem.Expressions](https://www.nuget.org/packages/Polhem.Expressions) | Portable, sandboxed expression evaluator (DynamicExpresso-backed) for computed fields and validation rules; shared by the backend save and the live preview of the Avalonia and Blazor front ends, so both sides compute identically. |
+| [Polhem.Expressions](https://www.nuget.org/packages/Polhem.Expressions) | Portable expression evaluator (DynamicExpresso-backed) for computed fields and validation rules; shared by the backend save and the live preview of the Avalonia and Blazor front ends, so both sides compute identically. |
 | [Polhem.Api.Contracts](https://www.nuget.org/packages/Polhem.Api.Contracts) | Shared data contracts (request/response models) and the form connector contract (`IFormApiConnector`) used by both frontend and backend. |
 | [Polhem.Api.Core](https://www.nuget.org/packages/Polhem.Api.Core) | The API wire layer both ends share: request and response messages, payload encryption, and the serialization pipeline. |
 

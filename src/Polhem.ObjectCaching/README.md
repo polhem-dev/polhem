@@ -18,24 +18,22 @@
 
 ### Definition Caching (`Define/`)
 
-- One cache per definition type: `SystemSettingsCache`, `DatabaseSettingsCache`, `DbCategorySettingsCache`,
-  `ProgramSettingsCache`, `MenuSettingsCache`, `PluginSettingsCache`, `TableSchemaCache`, `FormSchemaCache`,
-  `FormLayoutCache`, `LanguageResourceCache` and the other `*SettingsCache` types
+- One cache per definition type, such as `FormSchemaCache`, `TableSchemaCache`, `ProgramSettingsCache` and
+  `PermissionModelsCache`; `ICacheContainer` exposes them all
 - `CacheDefineAccess` -- the `IDefineAccess` implementation that reads through these caches (with the optional
   customization overlay) and invalidates the slot on save
 
 ### Database-Dependent Caching (`Database/`)
 
 - `SessionInfoCache` -- authenticated session data, keyed by a hash of the access token
-- `CompanyInfoCache`, `CompanyRolePermissionsCache`, `DepartmentTreeCache`, `CompanyAuditRulesCache`,
-  `ApiKeyCache`, `ApiKeyGateCache` -- data loaded through `ICacheDataSourceProvider` and invalidated through the
-  shared cache-notify table
+- The other caches in the folder, such as `CompanyInfoCache`, `DepartmentTreeCache`, `ApiKeyCache` and
+  `OperatorInfoCache` -- company, permission, audit rule, API key and operator data loaded through
+  `ICacheDataSourceProvider` and invalidated through the shared cache-notify table
 
 ### Services (`Services/`)
 
-- `SessionInfoService`, `CompanyInfoService`, `CompanyAuthorizationService`, `RolePermissionService`,
-  `DepartmentTreeService`, `AuditRuleService`, `ApiKeyValidator`, `ApiKeyGateStateProvider` -- the
-  Definition-layer service interfaces implemented over the caches
+- The Definition-layer service interfaces implemented over the caches: sessions, companies, permissions, departments,
+  audit rules, API keys and operators (`SessionInfoService`, `CompanyAuthorizationService`, `OperatorInfoService`, …)
 
 ### Cache Infrastructure
 

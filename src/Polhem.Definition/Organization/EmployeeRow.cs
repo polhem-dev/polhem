@@ -9,7 +9,7 @@ namespace Polhem.Definition.Organization
     /// <param name="EmployeeId">The employee business id (<c>sys_id</c>).</param>
     /// <param name="EmployeeName">The employee name (<c>sys_name</c>).</param>
     /// <param name="DeptRowId">The department row id (<c>dept_rowid</c>); <see cref="System.Guid.Empty"/> when unassigned.</param>
-    /// <param name="UserRowId">The linked user row id (<c>user_rowid</c>, logically points at common <c>st_user.sys_rowid</c>); <see cref="System.Guid.Empty"/> when unlinked.</param>
+    /// <param name="UserRowId">The linked user row id (<c>user_rowid</c>, logically points at <c>st_user.sys_rowid</c>); <see cref="System.Guid.Empty"/> when unlinked.</param>
     public sealed record EmployeeRow(
         Guid RowId,
         string EmployeeId,

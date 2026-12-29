@@ -25,18 +25,21 @@
 ### 表單 Repository 合約（`Form/`）
 
 - `IDataFormRepository` -- 資料表單 CRUD 操作的 Repository 介面；`DataFormListResult` 承載一頁清單
+- `IUserQueryRepository` -- 使用者在表單上儲存的清單查詢，以及每位使用者的預設查詢
+- `SaveValueConverter`、`SaveValueNormalizer` -- 把要儲存的值轉為欄位宣告的型別，無法轉換的值則拒絕
 
 ### 系統 Repository 合約（`System/`）
 
-- `ISessionRepository` -- session 種子的持久化：`GetSession`、`InsertSession`、`UpdateSession`、
-  `DeleteSession`、`DeleteUserSessions`、`DeleteOperatorSessions`、`DeleteExpiredSessions`
+- `ISessionRepository` -- session 種子的持久化：讀取、新增與更新 session，以及結束某位使用者、某家公司或某位維運人員的 session
 - `IDatabaseRepository` -- 連線測試（`TestConnection`）與結構描述遷移（`UpgradeTableSchema`）
 - `ICompanyUserRepository`、`ICompanyUserAccessRepository`、`ICompanyUserProjection`、`ICompanyRepository`、`IDepartmentRepository`、`IEmployeeRepository`、
-  `IRolePermissionRepository`、`IApiKeyRepository` -- 框架的使用者、公司、組織、權限與 API 金鑰資料表
-- `IAdministratorSeedRepository` -- 在一個交易中寫入新部署的第一位管理員、公司與存取權（`AdministratorSeedRecord`、
-  `AdministratorSeedOutcome`）
+  `IRolePermissionRepository`、`IApiKeyRepository`、`IOperatorRepository`、`ITenantRepository` -- 框架的使用者、公司、組織、
+  權限、API 金鑰、維運人員與租戶資料表
+- `IAdministratorSeedRepository` -- 把新部署的第一家公司寫入 common 資料庫，並把它的管理員帳號寫入公司資料庫。兩次寫入
+  各自提交，且只在缺少時才寫，所以重新執行可以補完只做了一半的初始化。它也寫入管理員角色與其授權，並可再新增公司
 - `ICompanyRowAssignmentRepository` -- 計算公司資料表中不屬於任何公司的列，並把它們指派給公司，
   供替已有資料的資料庫加上 `sys_company_id` 的升級使用
+- `IDetailRowLinkRepository` -- 為明細資料表的列填入其主檔的 row id，供替已有資料的資料表加上 `sys_master_rowid` 的升級使用
 
 ### 稽核紀錄合約（`AuditLog/`）
 
@@ -70,6 +73,6 @@
 
 - `AuditLog/` -- `IAuditLogRepository`、`IAuditLogWriteRepository`、`IAuditRuleRepository` 與查詢型別
 - `Factories/` -- `IRepositoryFactory`
-- `Form/` -- `IDataFormRepository`、`DataFormListResult`
+- `Form/` -- 表單與使用者查詢的 Repository 合約，以及儲存值的轉換
 - `System/` -- 系統 Repository 合約
 - 專案根目錄 -- `IRepositoryDatabaseRouter`（`DbScope` -> databaseId）

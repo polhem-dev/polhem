@@ -159,7 +159,8 @@ run; `high` was kept, because real documents are dirtier than synthetic ones.
   - Arranging the layout (fields side by side, sections) is done afterwards in the FormLayout editor; the draft only
     orders fields.
   - A value expression reads fields of its own row, so a master field that sums a detail table cannot be expressed;
-    the model leaves such fields out.
+    the model leaves such fields out. (Lifted on 2026-11-16 by [ADR-066](adr-066-detail-aggregates-in-expressions.md): a
+    master field's expression can add up its detail rows.)
   - The workbook import does not parse expressions; only the drafting host does.
   - The live preview is the desktop one; the web previews are not wired to the drafting window.
   - The evaluation used synthetic documents, eight of them, one run per variant.

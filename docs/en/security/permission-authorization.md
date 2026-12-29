@@ -141,6 +141,11 @@ INSERT INTO st_user_role (sys_company_id, user_rowid, role_id) VALUES ('acme', '
 
 `scope = Inherit (0)` defers to the model's per-action default (section 1).
 
+These rows take effect as they are, but the `Role` form lists a role's grants and users by `sys_master_rowid`, the
+`sys_rowid` of the role, so set it as well for rows that people maintain in the form. On SQLite also write `sys_rowid`
+yourself, in uppercase with hyphens: the column's default has no hyphens, and the form does not find such a row.
+[Tutorial 5](../tutorials/05-permissions.md) has a complete script.
+
 A new deployment starts with one role: `db seed-admin` creates `Administrator` in the company it seeds, assigns it to
 the user it seeds, and grants it every action of every model with the `All` scope (see
 [Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)). Every other
@@ -149,7 +154,7 @@ role is yours to create.
 A company maintains its roles in the framework's `Role` form (`RoleBusinessObject`) instead of writing these rows by
 hand: the role, its grants and its users. The permission model and the user are typed in and checked as they are
 entered, and again on save: the model must be one of the company's models and grant the action, a model and action
-appear once, and each user must exist and be able to sign in to the company: an account of the company, or one with an enabled grant to it. The user is typed in by login id and stored by
+appear once, and each user must be an account of the company, or one the head company let into it; a disabled account, or one whose access the company disabled, is accepted. The user is typed in by login id and stored by
 row id: the form fills the login id in when it reads a role, and refuses one that names no such user. A saved role
 keeps its id, since grants and assignments name it. The change takes effect at once, in this process and, through the cache-notify table, in the
 others. The form is the only member of its own `Role` model, which `db seed-admin` grants to `Administrator`.
@@ -204,6 +209,7 @@ password or its hash.
 In a [company group](../database/database-settings-guide.md#56-tenants-and-company-groups), the head company decides which other companies of its tenant its accounts may enter. The list of the `User` form has **Company access** there, for
 a user with `Update`. It opens a dialog of the companies: ticking one lets the account in, and clearing one, after a question,
 deletes the grant, removes the account's roles in that company and ends its sessions there. The employee record stays.
+[Deployment Scenarios](../guides/deployment-scenarios.md#1-the-four-scenarios) has a figure of where the accounts and the grants are stored.
 
 Every other company of the group has a **Group accounts** page after the `User` form in the menu, for a user with `Read` on it.
 It lists the accounts let in with their roles in that company. A user with `Update` disables or enables an account's access;
@@ -243,7 +249,7 @@ st_user.sys_rowid  ──(st_employee.user_rowid)──▶  st_employee  ──(
 At sign-in, the framework resolves `user → employee → department` once and snapshots `UserRowId`, `EmployeeRowId`, `DeptRowId` onto the session. Scope filtering then runs zero-DB. A user without a linked employee gets empty employee/department — `Own` still matches their `UserRowId`, while `Dept`/`DeptAndSub` match nothing (fail-closed).
 
 The `Employee` form links the two with its login account field, which looks accounts up in the `User` form. A save refuses
-an account the company does not own, and one already linked to another employee; a link stored before stays. The check
+an account that cannot enter the company (neither owned by it nor let in by the head company with its access enabled), and one already linked to another employee; a link stored before stays. The check
 applies to every form over `st_employee`. It reads before it writes and the table has no unique index over the column, so two saves at the same moment can
 still link one account twice. The lookup applies the `Read` record scope of the `User` model, so whoever links accounts
 needs `Read` on it, but not `Update`.

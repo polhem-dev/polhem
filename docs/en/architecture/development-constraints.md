@@ -156,7 +156,7 @@ other sessions.
 | API layer directly references the Repository layer (`Polhem.Api.Core`, `Polhem.Api.Server`; **not** the composition root `Polhem.Hosting`, whose job is to wire every layer) | Violates layered architecture | Access indirectly through a Business Object |
 | Business Object directly creates a `DbConnection` | Bypasses connection management and logging | Put the query in a repository (next row); the repository uses `DbAccess` |
 | BO references `Polhem.Db` (`Polhem.Business.csproj` has no `ProjectReference` to `Polhem.Db`) | BO is a thin shell over business logic; data access belongs to Repository | FormSchema-driven CRUD → `IDataFormRepository`; custom queries → a repository deriving from `RepositoryBase` that takes its database access from `CreateDbAccess()` |
-| BO hard-codes a `databaseId` string or reads `SessionInfo.CompanyId` / `SessionInfo.CompanyScope` / `CompanyInfo` directly | Couples BO to the routing implementation; breaks when deployments change. A second read of the session can also see another company than the request's authorization did, when the same token enters one meanwhile ([ADR-063](../../../maintainers/adr/adr-063-one-company-scope-per-request.md)) | Use `BusinessObject.ResolveDatabaseId(DbScope)` (custom bo repo) or `CreateDataFormRepository(progId)` (FormSchema CRUD); the helpers delegate to `IRepositoryDatabaseRouter` which is the single source of truth. For the current company, read `BusinessObject.CompanyScope` |
+| BO hard-codes a `databaseId` string or reads `SessionInfo.CompanyId` / `SessionInfo.CompanyScope` / `CompanyInfo` directly | Couples BO to the routing implementation; breaks when deployments change. A second read of the session can also give another answer than the request's authorization got, when the same token signs out meanwhile ([ADR-063](../../../maintainers/adr/adr-063-one-company-scope-per-request.md)) | Use `BusinessObject.ResolveDatabaseId(DbScope)` (custom bo repo) or `CreateDataFormRepository(progId)` (FormSchema CRUD); the helpers delegate to `IRepositoryDatabaseRouter` which is the single source of truth. For the current company, read `BusinessObject.CompanyScope` |
 | Client side resolves Repository services from a DI container | Server-only | Call the API via `ApiConnector` |
 | Skipping the Payload Pipeline order | Breaks encryption / decryption consistency | Maintain Serialize → Compress → Encrypt |
 | BO returns API types directly | BO must not depend on API serialization formats | Return BO types; `ApiOutputConverter` maps them automatically by naming convention |
@@ -230,7 +230,7 @@ When debug mode is on (`SysInfo.IsDebugMode`, set from `CommonConfiguration.IsDe
 throw new UserMessageException("MyApp.Order.CreditLimit", "Order {0} exceeds the credit limit.", orderNo);
 ```
 
-The key is a full language key, `{namespace}.{subKey}`, split at the first dot; the translation lives under that namespace in the deployment's language resources. Before the response leaves the server, the executor looks the key up through `ILanguageService` in the session's culture, following the language fall-back chain, and formats the translation with the arguments. When no culture translates the key, or the translation names a placeholder the arguments cannot fill, the English text is sent. `Message` stays English on the server, so logs keep reading it. The framework's own messages use keys under `PolhemMessages`; a form rule's message uses `{ProgId}.Rule.{RuleId}.Message`.
+The key is a full language key, `{namespace}.{subKey}`, split at the first dot; the translation lives under that namespace in the deployment's language resources. Before the response leaves the server, the executor looks the key up through `ILanguageService` in the session's culture (without a session, in the language of the request's `Accept-Language`), following the language fall-back chain, and formats the translation with the arguments. When no culture translates the key, or the translation names a placeholder the arguments cannot fill, the English text is sent. `Message` stays English on the server, so logs keep reading it. The framework's own messages use keys under `PolhemMessages`; a form rule's message uses `{ProgId}.Rule.{RuleId}.Message`.
 
 ### Client-Side Behaviour
 
@@ -348,8 +348,10 @@ API Request / Response and BO Args / Result types must follow naming conventions
 Signing in writes a rebuild seed to `st_session`, and `SessionInfoCache` rebuilds an evicted session
 from it. These constraints follow:
 
-- **The seed is not a snapshot.** It holds only what cannot be derived again — user, expiry,
-  company. The row is found by a SHA-256 hash of the access token; the token itself is not stored.
+- **The seed is not a snapshot.** It holds only what cannot be derived again — the account, the
+  expiry, the company signed in to and the one that owns the account, and the stamp that binds the
+  session to the account's password. An operator's session holds the operator account and its stamp,
+  and no company. The row is found by a SHA-256 hash of the access token; the token itself is not stored.
   Roles, customization code and record-scope row ids are recomputed on every rebuild.
   Do not add derivable state to `SessionUser`: a value stored there stops tracking its source, and
   a permission revoked after sign-in would survive in the copy.

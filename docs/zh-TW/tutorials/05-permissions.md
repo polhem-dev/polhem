@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/05-permissions.md blob: f408c5dd769b33eaa1e06861775f9ae0f958b0e4 -->
+<!-- source: en/tutorials/05-permissions.md blob: ba58e0f2f739585b4f8de7eca9338893bdcacbb9 -->
 # 權限：助理與唯讀帳號
 
 [English](../../en/tutorials/05-permissions.md)
@@ -53,7 +53,7 @@ dotnet run -- db seed-admin --company northwind --user viewer --name Viewer --no
 
 ## 3. 給他們角色
 
-角色存在公司資料庫的三張資料表：`st_role` 定義角色，`st_role_grant` 列出角色在每個模型上持有的動作，`st_user_role` 把角色指派給使用者。框架目前還沒有管理它們的畫面，所以這一章用 SQL 寫入。在專案資料夾建立 `roles.sql`：
+角色存在公司資料庫的三張資料表：`st_role` 定義角色，`st_role_grant` 列出角色在每個模型上持有的動作，`st_user_role` 把角色指派給使用者。框架的 `Role` 表單負責維護它們：角色、它的授權與使用者都在同一個畫面。這一章改用 SQL 寫入，讓設定可以用指令碼執行，並在第 8 章重複使用。在專案資料夾建立 `roles.sql`：
 
 [roles.sql](../../../samples/Tutorial/Step05/roles.sql#roles "snippet")
 
@@ -62,8 +62,9 @@ dotnet run -- db seed-admin --company northwind --user viewer --name Viewer --no
 [roles.sql](../../../samples/Tutorial/Step05/roles.sql#assignments "snippet")
 
 - 每一列都以 `sys_company_id` 標出所屬公司。沒有標出的資料列不屬於任何公司，會被忽略。
-- 使用者角色以帳號的 row id（`st_user.sys_rowid`）指向帳號，所以指派時從 `st_user` 讀出它。本教學把 common 與 company
-  的資料表放在同一個資料庫，所以一個陳述式就能完成。
+- `sys_rowid` 識別一筆資料列。指令碼和框架一樣，寫入帶連字號的值：SQLite 的欄位預設值沒有連字號，`Role` 表單會無法開啟這樣的角色。
+- `sys_master_rowid` 存放角色的 row id。有了它，授權與使用者才會出現在表單中所屬的角色底下。
+- 使用者角色以帳號的 row id（`st_user.sys_rowid`）指向帳號，所以指派時從 `st_user` 讀出它。
 - 一筆授權是一個模型上的一個動作。助理讀取基本資料，並新增、讀取與更新訂單；檢視者兩者都只能讀取。除了 `admin`，沒有人能刪除。
 - `scope` 表示動作涵蓋哪些記錄。`1` 是公司的所有記錄；其他選項（例如使用者自己的記錄或所屬部門的記錄）見[權限指南](../security/permission-authorization.md#scope-策略)。
 
@@ -73,6 +74,8 @@ dotnet run -- db seed-admin --company northwind --user viewer --name Viewer --no
 sqlite3 northwind.db < roles.sql
 dotnet run
 ```
+
+要在表單中查看結果，請開啟 <http://localhost:5180/form/Role> 並以 `admin` 登入。之後就能在表單中修改角色，變更不必重新啟動就會生效。要讓它出現在選單，請在 `Define/MenuSettings.xml` 加入 `ProgId="Role"` 的 `MenuEntry`。
 
 ## 4. 試試看
 

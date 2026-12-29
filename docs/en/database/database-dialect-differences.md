@@ -102,7 +102,7 @@ Oracle has no concept of a non-null empty string — `''` **is** `NULL`. So `VAR
 
 ### 3.2 MySQL: `TEXT` / `BLOB` cannot have a `DEFAULT`
 
-MySQL forbids a `DEFAULT` clause on `TEXT` / `BLOB` columns. So a `Text` column with `AllowNull=false` is emitted as `TEXT NOT NULL` **with no default** ([MySqlSchemaSyntax.cs](../../../src/Polhem.Db/Providers/MySql/MySqlSchemaSyntax.cs)) — the column stays `NOT NULL`, but there is no DB-side fallback value.
+MySQL forbids a `DEFAULT` clause on `TEXT` / `BLOB` columns. So a `Text` column with `AllowNull=false` is emitted as `LONGTEXT NOT NULL` **with no default** ([MySqlSchemaSyntax.cs](../../../src/Polhem.Db/Providers/MySql/MySqlSchemaSyntax.cs)) — the column stays `NOT NULL`, but there is no DB-side fallback value.
 
 **Consequence for hand-written SQL:** any `INSERT` that **omits** a `NOT NULL` `Text` column fails **only on MySQL** in strict mode with:
 

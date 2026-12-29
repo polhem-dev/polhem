@@ -1,4 +1,4 @@
-<!-- source: en/architecture/architecture-overview.md blob: e3a4746e3e93b5e6de3b95f41d90dc9183c43b72 -->
+<!-- source: en/architecture/architecture-overview.md blob: ec65b0cf4fe91a632b67d6ec67128f9ea65de894 -->
 # Polhem 框架架構總覽
 
 [English](../../en/architecture/architecture-overview.md) · [← 文件索引](../README.md)
@@ -264,7 +264,7 @@ Repository 採用**雙軌並行**設計，依作業性質選擇適合的實作�
 | 軌道 | 適用作業 | SQL 來源 | 特性 |
 |------|----------|----------|------|
 | **FormSchema 驅動**（[詳見](../definitions/formschema-data-access.md)） | CRUD（新增、修改、刪除） | FormSchema 動態產生 | 定義一處，自動同步；無需手寫 SQL |
-| **AnyCode** | 報表、分析查詢、批次作業 | BO 自行撰寫 | 完全自控；複雜 JOIN、彙總、效能調校 |
+| **AnyCode** | 報表、分析查詢、批次作業 | 手寫於 BO 呼叫的自訂 repository | 完全自控；複雜 JOIN、彙總、效能調校 |
 
 ### 為什麼這樣劃分
 

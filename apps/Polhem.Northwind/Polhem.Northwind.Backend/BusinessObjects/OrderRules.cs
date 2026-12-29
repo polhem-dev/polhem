@@ -3,8 +3,8 @@ using System.Globalization;
 namespace Polhem.Northwind.Backend.BusinessObjects;
 
 /// <summary>
-/// Pure order business rules — order-number formatting, line-amount arithmetic, and
-/// status-transition validity. Kept free of <c>DataSet</c> / database dependencies so the
+/// Pure order business rules — order-number formatting, status-transition validity, and the
+/// short-of-stock message. Kept free of <c>DataSet</c> / database dependencies so the
 /// rules are unit-testable in isolation; <see cref="OrderBO"/> is the thin orchestrator
 /// that reads the <c>DataSet</c>, queries the database, and applies these rules.
 /// </summary>

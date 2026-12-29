@@ -48,11 +48,13 @@ parameters must have the most parameters among all its public overloads", so any
 makes **the existing one** a violation. And the existing overload has shipped, so removing its default value is a
 breaking change. Neither side can move.
 
-**The right fix: do not add an overload; put the new data on the type as a property that the method reads.**
-Stage 1 of JSON-RPC replay protection on 2026-09-01 ([`509b17e7`](https://github.com/jeff377/bee-library/commit/509b17e7))
-solved it this way: the new frame data was placed on `ApiPayload.Frame` (`[JsonIgnore]`,
+**The right fix: do not add an overload; put the new data on the type as a property that the method reads.** Stage 1 of
+JSON-RPC replay protection on 2026-09-01 ([`509b17e7`](https://github.com/jeff377/bee-library/commit/509b17e7)) solved
+it this way: the new frame data was placed on `ApiPayload.Frame` (`[JsonIgnore]`,
 `src/Polhem.Api.Core/JsonRpc/ApiPayload.cs`), and not a single character of the two signatures
-`ApiPayloadConverter.TransformTo` / `RestoreFrom` changed.
+`ApiPayloadConverter.TransformTo` / `RestoreFrom` changed. (That was Bee.NET's own payload type. The envelope now comes
+from the Polhem.JsonRpc.Payload package, so neither file nor type is in this repository any more; the technique is what
+counts.)
 
 **The side effect is actually good**: because the signatures did not change, the caller
 (`src/Polhem.Api.Client/Connectors/ApiConnector.cs`) did not need to change either. "Being forced to use a property"

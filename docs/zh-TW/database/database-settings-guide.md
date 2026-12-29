@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: e1524ddef8359d10f00acb005e908da4e882375d -->
+<!-- source: en/database/database-settings-guide.md blob: 785c6a72120d21e5d748cd185c2c870736b7f9fb -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -42,7 +42,7 @@ DatabaseItem.ServerId  ────► DatabaseServer.Id  (in DatabaseSettings.S
 - **FormSchema.CategoryId** 宣告表單的資料表屬於哪個邏輯分類。設計階段決定 TableSchema 落檔目錄；執行時決定表單的 Repository 經由哪個範圍（`DbScope`）路由（§5.4）
 - **DatabaseItem.CategoryId** 用於部署階段：宣告該實體連線屬於哪個邏輯分類，藉此推導「該實體 DB 應建立哪些表」
 - **DbCategory** 是兩者共同的對應目標，`Id` 為框架三個分類 `common`、`company`、`log` 之一（[`DbCategoryIds`](../../../src/Polhem.Definition/Database/DbCategoryIds.cs) 常數）；其他值由什麼機制拒絕見 §3.4
-- ⚠️ **執行時只用 `DatabaseItem.Id` 查找連線；`DatabaseItem.CategoryId` 與 `DbCategorySettings` 都不會被讀取**
+- ⚠️ **執行時只用 `DatabaseItem.Id` 查找連線；查找時不會讀取 `DatabaseItem.CategoryId` 與 `DbCategorySettings`**
 
 ### 邏輯 vs 實體：對應模型
 
@@ -276,15 +276,14 @@ DbCategorySettings
 
 | 分類 Id | 用途 | 範例 |
 |---------|------|------|
-| `common` | 共用資料庫 — 跨公司共用的系統表 | `st_user`、`st_session`、`st_company` |
-| `company` | 公司資料庫 — 業務資料、各公司獨立 | `st_department`、`st_employee`、`ft_project` 等業務表 |
+| `common` | 共用資料庫 — 跨公司共用的系統表 | `st_session`、`st_company`、`st_tenant` |
+| `company` | 公司資料庫 — 業務資料、各公司獨立 | `st_user`、`st_department`、`st_employee`、`ft_project` 等業務表 |
 | `log` | 日誌資料庫 — 寫入頻繁的稽核軌跡與執行異常記錄 | `st_log_login`、`st_log_change`（opt-in）、應用程式的 log 表 |
 
 框架自己的表及其所屬分類列在框架隨附的 [`src/Polhem.Definition/Defaults/DbCategorySettings.xml`](../../../src/Polhem.Definition/Defaults/DbCategorySettings.xml)；請以它為起點，不要手寫框架的表。各表的用途見 [框架保留命名](../reference/framework-reserved-names.md)。
 
 一個表名只屬於一個分類。多個分類可以共用同一個實體資料庫（§1 的情境 1），兩份同名的資料表定義就會成為同一張表的兩種結構。
-框架自己的表名遵守這條規則，由 `FrameworkTableNameScopeGateTests` 檢查框架隨附的定義；唯一的暫時例外是正在移到 company 分類的 `st_user`
-（[框架保留命名 §1.2](../reference/framework-reserved-names.md#12-公司資料庫)）。你自己的表也請取其他分類沒用到的名稱。
+框架自己的表名遵守這條規則，由 `FrameworkTableNameScopeGateTests` 檢查框架隨附的定義。你自己的表也請取其他分類沒用到的名稱。
 
 表單與 `DbCategory` 不接受其他分類 Id（`DatabaseItem.CategoryId` 則沒有任何機制檢查）：
 
@@ -293,7 +292,7 @@ DbCategorySettings
 
 自訂的表，包括應用程式自己的 log 表，都登錄在這三個分類之一。
 
-**`common` 為框架契約**：框架的系統服務（session、使用者、公司、API 金鑰、快取通知）連線到固定的 `databaseId = "common"`，所以部署需要一筆 `Id="common"` 的 `DatabaseItem`，慣例上它的 `CategoryId` 也是 `common`。以 `AddPolhemFramework` 建立的 host 會在啟動時檢查這一點：它在其他 hosted service 啟動之前呼叫 `IDatabaseSettingsProvider.ValidateRequired()`，沒有 `common` 項目時會拋出 `InvalidOperationException`，host 不會啟動。
+**`common` 為框架契約**：框架的系統服務（session、維運帳號、租戶、公司、API 金鑰、快取通知）連線到固定的 `databaseId = "common"`，所以部署需要一筆 `Id="common"` 的 `DatabaseItem`，慣例上它的 `CategoryId` 也是 `common`。這筆項目寫在 `DatabaseSettings.xml`；設定存放在 common 資料庫時，則由主機從自己的設定加入（§4.1）。以 `AddPolhemFramework` 建立的 host 會在啟動時檢查這一點：它在其他 hosted service 啟動之前呼叫 `IDatabaseSettingsProvider.ValidateRequired()`，沒有 `common` 項目時會拋出 `InvalidOperationException`，host 不會啟動。
 
 `company` 與 `log` 是框架的另外兩個分類。框架在 `log` 提供 opt-in 的 `st_log_*` 表（由 `AuditLogOptions` 控制、預設關閉），並透過 `Id="log"` 那一筆存取（§5.4）。單租戶只有在稽核與異常記錄都停用時，才可以不設 `log` 項目。
 
@@ -321,7 +320,14 @@ public class MyService(IDefineAccess defineAccess)
 }
 ```
 
-`IDefineAccess` 由 `AddPolhemFramework` 註冊為 singleton，預設 `CacheDefineAccess`，其讀取經由 `IDefineStorage`。兩者皆可透過 XML `Components` 設定替換——把定義移出檔案系統的支援做法是改用資料庫版的 `IDefineStorage`。`DbCategorySettings` 跟著 storage 走；`DatabaseSettings` 不會：無論使用哪種 storage，`CacheDefineAccess` 都從 `<DefinePath>/DatabaseSettings.xml` 讀寫它（§6.1），因為資料庫版的 storage 本身就需要它才能連線。client 端不實作 `IDefineAccess`，而是透過 `ClientDefineAccess` 經 API 取得定義。
+`IDefineAccess` 由 `AddPolhemFramework` 註冊為 singleton，預設 `CacheDefineAccess`，其讀取經由 `IDefineStorage`。兩者皆可透過 XML `Components` 設定替換——把定義移出檔案系統的支援做法是改用資料庫版的 `IDefineStorage`。`DbCategorySettings` 跟著 storage 走。client 端不實作 `IDefineAccess`，而是透過 `ClientDefineAccess` 經 API 取得定義。
+
+`DatabaseSettings` 不跟著 `IDefineStorage` 走。`CacheDefineAccess` 從哪裡讀寫它（以及 `SystemSettings`），取決於主機的設定：
+
+- **檔案（預設）**：`<DefinePath>/DatabaseSettings.xml`（§6.1），與使用哪種 `IDefineStorage` 無關。
+- **common 資料庫**：主機的設定指定了 common 資料庫（`Polhem:CommonDatabase`）時，設定是該資料庫 `st_define` 的資料列，由所有指定它的主機共用。存放的 `DatabaseSettings` 只放其他項目：`common` 項目由主機從自己的設定加入，存放的設定裡若有 `common` 項目，主機會停止啟動。以 `polhem-db import` 把設定放進資料庫。
+
+第二種模式的設定方式與規則見[多台主機共用設定](../../../src/Polhem.Hosting/README.zh-TW.md#多台主機共用設定)。
 
 ### 4.2 快取機制
 
@@ -334,7 +340,7 @@ public class MyService(IDefineAccess defineAccess)
 
 行為：
 - **20 分鐘 sliding expiration**：未存取超過 20 分鐘則重新載入
-- **讀取時偵測變更**：讀取時會比對來源與載入時的狀態，有變更就重新載入。檔案來源比對的是檔案最後寫入時間，每筆項目每秒最多檢查一次；資料庫版 storage 中的 `DbCategorySettings` 比對的是該項目的 cache-notify 版本。因此在行程外做的修改，是由其後的下一次讀取發現，而不是主動推送
+- **讀取時偵測變更**：讀取時會比對來源與載入時的狀態，有變更就重新載入。檔案來源比對的是檔案最後寫入時間，每筆項目每秒最多檢查一次；從資料庫讀取的設定（資料庫版 storage 中的 `DbCategorySettings`、common 資料庫中的 `DatabaseSettings`）比對的是該項目的 cache-notify 版本。因此在行程外做的修改，是由其後的下一次讀取發現，而不是主動推送
 - **存檔即失效**：呼叫 `Save*` 後立即清除對應快取，下次 `Get*` 重新載入
 
 ### 4.3 常用查找運算
@@ -386,7 +392,7 @@ FormSchema 衍生的 TableSchema 依 CategoryId 分目錄存放：
 ```text
 <DefinePath>/TableSchema/
               ├── common/
-              │     ├── st_user.TableSchema.xml
+              │     ├── st_session.TableSchema.xml
               │     └── ...
               ├── company/
               │     ├── st_employee.TableSchema.xml
@@ -403,7 +409,7 @@ FormSchema 衍生的 TableSchema 依 CategoryId 分目錄存放：
 
 ### 5.3 部署階段：實體 DB 的表清單推導
 
-`DatabaseItem.CategoryId` 在 schema 部署階段（建立或升級實體資料庫表結構時）使用。框架提供各個零件（分類登錄表、TableSchema 檔，以及 [資料庫 Schema 升級](database-schema-upgrade.md) 說明的 schema 比對與升級 API），但沒有逐筆走訪 DatabaseItem 的執行器：這一步屬於 host，例如 Northwind 示範的 schema seeder（`apps/Polhem.Northwind/Polhem.Northwind.Backend/NorthwindSchemaSeeder.cs`）。**運算單位是 DatabaseItem**：對每筆 DatabaseItem 各自跑一次推導與建表流程，建到該 DatabaseItem 連線指向的實體 DB 上。
+`DatabaseItem.CategoryId` 在 schema 部署階段（建立或升級實體資料庫表結構時）使用。框架提供各個零件（分類登錄表、TableSchema 檔，以及 [資料庫 Schema 升級](database-schema-upgrade.md) 說明的 schema 比對與升級 API），也提供逐筆走訪 DatabaseItem 的執行器：`db upgrade`，或在程式中呼叫 `IDatabaseInitializer.UpgradeTables`（§7）。**運算單位是 DatabaseItem**：對每筆 DatabaseItem 各自跑一次推導與建表流程，建到該 DatabaseItem 連線指向的實體 DB 上。
 
 對單筆 DatabaseItem 的推導流程：
 
@@ -423,7 +429,7 @@ FormSchema 衍生的 TableSchema 依 CategoryId 分目錄存放：
 - **狀況 1**（3 筆 DatabaseItem 都指向同一個實體 DB）：跑 3 次推導，3 次都連到同一個實體 DB，建出 common / company / log 三類表共存於該 DB
 - **狀況 2**（3 筆 DatabaseItem 指向 3 個獨立實體 DB）：跑 3 次推導，分別建到 3 個實體 DB，每個實體 DB 只有對應分類的表
 
-此設計讓 schema 定義（哪些表、表的結構）與實體部署（要不要切分、切幾個 DB）完全解耦。新增一個邏輯分類只需動 `DbCategorySettings.xml` 與對應 FormSchema；改變實體部署切分只需動 `DatabaseSettings.xml` 中各 DatabaseItem 的連線資訊，定義檔不必動。
+此設計讓 schema 定義（哪些表、表的結構）與實體部署（要不要切分、切幾個 DB）完全解耦。新增一張資料表只需動 `DbCategorySettings.xml` 與對應 FormSchema；改變實體部署切分只需動 `DatabaseSettings.xml` 中各 DatabaseItem 的連線資訊，定義檔不必動。
 
 ### 5.4 執行時：資料庫存取
 
@@ -438,8 +444,8 @@ DatabaseItem item = dbSettingsProvider.GetItem(databaseId);
 
 | 要存取的資料 | 屬於分類 | 部署情境 | 使用的 DatabaseId |
 |------------|---------|---------|------------------|
-| common 表（`st_user`、`st_session`…） | common | 任何 | 固定為字串 `"common"`（框架契約：`DatabaseItem.Id == "common"`） |
-| company 表（`st_employee`、業務表…） | company | 單一公司 | 該公司 `st_company` 列的 `company_database_id`，通常就是 `CategoryId=company` 的那一筆 |
+| common 表（`st_session`、`st_company`…） | common | 任何 | 固定為字串 `"common"`（框架契約：`DatabaseItem.Id == "common"`） |
+| company 表（`st_user`、`st_employee`、業務表…） | company | 單一公司 | 該公司 `st_company` 列的 `company_database_id`，通常就是 `CategoryId=company` 的那一筆 |
 | company 表 | company | 多租戶 | session 所在公司的 `company_database_id`（`SessionInfo.CompanyId` → `CompanyInfo.CompanyDatabaseId`） |
 | 框架 log 表（`st_log_*`） | log | 任何 | 固定為字串 `"log"` |
 | 應用程式日誌寫入 | log | 按年封存 | 由應用程式選擇，例如當前年份的 `log_YYYY`（`$"log_{DateTime.UtcNow.Year}"`） |
@@ -459,7 +465,7 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 
 跨 DatabaseItem 聚合（如 log 跨年查詢）與封存資料的明確存取（如查 `log_2024`）不在預設路由範圍內——業務層在繼承 `RepositoryBase` 的自訂 bo repo 中直接指定目標 databaseId，以 `CreateDbAccess(databaseId)` 取得資料庫存取。除非該 id 正是 repository 自己的公司資料庫，否則這個存取沒有綁定公司，所以只用於不屬於任何公司的資料；公司資料要透過 `CreateDbAccess()`，沒有 session 的程式碼則用 `CreateDbAccess(databaseId, companyId)`，兩者都綁定公司（§5.5）。
 
-`DatabaseItem.CategoryId` 與 `DbCategorySettings` 只在前述的設計階段（5.1–5.2）與部署階段（5.3）使用。執行時 BO 方法用 `DbScope`（執行時存取意圖）表達，不再操作 CategoryId 字串；執行時唯一讀取 CategoryId 字串的地方，是表單 Repository 將其 schema 的 `CategoryId` 轉成 `DbScope`（§3.4）。
+`DatabaseItem.CategoryId` 與 `DbCategorySettings` 用於前述的設計階段（5.1–5.2）與部署階段（5.3），查找連線時兩者都不會用到。維運主控台則會在執行中的伺服器讀取 `DatabaseItem.CategoryId`，用來列出新公司可以使用的公司資料庫，並檢查所選的那一個。執行時 BO 方法用 `DbScope`（執行時存取意圖）表達，不再操作 CategoryId 字串；路由只有一處會讀取 CategoryId 字串，就是表單 Repository 將其 schema 的 `CategoryId` 轉成 `DbScope`（§3.4）。
 
 ### 5.5 多家公司共用公司資料庫
 
@@ -504,7 +510,7 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 | `db upgrade` 遇到沒有租戶的公司 | 歸入這個租戶 | 各自建立一個租戶，代號與名稱和公司相同 |
 | `st_tenant` 有多個租戶 | 主機說明原因並拒絕啟動 | 正常情況 |
 
-這個設定只能在檔案中修改，主機重新啟動後生效。它只決定租戶如何管理，不決定誰能進入哪家公司；後者完全依租戶判斷。
+維運主控台沒有修改這個設定的頁面：請在主機讀取 `SystemSettings` 的位置修改（§4.1），主機重新啟動後生效。它只決定租戶如何管理，不決定誰能進入哪家公司；後者完全依租戶判斷。
 
 > **升級已經服務多個客戶的部署：** 執行 `db upgrade` **之前**，先把 `IsMultiTenant` 設為 `true`，否則所有公司會歸入同一個租戶。
 > 若已經發生，請改為 `true` 並重新啟動，再把每個客戶的公司移到各自的租戶。
@@ -521,7 +527,10 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 **停用總公司**會結束它的帳號在其他公司的 session，重新啟用之前也不再讓這些帳號進入。其他公司自己的帳號不受影響。
 
 總公司可以讓它的帳號進入其他公司（見[權限與授權指南](../security/permission-authorization.md#讓總公司的帳號進入其他公司)）。
-集團的公司可以共用一個公司資料庫、各有自己的資料庫，或兩者混用：
+集團的公司可以共用一個公司資料庫、各有自己的資料庫，或兩者混用。下圖是各種情況的帳號存放位置，並列出不屬於集團的公司作為對照；
+如何選擇與設定見[部署情境](../guides/deployment-scenarios.md)。
+
+![四種情境。集團共用一個公司資料庫時，總公司的帳號與授權紀錄都在該資料庫，使用者可進入公司 a 與 b。集團的公司各有資料庫時，帳號與授權在總公司的資料庫，a 與 b 的資料庫存放不含密碼的副本。單一公司使用專屬資料庫時，有自己的帳號，沒有授權紀錄。互不相關的公司共用資料庫時，各有自己的帳號，也看不到對方的帳號。](../guides/images/deployment-scenarios.svg)
 
 | 資料 | 存放位置 |
 |------|----------|
@@ -555,7 +564,7 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
 
 ### 6.1 檔案路徑
 
-兩個設定檔皆位於 `PathOptions.DefinePath` 根目錄：
+以檔案存放的設定位於 `PathOptions.DefinePath` 根目錄。設定存放在 common 資料庫時，兩者則是 `st_define` 的資料列（§4.1）。
 
 | 設定 | 檔案路徑 | 路徑解析 |
 |------|---------|---------|
@@ -616,13 +625,14 @@ BO 方法透過 `BusinessObject.ResolveDatabaseId(DbScope)` 或（FormSchema-dri
   <Categories>
     <DbCategory Id="common" DisplayName="Common database">
       <Tables>
-        <TableItem TableName="st_user" DisplayName="User" />
+        <TableItem TableName="st_session" DisplayName="Session" />
         ...
       </Tables>
     </DbCategory>
     <DbCategory Id="company" DisplayName="Company database">
       <Tables>
         <TableItem TableName="st_department" DisplayName="Department" />
+        <TableItem TableName="st_user" DisplayName="User" />
         ...
         <!-- 你的業務表 -->
         <TableItem TableName="ft_project" DisplayName="Project" />

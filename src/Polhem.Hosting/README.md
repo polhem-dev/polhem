@@ -70,8 +70,8 @@ app.Run();
 ```
 
 `AddPolhemBackend` takes its options in a callback (`PolhemBackendOptions`): `DefinePath`, `CustomizePath`,
-`MaterializeDefaults` and `MaterializeOptions`, `MasterKeyProvider`, and `ServiceSessionAccounts`. A host that builds no
-`IHostApplicationBuilder`, or that loads its settings another way, makes the same calls itself:
+`MaterializeDefaults` and `MaterializeOptions`, `MasterKeyProvider`, `CommonDatabase`, `HostSecurity`, and
+`ServiceSessionAccounts`. A host that builds no `IHostApplicationBuilder`, or that loads its settings another way, makes the same calls itself:
 `SystemSettingsLoader.Load`, `SysInfo.Initialize`, `AddPolhemPayload` and `AddPolhemFramework` (whose
 `PolhemFrameworkOptions` carries the master key provider and the service session accounts).
 
@@ -201,7 +201,7 @@ await host.StartAsync();
 
 // An in-process client takes the backend service provider instead of an endpoint URL. It signs in like a remote one.
 var client = PolhemApiClient.CreateLocal(host.Services);
-var login = await client.System.LoginAsync("demo", "demo");
+var login = await client.System.LoginAsync(companyId, userId, password);
 ```
 
 A single-user head built on [`Polhem.UI.ApiBridge`](../Polhem.UI.ApiBridge/README.md) assigns `host.Services` to
@@ -237,6 +237,7 @@ when to use each.
 - `ApiKeys/` -- the startup warning while no API key has been issued
 - `Audit/` -- `IAuditLogSink` and the internal audit writers
 - `CacheNotify/` -- the cache-notify poller
-- `Database/` -- the startup check that `DatabaseSettings` has the items the framework requires, and the database initialization behind the `db` commands
+- `CommonDatabase/` -- reading the settings from the common database
+- `Database/` -- the startup checks of `DatabaseSettings` and of the tenants, the database initialization behind the `db` commands, and `DefinitionImporter`, which writes a definition folder into the common database
 - `Session/` -- expired session cleanup
 - `Registry/` -- startup registration and warning services

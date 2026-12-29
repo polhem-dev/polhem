@@ -17,7 +17,7 @@ is shared**, regardless of where the data is loaded from, so it applies to both 
 | Kind | Load path | Invalidation path |
 |------|---------|---------|
 | **Definition file cache** (FormSchema, FormLayout, each `*Settings`…) | `IDefineAccess.GetX(...)` | `IDefineAccess.SaveX(...)` |
-| **Database-dependent cache** (CompanyInfo, CompanyRolePermissions, DepartmentTree, CompanyAuditRules, ApiKeyInfo, ApiKeyGateState) | `ICacheDataSourceProvider` | Shared cache-notify table (**no** `SaveX`) |
+| **Database-dependent cache** (CompanyInfo, CompanyRolePermissions, DepartmentTree, CompanyAuditRules, ApiKeyInfo, ApiKeyGateState, OperatorInfo) | `ICacheDataSourceProvider` | Shared cache-notify table (**no** `SaveX`) |
 
 `SessionInfo` is the exception (it is per-session by nature; the cache key is the access token). The only in-place
 mutation of a cached value is `CacheDefineAccess.GetDatabaseSettings`, which decrypts passwords on the cached
@@ -28,7 +28,7 @@ like any other.
 **The complete type list lives only in `docs/en/architecture/development-constraints.md`; this file does not copy it.**
 
 - Need a per-session change → `cached.Clone()` first, then mutate. Not every definition type has `Clone()` today
-  (the settings types and `LanguageResource` have none); if you need a per-session variant of one that lacks it,
+  (most settings types and `LanguageResource` have none); if you need a per-session variant of one that lacks it,
   add `Clone()` to that type rather than mutating the cached instance.
 - Persistent changes to definition data go through `IDefineAccess.SaveX(...)` (writes storage + invalidates the
   cache slot); database-dependent data goes through its repository + one cache-notify record. **Miss the notify and

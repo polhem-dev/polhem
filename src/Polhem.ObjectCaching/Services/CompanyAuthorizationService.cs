@@ -32,7 +32,7 @@ namespace Polhem.ObjectCaching.Services
         public bool Can(SessionCompanyScope companyScope, string modelId, PermissionActions action)
         {
             ArgumentNullException.ThrowIfNull(companyScope);
-            // The company and the roles come from the same snapshot, so they cannot straddle a company switch.
+            // The company and the roles come from the same snapshot, so they cannot straddle a sign-out.
             if (string.IsNullOrEmpty(companyScope.CompanyId) || companyScope.Roles.Count == 0)
             {
                 return false;

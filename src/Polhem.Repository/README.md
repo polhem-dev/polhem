@@ -37,8 +37,8 @@ Several companies can share one company database, and every table of a `company`
 
 ### Framework Repositories (internal)
 
-The repositories of the framework tables (sessions, users, companies, departments, employees, roles, API keys,
-audit logs and audit rules, and database administration) are `internal`. A host reaches them through their
+The repositories of the framework tables (such as sessions, users, companies, tenants, operators, roles, user queries,
+API keys and audit logs) are `internal`. A host reaches them through their
 interfaces in `Polhem.Repository.Abstractions` via `IRepositoryFactory.Create<T>(accessToken)`.
 
 - Sessions -- the `st_session` row holds the session seed: `SessionUser` serialized to XML, keyed by a hash of

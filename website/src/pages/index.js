@@ -5,10 +5,10 @@ import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import styles from './index.module.css';
 
-function cards(apiLink, tutorialsPath) {
+function cards(apiLink) {
   return [
     {
-      to: tutorialsPath,
+      to: '/docs/tutorials',
       title: translate({ id: 'home.card.tutorials.title', message: 'Tutorials' }),
       text: translate({ id: 'home.card.tutorials.text', message: 'Build Northwind from scratch, chapter by chapter' }),
     },
@@ -26,8 +26,7 @@ function cards(apiLink, tutorialsPath) {
 }
 
 export default function Home() {
-  const { i18n, siteConfig } = useDocusaurusContext();
-  const { tutorialsPath } = siteConfig.customFields;
+  const { i18n } = useDocusaurusContext();
   // The API reference is built in the default locale only (see docusaurus.config.js), so another locale links to the
   // English pages, under the default locale's base URL. `autoAddBaseUrl` keeps this locale's base URL from being put in
   // front of it, as in the navbar's API item.
@@ -56,7 +55,7 @@ export default function Home() {
           </Translate>
         </p>
         <div className={styles.buttons}>
-          <Link className="button button--primary button--lg" to={tutorialsPath}>
+          <Link className="button button--primary button--lg" to="/docs/tutorials">
             <Translate id="home.button.tutorial">Start the tutorial</Translate>
           </Link>
           <Link className="button button--secondary button--lg" href="https://polhem-northwind.onrender.com/">
@@ -65,7 +64,7 @@ export default function Home() {
         </div>
       </header>
       <main className={styles.cards}>
-        {cards(apiLink, tutorialsPath).map((card) => (
+        {cards(apiLink).map((card) => (
           <Link
             key={card.title}
             className={styles.card}

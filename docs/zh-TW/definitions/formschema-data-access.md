@@ -1,4 +1,4 @@
-<!-- source: en/definitions/formschema-data-access.md blob: 293906af82aad5a5f8968f324d55a5eb25a9aff6 -->
+<!-- source: en/definitions/formschema-data-access.md blob: 8f751386d7657e83a198dda4bce81d2a928bc001 -->
 # FormSchema 驅動的資料庫存取
 
 [English](../../en/definitions/formschema-data-access.md) · [← 文件索引](../README.md)
@@ -50,8 +50,8 @@ ORM（Object-Relational Mapping）解決的是「OOP 物件模型 ↔ 關聯模�
 企業資訊系統的高頻變動會讓編譯期綁定的 ORM 付出沉重代價：
 
 - **動態欄位**：欄位依角色／權限／公司別動態出現或隱藏，強型別類別需大量條件分支
-- **客製化欄位**：不同客戶的同一張表單可能有不同欄位，類別變體會爆炸
-- **多租戶**：每個租戶可能有獨立的欄位集合，編譯期綁定難以承擔
+- **客製化欄位**：不同客戶的部署中，同一張表單可能有不同欄位，類別變體會爆炸
+- **多租戶**：同一套部署的租戶共用一份 `FormSchema`，但各自可以有自己的 `FormLayout`，顯示其中不同的欄位，編譯期綁定難以承擔
 - **動態關聯來源**：同一張表單在不同情境參照不同來源（例如報價單在不同流程關聯不同客戶來源）
 
 Polhem.Db 把這些「變」的部分外推到執行期可重新載入的 `FormSchema` 定義，重編程式不再是日常操作的代價。
@@ -314,12 +314,12 @@ ORDER BY A.[sys_id] ASC
 
 ### 6.2 不適用
 
-- 報表 / 統計 / 批次匯入：走 BO + AnyCode 直接撰寫 SQL
+- 報表 / 統計 / 批次匯入：把 SQL 寫在繼承 `RepositoryBase` 的自訂 Repository，由 BO 呼叫
 - 複合鍵 JOIN、非等值 JOIN、子查詢、CTE
 - 對效能極致敏感的熱點查詢
 - 已知不需要動態欄位、且能接受 ORM 編譯成本的場景
 
-> **雙軌策略：`FormSchema` 驅動的 CRUD 由框架產生語法，任意形狀的 SQL 走 BO + AnyCode。**
+> **雙軌策略：`FormSchema` 驅動的 CRUD 由框架產生語法，任意形狀的 SQL 寫在自訂 Repository，由 BO 呼叫。**
 > 詳見 [development-cookbook.md](../guides/development-cookbook.md)。
 
 ---

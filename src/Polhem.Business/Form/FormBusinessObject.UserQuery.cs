@@ -142,7 +142,7 @@ namespace Polhem.Business.Form
         private IUserQueryRepository CreateUserQueryRepository()
             => Services.GetRequiredService<IRepositoryFactory>().Create<IUserQueryRepository>(AccessToken);
 
-        // The queries are stored by user row id, which the request's company scope holds once the session has entered
+        // The queries are stored by user row id, which the request's company scope holds for a session signed in to
         // a company. A session without one has no company to store them in either, so it reads as a session that is
         // not signed in.
         private Guid ResolveUserQueryUserRowId()

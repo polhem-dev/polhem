@@ -1,4 +1,4 @@
-<!-- source: en/reference/terminology.md blob: 1729e541900a8c1f1c5756f8dade482ffefc085a -->
+<!-- source: en/reference/terminology.md blob: ebd5b3d6dce805f0c4e20b919bab393e037e5acc -->
 # Polhem 框架專有名詞中英文對照表
 
 [English](../../en/reference/terminology.md) · [← 文件索引](../README.md)
@@ -37,7 +37,7 @@
 | LowCode | 低程式碼 | 以 `FormSchema` 為基礎，搭配少量覆寫擴充行為 |
 | AnyCode | 全程式碼 | 完全由開發者自行實作，不受 `FormSchema` 驅動 |
 | Master-Detail Pattern | 主從資料模式 | 一筆主檔（Master）對應多筆明細（Detail）的資料關聯結構 |
-| Repository Dual-Track Strategy | Repository 雙軌策略 | CRUD 由 `FormSchema` 驅動；報表 / 批次由 BO 自行實作（AnyCode） |
+| Repository Dual-Track Strategy | Repository 雙軌策略 | CRUD 由 `FormSchema` 驅動；報表 / 批次由自訂 repository 手寫 SQL，供 BO 呼叫（AnyCode） |
 | N-Tier Architecture | N 層式架構 | 呈現層 → API 層 → 業務邏輯層 → 資料存取層 的分層架構 |
 | Clean Architecture | 整潔架構 | 依賴方向由外向內，核心層不依賴外部框架 |
 | MVVM | MVVM 模式 | Model-View-ViewModel，用於 UI 層的資料繫結與狀態管理 |
@@ -62,7 +62,7 @@
 | `DbCategory` | 資料庫類別 | 邏輯資料庫類別節點，含 `Id`（"common" / "company" 等）與所屬資料表清單 |
 | `PathOptions` | 定義檔案路徑選項 | DI 注入的 options，提供各類定義檔（FormSchema、TableSchema 等）的標準路徑 |
 | `SessionInfo` | 連線資訊 | 執行期用戶連線狀態，含 AccessToken、UserId、語系、時區，以及 `CompanyId`（登入時寫入；session 不會更換公司） |
-| `CompanyInfo` | 公司資訊 | 描述使用者可進入之公司的中繼資料：`CompanyId`、`CompanyName`、`CompanyDatabaseId`（該公司 session 期間使用的 `company` 類 `DatabaseSettings` id） |
+| `CompanyInfo` | 公司資訊 | 描述公司的中繼資料；session 屬於登入時的那一家公司：`CompanyId`、`CompanyName`、`CompanyDatabaseId`（該公司的 session 使用的 `company` 類 `DatabaseSettings` id） |
 | `DbScope` | 資料庫範疇 | 型別安全 enum，表達 bo repo 的資料庫存取意圖：`Common` / `Company` / `Log`。與 `schema.CategoryId`（XML 字串屬性）**概念脫勾**——值對應一致，但 enum 是傳給 `IRepositoryDatabaseRouter` 的執行時意圖 |
 | `SortField` | 排序欄位 | 單一排序欄位，含欄位名稱與方向 |
 | `SortFieldCollection` | 排序欄位集合 | 多個 SortField 的集合 |
@@ -125,7 +125,7 @@
 | 英文名稱 | 中文名稱 | 說明 |
 |----------|----------|------|
 | `IUIControl` | UI 控制項介面 | 依表單模式控制 UI 元件狀態的介面 |
-| `ICacheDataSourceProvider` | 快取資料來源提供者介面 | 為資料庫相依快取提供資料：每個方法是某一個快取在 miss 時呼叫的載入路徑（session 重建、公司資訊、角色權限、部門樹、稽核規則、API key、API key 閘門狀態） |
+| `ICacheDataSourceProvider` | 快取資料來源提供者介面 | 為資料庫相依快取提供資料：每個方法是某一個快取在 miss 時呼叫的載入路徑（session 重建、公司資訊、角色權限、部門樹、稽核規則、API key、API key 閘門狀態、維運帳號） |
 
 ---
 
@@ -159,7 +159,7 @@
 |----------|----------|------|
 | `IDataFormRepository` | 資料表單 Repository 介面 | FormSchema 驅動的 CRUD 操作（自動產生 SQL） |
 | `IRepositoryDatabaseRouter` | Repository 資料庫路由介面 | 從 `DbScope` 與 access token 解析出實際 `databaseId`。`Common` / `Log` 對映固定 databaseId；`Company` 透過 `SessionInfo.CompanyId` → `CompanyInfo.CompanyDatabaseId` 解析 |
-| `IRepositoryFactory` | Repository 工廠介面 | 取得 Repository 的唯一入口，涵蓋兩軸。`CreateFormRepository<T>(accessToken, progId)` 解析綁定該 progId 的型別；`Create<T>(accessToken)` 以介面指名框架 Repository。報表與批次走 AnyCode 軌，由 BO 自行寫 SQL，不經 Repository |
+| `IRepositoryFactory` | Repository 工廠介面 | 取得 Repository 的唯一入口，涵蓋兩軸。`CreateFormRepository<T>(accessToken, progId)` 解析綁定該 progId 的型別；`Create<T>(accessToken)` 以介面指名框架 Repository。報表與批次走 AnyCode 軌，由繼承 `RepositoryBase` 的自訂 repository 撰寫 SQL，BO 呼叫它 |
 
 ---
 
@@ -291,6 +291,10 @@
 | `sys_rowid` | 唯一識別碼 | 資料列的全域唯一識別碼（GUID），新資料列初始化時填入（`FormRowDefaults`） |
 | `sys_master_rowid` | 主檔外鍵 | 主檔資料列的 `sys_rowid`（明細表使用），新明細列初始化時填入 |
 | `sys_company_id` | 公司代號 | 資料列所屬公司的公司代號，會加到 `company` 表單定義的每一張表。表單存檔會寫入 session 所在的公司，表單的讀取、更新與刪除只會碰到該公司的資料列 |
+| `sys_id` | 編號 | 資料編號或單據編號，例如訂單編號或員工編號 |
+| `sys_name` | 名稱 | 資料的名稱，例如員工姓名或部門名稱 |
+| `sys_insert_user_rowid` | 建立者 | 建立資料列之使用者的 `sys_rowid`。只是命名慣例：框架既不填入也不以它過濾 |
+| `sys_update_user_rowid` | 更新者 | 最後更新資料列之使用者的 `sys_rowid`。只是命名慣例：框架既不填入也不以它過濾 |
 | `sys_insert_time` | 建立時間 | 資料列的建立時間戳記，存檔時由伺服器蓋上 |
 | `sys_update_time` | 更新時間 | 資料列的最後更新時間戳記，存檔時由伺服器蓋上 |
 | `sys_valid_date` | 生效日期 | 資料列的生效起始日期。只是命名慣例：框架既不填入也不以它過濾 |
@@ -305,8 +309,12 @@
 | `SystemSettings.xml` | 系統設定檔 | 全域系統參數 |
 | `DatabaseSettings.xml` | 資料庫連線設定檔 | 資料庫連線字串與類型 |
 | `DbCategorySettings.xml` | 資料庫類別設定檔 | 所有邏輯資料庫類別與其包含的資料表清單 |
-| `ProgramSettings.xml` | 型別註冊表 | 每個 progId 一筆攤平項目，對映到綁定其上的型別。`BusinessObject` 綁定 `FormBusinessObject` 子類（留空回退框架預設）；`Repository` 綁定 `DataFormRepository` 子類（留空同樣回退，但型別名載不到是直接拋而非降級）。**不含任何 per-program 參數，也不含選單** —— 選單見 `MenuSettings.xml`。僅供 server 端 |
+| `ProgramSettings.xml` | 型別註冊表 | 每個 progId 一筆攤平項目，對映到綁定其上的型別。`BusinessObject` 綁定 `FormBusinessObject` 子類（留空回退框架預設）；`Repository` 綁定 `DataFormRepository` 子類（留空同樣回退，但型別名載不到是直接拋而非降級）。`Actions` 列出該程式提供的動作；沒列出的動作不論授權為何一律拒絕，沒有 `Actions` 的項目則不提供任何動作。**不含選單** —— 選單見 `MenuSettings.xml`。僅供 server 端 |
 | `MenuSettings.xml` | 選單定義檔 | 導覽選單：巢狀的 `MenuFolder` / `MenuEntry` 節點，帶標題、排序與可見性。每個 `MenuEntry` 指向一個註冊於 `ProgramSettings.xml` 的 progId；`Id` 是節點的鍵且全樹唯一 |
+| `PermissionModels.xml` | 權限模型定義檔 | 權限模型：各模型所屬的程式、可授權的動作與 record scope 策略 |
+| `CurrencySettings.xml` | 幣別設定檔 | 幣別主檔：各幣別小數位與自然最小單位 |
+| `UnitSettings.xml` | 計量單位設定檔 | 計量單位主檔：各單位顯示小數位 |
+| `PluginSettings.xml` | 業務 plugin 綁定檔 | 業務 plugin 綁定：每個 progId 掛哪些 plugin、依宣告順序執行 |
 | `FormSchema.xml` | 表單結構定義檔 | 各功能程式的 FormSchema 序列化檔 |
 | `FormLayout.xml` | 表單版面配置檔 | 各功能程式的 FormLayout 序列化檔 |
 | `TableSchema.xml` | 資料表結構檔 | 各資料表的 TableSchema 序列化檔 |

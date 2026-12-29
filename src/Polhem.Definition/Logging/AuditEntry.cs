@@ -32,7 +32,7 @@ namespace Polhem.Definition.Logging
 
         /// <summary>
         /// Gets the acting user's denormalised display name, so the log row is readable without
-        /// joining the common-database <c>st_user</c> table.
+        /// joining the company database's <c>st_user</c> table.
         /// </summary>
         public string? UserName { get; init; }
 

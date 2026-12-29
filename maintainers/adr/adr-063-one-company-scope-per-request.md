@@ -2,7 +2,12 @@
 
 ## Status
 
-**Accepted (2026-11-10)**
+**Accepted (2026-11-10)**, partially superseded
+
+[ADR-071](adr-071-user-accounts-owned-by-a-company.md) removes `EnterCompany` and `LeaveCompany`: a session is bound to
+one company at sign-in, and only `Logout` still replaces its scope (decision 4). The switch between two companies that
+the Context describes can no longer happen. The snapshot per request, the overloads that take it and the gate (decisions
+1 to 3 and 5) stand.
 
 A breaking change within 1.x under [ADR-052](adr-052-breaking-changes-in-1-x-minors.md), released with
 [ADR-062](adr-062-row-level-tenancy.md).

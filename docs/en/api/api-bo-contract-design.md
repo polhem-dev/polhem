@@ -37,6 +37,7 @@ namespace Polhem.Api.Contracts.System
 {
     public interface ILoginRequest
     {
+        string CompanyId { get; }
         string UserId { get; }
         string Password { get; }
         string ClientPublicKey { get; }
@@ -51,6 +52,11 @@ namespace Polhem.Api.Contracts.System
         string UserName { get; }
         string TimeZone { get; }
         string Culture { get; }
+        CompanyInfo Company { get; }
+        IReadOnlyDictionary<string, PermissionActions> Capabilities { get; }
+        IReadOnlyDictionary<string, PermissionActions> ProgramCapabilities { get; }
+        Guid UserRowId { get; }
+        Guid EmployeeRowId { get; }
     }
 }
 ```
@@ -64,6 +70,7 @@ They carry **no serialization attributes at all** — a plain class with public 
 ```csharp
 public sealed class LoginRequest : ApiRequest, ILoginRequest
 {
+    public string CompanyId { get; set; } = string.Empty;
     public string UserId { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string ClientPublicKey { get; set; } = string.Empty;
@@ -78,6 +85,15 @@ public sealed class LoginResponse : ApiResponse, ILoginResponse
     public string UserName { get; set; } = string.Empty;
     public string TimeZone { get; set; } = string.Empty;
     public string Culture { get; set; } = string.Empty;
+    public CompanyInfo Company { get; set; } = new CompanyInfo();
+    public Dictionary<string, PermissionActions> Capabilities { get; set; } = [];
+    public Dictionary<string, PermissionActions> ProgramCapabilities { get; set; } = [];
+    public Guid UserRowId { get; set; }
+    public Guid EmployeeRowId { get; set; }
+
+    // The interface exposes the dictionaries as read-only.
+    IReadOnlyDictionary<string, PermissionActions> ILoginResponse.Capabilities => Capabilities;
+    IReadOnlyDictionary<string, PermissionActions> ILoginResponse.ProgramCapabilities => ProgramCapabilities;
 }
 ```
 
@@ -108,6 +124,7 @@ Inherit `BusinessArgs` / `BusinessResult`, implement contract interfaces, and ar
 ```csharp
 public sealed class LoginArgs : BusinessArgs, ILoginRequest
 {
+    public string CompanyId { get; set; } = string.Empty;
     public string UserId { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string ClientPublicKey { get; set; } = string.Empty;
@@ -229,7 +246,7 @@ When calling APIs through `SystemApiConnector`, always use `Request` / `Response
 var connector = PolhemApiClient.CreateRemote(endpoint, apiKey).System;
 
 // Use API types, not BO types
-LoginResponse response = await connector.LoginAsync("admin", "password");
+LoginResponse response = await connector.LoginAsync("c001", "admin", "password");
 Console.WriteLine(response.AccessToken);
 ```
 

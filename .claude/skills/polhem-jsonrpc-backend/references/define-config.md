@@ -2,6 +2,8 @@
 
 A handful of XML files plus the `TableSchema/` folder. They live under the host project's `Define/`, and `Program.cs`
 locates them by walking up. Below is minimal content you can paste (a single-file SQLite dev setup).
+`SystemSettings.xml` and `DatabaseSettings.xml` are yours to write; the other files are written from the framework's
+defaults on the first run when they are missing (backend-bootstrap.md).
 `apps/Polhem.Northwind/Define/` is the working reference; when this file and it disagree, that folder wins.
 
 ## SystemSettings.xml — root settings
@@ -48,36 +50,43 @@ locates them by walking up. Below is minimal content you can paste (a single-fil
 ## DatabaseSettings.xml — logical DB id → connection string
 
 A `DatabaseItem` whose `Id` is `common` is **required** (the router resolves the common scope to that literal id;
-`st_session`, `st_cache_notify` and `st_user` live there). Company databases are reached per session through the
-company registry, not by id; that setup belongs to `polhem-app-scaffold`.
+`st_company`, `st_session` and `st_cache_notify` live there). The accounts (`st_user`) and their roles are in the
+**company** database, so sign-in needs an item of that category too. `Login` reaches it through the company's row in
+`st_company` (`company_database_id`), which `db seed-admin` fills in. `db upgrade` needs an item for every category that
+has tables, `log` included.
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <DatabaseSettings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Items>
     <DatabaseItem Id="common" CategoryId="common" DisplayName="Common (SQLite)"
-        DatabaseType="SQLite" ConnectionString="Data Source=xxx.db;Cache=Shared" />
+        DatabaseType="SQLite" ConnectionString="Data Source=|DataDirectory|xxx.db;Cache=Shared" />
+    <DatabaseItem Id="company" CategoryId="company" DisplayName="Company (SQLite)"
+        DatabaseType="SQLite" ConnectionString="Data Source=|DataDirectory|xxx.db;Cache=Shared" />
+    <DatabaseItem Id="log" CategoryId="log" DisplayName="Log (SQLite)"
+        DatabaseType="SQLite" ConnectionString="Data Source=|DataDirectory|xxx.db;Cache=Shared" />
   </Items>
 </DatabaseSettings>
 ```
 
+`|DataDirectory|` is the folder that holds `Define/`, so the server and the `db` commands open the same file whatever
+their working directory.
+
 ## DbCategorySettings.xml — which tables belong to which category/DB
 
-The seeder iterates over this file to create tables. Adding a table = a new `TableSchema` file + one `TableItem` here.
+`db upgrade` builds the tables this file registers. The file written on the first run registers every framework table
+under its category (`src/Polhem.Definition/Defaults/DbCategorySettings.xml`); **keep those entries**, since sign-in reads
+tables in both `common` and `company`. Adding a table = a new `TableSchema` file + one `TableItem` in its category.
 `CategoryId` values are `common` / `company` / `log`; the rules for which one a table belongs to are in
 `.claude/rules/database.md`.
 
 ```xml
-<?xml version="1.0" encoding="utf-8"?>
-<DbCategorySettings xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <Categories>
-    <DbCategory Id="company" DisplayName="Company Database">
-      <Tables>
-        <!-- <TableItem TableName="ft_xxx" DisplayName="Xxx" /> -->
-      </Tables>
-    </DbCategory>
-  </Categories>
-</DbCategorySettings>
+<DbCategory Id="company" DisplayName="Company database">
+  <Tables>
+    <!-- ... the framework's company tables ... -->
+    <TableItem TableName="ft_xxx" DisplayName="Xxx" />
+  </Tables>
+</DbCategory>
 ```
 
 ## ProgramSettings.xml — the progId registry (server side)
@@ -95,7 +104,10 @@ out to get the framework default.
     <ProgramItem ProgId="System" DisplayName="System" />
     <ProgramItem ProgId="Game" DisplayName="Game"
         BusinessObject="Xxx.Server.BusinessObjects.GameBO, Xxx.Server" />
-    <!-- No BusinessObject → FormBusinessObject (definition-driven CRUD) -->
+    <!-- No BusinessObject → FormBusinessObject (definition-driven CRUD). A form declares the actions it offers in
+         Actions, and without them every call on it is refused. These two forms come with the framework's defaults. -->
+    <ProgramItem ProgId="Department" DisplayName="Department" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Employee" DisplayName="Employee" Actions="Create Read Update Delete" />
   </Items>
 </ProgramSettings>
 ```
@@ -114,10 +126,10 @@ header comment.
 ## TableSchema/
 
 The physical DB schema, in one folder per category:
-- `TableSchema/common/st_cache_notify.TableSchema.xml`, `st_session.TableSchema.xml`, `st_user.TableSchema.xml` (do
-  not hand-write them: on first startup `Defaults.MaterializeTo` writes them out from the framework's embedded
-  defaults. **Commit them once written**; from then on the app's copies are authoritative, and skip-if-exists will not
-  overwrite them again)
+- `TableSchema/common/`, `company/` and `log/` `st_*.TableSchema.xml` — the framework's tables, for example
+  `common/st_company` and `company/st_user`. Do not hand-write them: `AddPolhemBackend` writes them out from the
+  framework's embedded defaults on the first run. **Commit them once written**; from then on the app's copies are
+  authoritative, and they are not overwritten again
 - `TableSchema/company/ft_xxx.TableSchema.xml` (your business tables; the folder name equals the CategoryId)
 
 Each file defines `<Fields>` (`<DbField FieldName DbType Length>`) and `<Indexes>` (`<DbTableIndex>`). Polhem
@@ -126,13 +138,16 @@ business code, unique `uk_`), `sys_name`. A foreign key is a `*_rowid` Guid colu
 placeholder in an index name = the table name. The framework's reserved table names and progIds are listed in
 `docs/en/reference/framework-reserved-names.md`.
 
-> **dev runs without business tables**: as long as the `common` DB and the framework tables above exist,
-> `System.Ping` / `Login` and BOs that return in-memory/seed data work. Business tables can be added gradually later.
+> **dev runs without business tables**: `System.Ping` and anonymous actions of a BO that returns in-memory data work as
+> soon as the server starts. `Login` works once the framework's tables exist in the common and the company database and
+> the company and its account are seeded (`db upgrade`, `db seed-admin`). Business tables can be added gradually later.
 
 ## appsettings.json / launchSettings.json
 
-- `appsettings.json`: logging only; **Polhem settings do not go here** (they are in Define + environment variables).
-  Connection strings are in DatabaseSettings.xml.
-- `launchSettings.json`: `applicationUrl` determines the dev port.
+- `appsettings.json`: logging, and the host's own `Polhem:` sections, such as `Polhem:MasterKeySource`
+  (backend-bootstrap.md; the others are in `src/Polhem.Hosting/README.md`). The settings on this page stay in Define,
+  the connection strings in `DatabaseSettings.xml` included.
+- `launchSettings.json`: `applicationUrl` determines the dev port, and `ASPNETCORE_ENVIRONMENT` = `Development` makes
+  `dotnet run` read `appsettings.Development.json`.
 - **The API key is sent by the client** in `X-Api-Key`. Until the deployment issues a key (stored hashed in
   `st_api_key`), any non-empty value passes; `AddPolhemApiKeyGateCheck` logs that state at startup.

@@ -79,7 +79,7 @@ client (`ClientInfo.ApiClient`) and keeps its own signatures.
   connector was before; the in-process one is a small object. The load tests measure any difference.
 - **Blazor component tests stand in for the backend at the transport.** With the factory gone, a test cannot hand a
   component a fake connector; it gives the component a client whose calls go to a fake server
-  (`tests/Polhem.Web.Blazor.Server.UnitTests/FakeApiServer.cs`). The tests now exercise the real connector path.
+  (`tests/Polhem.Web.Blazor.BehaviorTests/FakeApiServer.cs`). The tests now exercise the real connector path.
 - **Breaking for every caller that created connectors itself.** The migration steps are in the release notes.
 
 ## Alternatives considered

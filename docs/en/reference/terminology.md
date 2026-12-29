@@ -36,7 +36,7 @@ This document provides a standard term reference for technical writing, ensuring
 | LowCode | 低程式碼 | Built on `FormSchema` with small overrides extending behavior |
 | AnyCode | 全程式碼 | Fully implemented by the developer, not driven by `FormSchema` |
 | Master-Detail Pattern | 主從資料模式 | A master record (Master) associated with multiple detail records (Detail) |
-| Repository Dual-Track Strategy | Repository 雙軌策略 | CRUD driven by `FormSchema`; reports / batches implemented by BO (AnyCode) |
+| Repository Dual-Track Strategy | Repository 雙軌策略 | CRUD driven by `FormSchema`; reports / batches use hand-written SQL in a custom repository that the BO calls (AnyCode) |
 | N-Tier Architecture | N 層式架構 | Presentation → API → Business Logic → Data Access layered architecture |
 | Clean Architecture | 整潔架構 | Dependency direction from outside in; the core layer does not depend on external frameworks |
 | MVVM | MVVM 模式 | Model-View-ViewModel, used at the UI layer for data binding and state management |
@@ -61,7 +61,7 @@ This document provides a standard term reference for technical writing, ensuring
 | `DbCategory` | 資料庫類別 | A logical database category node, with `Id` ("common" / "company", etc.) and the list of tables it owns |
 | `PathOptions` | 定義檔案路徑選項 | DI-injected options that provide standardized paths for definition files (FormSchema, TableSchema, etc.) |
 | `SessionInfo` | 連線資訊 | Runtime user session state, including AccessToken, UserId, locale, time zone, and `CompanyId` (set at sign-in; a session never changes company) |
-| `CompanyInfo` | 公司資訊 | Metadata describing a company the user may enter for a session: `CompanyId`, `CompanyName`, `CompanyDatabaseId` (the `DatabaseSettings` id used for the `company` category during this session) |
+| `CompanyInfo` | 公司資訊 | Metadata describing a company; a session belongs to the one it signed in to: `CompanyId`, `CompanyName`, `CompanyDatabaseId` (the `DatabaseSettings` id used for the `company` category in the company's sessions) |
 | `DbScope` | 資料庫範疇 | Type-safe enum representing a bo repo's database access intent: `Common` / `Company` / `Log`. Decoupled from `schema.CategoryId` (the string XML attribute) — same three values but the enum is the runtime intent passed to `IRepositoryDatabaseRouter` |
 | `SortField` | 排序欄位 | A single sort field, with field name and direction |
 | `SortFieldCollection` | 排序欄位集合 | A collection of multiple SortFields |
@@ -124,7 +124,7 @@ This document provides a standard term reference for technical writing, ensuring
 | English | 中文 | Description |
 |---------|------|-------------|
 | `IUIControl` | UI 控制項介面 | Interface that controls UI component state by form mode |
-| `ICacheDataSourceProvider` | 快取資料來源提供者介面 | Supplies the database-dependent caches with their data: each method is the load path one cache calls on a miss (session rebuild, company info, role permissions, department tree, audit rules, API keys, API key gate state) |
+| `ICacheDataSourceProvider` | 快取資料來源提供者介面 | Supplies the database-dependent caches with their data: each method is the load path one cache calls on a miss (session rebuild, company info, role permissions, department tree, audit rules, API keys, API key gate state, operator accounts) |
 
 ---
 
@@ -158,7 +158,7 @@ This document provides a standard term reference for technical writing, ensuring
 |---------|------|-------------|
 | `IDataFormRepository` | 資料表單 Repository 介面 | FormSchema-driven CRUD operations (auto-generated SQL) |
 | `IRepositoryDatabaseRouter` | Repository 資料庫路由介面 | Resolves the physical `databaseId` for a given `DbScope` and access token. `Common` / `Log` map to fixed databaseIds; `Company` resolves via `SessionInfo.CompanyId` → `CompanyInfo.CompanyDatabaseId` |
-| `IRepositoryFactory` | Repository 工廠介面 | The single entry point for every repository, on two axes. `CreateFormRepository<T>(accessToken, progId)` resolves the type bound to a progId; `Create<T>(accessToken)` names a framework repository by its interface. Reporting and batch work follow the AnyCode track — the business object writes its own SQL rather than going through a repository |
+| `IRepositoryFactory` | Repository 工廠介面 | The single entry point for every repository, on two axes. `CreateFormRepository<T>(accessToken, progId)` resolves the type bound to a progId; `Create<T>(accessToken)` names a framework repository by its interface. Reporting and batch work follow the AnyCode track — a custom repository deriving from `RepositoryBase` holds the SQL, and the business object calls it |
 
 ---
 
@@ -292,6 +292,10 @@ System field names are the constants of `SysFields` (`Polhem.Definition`). A tab
 | `sys_rowid` | 唯一識別碼 | Globally unique identifier for the row (GUID), filled when a new row is seeded (`FormRowDefaults`) |
 | `sys_master_rowid` | 主檔外鍵 | The master row's `sys_rowid` (used by detail tables), filled when a new detail row is seeded |
 | `sys_company_id` | 公司代號 | Business id of the company the row belongs to, added to every table of a `company` form schema. A form save stamps it with the session's company, and the form's reads, updates and deletes only reach that company's rows |
+| `sys_id` | 編號 | Record number or document number, such as an order number or an employee id |
+| `sys_name` | 名稱 | Name of the record, such as an employee or department name |
+| `sys_insert_user_rowid` | 建立者 | `sys_rowid` of the user who created the row. A naming convention only: the framework neither fills nor filters on it |
+| `sys_update_user_rowid` | 更新者 | `sys_rowid` of the user who last updated the row. A naming convention only: the framework neither fills nor filters on it |
 | `sys_insert_time` | 建立時間 | Row creation timestamp, stamped by the server on save |
 | `sys_update_time` | 更新時間 | Row last update timestamp, stamped by the server on save |
 | `sys_valid_date` | 生效日期 | Effective start date of the row. A naming convention only: the framework neither fills nor filters on it |
@@ -306,8 +310,12 @@ System field names are the constants of `SysFields` (`Polhem.Definition`). A tab
 | `SystemSettings.xml` | 系統設定檔 | Global system parameters |
 | `DatabaseSettings.xml` | 資料庫連線設定檔 | Database connection strings and types |
 | `DbCategorySettings.xml` | 資料庫類別設定檔 | All logical database categories and the tables they contain |
-| `ProgramSettings.xml` | 型別註冊表 | One flat entry per progId, mapping it to the types bound to it. `BusinessObject` binds a `FormBusinessObject` subclass (empty falls back to the framework default); `Repository` binds a `DataFormRepository` subclass (empty falls back likewise, but a name that will not load throws instead of degrading). Holds no per-program parameters, and no menu — see `MenuSettings.xml`. Server-side only |
+| `ProgramSettings.xml` | 型別註冊表 | One flat entry per progId, mapping it to the types bound to it. `BusinessObject` binds a `FormBusinessObject` subclass (empty falls back to the framework default); `Repository` binds a `DataFormRepository` subclass (empty falls back likewise, but a name that will not load throws instead of degrading). `Actions` lists the actions the program offers; one it does not list is refused whatever the grants say, and an entry without `Actions` offers none. Holds no menu — see `MenuSettings.xml`. Server-side only |
 | `MenuSettings.xml` | 選單定義檔 | The navigation menu: nested `MenuFolder` / `MenuEntry` nodes carrying caption, order and visibility. Each `MenuEntry` points at a progId registered in `ProgramSettings.xml`; `Id` is the node key and is unique across the whole tree |
+| `PermissionModels.xml` | 權限模型定義檔 | The permission models: the programs that belong to each, the actions it can grant and its record-scope strategies |
+| `CurrencySettings.xml` | 幣別設定檔 | Currency master: per-currency decimals and natural minor units |
+| `UnitSettings.xml` | 計量單位設定檔 | Unit-of-measure master: display decimals per unit |
+| `PluginSettings.xml` | 業務 plugin 綁定檔 | Business plugin bindings: which plugins each progId mounts, run in declaration order |
 | `FormSchema.xml` | 表單結構定義檔 | Serialized FormSchema files for each functional program |
 | `FormLayout.xml` | 表單版面配置檔 | Serialized FormLayout files for each functional program |
 | `TableSchema.xml` | 資料表結構檔 | Serialized TableSchema files for each table |

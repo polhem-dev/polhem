@@ -1,7 +1,7 @@
 namespace Polhem.Core.Exceptions
 {
     /// <summary>
-    /// Thrown when a caller cannot enter the requested company — because the company does not
+    /// Thrown when a caller may not work in the requested company — because the company does not
     /// exist, is disabled, or the user has not been granted access to it.
     /// </summary>
     /// <remarks>
@@ -10,11 +10,15 @@ namespace Polhem.Core.Exceptions
     /// error text cannot be used to enumerate valid company identifiers. The JSON-RPC transport
     /// surfaces this via <c>CompanyAccessDenied</c> (HTTP 403 Forbidden
     /// semantics); the client reconstructs it from that code so callers can
-    /// <c>catch (CompanyAccessDeniedException)</c> and route the user back to company selection.
+    /// <c>catch (CompanyAccessDeniedException)</c> and return the user to sign-in.
+    /// </para>
+    /// <para>
+    /// The framework's own <c>Login</c> does not raise it: it answers a company it refuses with the same message as
+    /// a wrong password. The type is there for a host's own code that checks a company the caller names.
     /// </para>
     /// <para>
     /// Distinct from <see cref="ForbiddenException"/>, which is the per-model+action check inside a
-    /// company the caller has already entered.
+    /// company the session signed in to.
     /// </para>
     /// </remarks>
     public sealed class CompanyAccessDeniedException : Exception, ILocalizableMessage

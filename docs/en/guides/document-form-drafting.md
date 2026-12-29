@@ -125,6 +125,9 @@ the import writes when you choose to add the missing fields to the layout.
   they were written.
 - **The tables must exist.** Accept the upgrade DefineEditor offers, or run `db upgrade` yourself
   ([Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)).
+- **A role must hold the form.** The import registers the form with its actions but grants it to nobody, so every call
+  to it is refused. Run `db seed-admin` again for the company to give its `Administrator` role the form, and grant it to
+  other roles in the `Role` form ([Grant roles](../security/permission-authorization.md#3-grant-roles)).
 - **Sign in again to see the menu entry.** A client fetches the menu when it signs in, so one that was already open does
   not show the new entry until it signs in again.
 

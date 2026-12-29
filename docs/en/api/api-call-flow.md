@@ -56,7 +56,7 @@ sequenceDiagram
     participant S as Session store
 
     SC->>SC: Generate an RSA key pair
-    SC->>BO: System.Login (Encoded)<br/>user id, password, client public key
+    SC->>BO: System.Login (Encoded)<br/>company id, user id, password, client public key
     BO->>BO: Check lockout, authenticate
     BO->>KP: GenerateKeyForLogin(new access token)
     KP-->>BO: Session key

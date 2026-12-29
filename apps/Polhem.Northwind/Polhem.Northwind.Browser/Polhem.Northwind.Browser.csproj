@@ -23,7 +23,7 @@
 
   <!-- Release/publish: disable IL trimming. Polhem (de)serializes definition and message types
        by reflection throughout — System.Text.Json (JSON-RPC envelope), XmlSerializer
-       (FormSchema / TableSchema / CommonConfiguration), MessagePack, TypeDescriptor and
+       (FormSchema / TableSchema / CommonConfiguration), TypeDescriptor and
        Assembly.GetType — none of which is source-generated, so the trimmer both emits IL2026
        analysis errors (under TreatWarningsAsErrors) and would strip metadata the reflection
        paths need at runtime. Shipping a trim-safe WASM build requires source-generating those

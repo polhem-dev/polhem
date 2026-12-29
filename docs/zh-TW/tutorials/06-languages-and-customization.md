@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/06-languages-and-customization.md blob: 0e05c2d5a2339ce971a3a1d8e92ca5fa1481094a -->
+<!-- source: en/tutorials/06-languages-and-customization.md blob: a7f0f676b248c3817e3185426f7779b652be2231 -->
 # 多語系與公司客製化
 
 [English](../../en/tutorials/06-languages-and-customization.md)
@@ -78,11 +78,11 @@ sqlite3 northwind.db "UPDATE st_company SET customize_id = 'traders' WHERE sys_i
 dotnet run
 ```
 
-seed 會建立公司 `contoso`，並讓 `admin` 以 `Administrator` 角色進入它。多家公司可以共用同一個代碼，一組公司就是這樣取得相同的客製化。
+seed 會建立公司 `contoso` 與它自己的管理員，名稱同樣是 `admin`，密碼是你在這裡輸入的那一組。一個帳號只屬於一家公司，所以這不是 `northwind` 的 `admin`。多家公司可以共用同一個代碼，一組公司就是這樣取得相同的客製化。
 
 ## 5. 試試看
 
-以繁體中文登入 `northwind`，開啟 **訂單** 並選擇 **新增**：客戶欄位顯示「經銷商」。登出後登入 `contoso`：同一個欄位顯示「客戶」。兩家公司看到的其他標題都相同。
+以繁體中文登入 `northwind`，開啟 **訂單** 並選擇 **新增**：客戶欄位顯示「經銷商」。登出後，以你給 `contoso` 的 `admin` 設定的密碼登入 `contoso`：同一個欄位顯示「客戶」。兩家公司看到的其他標題都相同。
 
 在 `northwind` 儲存空白的訂單。規則訊息仍寫著「客戶」：那是另一個鍵 `Rule.customer_required.Message`，客製化沒有改它。把它也加進客製化的檔案，就能一起改掉。
 

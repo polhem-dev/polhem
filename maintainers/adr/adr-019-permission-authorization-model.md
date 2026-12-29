@@ -9,6 +9,9 @@ through `FormSchema.PermissionModelId`, fixed at development time, gives way to 
 time, and a form with no model is no longer left unchecked. The two-layer enforcement, the record scope and
 `st_role_grant` still hold as described here.
 
+[ADR-071](adr-071-user-accounts-owned-by-a-company.md) moves `st_user` into the company database and binds a session to
+its company at sign-in, so `Login` takes the snapshots that this ADR attributes to `EnterCompany`.
+
 ## Context
 
 Polhem originally had only **authentication** (`Login` / `EnterCompany` from
@@ -161,7 +164,9 @@ with the current code:
   see [ADR-012](adr-012-session-company-context.md) "Implementation evolution".
 - **2026-09-27: The capability resolver moved.** `ElementCapabilityResolver` is now
   `Polhem.Api.Client.Permissions.ElementCapabilityResolver` (`src/Polhem.Api.Client/Permissions/`), so both UI heads
-  can use it; the frontend capability entry above names its location at the time.
+  can use it; the frontend capability entry above names its location at the time. It moved back to
+  `Polhem.UI.Core.Permissions` (`src/Polhem.UI.Core/Permissions/`) on 2026-10-16
+  ([ADR-054](adr-054-front-end-decoupled-from-api-client.md)).
 - **2026-09-27: The action enum is `PermissionActions`.** The `PermissionAction` in a rule's `(PermissionAction,
   ScopeStrategy)` pair above is now the flags enum `PermissionActions`
   (`src/Polhem.Definition/Settings/Permission/PermissionActions.cs`); the pair is otherwise unchanged.
@@ -169,6 +174,11 @@ with the current code:
   a form without a `PermissionModelId` is guarded by the model it is composed into, so the warning above is removed. The
   host now warns about the stored forms that every call refuses because of how they are registered
   (`src/Polhem.Hosting/Registry/RefusedFormWarningService.cs`).
+- **2026-12-21: The snapshots are taken at sign-in.** Under [ADR-071](adr-071-user-accounts-owned-by-a-company.md)
+  `EnterCompany` is gone. `SessionCompanyBinder` (`src/Polhem.Business/Session/SessionCompanyBinder.cs`) writes the
+  roles and the user, employee and department identities when `Login` binds the session, and the capability snapshot
+  travels on `ILoginResponse`, per model (`Capabilities`) and per ProgId (`ProgramCapabilities`). `st_user` is a company
+  table, so `st_employee.user_rowid` links two tables of the same database.
 
 ## References
 

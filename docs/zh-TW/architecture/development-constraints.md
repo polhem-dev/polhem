@@ -1,4 +1,4 @@
-<!-- source: en/architecture/development-constraints.md blob: 15c50303a6c69c8859b718c8181ca30bd792c3a2 -->
+<!-- source: en/architecture/development-constraints.md blob: 6a4ee967668a3cac0dd9a33a302fcaa0830e5c93 -->
 # 開發限制與反模式
 
 [English](../../en/architecture/development-constraints.md) · [← 文件索引](../README.md)
@@ -143,7 +143,7 @@ singleton，一個請求在讀、另一個請求在寫同一個 cached 實例時
 | API 層直接引用 Repository 層（指 `Polhem.Api.Core`、`Polhem.Api.Server`；**不含**組合根 `Polhem.Hosting`，接線各層本就是它的職責） | 違反分層架構 | 透過 Business Object 間接存取 |
 | Business Object 直接建立 `DbConnection` | 繞過連線管理與日誌 | 把查詢放進 repository（見下一列）；由 repository 使用 `DbAccess` |
 | BO 引用 `Polhem.Db`（`Polhem.Business.csproj` 無 `Polhem.Db` 的 `ProjectReference`） | BO 是業務邏輯的薄殼，資料存取屬於 Repository | FormSchema-driven CRUD → `IDataFormRepository`；自訂查詢 → 繼承 `RepositoryBase`、由 `CreateDbAccess()` 取得資料庫存取的 repository |
-| BO 寫死 `databaseId` 字串或直接讀 `SessionInfo.CompanyId` / `SessionInfo.CompanyScope` / `CompanyInfo` | 將 BO 與路由實作耦合；部署設定變更時會壞。同一個 token 同時進入另一家公司時，再讀一次 session 也可能讀到和請求授權時不同的公司（[ADR-063](../../../maintainers/adr/adr-063-one-company-scope-per-request.md)） | 使用 `BusinessObject.ResolveDatabaseId(DbScope)`（自訂 bo repo）或 `CreateDataFormRepository(progId)`（FormSchema CRUD）；helper 內部委派給 `IRepositoryDatabaseRouter`，這是單一真相來源。目前的公司請讀 `BusinessObject.CompanyScope` |
+| BO 寫死 `databaseId` 字串或直接讀 `SessionInfo.CompanyId` / `SessionInfo.CompanyScope` / `CompanyInfo` | 將 BO 與路由實作耦合；部署設定變更時會壞。同一個 token 同時登出時，再讀一次 session 也可能得到和請求授權時不同的結果（[ADR-063](../../../maintainers/adr/adr-063-one-company-scope-per-request.md)） | 使用 `BusinessObject.ResolveDatabaseId(DbScope)`（自訂 bo repo）或 `CreateDataFormRepository(progId)`（FormSchema CRUD）；helper 內部委派給 `IRepositoryDatabaseRouter`，這是單一真相來源。目前的公司請讀 `BusinessObject.CompanyScope` |
 | Client 端從 DI 容器解析 Repository 服務 | 僅限 Server 端使用 | 透過 `ApiConnector` 呼叫 API |
 | 跳過 Payload Pipeline 順序 | 破壞加解密一致性 | 維持 Serialize → Compress → Encrypt |
 | 在 BO 中直接回傳 API 型別 | BO 不應依賴 API 序列化格式 | 回傳 BO 型別，由 `ApiOutputConverter` 依命名慣例自動對應 |
@@ -217,7 +217,7 @@ debug 模式開啟時（`SysInfo.IsDebugMode`，由 `CommonConfiguration.IsDebug
 throw new UserMessageException("MyApp.Order.CreditLimit", "Order {0} exceeds the credit limit.", orderNo);
 ```
 
-鍵是完整的語系鍵 `{namespace}.{subKey}`，以第一個點切分；翻譯放在部署語系資源中的該命名空間下。回應離開伺服端之前，executor 會透過 `ILanguageService` 依 session 的文化、沿語系回退鏈查找這個鍵，再以參數格式化譯文。沒有任何文化翻譯這個鍵，或譯文中的佔位符是參數填不滿的，就送出英文文字。伺服端的 `Message` 維持英文，日誌照樣讀得到。框架自己的訊息使用 `PolhemMessages` 下的鍵；表單規則的訊息使用 `{ProgId}.Rule.{RuleId}.Message`。
+鍵是完整的語系鍵 `{namespace}.{subKey}`，以第一個點切分；翻譯放在部署語系資源中的該命名空間下。回應離開伺服端之前，executor 會透過 `ILanguageService` 依 session 的文化（沒有 session 時依請求的 `Accept-Language`）、沿語系回退鏈查找這個鍵，再以參數格式化譯文。沒有任何文化翻譯這個鍵，或譯文中的佔位符是參數填不滿的，就送出英文文字。伺服端的 `Message` 維持英文，日誌照樣讀得到。框架自己的訊息使用 `PolhemMessages` 下的鍵；表單規則的訊息使用 `{ProgId}.Rule.{RuleId}.Message`。
 
 ### Client 端的對應行為
 
@@ -328,7 +328,8 @@ API Request/Response 與 BO Args/Result 型別必須遵守命名慣例，`ApiOut
 
 登入時會寫入重建種子至 `st_session`，`SessionInfoCache` 在快取失效時據以重建。由此衍生以下限制：
 
-- **種子不是快照。** 它只存無法再推導的值——使用者、到期、公司。資料列以 access token 的
+- **種子不是快照。** 它只存無法再推導的值——帳號、到期、登入的公司與擁有該帳號的公司，
+  以及把 session 綁定到帳號密碼的戳記。維運人員的 session 存的是維運帳號與它的戳記，沒有公司。資料列以 access token 的
   SHA-256 雜湊查找，token 本身不儲存。角色、客製代碼、record scope 一律於每次重建重算。**不要把可推導的狀態加進 `SessionUser`**：存進去的值就不再
   跟隨來源變動，登入後被撤銷的權限會殘留在該份副本裡。
 - **重建需搭配「能取回 session 金鑰」的 provider。** `DerivedApiEncryptionKeyProvider`（預設）與

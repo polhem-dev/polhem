@@ -115,5 +115,22 @@ grep -rnE "Bee\.|Bee[A-Z]|BEE_|BEE[0-9]{4}|dotnet[- ]bee|bee-(dynamic|form|login
   an old record read the same; only `GetDeclaredFieldDbType()` returns `null` for its columns.
 - **DefineEditor starts with fresh settings.** Its settings folder under the user's application data folder is now
   `Polhem.DefineEditor` instead of `Bee.DefineEditor`. Copy the old folder to keep recent files and preferences.
-- **Table names are unchanged.** The framework tables keep their `st_` names. Apart from the log column above, no
-  schema change needs a data migration.
+- **Table names are unchanged in 1.0.0.** The framework tables keep their `st_` names, and apart from the log column
+  above, no schema change of 1.0.0 needs a data migration. Later versions do change tables; see the next section.
+
+## After 1.0.0
+
+This page describes the switch to Polhem 1.0.0. Moving to a later version also takes the migration steps of every version
+in between, which the release notes linked from the [CHANGELOG](../../../CHANGELOG.md) describe. These decide whether
+anyone can sign in and use the migrated application:
+
+- **Accounts live in the company database.** `st_user` is a table of each company database, and an account belongs to one
+  company. Accounts in the `st_user` and `st_user_company` tables of the common database are not read, and nothing moves
+  them: create the first account of each company with `db seed-admin`, and the others in the `User` form
+  ([1.17.0](../changelogs/1.17.0.md#accounts-live-in-the-company-database)).
+- **Every form is registered and granted.** A form needs a `ProgramItem` with its `Actions` in `ProgramSettings.xml`, and
+  a role that holds the form's permission model
+  ([1.17.0](../changelogs/1.17.0.md#every-form-is-guarded-through-its-permission-model)).
+- **Every company belongs to a tenant.** Your own `DbCategorySettings.xml` must register `st_tenant` and `st_operator`
+  under `common`; `db upgrade` then creates the tables and gives each company a tenant
+  ([1.18.0](../changelogs/1.18.0.md#every-company-belongs-to-a-tenant)).

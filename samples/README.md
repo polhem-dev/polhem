@@ -2,7 +2,7 @@
 
 **English** | [繁體中文](README.zh-TW.md)
 
-One control demo center per UI framework. Each runs without a backend or sign-in, and both use the same topics, cases and sample data, so the same control behavior has a matching example in each. A future UI package gets its own demo center when it is added.
+One control demo center per UI framework. Each runs without a backend or sign-in, and they share most of their topics, cases and sample data, so the same control behavior usually has a matching example in each. A future UI package gets its own demo center when it is added.
 
 | Project | UI package | Run it |
 |---------|------------|--------|

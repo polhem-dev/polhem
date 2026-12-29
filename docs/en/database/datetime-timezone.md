@@ -28,7 +28,7 @@ configure a user's zone.
 | Does a `DateTime` sent by a client reach the database? | No. New rows are filled in by the server, modified and deleted rows keep their stored values, and `sys_insert_time` / `sys_update_time` are stamped by the framework. See §2. |
 | Which columns convert? | Those whose CLR type is `DateTime` and that are not marked `Date`. A calendar-day column carrying the `Date` marker does not convert; an unmarked one is converted as an instant. See §3. |
 | What about strongly typed properties and `Parameters`? | Neither direction converts them. They are always UTC, and the caller is responsible (for example `ExpiredAt`, `FromUtc` / `ToUtc`). |
-| Where does the user's zone come from? | `st_user.time_zone`, carried on the session — never the device's zone. |
+| Where does the user's zone come from? | `st_user.time_zone` (`st_operator.time_zone` for an operator), carried on the session — never the device's zone. |
 | Do my business objects need changing? | No, unless they write hand-rolled SQL that filters on a date, or need to accept a `DateTime` entered by the user. See §3. |
 
 ## 2. What you get without doing anything
@@ -109,7 +109,7 @@ types arrive in the payload, so the client can tell the two apart without extra 
 
 ## 4. Configuring a user's time zone
 
-`st_user.time_zone` holds an IANA id (`Asia/Taipei`, `America/New_York`). Login copies it onto the
+`st_user.time_zone` (`st_operator.time_zone` for an operator) holds an IANA id (`Asia/Taipei`, `America/New_York`). Login copies it onto the
 session and returns it in the login response, and the connector that signed in adopts it for that
 session — so every head, a Blazor Server circuit included, converts with the signed-in user's zone.
 

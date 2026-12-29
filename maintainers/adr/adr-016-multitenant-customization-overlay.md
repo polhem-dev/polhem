@@ -285,6 +285,16 @@ needs to consider the write path, cache invalidation, and the interaction with t
 | `src/Polhem.Api.Client` / `src/Polhem.UI.Core` | `ClientDefineAccess.ClearCache()` / `ClientInfo.ResetDefineCache()` |
 | Tests | Override layer, consumer-side stacking, cross-tenant isolation, short-circuiting, backward compatibility, EnterCompany→CustomizeId, clearing the cache on client switch |
 
+## Implementation evolution
+
+An ADR records the design at the time of the decision. The following are later changes, for readers comparing with
+the current code:
+
+- **2026-12-21: `CustomizeId` is set at sign-in.** [ADR-071](adr-071-user-accounts-owned-by-a-company.md) removed
+  `EnterCompany` and `LeaveCompany`, which this ADR names as the writers of `SessionInfo.CustomizeId`. `Login` binds the
+  session to its only company and sets the value from it (`src/Polhem.Business/Session/SessionCompanyBinder.cs`);
+  `Logout` clears it. A client cache still has to be cleared when the client signs in to another company.
+
 ## Related
 
 - [ADR-012: Session company context model](adr-012-session-company-context.md) — the `CustomizeId` carrier follows its

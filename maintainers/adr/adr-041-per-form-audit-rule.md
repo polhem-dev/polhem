@@ -184,3 +184,13 @@ intercept any method of any model; we do not, and giving up this advantage to "l
   the classification axes are in [ADR-040](adr-040-audit-trail-taxonomy.md); the cross-node invalidation mechanism is
   in [ADR-017](adr-017-db-cache-invalidation.md); the permission model is in
   [ADR-019](adr-019-permission-authorization-model.md).
+
+## Implementation evolution
+
+An ADR records the design at the time of the decision. The following are later changes, for readers comparing with
+the current code:
+
+- **2026-12-18: no form declares a `PermissionModelId`.**
+  [ADR-070](adr-070-permission-models-bound-to-progids-at-run-time.md) decision 4 removed the attribute that decision 7
+  relies on. The maintenance form is a member of the `AuditRule` model in `PermissionModels.xml` instead, and it is not
+  the only guarded form: every registered form belongs to a model, so none can be opened before a role holds its grant.

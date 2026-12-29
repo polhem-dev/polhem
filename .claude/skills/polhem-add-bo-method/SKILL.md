@@ -53,13 +53,14 @@ support a rare child-table query.
 | `SystemBusinessObject` | `Polhem.Definition.SystemActions` | `Ping` / `Login` / `GetDefine` |
 | `FormBusinessObject` | `Polhem.Definition.FormActions` | `GetList` |
 | `AuditLogBusinessObject` | `Polhem.Definition.AuditLogActions` | — |
+| `UserBusinessObject` (a `FormBusinessObject`) | `Polhem.Definition.UserActions` | `ResetUserPassword` |
 | Future axis | `Polhem.Definition.<Axis>Actions` | — |
 
 - The name `SystemActions` is bound to `SystemBusinessObject`. Putting FormBO actions in it
   blurs "which kind of BO handles this action", and clutters IntelliSense
 - Putting a single action into another axis's class to "save a file" → design error
 - A client connector references the constant class of its own axis (`FormApiConnector` uses `FormActions`,
-  not `SystemActions`)
+  not `SystemActions`). The `User` form has no connector of its own, so `FormApiConnector` also carries `UserActions`
 - **The only exception**: `ExecFunc` / `ExecFuncAnonymous` are methods on the base `BusinessObject` and belong to no axis,
   so their constants live in `SystemActions` and every axis references them from there. (There used to be `ExecFuncLocal`
   as well. The BO-side method switched to the `[ExecFuncAccessControl(LocalOnly = true)]` mechanism on
@@ -86,7 +87,9 @@ support a rare child-table query.
 | (12) | Client | `src/Polhem.Api.Client/Connectors/<Axis>ApiConnector.cs` | `<Action>Async`, async only |
 | 13 | Surface sync | `tests/Polhem.Business.UnitTests/BoApiSurfaceTests.cs` + `docs/<lang>/api/api-method-reference.md` | Baseline and reference updated together |
 
-`<Axis>` = `System`, `Form` or `AuditLog` (or a future axis).
+`<Axis>` = `System`, `Form` or `AuditLog` (or a future axis). An action of the `User` axis takes its constant from
+`UserActions` and its method from `src/Polhem.Business/Permission/UserBusinessObject*.cs`; its other files are in the `Form`
+folders.
 
 ## P0 exploration list (read-only, no code changes)
 

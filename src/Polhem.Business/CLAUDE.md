@@ -23,9 +23,10 @@ through `_ctx.BoFactory.CreateXxxBO(...)` and call it?" Yes → put it on the in
 An interface that grows into "the set of all public methods" loses its meaning and adds to the host's customization
 burden.
 
-> **`CreateFormBO` / `CreateSystemBO` having zero callers in `src/` is expected, not dead code.**
+> **`CreateFormBO` having zero callers in `src/` is expected, not dead code.**
 > Inside the framework there is no BO-to-BO scenario (the JSON-RPC dispatcher works by progId and does not know which
-> axis it is); the callers are **the host's business BOs**. The unused-type inventory on 2026-08-12 listed them as
+> axis it is); the callers are **the host's business BOs**. `CreateSystemBO` is called by them as well, and by the
+> `db operator` commands (`DatabaseCommandLine` in `Polhem.Hosting`). The unused-type inventory on 2026-08-12 listed them as
 > cleanup candidates; after checking, they were kept.
 >
 > **Not every axis needs an interface; only axes that "are called by another BO" do.** So `ILogBusinessObject`

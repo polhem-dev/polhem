@@ -69,7 +69,8 @@ to be an action at that level; a method-level attribute on it still wins.
 - The AccessToken is a **GUID**; never use a predictable value
 - Tokens have an **expiry time**; after expiry, re-authentication is required
 - There are no one-time sessions; a short-lived ordinary session is the substitute
-- Session data is stored in the database (`st_session`, `st_user`), not on the client
+- Session data is stored in the database, not on the client: sessions in `st_session` (common), accounts in the
+  company database's `st_user`, or in `st_operator` (common) for deployment operators
 
 ## Payload security pipeline
 

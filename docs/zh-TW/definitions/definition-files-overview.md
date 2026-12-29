@@ -1,4 +1,4 @@
-<!-- source: en/definitions/definition-files-overview.md blob: 6ea49069623f3b717b2583e8af50d86d0ed426aa -->
+<!-- source: en/definitions/definition-files-overview.md blob: cc1ce17ce124c90195fc804d5726a024c6620347 -->
 # 定義檔全景
 
 [English](../../en/definitions/definition-files-overview.md) · [← 文件索引](../README.md)
@@ -21,10 +21,10 @@ Polhem 是定義驅動的：`DefinePath` 下的 XML 不是外掛在應用上的�
 | **TableSchema** | `TableSchema/{categoryId}/{tableName}.TableSchema.xml` | 實體資料表：欄位、型別、長度、可空性、索引 | [Schema 升級](../database/database-schema-upgrade.md) |
 | **FormLayout** | `FormLayout/{layoutId}.FormLayout.xml` | 表單在畫面上如何排版。於設計階段產出——執行階段渲染這份檔案，缺檔即失敗 | [架構總覽](../architecture/architecture-overview.md) |
 | **Language** | `Language/{lang}/{namespace}.Language.xml` | 基底文字的翻譯 —— 標題、列舉項目、規則訊息、選單標題 —— 每個 namespace × 語言一檔 | [租戶客製化](customization.md) |
-| **SystemSettings** | `SystemSettings.xml` | 行程層級設定：主金鑰來源、payload 選項、debug 模式 | [端到端開發指引](../guides/development-cookbook.md) |
+| **SystemSettings** | `SystemSettings.xml` | 行程層級設定：各加密金鑰（以 host 的主金鑰加密保存）、payload 選項、debug 模式 | [端到端開發指引](../guides/development-cookbook.md) |
 | **DatabaseSettings** | `DatabaseSettings.xml` | 實體資料庫與其連線字串 | [資料庫設定指引](../database/database-settings-guide.md) |
 | **DbCategorySettings** | `DbCategorySettings.xml` | 各資料表屬於哪個邏輯分類（`common` / `company` / `log`）。資料庫不列在這裡：`DatabaseSettings` 的每個 `DatabaseItem` 各自標明它承載的分類 | [資料庫設定指引](../database/database-settings-guide.md) |
-| **ProgramSettings** | `ProgramSettings.xml` | 型別註冊表：progId → 綁定其上的商業物件與 Repository。僅供 server 端 | — |
+| **ProgramSettings** | `ProgramSettings.xml` | 型別註冊表：部署提供的每個 progId、它提供的動作，以及綁定其上的商業物件與 Repository。僅供 server 端 | — |
 | **MenuSettings** | `MenuSettings.xml` | 導覽選單：分組、排序、標題與可見性，每個項目指向一個 progId | — |
 | **PermissionModels** | `PermissionModels.xml` | 權限模型 registry：模型、動作與 record scope 策略 | [權限與授權](../security/permission-authorization.md) |
 | **CurrencySettings** | `CurrencySettings.xml` | 幣別主檔：各幣別小數位與自然最小單位 | [端到端開發指引](../guides/development-cookbook.md) |
@@ -53,7 +53,7 @@ Polhem 是定義驅動的：`DefinePath` 下的 XML 不是外掛在應用上的�
 - **對 UI**：`FormLayout` 排列 FormSchema 宣告的欄位；控件直接讀欄位的 metadata（最大長度、清單項目、唯讀、關聯 → lookup）。
 - **對驗證**：計算欄與 `FormRule` 就寫在 FormSchema 內。見 [運算式與規則](expression-rules.md)。標記 `Required="true"` 的欄位由伺服端強制：`FormBusinessObject.Save` 會拒絕讓該欄位留空的新增或修改資料列（主檔與明細皆然），並以使用者語言的欄位標題指出是哪個欄位。檢查在伺服端填入預設值之後、寫入任何資料之前執行。「空」指沒有值、空白文字或空的 GUID；數字、布林與日期一定有值，因為這些欄位是帶預設值的 `NOT NULL`。只檢查會儲存的欄位，因此要讓 lookup 必填，請標記它儲存的鍵值欄位，而不是用來顯示的關聯欄位。Avalonia 的 `FormView` 與 Blazor 的 `FormPage` 在送出儲存前套用同一條規則（`Polhem.Definition` 的 `RequiredFieldCheck`），一次列出所有空白欄位，且不送出儲存。
 
-實務結果是：**一般 CRUD 不需要任何程式碼**。一份 FormSchema、對應的 TableSchema 與 FormLayout，加上一筆 `DbCategorySettings` 登錄，就是一張能用的表單；`MenuSettings` 的一個 `MenuEntry` 讓它出現在選單上。只有要綁定客製的商業物件或 Repository 時才需要 `ProgramSettings` 項目：註冊表沒提到的 progId 會解析為 `FormBusinessObject` 與 `DataFormRepository`（§4）。
+實務結果是：**一般 CRUD 不需要任何程式碼**。一份 FormSchema、對應的 TableSchema 與 FormLayout，加上一筆 `DbCategorySettings` 登錄，以及 `ProgramSettings` 中宣告了 `Actions` 的一個 `ProgramItem`，就定義出一張能用的表單；`MenuSettings` 的一個 `MenuEntry` 讓它出現在選單上。`ProgramSettings` 沒有登記、或沒有宣告 `Actions` 的表單，所有呼叫都會被拒絕；呼叫者的角色都沒有獲得授權的表單也一樣（見[授權角色](../security/permission-authorization.md#3-授權角色)）。這個項目只有在要綁定客製型別時才需要寫 `BusinessObject` 或 `Repository`；不寫時表單使用 `FormBusinessObject` 與 `DataFormRepository`（§4）。
 
 ## 3. 啟動三件組
 
@@ -61,18 +61,18 @@ Polhem 是定義驅動的：`DefinePath` 下的 XML 不是外掛在應用上的�
 
 ```text
 SystemSettings.xml          ──▶ SysInfo.Initialize + AddPolhemPayload
-   （主金鑰、payload）            （行程層級狀態、payload 選項）
+   （加密金鑰、payload）          （行程層級狀態、payload 選項）
         │
         ▼
 DatabaseSettings.xml        ──▶ 實體資料庫 + 連線字串
-   （以 id 被參照）               （密碼用主金鑰解密）
+   （以 id 被參照）               （密碼用 ConfigEncryptionKey 解密）
         │
         ▼
 DbCategorySettings.xml      ──▶ 資料表 → 分類
    （common / company / log）
 ```
 
-`SystemSettings` 必須最先載入，因為它指名的主金鑰正是用來解密 `DatabaseSettings` 內資料庫密碼的東西。完整順序見[端到端開發指引 § 框架初始化順序](../guides/development-cookbook.md#框架初始化順序)；違反順序會壞在哪裡見[開發限制與反模式](../architecture/development-constraints.md)。
+`SystemSettings` 必須最先載入，因為它保存的 `ConfigEncryptionKey` 正是用來解密 `DatabaseSettings` 內資料庫密碼的金鑰。這把金鑰本身也經過加密，由 host 提供的主金鑰解開。完整順序見[端到端開發指引 § 框架初始化順序](../guides/development-cookbook.md#框架初始化順序)；違反順序會壞在哪裡見[開發限制與反模式](../architecture/development-constraints.md)。
 
 ### CategoryId 是 scope 選擇器，不是自由字串
 
@@ -80,37 +80,39 @@ DbCategorySettings.xml      ──▶ 資料表 → 分類
 
 | 分類 | 意義 |
 |------|------|
-| `common` | 跨公司共享的框架表（session、快取通知、使用者） |
-| `company` | 各公司獨立資料 —— **所有業務表都屬於這裡**，應用的組織表亦然 |
+| `common` | 跨公司共享的框架表（session、公司、租戶、維運帳號、API 金鑰、快取通知） |
+| `company` | 各公司獨立資料 —— **所有業務表都屬於這裡**，帳號、角色與應用的組織表亦然 |
 | `log` | 日誌與稽核表 |
 
 表前綴（`st_` / `ft_`）表示這張表**歸誰所有**，分類表示**資料落在哪裡**。兩者是**正交**的軸。見[資料庫設定指引](../database/database-settings-guide.md)與[框架保留命名](../reference/framework-reserved-names.md)。
 
 ## 4. ProgramSettings 是型別註冊表
 
-`ProgramSettings.xml` 把每個 progId 對映到綁定其上的型別，僅此而已。它是**單層攤平**的清單 ——
+`ProgramSettings.xml` 登記部署提供的每個 progId、它提供的動作，以及綁定其上的型別。它是**單層攤平**的清單 ——
 progId 就是鍵，因此全域唯一性由結構本身保證，重複項在載入期即被擋下。
 
 ```xml
 <ProgramSettings>
   <Items>
-    <ProgramItem ProgId="Customer" DisplayName="Customers" />
-    <ProgramItem ProgId="Order" DisplayName="Orders"
+    <ProgramItem ProgId="Customer" DisplayName="Customers" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Order" DisplayName="Orders" Actions="Create Read Update Delete"
                  BusinessObject="MyApp.Server.BusinessObjects.OrderBO, MyApp.Server"
                  Repository="MyApp.Server.Repositories.OrderRepository, MyApp.Server" />
   </Items>
 </ProgramSettings>
 ```
 
+- **`Actions`** → 表單提供的操作。要求其他動作的呼叫會被拒絕，所以沒有 `Actions` 的表單，所有呼叫都會被拒絕。
+  還必須有角色持有該動作（[權限與授權](../security/permission-authorization.md)）。
 - **`BusinessObject` 留空** → 該 progId 解析到框架預設的 `FormBusinessObject`，即純定義驅動的 CRUD。
 - **`BusinessObject` 有值** → 由該型別承接此 progId，用於宣告式表達不了的情況（資料庫查詢、運算式引擎以外的彙總）。
 - **`Repository` 留空** → 框架預設的 `DataFormRepository`，其語句由 FormSchema 產生。
 - **`Repository` 有值** → 由該型別承接，且必須衍生自 `DataFormRepository`，CRUD 表面才完整。BO 端以自己的介面取得它：`CreateFormRepository<IOrderRepository>()`。
 
-兩個屬性彼此獨立 —— 一支程式可以只客製邏輯、只客製資料存取、兩者皆客製，或都不客製。兩者都有值時，
+`BusinessObject` 與 `Repository` 彼此獨立 —— 一支程式可以只客製邏輯、只客製資料存取、兩者皆客製，或都不客製。兩者都有值時，
 它們是同一個 progId 的一對：一支程式、一個商業物件、一個 Repository。
 
-**兩個屬性的失敗策略一致：型別名載不到就直接拋。** 留空不算失敗 —— 那是「沒宣告」，
+**兩者的失敗策略一致：型別名載不到就直接拋。** 留空不算失敗 —— 那是「沒指名型別」，
 維持框架預設，漸進採用因此仍然安全。但**寫了一個名字卻解析不出可用型別**是設定錯誤。
 退回換到的只有「看起來還在跑」：`Order` 設錯會先默默退化成通用行為，而在資料存取那一側，
 更是讓這支程式的讀寫改跑作者刻意替換掉的通用 SQL，故障延後到資料已經錯了的時候才浮現。
@@ -154,18 +156,18 @@ progId 就是鍵，因此全域唯一性由結構本身保證，重複項在載�
 兩者分家的理由來自各自的用途：註冊表由 server 讀、裝的是型別名；選單由 client 讀、裝的是排序、
 標題與可見性。讀者不同、生命週期不同、敏感度也不同 —— 而「型別名不上 wire」正是這個切分的直接結果。
 
-因此在運行中的應用加一張表單，只需修改 XML、零程式碼。
+因此在運行中的應用加一張表單，只需修改 XML、執行 `db upgrade` 並授權給角色，零程式碼。
 
 ## 5. 改了 X 要同步改什麼
 
 | 你改了 | 還要一併更新 |
 |--------|------------|
 | 在 **FormSchema** 加欄位 | 對應 **TableSchema** 的欄位，然後執行 [schema 升級](../database/database-schema-upgrade.md)；要顯示就加進 **FormLayout**；標題的翻譯加進 **Language** |
-| 新增**一張表單** | **FormSchema** + **TableSchema** + **FormLayout** + **DbCategorySettings** 的資料表登錄 + **MenuSettings** 的一個 `MenuEntry`；只有要綁定客製商業物件或 Repository 時才加 **ProgramSettings** 的 `ProgramItem` |
+| 新增**一張表單** | **FormSchema** + **TableSchema** + **FormLayout** + **DbCategorySettings** 的資料表登錄 + **ProgramSettings** 中帶 `Actions` 的 `ProgramItem` + **MenuSettings** 的一個 `MenuEntry`。接著以 `db upgrade` 建立資料表，並把表單授權給角色：對該公司再執行一次 `db seed-admin` 會授權給 `Administrator`（[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)），`Role` 表單則可授權給任何角色 |
 | 新增**一張資料表** | 它的 **TableSchema** 必須放在與 `DbCategorySettings` 分類相符的 `TableSchema/{categoryId}/` 資料夾 —— 資料夾名**就是**分類 |
 | 新增**一個資料庫** | 在 **DatabaseSettings** 加一個 `DatabaseItem`，以 `CategoryId` 標明它承載的分類；公司資料庫透過 `st_company.company_database_id` 指派給該公司 —— 見[資料庫設定指引](../database/database-settings-guide.md) |
 | 改**幣別或單位精度** | **CurrencySettings** / **UnitSettings**；欄位層級的捨入依 `NumberKind`，不是原始欄位型別 |
-| 新增**受權限控管的動作** | **PermissionModels**，接著是相關的 `FormField.ScopeRole` —— 見[權限與授權](../security/permission-authorization.md) |
+| 新增**受權限控管的動作** | **ProgramSettings** 中該表單的 `Actions`，以及 **PermissionModels** 中所屬模型的 `Rules`，接著是相關的 `FormField.ScopeRole` —— 見[權限與授權](../security/permission-authorization.md) |
 
 ## 6. `DefinePath` 與 `Defaults/` scaffold
 

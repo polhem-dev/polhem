@@ -1,4 +1,4 @@
-<!-- source: en/tutorials/01-backend-and-first-form.md blob: c24b6efa78e1169f8c28ea42c6b42cd01e27d6b9 -->
+<!-- source: en/tutorials/01-backend-and-first-form.md blob: d7939e2482769eb5e2c4a3e2326e0d4cea4001d5 -->
 # 後端與第一個表單：類別
 
 [English](../../en/tutorials/01-backend-and-first-form.md)
@@ -77,7 +77,7 @@ dotnet add package Microsoft.Data.Sqlite
 
 [Define/DatabaseSettings.xml](../../../samples/Tutorial/Step01/Define/DatabaseSettings.xml "snippet")
 
-框架把資料分到三種資料庫類別：`common` 放使用者、工作階段與公司，`company` 放業務資料，`log` 放稽核紀錄。正式部署常讓它們各用一個資料庫；這裡三者放在同一個 SQLite 檔。`|DataDirectory|` 代表存放 `Define` 的資料夾，也就是專案資料夾，不論你從哪個資料夾啟動網站。
+框架把資料分到三種資料庫類別：`common` 放工作階段與公司，`company` 放帳號與業務資料，`log` 放稽核紀錄。正式部署常讓它們各用一個資料庫；這裡三者放在同一個 SQLite 檔。`|DataDirectory|` 代表存放 `Define` 的資料夾，也就是專案資料夾，不論你從哪個資料夾啟動網站。
 
 接著建立資料表：
 
@@ -148,7 +148,7 @@ dotnet run -- db seed-admin --company northwind --company-name "Northwind Trader
 [Define/ProgramSettings.xml](../../../samples/Tutorial/Step01/Define/ProgramSettings.xml#programs "snippet")
 
 `Actions` 列出表單提供的動作：這裡是新增、讀取、更新與刪除記錄。要求其他動作的呼叫會被拒絕，呼叫檔案沒有列出的表單也一律拒絕。
-網站第一次啟動時，也會把框架自己的項目（`System`、`AuditLog`、`AuditRule`）加進這個檔案，並在改寫時拿掉檔案的註解。
+網站第一次啟動時，也會把框架自己的項目（`System`、`AuditLog`、`AuditRule`、`PermissionModel`、`Role`、`User`）加進這個檔案，並在改寫時拿掉檔案的註解。
 
 ### 選單
 

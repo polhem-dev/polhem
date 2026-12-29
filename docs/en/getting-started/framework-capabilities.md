@@ -18,14 +18,14 @@ The definition files under `DefinePath` drive the whole application. See [Defini
 | **TableSchema** | The physical table: columns, types, lengths, nullability, indexes |
 | **FormLayout** | How a form is arranged on screen, laying out the fields FormSchema declares |
 | **`IDefineAccess`** | One server-side interface for reading and writing every definition type. Clients read definitions through the API with `ClientDefineAccess` instead |
-| **ProgramSettings** | Type registry mapping each `progId` to its business object and repository. Server-side only |
+| **ProgramSettings** | Type registry: each `progId` the deployment serves, the actions it offers, and its business object and repository. Server-side only |
 | **MenuSettings** | Navigation menu: groups, ordering, captions and visibility, each item pointing at a `progId` |
 | **Startup settings** | SystemSettings is read first (`SystemSettingsLoader`), because its key settings decrypt the database passwords in DatabaseSettings; DbCategorySettings registers which tables belong to each database category |
 | **FormRule** | Declarative pre-save / pre-delete validation, written inside the FormSchema |
 | **Expression engine** | DynamicExpresso evaluates computed fields and rules; `IExpressionEvaluator` keeps the engine swappable. See [Expressions and Rules](../definitions/expression-rules.md) |
 | **Master-detail** | Child tables linked through `sys_master_rowid`, written together in a single `Save` |
 | **Lookup relations** | A field declares its relation target and field mappings; the picker query and value propagation come for free |
-| **List query conditions** | `QueryFields` names the fields a list offers; users add conditions one row at a time in the Avalonia list, and the panel can be hosted in other views. See [List Query Conditions](../guides/list-query-conditions.md) |
+| **List query conditions** | `QueryFields` names the fields a list offers; users add conditions one row at a time in the Avalonia and Blazor lists, and the panel can be hosted in other views. See [List Query Conditions](../guides/list-query-conditions.md) |
 | **PluginSettings** | Which business plugins are attached to each `progId`, each declaring the one stage it runs at, executed in declaration order |
 
 ## 2. Data Access
@@ -54,8 +54,8 @@ See [End-to-End Development Cookbook](../guides/development-cookbook.md) and [AP
 | Mechanism | What it provides |
 |-----------|------------------|
 | **BO axes** | System (framework-wide), Form (one instance per `progId`) and AuditLog (audit queries) |
-| **`FormBusinessObject`** | Default CRUD surface: `GetList`, `GetData`, `GetNewData`, `Save`, `Delete`, `GetLookup` |
-| **`IBusinessObjectFactory`** | Resolves a business object by `progId`, falling back to the framework default when none is registered |
+| **`FormBusinessObject`** | Default CRUD surface: `GetList`, `GetData`, `GetNewData`, `Save`, `Delete`, `GetLookup`, and `FieldValueChange` for a field that asks the server when its value changes |
+| **`IBusinessObjectFactory`** | Resolves a business object by `progId`, falling back to the framework default when none is bound. The fallback does not open the form: a `progId` that ProgramSettings does not register with its `Actions` is refused for every CRUD call |
 | **ExecFunc** | Generic dispatch for host-defined methods called by name, with an anonymous variant for flows such as self-registration |
 | **`FormBusinessPlugin`** | Hook points around the save and delete pipeline; one class binds to one stage, chained in declaration order |
 | **GlobalEvents** | Process-wide events; today `DatabaseSettingsChanged`, raised when the database settings are reloaded, which the connection manager listens to |
@@ -81,11 +81,12 @@ See [JSON-RPC Frontend Integration](../api/jsonrpc-frontend-integration.md) and 
 | Mechanism | What it provides |
 |-----------|------------------|
 | **Session and access token** | GUID tokens with an expiry; `st_session` keeps the session state under a hash of the token (`AccessTokenHasher`), never the token itself |
-| **Login** | Credential verification returning an access token and the session's API encryption key |
+| **Login** | Verifies a company, user id and password, and returns an access token for that company and the session's API encryption key |
 | **CreateSession** | Issues a token for a given user *without* verifying credentials, for trusted background jobs; local calls without an access token only, and only for the accounts the host lists |
 | **Login attempt tracking** | The default `LoginAttemptTracker` locks an account for a while after repeated failed sign-ins; a host can register its own `ILoginAttemptTracker` |
 | **API keys** | Identify the calling application, not the user: only the hash is stored, the plaintext is returned once, and keys can be disabled or expired. See [API Key Management](../security/api-key-management.md) |
-| **Deployment authorization** | Governs installation assets (API keys, the database anomaly log) separately from any company permission; only a deployment operator holds it, an account in common that signs in with `OperatorLogin` and belongs to no company. The host manages these accounts with `db operator` |
+| **Deployment authorization** | Governs what belongs to the installation (API keys, the database anomaly log, the sign-in and API anomaly logs across companies, operator accounts, definitions, database upgrades, companies and tenants) separately from any company permission; only a deployment operator holds it, an account in common that signs in with `OperatorLogin` and belongs to no company. The host manages these accounts with `db operator` |
+| **Operator console** | Pages of the Avalonia and Blazor shells where an operator manages companies, tenants and API keys and reads the logs of the installation |
 
 ## 6. Security and Cryptography
 
@@ -107,6 +108,7 @@ See [Permission & Authorization](../security/permission-authorization.md).
 | **Two-layer model** | An action gate decides whether an operation is allowed; record scope decides which rows are visible |
 | **PermissionModels** | Registry of permission models, their actions and their record-scope strategies |
 | **Role and grant tables** | `st_role`, `st_role_grant` and `st_user_role` carry roles and their grants |
+| **Administration forms** | The `User`, `Role` and `PermissionModel` forms let each company maintain its own accounts, roles and permission models at run time |
 | **`FormField.ScopeRole`** | Marks the scoping column; reads are filtered automatically and writes re-query authoritatively on the server |
 | **Field capability resolution** | `ElementCapabilityResolver` turns permissions into per-field readable / writable / hidden states for the UI |
 

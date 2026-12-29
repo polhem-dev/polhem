@@ -61,7 +61,7 @@ Authorization: Bearer <access-token>     // omit for anonymous calls
   "method": "System.Login",
   "params": {
     "format": 0,
-    "value": { "userId": "demo", "password": "demo", "clientPublicKey": "" }
+    "value": { "companyId": "c001", "userId": "demo", "password": "demo", "clientPublicKey": "" }
   },
   "id": "<uuid>"
 }
@@ -87,13 +87,17 @@ Authorization: Bearer <access-token>     // omit for anonymous calls
       "userId": "demo",
       "userName": "Demo User",
       "timeZone": "Asia/Taipei",
-      "culture": "en-US"
+      "culture": "en-US",
+      "company": { "companyId": "c001", "companyName": "Demo Company" }
     },
     "type": ""
   },
   "id": "<echoed>"
 }
 ```
+
+The example is abridged: `company` has more members, and the value also carries `capabilities`,
+`programCapabilities`, `userRowId` and `employeeRowId`.
 
 ### Response — error
 
@@ -110,7 +114,8 @@ Authorization: Bearer <access-token>     // omit for anonymous calls
 
 Mutually exclusive: a response carries **either** `result` **or** `error`, never both. A framework
 message such as this one is translated before it leaves the server: into the session's culture, or,
-for a call with no session such as a failed sign-in, into the deployment's default language.
+for a call with no session such as a failed sign-in, into the language of its `Accept-Language` header,
+or the deployment's default language when the header names none the server knows.
 
 ### Why JS does not need `params.type`
 
@@ -234,9 +239,9 @@ The complete catalog (with `[ApiAccessControl]` per method) lives at
 browser can call:
 
 - **Protection.** A Plain call reaches only methods whose protection is `Public`. `Encoded` methods
-  need an Encoded or Encrypted body, and `Encrypted` methods (the audit-log queries and API key
-  management) need an Encrypted one — the JSON codec path described above. `LocalOnly` methods
-  (such as `System.CreateSession` and `System.SaveDefine`) refuse every remote call, whatever the
+  need an Encoded or Encrypted body, and `Encrypted` methods (the audit-log queries, the management
+  of API keys, companies and tenants, and `System.ChangeOperatorPassword`) need an Encrypted one — the JSON
+  codec path described above. `LocalOnly` methods (such as `System.CreateSession` and `System.SaveDefine`) refuse every remote call, whatever the
   format.
 - **Auth.** `Anonymous` methods need no token; `Authenticated` ones do.
 
@@ -244,10 +249,10 @@ The `Public` methods, which a Plain client can call:
 
 | Category | Methods |
 |----------|---------|
-| Anonymous | `System.Ping`, `System.GetCommonConfiguration`, `System.Login`, `<ProgId>.ExecFuncAnonymous` |
+| Anonymous | `System.Ping`, `System.GetCommonConfiguration`, `System.Login`, `System.OperatorLogin`, `<ProgId>.ExecFuncAnonymous` |
 | Authenticated — Session | `System.Logout`, `System.GetDepartmentTree` |
 | Authenticated — Definition | `System.GetDefine`, `System.GetFormSchema`, `System.GetFormLayout`, `System.GetLanguage`, `System.GetCustomizeFormLayout`, `System.GetCustomizeLanguage` |
-| Authenticated — Form | `<ProgId>.GetList`, `GetLookup`, `GetNewData`, `GetData`, `Save`, `Delete`, `FieldValueChange`, `ExecFunc` |
+| Authenticated — Form | `<ProgId>.GetList`, `GetLookup`, `GetNewData`, `GetData`, `Save`, `Delete`, `FieldValueChange`, `GetUserQueries`, `SaveUserQuery`, `DeleteUserQuery`, `SetDefaultUserQuery`, `ExecFunc` |
 
 **Definitions arrive as XML**
 
@@ -297,7 +302,7 @@ larger than it accepts. Up to 1.1.0 a response also echoed the method name in a 
 | `-32603` | `InternalError` | Unhandled server-side exception (`-32000` up to 1.1.0). An `Encrypted` payload that fails authentication lands here too, so a client whose payload version does not match the server's sees it on every `Encrypted` call | Not user-facing. The message is "Internal server error" unless the server runs in debug mode. When every `Encrypted` call fails this way and other formats work, check that the client and the server are on matching versions |
 | `-32001` | `Unauthorized` | The method needs a signed-in caller and the access token is missing, unknown or expired | Sign in again |
 | `-32002` | `CompanyNotEntered` | Method needs company context and the session has none | Sign in again with `System.Login` |
-| `-32003` | `CompanyAccessDenied` | The company does not exist or the user has no rights to it | Display denial, switch company |
+| `-32003` | `CompanyAccessDenied` | Application code refused access to a company by throwing `CompanyAccessDeniedException`. The framework does not raise it: a sign-in to a company that does not exist or that the account may not enter answers `-32099` with "Invalid username or password." | Display denial; to work in another company, sign in to it with `System.Login` |
 | `-32004` | `PermissionDenied` | Authenticated but no rights for this model/action | Display denial |
 | `-32005` | `ReplayRejected` | The wire frame is missing, unreadable, repeats a sequence number, or its timestamp is outside the accepted window | Retrying the same frame will not help; check the client clock |
 | `-32099` | `UserMessage` | A business-rule violation (validation, domain rule) with a message written for the end user; also a refused call such as a Plain call to an `Encrypted` method or a remote call to a `LocalOnly` one, which carries a fixed generic message ("Access denied.", "The request is not valid.") while the real reason is logged on the server | Display `message` to user |

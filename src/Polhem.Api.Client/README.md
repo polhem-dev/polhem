@@ -31,11 +31,12 @@ var data = await client.Form("Employee").GetDataAsync(rowId);
 
 - `SystemApiConnector` -- system operations: sign-in to a company and sign-out, session creation, `InitializeAsync`
   (environment bootstrap), definition reads and saves (`GetDefineAsync` / `SaveDefineAsync` and typed variants
-  such as `GetFormSchemaAsync`), API key management and `ExecFuncAsync`. The full list is the class itself.
+  such as `GetFormSchemaAsync`), API key management, password change, the management of operators, companies and
+  tenants, and `ExecFuncAsync`. The full list is the class itself.
 - `FormApiConnector` -- bound to one `ProgId`: `GetListAsync`, `GetDataAsync`, `GetNewDataAsync`, `SaveAsync`,
   `DeleteAsync`, `GetLookupAsync`, `FieldValueChangeAsync`, `ExecFuncAsync` and `ExecFuncAnonymousAsync`. It implements
-  `Polhem.Api.Contracts.Form.IFormApiConnector` and `IFieldValueChangeConnector`, the contracts the front ends depend
-  on: its public methods return the concrete messages, and the contract members forward to them.
+  `IFormApiConnector`, `IFieldValueChangeConnector`, `IUserQueryConnector`, `IUserPasswordConnector` and
+  `IGroupAccessConnector` of `Polhem.Api.Contracts.Form`, the contracts the front ends depend on: its public methods return the concrete messages, and the contract members forward to them.
 - `AuditLogApiConnector` -- reads the audit and anomaly logs.
 - Every action method is asynchronous, carries the `Async` suffix and takes a trailing `CancellationToken`.
   All connectors share the payload pipeline (encoding, compression, encryption) of `ApiConnector`.

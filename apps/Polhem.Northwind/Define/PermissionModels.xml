@@ -7,11 +7,12 @@
   - OrderClerk (demo, demo-tw, and asia in the subsidiary) holds every action on every model.
   - OrderViewer (demo-ro) holds Read on Order and on the master data and organization forms
     (Category, Supplier, Customer, Shipper, Department, Employee), nothing on Product and nothing on
-    AuditRule. So the front ends hide New, Edit, Save and Delete for demo-ro, let it open an
+    the Administration forms (AuditRule, PermissionModel, User, Role). So the front ends hide New, Edit, Save and Delete for demo-ro, let it open an
     order's customer read-only, and refuse to open an order line's product.
 
-  AuditRule is the framework's own model (src/Polhem.Definition/Defaults/PermissionModels.xml), kept
-  here because this file replaces the shipped one. Every action reads every row (Scope All): the
+  AuditRule, PermissionModel, User, Role, Department and Employee are the framework's own models
+  (src/Polhem.Definition/Defaults/PermissionModels.xml), kept here because this file replaces the
+  shipped one. Every action reads every row (Scope All): the
   demo shows the action gate, not record scope.
 -->
 <PermissionModels xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">

@@ -1,4 +1,4 @@
-<!-- source: en/api/api-call-flow.md blob: 6f18c6f2725c93894e2882038162b99dab0ad9e3 -->
+<!-- source: en/api/api-call-flow.md blob: 763d5720ef79ccf9036eee1faa0da5bc339bc480 -->
 # 一次 API 呼叫的處理流程
 
 [English](../../en/api/api-call-flow.md) · [← 文件索引](../README.md)
@@ -51,7 +51,7 @@ sequenceDiagram
     participant S as Session 儲存
 
     SC->>SC: 產生 RSA 金鑰對
-    SC->>BO: System.Login（Encoded）<br/>帳號、密碼、用戶端公鑰
+    SC->>BO: System.Login（Encoded）<br/>公司代號、帳號、密碼、用戶端公鑰
     BO->>BO: 檢查鎖定、驗證帳密
     BO->>KP: GenerateKeyForLogin(新的 access token)
     KP-->>BO: Session 金鑰

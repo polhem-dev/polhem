@@ -182,7 +182,7 @@ are refused with the reason, and a stored grant lets nobody in.
 
 ## Axis: Audit Log (`AuditLogBusinessObject`)
 
-Read-only queries over the `st_log_*` audit tables (the *read* side of the audit trail; the write side is the side-effects below). Dispatched as `AuditLog.<action>`. The company-scoped actions are gated behind the `AuditLog` permission model (a `Read` grant is required) so a general user cannot read another's trail, and results are scoped to the caller's current company. The two database anomaly actions carry no company and require deployment authorization (`IDeploymentAuthorizationService`) instead, for local calls too; the framework currently grants it to no session.
+Read-only queries over the `st_log_*` audit tables (the *read* side of the audit trail; the write side is the side-effects below). Dispatched as `AuditLog.<action>`. The company-scoped actions are gated behind the `AuditLog` permission model (a `Read` grant is required) so a general user cannot read another's trail, and results are scoped to the caller's current company. `GetDbAnomalyLog`, `GetDbAnomalySummary`, `GetCrossCompanyLoginLog`, `GetCrossCompanyApiAnomalyLog` and `GetAuditCompanies` are not scoped to a company and require deployment authorization (`IDeploymentAuthorizationService`) instead, for local calls too; the framework grants it only to an operator's session (`System.OperatorLogin`).
 
 The change axis uses a **list / detail** split: `GetChangeLog` returns lightweight event *headers* (paged `DataTable`, no DiffGram); the DiffGram is restored on demand per event via `GetChangeDetail`.
 
@@ -208,10 +208,13 @@ When the corresponding `AuditLogOptions` category is enabled (opt-in, off by def
 | Method | Log table | Recorded |
 |--------|-----------|----------|
 | `System.Login` / `System.Logout` | `st_log_login` | Login success / failure / lockout / logout |
+| `System.OperatorLogin` | `st_log_login` | Operator sign-in success / failure / lockout, with `*` as the company |
 | `System.CreateSession` | `st_log_login` | `ServiceSessionCreated` for an issued session; `LoginFailed`, with source `System.CreateSession` and the reason, for a local call refused because it carries an access token, or because the account is not listed, does not exist or may not work in the company. A refusal names the requested account; `token_fingerprint` identifies the token the caller used |
 | `Form.Save` | `st_log_change` | Data change (DataSet DiffGram before/after) |
 | `Form.Delete` | `st_log_change` | Delete with the deleted record's before-image |
 | `System.ChangePassword` | `st_log_change`, `st_log_login` | The change, with the login id and never the password, always recorded and marked sensitive; `LoginFailed` or `LockedOut` for a wrong current password |
+| `System.ChangeOperatorPassword` | `st_log_change`, `st_log_login` | The change, with the operator id and never the password, recorded as a deployment operation (next row); `LoginFailed` or `LockedOut` for a wrong current password |
+| Deployment operations of `System`: `CreateApiKey`, `SetApiKeyEnabled`, `SetApiKeyExpiry`, `AddCompany`, `RenameCompany`, `SetCompanyEnabled`, `AddTenant`, `RenameTenant`, `SetTenantHeadCompany`, `SetCompanyTenant`, `AddOperator`, `DisableOperator`, `ResetOperatorPassword`, `SaveCustomizePluginSettings` | `st_log_change` | The operation and the values it set, never a password or an API key's secret, marked sensitive. Recorded whenever `AuditLogOptions.Enabled` is on, even with `ChangeEnabled` off |
 | `User.ResetUserPassword` | `st_log_change` | The reset, with the login id and never the password, always recorded and marked sensitive. A save of the `User` form is recorded the same way |
 | `User.SetCompanyAccess`, `User.SetGroupAccountEnabled` | `st_log_change` | One entry for each company an account was let into or shut out of, and one for an access turned on or off, with the login id. Always recorded and marked sensitive |
 | `Form.GetData` | `st_log_access` | Record view (who viewed which record) |

@@ -13,13 +13,13 @@
 - **定義驅動的 CRUD** —— `FormSchema` 是唯一真實來源，同時驅動 UI 表單、清單檢視、資料庫表與驗證面。
 - **零程式碼的跨表 lookup** —— XML 裡一個關連欄位加上欄位對應，就得到挑選對話框、外鍵、以及反正規化的顯示欄（重載時由 server JOIN 重算）。
 - **Master-detail 單據** —— 訂單帶一個明細表格，每列可挑選商品，整筆一次儲存、一次重載。
-- **宣告式規則，其餘交給一個業務邏輯物件** —— 訂單的必填欄位與每列金額宣告在它的 `FormSchema`；單據編號、狀態轉移、至少一筆明細的檢查與訂單總額是全應用**唯一**的 C# 業務邏輯，集中在一個 `OrderBO`。下方對照表精確標示哪些行為屬定義、哪些屬框架、哪些屬應用程式碼。
+- **宣告式規則，其餘交給一個業務邏輯物件** —— 訂單的必填欄位、至少一筆明細的檢查、每列金額與訂單總額宣告在它的 `FormSchema`；單據編號、狀態轉移、建立者與庫存警告是全應用**唯一**的 C# 業務邏輯，集中在一個 `OrderBO`。下方對照表精確標示哪些行為屬定義、哪些屬框架、哪些屬應用程式碼。
 - **框架系統表（`st_`）與業務表（`ft_`）並存** —— `Employee` / `Department` 是應用沿用並擴充的框架表；`Customer` / `Product` / `Order` 是應用自定義的業務表。
 - **在地化標題與租戶客製層** —— 訂單表單的 zh-TW 標題來自語系資源，客製層再改掉其中兩個、其餘照樣繼承。兩者都是定義檔，都不是程式碼。
 - **欄位異動時詢問伺服器** —— 在訂單明細挑選商品時會呼叫訂單的業務物件（`ValueChangeCallback`），帶回商品目前的單價，這個欄位查詢視窗並不顯示；修改數量時，超過庫存會出現警告。
 - **公司集團** —— `northwind` 是總公司，讓它的兩個帳號進入子公司 `nwasia`；子公司共用公司資料庫，但有自己的資料。
 - **誰建立了訂單** —— 訂單清單與表單顯示建立者的姓名，從帳號關聯而來；建立者由伺服器記錄，用戶端送來的值一律不採用。
-- **前端會依循的權限** —— 每張表單都綁定一個同名的權限模型；`demo-ro` 帳號只能讀取，也不能開啟產品與稽核規則，所以每個 head 都會對它隱藏 New、Save、Delete，並以唯讀開啟資料，而後端照樣會拒絕這些呼叫。
+- **前端會依循的權限** —— 每張表單都綁定一個同名的權限模型；`demo-ro` 帳號只能讀取，也不能開啟產品與 Administration 下的表單，所以每個 head 都會對它隱藏 New、Save、Delete，並以唯讀開啟資料，而後端照樣會拒絕這些呼叫。
 - **開啟關聯資料** —— 在唯讀的訂單上雙擊客戶或明細的產品，會在對話框中以唯讀方式開啟那筆資料。`demo-ro` 不能讀取產品，所以開產品時會看到拒絕訊息，也不會送出任何請求。
 - **一個後端、兩個 host** —— 業務物件、Repository 與種子資料放在一個類別庫裡，JSON-RPC server 與 Blazor Server head 都執行它，使用同一份定義與同一個資料庫。
 
@@ -66,10 +66,10 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Desktop
 |---|---|---|---|
 | `demo` | `demo` | `en-US` | 英文標題與格式 |
 | `demo-tw` | `demo` | `zh-TW` | 繁體中文標題（含租戶客製過的那兩個）與格式 |
-| `demo-ro` | `demo` | `en-US` | 同一份資料，但全部唯讀（New、Save、Delete 都隱藏），也不能開啟產品與稽核規則 |
+| `demo-ro` | `demo` | `en-US` | 同一份資料，但全部唯讀（New、Save、Delete 都隱藏），也不能開啟產品與 Administration 下的表單 |
 | `asia` | `demo` | `en-US` | 只能進入子公司 `nwasia`；登入時把公司改成 `nwasia` |
 
-前三個帳號屬於總公司 `northwind`（登入畫面已預先填好），在那裡看到同一份資料；子公司的說明見[公司集團](#公司集團)。session 的語言取自帳號（`st_user.culture`），不看作業系統。[Blazor Server](#網頁前端blazor-server) 與 [Blazor WebAssembly](#網頁前端blazor-webassembly) head 是例外：它們的畫面跟隨登入畫面的語言切換。`demo` 與 `demo-tw` 擁有 `OrderClerk` 角色，可對每張表單做任何操作；`demo-ro` 擁有 `OrderViewer`，只能讀取訂單、類別、供應商、客戶、貨運商、部門與員工，其他都不行（`Define/PermissionModels.xml`，種子寫入 `st_role`、`st_role_grant`、`st_user_role`）。這三張表每次啟動都會補上缺少的資料列，所以後續版本新增的授權也會寫進既有的 `northwind.db`。每個帳號也各自連到一位員工（`st_employee.user_rowid`）：`demo` 連到 Nancy Davolio、`demo-tw` 連到 Andrew Fuller、`demo-ro` 連到 Janet Leverling，所以在查詢窗格對訂單的業務員選**我**，會列出該帳號自己的訂單。在 `nwasia`，`demo`、`demo-tw` 與 `asia` 擁有 `OrderClerk`，`asia` 連到員工 `A001`。種子只在帳號還沒有連結、而且該員工沒有連到既有使用者時才寫入。
+前三個帳號屬於總公司 `northwind`（登入畫面已預先填好），在那裡看到同一份資料；子公司的說明見[公司集團](#公司集團)。session 的語言取自帳號（`st_user.culture`），不看作業系統。[Blazor Server](#網頁前端blazor-server) 與 [Blazor WebAssembly](#網頁前端blazor-webassembly) head 是例外：它們的畫面跟隨登入畫面的語言切換。`demo` 與 `demo-tw` 擁有 `OrderClerk` 角色，可對每張表單做任何操作；`demo-ro` 擁有 `OrderViewer`，只能讀取訂單、類別、供應商、客戶、貨運商、部門與員工，其他都不行。權限模型由 `Define/PermissionModels.xml` 宣告；角色、角色的授權與擁有者則在 `Polhem.Northwind.Backend/SeedData/` 的 `Role.json`、`RoleGrant.json`、`UserRole.json`，由種子寫入 `st_role`、`st_role_grant`、`st_user_role`。這三張表每次啟動都會補上缺少的資料列，所以後續版本新增的授權也會寫進既有的 `northwind.db`。每個帳號也各自連到一位員工（`st_employee.user_rowid`）：`demo` 連到 Nancy Davolio、`demo-tw` 連到 Andrew Fuller、`demo-ro` 連到 Janet Leverling，所以在查詢窗格對訂單的業務員選**我**，會列出該帳號自己的訂單。在 `nwasia`，`demo`、`demo-tw` 與 `asia` 擁有 `OrderClerk`，`asia` 連到員工 `A001`。種子只在帳號還沒有連結、而且該員工沒有連到既有使用者時才寫入。
 
 ### 網頁前端（Avalonia WASM）
 
@@ -223,6 +223,9 @@ manifest 已開 dev 明文 HTTP。在 **iOS 模擬器**則用 `http://localhost:
 | Employees | `Employee` | `st_employee` | 框架系統 + 擴充 | 框架欄位 + `title` / `hire_date`；`dept` lookup 一併帶出部門經理作為主管 |
 | Orders | `Order` | `ft_order` + `ft_order_detail` | 業務（master-detail） | **主表三 lookup**（Customer / Employee / Shipper）+ 每列**商品 lookup**，並回呼帶回單價；唯一的 `OrderBO` |
 | Audit Rules | `AuditRule` | `st_audit_rule` | 框架系統 | 逐張表單的稽核覆寫，位於 Administration 下；框架的業務物件 |
+| Permission Models | `PermissionModel` | `st_permission_model` 與其規則、成員表 | 框架系統（master-detail） | 公司自己的權限模型；框架的業務物件 |
+| Users | `User` | `st_user` | 框架系統 | 公司的帳號；帳號只能停用，不能刪除；框架的業務物件 |
+| Roles | `Role` | `st_role` + `st_role_grant` + `st_user_role` | 框架系統（master-detail） | 每個角色的授權與擁有者；框架的業務物件 |
 
 ## 框架系統表 vs 業務表（`st_` / `ft_`）
 
@@ -238,7 +241,7 @@ manifest 已開 dev 明文 HTTP。在 **iOS 模擬器**則用 `http://localhost:
 前綴表示誰**擁有**一張表；另一個獨立的維度表示它落在哪個**資料庫**。`FormSchema` 的 `CategoryId` 選擇資料庫 scope，只有三個值：
 
 - **`company`** —— 各公司獨立的資料：`ft_` 表、組織表 `st_department` / `st_employee`（一家應用的員工屬於該公司），以及帳號、角色與授權（`st_user`、`st_role`、`st_user_access` 與相關的表），因為帳號屬於公司。router 透過 session 的公司解析到公司資料庫。
-- **`common`** —— 跨公司共用的框架表：工作階段、cache-notify 訊號、定義儲存、公司、維運帳號與 API 金鑰。非應用資料。
+- **`common`** —— 跨公司共用的框架表：工作階段、cache-notify 訊號、定義儲存、租戶、公司、維運帳號與 API 金鑰。非應用資料。
 - **`log`** —— 稽核軌跡：登入、資料異動、檢視、API 與資料庫異常各一張表。它在正式部署通常獨立一個資料庫，因為成長曲線與業務資料不同、讀它的人也不同。
 
 **兩個維度是正交的**：`st_department` / `st_employee` 是框架擁有的表（`st_` 前綴），卻落在 **company** 資料庫，因為一家公司的員工就是那家公司的資料。把「誰擁有」和「放哪裡」綁成同一件事，在多公司部署上會撞牆。
@@ -306,7 +309,7 @@ Northwind 是正規化的關聯式 schema；polhem 是 `sys_rowid`（Guid）關�
 | 新增／修改／刪除分派 | **框架** | `FormBusinessObject` + repository |
 | Lookup 對話框、外鍵寫回、JOIN 重載 | **定義 + 框架** | 關連欄位 + `RelationFieldMappings`；框架 `GetLookup` |
 | Master-detail 整筆一次儲存 | **框架** | repository，由多表 `FormSchema` 驅動 |
-| 訂單的必填欄位與每列金額 | **定義** | `Order.FormSchema.xml`：`Rules`（`FormRule`）與一個 `ValueExpression` 欄位 |
+| 訂單的必填欄位、至少一筆明細的檢查、每列金額與訂單總額 | **定義** | `Order.FormSchema.xml`：`Rules`（`FormRule`）與 `ValueExpression` 欄位 |
 | 明細挑選商品後帶回的單價 | **定義 + 框架** | `ValueChangeCallback` + 一個 `LookupOnly` 對應；框架 `FieldValueChange` |
 | 誰可以新增、讀取、修改、刪除各表單的資料 | **定義 + 框架** | `ProgramSettings.xml`（各表單提供的動作）、`PermissionModels.xml`（各表單屬於哪個模型）、角色資料表；框架負責強制與前端降級 |
 | progId 對業務物件與 Repository 的綁定 | **定義** | `ProgramSettings.xml`（型別註冊表） |
@@ -314,7 +317,7 @@ Northwind 是正規化的關聯式 schema；polhem 是 `sys_rowid`（Guid）關�
 | 在地化標題與顯示名稱 | **定義** | `Define/Language/{lang}/{progId}.Language.xml` |
 | 各租戶的標題覆寫 | **定義** | `Customize/{customizeId}/Language/…`，逐 key 決定 |
 | 登入／工作階段／加密 | **框架** | `SystemBusinessObject`、API 管線 |
-| **單據編號、狀態轉移、至少一筆明細的檢查、訂單總額、建立者、庫存警告** | **應用程式碼** | `OrderBO`（全應用唯一的業務邏輯） |
+| **單據編號、狀態轉移、建立者、庫存警告** | **應用程式碼** | `OrderBO`（全應用唯一的業務邏輯） |
 
 唯一的 C# 業務物件 [`OrderBO`](Polhem.Northwind.Backend/BusinessObjects/OrderBO.cs) 覆寫 `GetNewData`、`DoBeforeSave` 與 `FieldValueChange`，補上一般表單無法表達的規則。其純規則拆到 [`OrderRules`](Polhem.Northwind.Backend/BusinessObjects/OrderRules.cs) 與 [`OrderDataSet`](Polhem.Northwind.Backend/BusinessObjects/OrderDataSet.cs)，不依賴資料庫、與協調流程分離。
 
@@ -365,7 +368,7 @@ session 的客製化代碼，以及 [`NorthwindBackend`](Polhem.Northwind.Backen
 
 ## 終章：三十分鐘加一張 Region 表單，零程式碼
 
-Northwind 有一張 `Region` 表，demo 刻意沒做 —— 留給你自己加。你只會新增**定義檔與設定項目，零程式碼**，重啟後就得到一張完整可用的 CRUD 畫面。
+Northwind 有一張 `Region` 表，demo 刻意沒做 —— 留給你自己加。你只會新增**定義檔、設定項目與授權的種子資料列，零程式碼**，重啟後就得到一張完整可用的 CRUD 畫面。
 
 ### 1. 資料表 —— `Define/TableSchema/company/ft_region.TableSchema.xml`
 
@@ -442,13 +445,24 @@ Region 是業務資料，所以放在 **company** 分類（`TableSchema/company/
 
 這讓 seeder 在下次啟動時建立此表（它會把此處註冊的每一張表，建到該分類對應的資料庫）。
 
-### 5. 視需要註冊程式 —— 加到 `Define/ProgramSettings.xml`
+### 5. 註冊程式並授權 —— 加到 `Define/ProgramSettings.xml`
 
 ```xml
-<ProgramItem ProgId="Region" DisplayName="Regions" />
+<ProgramItem ProgId="Region" DisplayName="Regions" Actions="Create Read Update Delete" />
 ```
 
-`ProgramSettings.xml` 是型別註冊表：把 progId 對應到綁定於它的型別 —— 一個業務物件與一個 Repository。沒有項目的 progId，或項目上沒有這些屬性時，都會用框架預設（`FormBusinessObject` 與預設的表單 Repository），所以 Region 不加這行也能運作；宣告它能讓註冊表保持為完整的程式清單。本專案只有 `Order` 綁定自己的型別，`AuditLog` 則指名框架的稽核記錄業務物件。
+`ProgramSettings.xml` 是型別註冊表：列出每個 progId、它提供的動作，以及綁定於它的型別 —— 一個業務物件與一個 Repository。表單要能使用，靠的是 `Actions`：沒有項目的 progId，或項目上沒有 `Actions`，就不提供任何動作，對它的呼叫一律被拒絕。型別則可省略，省略時用框架預設（`FormBusinessObject` 與預設的表單 Repository）。本專案只有 `Order` 綁定自己的型別，`AuditLog` 則指名框架的稽核記錄業務物件。
+
+使用者還需要一個授予這些動作的角色。`PermissionModels.xml` 沒有模型包含 Region，所以它自成一個模型 `Region`。把授權加進 `Polhem.Northwind.Backend/SeedData/RoleGrant.json` 的陣列，一個動作一列（1 新增、2 讀取、4 修改、8 刪除），seeder 會在下次啟動時寫入：
+
+```json
+{ "role_id": "OrderClerk", "model_id": "Region", "action": "1", "scope": "0" },
+{ "role_id": "OrderClerk", "model_id": "Region", "action": "2", "scope": "0" },
+{ "role_id": "OrderClerk", "model_id": "Region", "action": "4", "scope": "0" },
+{ "role_id": "OrderClerk", "model_id": "Region", "action": "8", "scope": "0" }
+```
+
+也可以不改這個檔，重啟後以 `demo` 在 **Roles** 表單把同樣的授權加給 `OrderClerk`，再重新登入。
 
 ### 6. 放上選單 —— 加到 `Define/MenuSettings.xml`
 
@@ -460,16 +474,16 @@ Region 是業務資料，所以放在 **company** 分類（`TableSchema/company/
 
 ### 7. 重啟
 
-重啟 server（它會建立 `ft_region`）與桌面前端。**Regions** 現在出現在左側選單的 Master Data 之下，具備可用的清單、新增、修改、刪除，以及來自 `uk_` 索引、依公司區分的唯一代碼檢查 —— 全部來自定義修改，不編譯你自己的任何程式碼。
+重啟 server（它會建立 `ft_region`）與桌面前端。以 `demo` 登入：**Regions** 現在出現在左側選單的 Master Data 之下，具備可用的清單、新增、修改、刪除，以及來自 `uk_` 索引、依公司區分的唯一代碼檢查 —— 全部來自定義修改與授權，不寫任何程式碼。
 
 想在不啟動 demo 的情況下建立資料表，可執行 `dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Server -- db upgrade --table ft_region`，
 或用 DefineEditor 的 **Upgrade Database**；兩者開啟的都是執行中宿主使用的同一個 `northwind.db`。
 
 ### 或者用 Excel 描述
 
-步驟 1 到 6 也可以由活頁簿產生。`dotnet polhem forms template --out Region.xlsx` 會寫出空白活頁簿；填好 Form 工作表與
+步驟 1 到 6 除了步驟 5 的授權，也可以由活頁簿產生。`dotnet polhem forms template --out Region.xlsx` 會寫出空白活頁簿；填好 Form 工作表與
 欄位後，執行 `dotnet polhem forms import Region.xlsx --define apps/Polhem.Northwind/Define`，就會寫出上述所有檔案，
-系統欄位與資料表名稱依慣例自動補上。之後照步驟 7 重啟。見 [用 Excel 建模表單](../../docs/zh-TW/guides/excel-form-modeling.md)。
+系統欄位與資料表名稱依慣例自動補上，表單也會連同動作一起註冊。之後照步驟 5 加上授權，再照步驟 7 重啟。見 [用 Excel 建模表單](../../docs/zh-TW/guides/excel-form-modeling.md)。
 
 ## 專案結構
 

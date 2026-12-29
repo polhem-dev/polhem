@@ -1,4 +1,4 @@
-<!-- source: en/database/datetime-timezone.md blob: 7635209318af1e1eb81ae7a6e3c4a56f4401400c -->
+<!-- source: en/database/datetime-timezone.md blob: f541ad52798f9e6f608ef3c1e7c950226c835b5e -->
 # 時區處理
 
 [English](../../en/database/datetime-timezone.md) · [← 文件索引](../README.md)
@@ -26,7 +26,7 @@
 | 用戶端送來的 `DateTime` 會存進資料庫嗎？ | 不會。新增列由伺服端補值，修改與刪除列以資料庫的原值覆蓋，`sys_insert_time` / `sys_update_time` 由框架戳記。見 §2。 |
 | 哪些欄位會被轉換？ | CLR 型別為 `DateTime`、且沒有標記為 `Date` 的欄位。帶著 `Date` 標記的日曆日欄位不轉換；未標記的會被當成時間點轉換，見 §3。 |
 | 強型別屬性與 `Parameters` 呢？ | 兩個方向都不轉，一律是 UTC，由呼叫端負責（例如 `ExpiredAt`、`FromUtc` / `ToUtc`）。 |
-| 使用者的時區從哪來？ | `st_user.time_zone`，隨 session 帶出——絕不取裝置時區。 |
+| 使用者的時區從哪來？ | `st_user.time_zone`（維運帳號為 `st_operator.time_zone`），隨 session 帶出——絕不取裝置時區。 |
 | 我的 BO 要改嗎？ | 不用，除非它自寫 SQL 且以日期做過濾，或需要接受使用者輸入的 `DateTime`。見 §3。 |
 
 ## 2. 什麼都不做就有的行為
@@ -93,7 +93,7 @@ FilterCondition.Equal("created_at", someDateTime);     // 時間點——送出�
 
 ## 4. 設定使用者時區
 
-`st_user.time_zone` 存 IANA id（`Asia/Taipei`、`America/New_York`）。登入時複製到 session 並隨登入回應傳回，
+`st_user.time_zone`（維運帳號為 `st_operator.time_zone`）存 IANA id（`Asia/Taipei`、`America/New_York`）。登入時複製到 session 並隨登入回應傳回，
 完成登入的 connector 會把它用於該 session——因此每一端（包括 Blazor Server 的 circuit）都以登入使用者的時區換算。
 
 使用者若沒有自己的值，會退回 `BackendConfiguration.DefaultTimeZone`，其出廠預設為 `Asia/Taipei`。

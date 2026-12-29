@@ -25,19 +25,24 @@
 ### Form Repository Contracts (`Form/`)
 
 - `IDataFormRepository` -- repository interface for data form CRUD operations; `DataFormListResult` carries a list page
+- `IUserQueryRepository` -- the list queries users save on a form, and each user's default one
+- `SaveValueConverter`, `SaveValueNormalizer` -- give the values of a save the type their field declares, and refuse one that cannot be read as it
 
 ### System Repository Contracts (`System/`)
 
-- `ISessionRepository` -- persistence of the session seed: `GetSession`, `InsertSession`, `UpdateSession`,
-  `DeleteSession`, `DeleteUserSessions`, `DeleteOperatorSessions`, `DeleteExpiredSessions`
+- `ISessionRepository` -- persistence of the session seed: reading, inserting and updating a session, and ending the
+  sessions of a user, a company or an operator
 - `IDatabaseRepository` -- connection testing (`TestConnection`) and schema migration (`UpgradeTableSchema`)
 - `ICompanyUserRepository`, `ICompanyUserAccessRepository`, `ICompanyUserProjection`, `ICompanyRepository`, `IDepartmentRepository`, `IEmployeeRepository`,
-  `IRolePermissionRepository`, `IApiKeyRepository` -- the framework's user, company, organization, permission and
-  API key tables
-- `IAdministratorSeedRepository` -- writes a new deployment's first administrator, company and access in one
-  transaction (`AdministratorSeedRecord`, `AdministratorSeedOutcome`)
+  `IRolePermissionRepository`, `IApiKeyRepository`, `IOperatorRepository`, `ITenantRepository` -- the framework's user,
+  company, organization, permission, API key, operator and tenant tables
+- `IAdministratorSeedRepository` -- writes a new deployment's first company to the common database and its administrator
+  account to the company database. The two writes commit separately and each is made only when missing, so running the
+  seed again completes a partial one. It also writes the administrator role with its grants, and adds further companies
 - `ICompanyRowAssignmentRepository` -- counts the rows of a company table that belong to no company and gives them
   their company, for an upgrade that adds `sys_company_id` to a database with data
+- `IDetailRowLinkRepository` -- gives the rows of a detail table the row id of their master, for an upgrade that adds
+  `sys_master_rowid` to a table with data
 
 ### Audit Log Contracts (`AuditLog/`)
 
@@ -71,6 +76,6 @@
 
 - `AuditLog/` -- `IAuditLogRepository`, `IAuditLogWriteRepository`, `IAuditRuleRepository` and the query types
 - `Factories/` -- `IRepositoryFactory`
-- `Form/` -- `IDataFormRepository`, `DataFormListResult`
+- `Form/` -- the form and user query repository contracts, and the conversion of values to save
 - `System/` -- the system repository contracts
 - project root -- `IRepositoryDatabaseRouter` (`DbScope` -> databaseId)

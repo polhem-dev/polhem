@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/getting-started.md blob: 531ff79f487d447f73de7fb36fb9cd4fa8f18a95 -->
+<!-- source: en/getting-started/getting-started.md blob: 66f64ea0eac3201155f20333419ec4954fd05b41 -->
 # 快速上手
 
 [English](../../en/getting-started/getting-started.md) · [← 文件索引](../README.md)
@@ -230,20 +230,19 @@ public class EchoBusinessObject : FormBusinessObject
 
 `[ApiAccessControl]` 決定該方法是否對外可達、以及其保護等級：沒有任何屬性涵蓋的方法，呼叫時會被拒絕，analyzer POLHEM3001 也會在建置時對這種方法發出警告。`Public` + `Anonymous` 不需 access token 也不需加密握手 —— 適合當第一次呼叫，**不適合**用在真實資料上。
 
-progId 與型別的綁定寫在 `ProgramSettings.xml` —— 它是全框架的型別註冊表，不需要寫任何解析程式碼。建立 `Define/ProgramSettings.xml`：
+progId 與型別的綁定寫在 `ProgramSettings.xml` —— 它是全框架的型別註冊表，不需要寫任何解析程式碼。這個檔案已由第 2 步寫入；在 `Define/ProgramSettings.xml` 的 `Items` 加入這一筆：
 
 ```xml
-<ProgramSettings>
-  <Items>
-    <ProgramItem ProgId="Echo" DisplayName="Echo"
-                 BusinessObject="MyApp.Server.BusinessObjects.EchoBusinessObject, MyApp.Server" />
-  </Items>
-</ProgramSettings>
+<ProgramItem ProgId="Echo" DisplayName="Echo"
+             BusinessObject="MyApp.Server.BusinessObjects.EchoBusinessObject, MyApp.Server" />
 ```
 
-`BusinessObject` 是組件限定型別名。未列出的 progId 一律解析為框架預設的 `FormBusinessObject`，
-因此**只有需要自訂邏輯的 progId 才要寫進來**。同一筆還可用 `Repository` 屬性綁定專屬的
-Repository，兩個屬性彼此獨立。
+`BusinessObject` 是組件限定型別名；不寫時，該 progId 使用框架預設的 `FormBusinessObject`。同一筆還可用
+`Repository` 屬性綁定專屬的 Repository，兩個屬性彼此獨立。
+
+**不論有沒有自訂邏輯，每張表單都要寫進來。** 讀取或儲存記錄的表單要宣告它提供的動作，例如
+`Actions="Create Read Update Delete"`，還要授權給角色；檔案沒有列出、或沒有宣告 `Actions` 的表單，這類呼叫一律被拒絕。
+`Echo` 沒有宣告，因為它唯一的方法是匿名的，也不碰任何記錄。
 
 啟動時框架會補上檔案中缺少的保留 progId 並寫回檔案（檔案不存在時就建立它），所以第一次執行後，
 你會在 `Echo` 旁邊看到 `System`、`AuditLog`、`AuditRule`、`PermissionModel`、`Role` 與 `User`。詳見 [ADR-034](../../../maintainers/adr/adr-034-progid-type-registry.md)。
@@ -300,13 +299,13 @@ public class EchoResponse
 這正是 `AddPolhemApiKeyGateCheck` 在啟動時警告的狀況。一旦發出 key，就只接受已發出的 key。
 → [API 金鑰管理](../security/api-key-management.md)。
 
-`PayloadFormat.Plain` 對應上面宣告的 `Public` + `Anonymous`。需要認證或加密的方法都得先 `Login`（`client.System.LoginAsync`），由它發出 access token，並透過 RSA 握手交付 session 加密金鑰；client 會保存兩者，它發出的每個連接器都以此呼叫。
+`PayloadFormat.Plain` 對應上面宣告的 `Public` + `Anonymous`。需要認證或加密的方法都得先 `Login`（`client.System.LoginAsync`），由它發出 access token，並透過 RSA 握手交付 session 加密金鑰；client 會保存兩者，它發出的每個連接器都以此呼叫。登入時要指名公司，而公司的帳號存在它的公司資料庫，所以還需要本文沒有設定的部分：`company` 類別的 `DatabaseItem`、它的資料表（`db upgrade`），以及一家公司與它的第一位使用者（`db seed-admin`）。→ [初始化新部署](../database/database-settings-guide.md#7-初始化新部署)。
 
 → 前端無 .NET、以 JavaScript / TypeScript 呼叫：[JSON-RPC 前端整合指引](../api/jsonrpc-frontend-integration.md)。所有對外方法與其存取控制：[API 方法參考](../api/api-method-reference.md)。
 
 ## 8. 改用「定義」取代寫程式
 
-上面的 Echo 物件是刻意手寫的 —— 它只是「證明管線通了」的最小單位。**一般 CRUD 完全不需要商業物件**：宣告一份 `FormSchema` 加上對應的 `TableSchema`，框架就會從定義產生 SQL、清單與存檔路徑。
+上面的 Echo 物件是刻意手寫的 —— 它只是「證明管線通了」的最小單位。**一般 CRUD 完全不需要商業物件**：宣告一份 `FormSchema` 加上對應的 `TableSchema`，在 `ProgramSettings.xml` 登記表單與它的 `Actions`，並授權給角色，框架就會從定義產生 SQL、清單與存檔路徑。
 
 這才是框架真正的重點，起點在此 → [定義檔全景](../definitions/definition-files-overview.md)，接著 [架構總覽](../architecture/architecture-overview.md)。
 

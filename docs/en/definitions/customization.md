@@ -19,6 +19,10 @@ copied onto `SessionInfo.CustomizeId` when the session signs in to a company, an
 consumers read it from there. The one exception is the local-only plugin maintenance API
 ([below](#read-only-except-for-plugins)), which names the tenant it maintains.
 
+On this page, "tenant" means the companies that share one customization code. It is not the organization that owns
+companies, a row of `st_tenant` ([Tenants and Company Groups](../database/database-settings-guide.md#56-tenants-and-company-groups)):
+the companies of one such organization may use different codes.
+
 ## What to reach for
 
 | You want to change | Use | Where it lives |
@@ -26,7 +30,7 @@ consumers read it from there. The one exception is the local-only plugin mainten
 | Field labels, form names, rule messages, option text | **Language resource** | `{CustomizePath}/{customizeId}/Language/{lang}/{namespace}.Language.xml` |
 | Which fields appear, their arrangement on screen | **FormLayout** | `{CustomizePath}/{customizeId}/FormLayout/{layoutId}.FormLayout.xml` |
 | How the menu is grouped, ordered, labelled, and which entries are visible | **MenuSettings** | `{CustomizePath}/{customizeId}/MenuSettings.xml` |
-| A program's whole behaviour — validation, workflow, AnyCode SQL | **Custom business object** | `{CustomizePath}/{customizeId}/ProgramSettings.xml` |
+| A program's whole behaviour — validation, workflow | **Custom business object** | `{CustomizePath}/{customizeId}/ProgramSettings.xml` |
 | How a program reads and writes its data | **Custom repository** | `{CustomizePath}/{customizeId}/ProgramSettings.xml` |
 | An extra step in the existing save/delete flow | **Business plugin** | `{CustomizePath}/{customizeId}/PluginSettings.xml` |
 

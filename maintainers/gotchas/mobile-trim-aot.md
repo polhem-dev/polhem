@@ -4,8 +4,9 @@ On-demand context from the maintainer's point of view. The hard rules and criter
 `.claude/rules/apple-mobile-trim.md`; this file holds **the reasoning, the measured data and the operating recipes**.
 You only need to read it when you actually build or verify a mobile head.
 
-It applies to every mobile / Apple platform head. Currently that is `net10.0-ios` / `net10.0-android` of
-`Polhem.UI.Avalonia` (see `../../../apps/Polhem.Northwind/Polhem.Northwind.iOS`, `.Android`).
+It applies to every mobile / Apple platform head. Currently those are the `net10.0-ios` / `net10.0-android` heads that
+consume `Polhem.UI.Avalonia` (`../../../apps/Polhem.Northwind/Polhem.Northwind.iOS`, `.Android`);
+`Polhem.UI.Avalonia` itself targets `net10.0` only.
 
 ---
 

@@ -15,7 +15,7 @@ public static partial class NorthwindSchemaSeeder
     // SeedFolder: the folder under SeedData that holds the company's own files; empty for the files at its root.
     private sealed record DemoCompany(string Id, string Name, string CustomizeId, string SeedFolder);
 
-    // The head company comes first; Define/SystemSettings.xml names it as such.
+    // The head company comes first; `SeedTenant` names it in the tenant row (`st_tenant.head_company_id`).
     private static readonly DemoCompany[] s_companies =
     {
         new(NorthwindCredentials.CompanyId, NorthwindCredentials.CompanyName, NorthwindCredentials.CustomizeId, string.Empty),

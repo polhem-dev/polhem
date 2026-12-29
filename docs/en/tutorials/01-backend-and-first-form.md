@@ -91,8 +91,8 @@ databases are. Create `Define/DatabaseSettings.xml`:
 
 [Define/DatabaseSettings.xml](../../../samples/Tutorial/Step01/Define/DatabaseSettings.xml "snippet")
 
-The framework spreads its data over three database categories: `common` for users, sessions and companies,
-`company` for business data, and `log` for the audit trail. A real deployment often gives each its own database;
+The framework spreads its data over three database categories: `common` for sessions and companies,
+`company` for accounts and business data, and `log` for the audit trail. A real deployment often gives each its own database;
 this one puts all three in one SQLite file. `|DataDirectory|` stands for the folder that holds `Define`, the project
 folder, whichever folder you start the site from.
 
@@ -180,7 +180,8 @@ line to its `Items`:
 
 `Actions` lists what the form offers: here creating, reading, updating and deleting records. A call for any other
 action is refused, and so is every call to a form the file does not list. The first time the site starts, it also adds
-the framework's own entries (`System`, `AuditLog`, `AuditRule`) to the file and rewrites it without its comment.
+the framework's own entries (`System`, `AuditLog`, `AuditRule`, `PermissionModel`, `Role`, `User`) to the file and rewrites
+it without its comment.
 
 ### The menu
 

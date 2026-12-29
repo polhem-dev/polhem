@@ -22,6 +22,13 @@
 - `ICreateSessionRequest` / `ICreateSessionResponse` -- session creation in a company for a user id, accepted from in-process (local) calls only
 - `ILogoutRequest` / `ILogoutResponse` -- ends the caller's session
 
+### Passwords, Operators, Companies and Tenants
+
+- `IChangePasswordRequest` / `IChangePasswordResponse` -- a user changes their own password
+- `IOperatorLoginRequest`, `IAddOperatorRequest`, `IDisableOperatorRequest`, `IResetOperatorPasswordRequest`, `IChangeOperatorPasswordRequest` (and their responses) -- deployment operators: sign-in and accounts
+- `IListCompaniesRequest`, `IAddCompanyRequest`, `ISetCompanyEnabledRequest` and the other `*Company*` pairs -- the companies of the deployment
+- `IListTenantsRequest`, `IAddTenantRequest`, `ISetTenantHeadCompanyRequest` and the other `*Tenant*` pairs -- the tenants and the head company of each
+
 ### Health Check
 
 - `IPingRequest` / `IPingResponse` -- lightweight API health / connectivity check
@@ -55,6 +62,7 @@
 - `Form/IFormApiConnector` -- the form operations a client calls for one program (`GetListAsync`, `GetLookupAsync`, `GetNewDataAsync`, `GetDataAsync`, `SaveAsync`, `DeleteAsync`), returning the response interfaces above. A front end depends on this contract, not on a transport: `Polhem.Api.Client`'s `FormApiConnector` implements it over JSON-RPC, and an application without a Polhem backend implements it over its own data.
 - `Form/IFormApiConnectorFactory` -- `Create(progId)` returns the `IFormApiConnector` of a program; the views of a front end resolve it to create their connectors.
 - `Form/IFieldValueChangeConnector`, `IFieldValueChangeRequest`, `IFieldValueChangeResponse` -- calls the form's business object back when a field marked `ValueChangeCallback` changes, and returns what it asks to change in the row. A connector that implements it lets the front end make that call; the JSON-RPC `FormApiConnector` does.
+- `Form/IUserQueryConnector` -- the queries a user saves on a form; `Form/IUserPasswordConnector` -- sets a new password on a company account; `Form/IGroupAccessConnector` -- which companies of a group an account may enter. Each has its request / response pairs, and a front end checks whether its connector implements it.
 - `AuditLog/` -- the change, access, login and anomaly log queries, with `IAuditLogListResponse`, `IAuditLogAggregateResponse` and `RecordFieldChange`
 
 ## Key Public APIs

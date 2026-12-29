@@ -181,3 +181,12 @@ server. Deprecation keeps 1.2.0 restorable for anyone who pinned it, and warns e
   public API only grows, and the wire break is the same whatever the version is called.
 - **Stay on Polhem.JsonRpc 1.0.** No break. Rejected: 1.0 leaves the redirection and the reflection of encrypted
   calls open, which is the reason the binding exists.
+
+## Implementation evolution
+
+An ADR records the design at the time of the decision. The following are later changes, for readers comparing with
+the current code:
+
+- **2026-12-21: `EnterCompany` and `LeaveCompany` are gone.** [ADR-071](adr-071-user-accounts-owned-by-a-company.md)
+  removed them, so a head without a session key no longer needs either under `RequireFrame`. It still cannot save or
+  delete, nor call the other `UniqueSequence` methods, which the baseline of `BoApiSurfaceTests` lists.

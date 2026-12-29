@@ -340,6 +340,10 @@ the current code:
   repositories neither add nor filter by". [ADR-062](adr-062-row-level-tenancy.md) overturns that: every company table
   carries `sys_company_id`, the form repositories stamp and filter it, a relation join between two company forms matches
   it, and a repository's hand-written SQL runs through a database access bound to the company. The router is unchanged.
+- **2026-12-21: the company is bound at sign-in.** Where "Later extension: runtime routing" names `EnterCompany`, read
+  `Login`: [ADR-071](adr-071-user-accounts-owned-by-a-company.md) removed `EnterCompany`, and `SessionCompanyBinder`
+  writes the session's company once, when the session is created. `DbScope.Log` still needs no company, since a failed
+  sign-in and an operator have none.
 
 ## Related documents
 

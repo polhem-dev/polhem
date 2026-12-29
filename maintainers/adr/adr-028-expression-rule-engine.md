@@ -122,6 +122,12 @@ the current code:
   by reflection, so `Polhem.Expressions` ships `src/Polhem.Expressions/ILLink.Descriptors.xml`, which roots the types
   the sandbox exposes; `TrimmerDescriptorGateTests` (`tests/Polhem.Expressions.UnitTests`) fails when the descriptor
   and the exposed types disagree.
+- **2026-09-28: correction of the AOT half above.** `Expression.Compile()` does fall back to an interpreter, but it
+  still has to return a delegate of the lambda's own signature, which failed on iOS (more than two parameters) and under
+  NativeAOT (any value type). The desktop gate with `-p:DynamicCodeSupport=false` cannot see that. Live calculation
+  works because `BuildInvoker` in `src/Polhem.Expressions/DynamicExpressoEvaluator.cs` wraps every expression in one
+  fixed signature, `Func<object?[], object?>`; `InterpretedInvokerGateTests` (`tests/Polhem.Expressions.UnitTests`)
+  guards it. The account is in [the gotchas](../gotchas/serialization-and-expressions.md).
 - **2026-09-27: rule messages are localized.** A failing `FormRule` carries its `Message` as the English text and, when
   the rule and the schema are named, the language key `{ProgId}.Rule.{RuleId}.Message`, which the server resolves in
   the session's culture (`src/Polhem.Definition/Forms/FormExpressionCalculator.cs`).

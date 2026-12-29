@@ -147,7 +147,8 @@ it is not a description of the current state.
 - **2026-09-27: the tracing subsystem is removed.** `Tracer`, `TraceContext`, `ITraceWriter` and
   `src/Polhem.Base/Tracing/`, which the 2026-08-07 subsection names as the current diagnostics surface, no longer
   exist. Diagnostics go through the host's `ILogger`; for example `JsonRpcExecutor.Logger` records the real message of
-  a failure that the remote caller only sees as a generic one.
+  a failure that the remote caller only sees as a generic one. (`JsonRpcExecutor` was removed on 2026-10-02;
+  `PolhemExceptionMapper` in `src/Polhem.Api.Server/Dispatch/` logs it now.)
 - **2026-09-27: log rows store a token fingerprint.** The common columns include `token_fingerprint`
   (`AuditEntry.TokenFingerprint`, computed by `AccessTokenHasher.ComputeFingerprint`) instead of the access token, so
   a log row can still be correlated with its session without holding a usable credential

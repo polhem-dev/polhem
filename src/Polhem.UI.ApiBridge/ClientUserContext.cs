@@ -8,7 +8,7 @@ namespace Polhem.UI.ApiBridge
     /// The <see cref="IUserContext"/> of a single-user head, read from <see cref="ClientInfo"/>.
     /// </summary>
     /// <remarks>
-    /// Every member reads <see cref="ClientInfo"/> when it is called, so a sign-in or a company switch needs no
+    /// Every member reads <see cref="ClientInfo"/> when it is called, so a sign-in needs no
     /// synchronization. Not for a host that serves several users from one process; see <see cref="ClientInfo"/>.
     /// </remarks>
     public sealed class ClientUserContext : IUserContext

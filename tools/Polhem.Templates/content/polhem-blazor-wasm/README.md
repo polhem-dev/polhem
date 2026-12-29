@@ -27,15 +27,20 @@ Run these from **Terminal → Run Task…** in VS Code.
    from then on DefineEditor's **File → Test Database Connections** and database upgrades work too.
 3. **Import forms.** In DefineEditor, **File → Import Form from Excel** (see [Excel/README.md](Excel/README.md)).
    After each import DefineEditor offers to upgrade the database tables of that form.
-4. **Run.** Press F5: the server starts and opens the page in the browser. Sign in to the company `POLHEM_COMPANY_ID` as `admin`
+4. **Give `admin` the new forms.** A form opens only for a user whose role holds its grants. Run **Polhem: Initialize
+   database** again after importing: it adds the grants of the new forms to the administrator role and leaves the
+   existing user and company as they are (it still asks for a password, but does not apply it). The same step alone is
+   `dotnet run --project src/PolhemApp.Server -- db seed-admin --company POLHEM_COMPANY_ID`.
+5. **Run.** Press F5: the server starts and opens the page in the browser. Sign in to the company `POLHEM_COMPANY_ID` as `admin`
    with the password from step 2. The menu lists the forms you imported.
 
 Run the **Polhem: Upgrade database** task after you change table definitions by hand. The same commands are available
 from a terminal: `dotnet run --project src/PolhemApp.Server -- db create | check | upgrade | seed-admin`.
 
-The framework's `Department`, `Employee` and `AuditRule` forms are permission-checked and closed by default: grant
-their permission models to a role in `st_role_grant`, one row per action, before a user can open them or pick a
-department or an employee from one of your forms.
+The framework brings forms of its own: `Department`, `Employee`, `User`, `Role`, `PermissionModel` and `AuditRule`. To
+use one, add an entry for it to `Define/MenuSettings.xml`. `admin` holds every grant on them. Any other user needs a
+role that grants a form, yours or the framework's, before opening it or picking its records from another form;
+maintain the roles in the `Role` form.
 
 The sign-in belongs to the browser tab: the access token is kept in memory only, so a reload or a new tab shows the
 sign-in screen again. The language is picked

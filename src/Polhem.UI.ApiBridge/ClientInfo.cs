@@ -42,7 +42,7 @@ namespace Polhem.UI.ApiBridge
         /// <c>ConfigureAwait(false)</c> awaits, so two threads can enter the same <c>??=</c> at once.
         /// The wasted instance is not the problem — the orphan is: <see cref="ResetDefineCache"/>
         /// would clear whichever one it happens to hold while callers keep using the other, and a
-        /// tenant switch would leave the old customization in play.
+        /// sign-in to another company would leave the old customization in play.
         /// <para>
         /// A <see cref="Lazy{T}"/> would not fit: these are deliberately resettable (a new access
         /// token drops the connector and the definition cache), and replacing the <c>Lazy</c>
@@ -198,7 +198,7 @@ namespace Polhem.UI.ApiBridge
         /// <see cref="UseDefinitionLoader"/> is off.
         /// </summary>
         /// <remarks>
-        /// Built over <see cref="DefineAccess"/> with the entered <see cref="Company"/> as its
+        /// Built over <see cref="DefineAccess"/> with the signed-in <see cref="Company"/> as its
         /// company accessor and the <see cref="PolhemApiClient.DefaultLanguage"/> of <see cref="ApiClient"/> as its
         /// default language, and discarded together with <see cref="DefineAccess"/> when the endpoint
         /// changes or a user signs in, so it never serves a previous identity's definitions.
@@ -224,13 +224,13 @@ namespace Polhem.UI.ApiBridge
         /// </summary>
         /// <remarks>
         /// Called automatically by <see cref="ClearCompanyContext"/>; <see cref="ApplyLoginResult"/> discards the
-        /// accessor itself. Those are where a tenant switch actually happens —
+        /// accessor itself. Those are where the client's company actually changes —
         /// hosts do not need to remember it. Exposed for the rare case of discarding the cache
         /// without a tenant change. No-op when the accessor has not been created yet.
         /// <para>
         /// The flush matters because <see cref="ClientDefineAccess"/> keys its cache by
         /// progId / layoutId / namespace alone. The customization layer it holds belongs to whichever
-        /// tenant was current when it was fetched, so entries that outlive the switch would serve the
+        /// tenant was current when it was fetched, so entries that outlive the change would serve the
         /// previous tenant's customization to the next one.
         /// </para>
         /// </remarks>

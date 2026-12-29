@@ -1,4 +1,4 @@
-<!-- source: en/api/api-bo-contract-design.md blob: 11e558ed7b79aa552c0d79e46005d5f518257580 -->
+<!-- source: en/api/api-bo-contract-design.md blob: 1be683fb49424cb2b1cfe19e8fb74df633699a3e -->
 # API 合約與 BO 參數設計原則
 
 [English](../../en/api/api-bo-contract-design.md) · [← 文件索引](../README.md)
@@ -38,6 +38,7 @@ namespace Polhem.Api.Contracts.System
 {
     public interface ILoginRequest
     {
+        string CompanyId { get; }
         string UserId { get; }
         string Password { get; }
         string ClientPublicKey { get; }
@@ -52,6 +53,11 @@ namespace Polhem.Api.Contracts.System
         string UserName { get; }
         string TimeZone { get; }
         string Culture { get; }
+        CompanyInfo Company { get; }
+        IReadOnlyDictionary<string, PermissionActions> Capabilities { get; }
+        IReadOnlyDictionary<string, PermissionActions> ProgramCapabilities { get; }
+        Guid UserRowId { get; }
+        Guid EmployeeRowId { get; }
     }
 }
 ```
@@ -65,6 +71,7 @@ namespace Polhem.Api.Contracts.System
 ```csharp
 public sealed class LoginRequest : ApiRequest, ILoginRequest
 {
+    public string CompanyId { get; set; } = string.Empty;
     public string UserId { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string ClientPublicKey { get; set; } = string.Empty;
@@ -79,6 +86,15 @@ public sealed class LoginResponse : ApiResponse, ILoginResponse
     public string UserName { get; set; } = string.Empty;
     public string TimeZone { get; set; } = string.Empty;
     public string Culture { get; set; } = string.Empty;
+    public CompanyInfo Company { get; set; } = new CompanyInfo();
+    public Dictionary<string, PermissionActions> Capabilities { get; set; } = [];
+    public Dictionary<string, PermissionActions> ProgramCapabilities { get; set; } = [];
+    public Guid UserRowId { get; set; }
+    public Guid EmployeeRowId { get; set; }
+
+    // 介面以唯讀型別公開這兩個字典。
+    IReadOnlyDictionary<string, PermissionActions> ILoginResponse.Capabilities => Capabilities;
+    IReadOnlyDictionary<string, PermissionActions> ILoginResponse.ProgramCapabilities => ProgramCapabilities;
 }
 ```
 
@@ -106,6 +122,7 @@ public sealed class LoginResponse : ApiResponse, ILoginResponse
 ```csharp
 public sealed class LoginArgs : BusinessArgs, ILoginRequest
 {
+    public string CompanyId { get; set; } = string.Empty;
     public string UserId { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string ClientPublicKey { get; set; } = string.Empty;
@@ -220,7 +237,7 @@ public sealed class RecalcArgs : BusinessArgs
 var connector = PolhemApiClient.CreateRemote(endpoint, apiKey).System;
 
 // 使用 API 型別，不使用 BO 型別
-LoginResponse response = await connector.LoginAsync("admin", "password");
+LoginResponse response = await connector.LoginAsync("c001", "admin", "password");
 Console.WriteLine(response.AccessToken);
 ```
 

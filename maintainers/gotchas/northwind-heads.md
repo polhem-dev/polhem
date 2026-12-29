@@ -5,15 +5,20 @@ Since 2026-06-26, `apps/Polhem.Northwind` has had **four Avalonia heads: Desktop
 web case is a **Browser (WASM) head** (`.UseBrowser` vs `.UseDesktop` are symmetric).
 
 Since 2026-10-27 there is also a **Blazor Server head, `Polhem.Northwind.Blazor`**, and the backend itself (business
-objects, repository, seeder, seed data) is the class library **`Polhem.Northwind.Backend`**, which the JSON-RPC host
-and the Blazor head both run. See "Blazor Server head" below.
+objects, repository, seeder, seed data) is the class library **`Polhem.Northwind.Backend`**, which the JSON-RPC host and
+the Blazor head both run. See "Blazor Server head" below. The other Blazor heads came after it:
+**`Polhem.Northwind.BlazorWasm`** (WebAssembly, MudBlazor), **`Polhem.Northwind.BlazorFluent`** (Blazor Server, Fluent
+UI) and **`Polhem.Northwind.BlazorFluentWasm`** (WebAssembly, Fluent UI). See "Blazor WebAssembly head" and "The Fluent
+UI heads" below.
 
-`apps/` is not built by polhem's CI (see [test-ci-release.md](test-ci-release.md)): if **this copy** breaks, nobody
-will tell you. **Where the heads get built today**: the in-repo heads (Desktop, Browser, iOS, Android) are built only
-by hand, with the commands in test-ci-release.md and below. The standalone copy, whose CI built it against the
-published packages, is archived (see "The standalone repository is archived" below).
-The unit test projects of the packages a head ships run under `-p:DynamicCodeSupport=false` in the mobile AOT gate of
-`build-ci.yml`, which covers the no-dynamic-code half but builds no head.
+polhem's CI does not build the Northwind solution (see [test-ci-release.md](test-ci-release.md)): apart from the
+projects that `tests/Polhem.Northwind.Backend.UnitTests` references (the backend, and the Blazor Server head with the
+Fluent UI head it mounts), if **this copy** breaks, nobody will tell you. **Where the heads get built today**: the other
+in-repo heads (Desktop, Browser, iOS, Android and the two WebAssembly heads) are built only by hand, with the commands
+in test-ci-release.md and below. The standalone copy, whose CI built it against the published packages, is archived (see
+"The standalone repository is archived" below). The unit test projects of the packages a head ships run under
+`-p:DynamicCodeSupport=false` in the mobile AOT gate of `build-ci.yml`, which covers the no-dynamic-code half but builds
+no head.
 
 ## Android head
 
@@ -174,9 +179,10 @@ both heads.** Checking needs a real browser and a real input method: the preview
 - **Seed data reaches each host's output through the project reference**: the JSON files are `None` items with
   `CopyToOutputDirectory` in the Backend csproj, and the seeder reads them from `AppContext.BaseDirectory`.
 - **The shell is the package's, not the head's.** Sign-in, top bar, menu, language switch and its `/culture` endpoint
-  come from the packages (`Polhem.Web.Blazor.Mud.Shell` and `Polhem.Web.Blazor.Server.Shell`); the head keeps its options in `Program.cs`, two pages and
-  a body-only `app.css`. A change to how the shell looks or behaves goes into the package, where the template that
-  will generate Blazor Server sites picks it up too.
+  come from the packages (`Polhem.Web.Blazor.Mud.Shell` and `Polhem.Web.Blazor.Server.Shell`); the head keeps its
+  options in `Program.cs`, two pages and a body-only `app.css`. A change to how the shell looks or behaves goes into the
+  package, where the sites generated from the Blazor Server templates
+  (`tools/Polhem.Templates/content/polhem-blazor-server`, and `-fluent`) pick it up too.
 - **The sign-in belongs to the circuit.** A reload, a typed URL or a new tab is a new circuit and shows the sign-in
   again. The language is fixed per circuit too, so it is picked on the sign-in screen (a culture cookie and a reload);
   the account's own culture is not applied afterwards.

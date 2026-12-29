@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The three databases the framework reaches for: common (users, sessions, companies), company (business data) and log
-  (the audit trail). Each item names its category; a deployment with several companies adds one company item per
-  company. The server, the user name and the password are in the DatabaseServer entry they share.
+  The three databases the framework reaches for: common (sessions, tenants, companies, operators), company
+  (accounts, roles and business data) and log (the audit trail). Each item names its category; a
+  deployment with several companies adds one company item per company. The server, the user name and the password are
+  in the DatabaseServer entry they share.
   Edit them in DefineEditor (Database settings), where "Test connection" checks them.
 -->
 <DatabaseSettings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">

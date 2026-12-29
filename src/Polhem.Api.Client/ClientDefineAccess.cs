@@ -174,7 +174,7 @@ namespace Polhem.Api.Client
         /// with it). The server resolves the menu against the
         /// session's customization code, and serves the customization layers of FormLayout and
         /// Language for that code, but this cache keys them only by progId / layoutId / language and
-        /// namespace — without a flush, a tenant switch would keep serving the previous tenant's
+        /// namespace — without a flush, that sign-in would keep serving the previous tenant's
         /// result. The other definitions are tenant-agnostic, so clearing them too is merely a
         /// harmless re-fetch on next access. The UI client's <c>ClientInfo</c> calls this itself when
         /// it applies a sign-in result or clears the company context.
@@ -294,7 +294,7 @@ namespace Polhem.Api.Client
         /// This is the base layer exactly as stored — no customization overlay, no generation. The
         /// tenant's layer comes from <see cref="GetCustomizeFormLayoutAsync"/> as a separate call,
         /// and picking between the two is the caller's job (see <see cref="Polhem.Api.Client.Definitions.FormDefinitionLoader"/>).
-        /// <see cref="ClearCache"/> on tenant switch keeps the cache consistent.
+        /// <see cref="ClearCache"/> on a sign-in to another company keeps the cache consistent.
         /// </remarks>
         /// <param name="cancellationToken">A token that cancels this caller's wait.</param>
         public Task<FormLayout> GetFormLayoutAsync(string layoutId, CancellationToken cancellationToken = default)
@@ -310,7 +310,7 @@ namespace Polhem.Api.Client
         /// <param name="layoutId">The layout identifier; empty resolves to <paramref name="progId"/>.</param>
         /// <remarks>
         /// Cached alongside the base layer under a distinct key, so both layers survive one round
-        /// trip each. <see cref="ClearCache"/> on tenant switch is what keeps the customization
+        /// trip each. <see cref="ClearCache"/> on a sign-in to another company is what keeps the customization
         /// entries from outliving the tenant they belong to.
         /// </remarks>
         /// <param name="cancellationToken">A token that cancels this caller's wait.</param>

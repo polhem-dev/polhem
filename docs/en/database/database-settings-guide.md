@@ -41,7 +41,7 @@ Key concepts:
 - **FormSchema.CategoryId** declares which logical category the form's tables belong to. At design time it decides the TableSchema output directory; at runtime it decides which scope (`DbScope`) the form's repository routes through (§5.4).
 - **DatabaseItem.CategoryId** is used at deployment time: it declares which logical category the physical connection belongs to, used to derive "which tables this physical DB should contain".
 - **DbCategory** is the common target of both. Its `Id` is one of the three framework categories `common`, `company` and `log` (the [`DbCategoryIds`](../../../src/Polhem.Definition/Database/DbCategoryIds.cs) constants); see §3.4 for what rejects other values.
-- ⚠️ **At runtime, a connection is looked up by `DatabaseItem.Id` alone; neither `DatabaseItem.CategoryId` nor `DbCategorySettings` is read.**
+- ⚠️ **At runtime, a connection is looked up by `DatabaseItem.Id` alone; the lookup reads neither `DatabaseItem.CategoryId` nor `DbCategorySettings`.**
 
 ### Logical vs Physical: Mapping Model
 
@@ -278,16 +278,15 @@ The framework recognises exactly three logical categories, the constants of [`Db
 
 | Category Id | Purpose | Examples |
 |-------------|---------|----------|
-| `common` | Shared database — system tables shared across companies | `st_user`, `st_session`, `st_company` |
-| `company` | Company database — business data, separate per company | `st_department`, `st_employee`, business tables such as `ft_project` |
+| `common` | Shared database — system tables shared across companies | `st_session`, `st_company`, `st_tenant` |
+| `company` | Company database — business data, separate per company | `st_user`, `st_department`, `st_employee`, business tables such as `ft_project` |
 | `log` | Log database — audit trail and execution anomalies, with frequent writes | `st_log_login`, `st_log_change` (opt-in), application log tables |
 
 The framework's own tables and the category each one belongs to are listed in [`src/Polhem.Definition/Defaults/DbCategorySettings.xml`](../../../src/Polhem.Definition/Defaults/DbCategorySettings.xml), the file the framework ships; start from it instead of writing the framework's tables by hand. [Framework-Reserved Names](../reference/framework-reserved-names.md) explains what each table is for.
 
 A table name belongs to one category. Several categories may share one physical database (scenario 1 in §1), and two
 table schemas with one name would then describe two shapes of the same table. The framework's own names follow this,
-and `FrameworkTableNameScopeGateTests` checks the shipped definitions; the one temporary exception is `st_user`, which is
-moving to the company category ([Framework-Reserved Names §1.2](../reference/framework-reserved-names.md#12-company-database)).
+and `FrameworkTableNameScopeGateTests` checks the shipped definitions.
 Give your own tables names that no other category uses.
 
 No other category id is accepted for a form or a `DbCategory` (a `DatabaseItem.CategoryId` is not checked by anything):
@@ -297,7 +296,7 @@ No other category id is accepted for a form or a `DbCategory` (a `DatabaseItem.C
 
 Custom tables, including an application's own log tables, are registered under one of the three categories.
 
-**`common` is a framework contract**: the framework's system services (sessions, users, companies, API keys, cache notifications) connect to the fixed `databaseId = "common"`, so a deployment needs a `DatabaseItem` with `Id="common"`, and by convention its `CategoryId` is `common` too. A host built with `AddPolhemFramework` checks this at startup: it calls `IDatabaseSettingsProvider.ValidateRequired()` before any other hosted service starts, and without a `common` entry that throws an `InvalidOperationException` and the host does not start.
+**`common` is a framework contract**: the framework's system services (sessions, operators, tenants, companies, API keys, cache notifications) connect to the fixed `databaseId = "common"`, so a deployment needs a `DatabaseItem` with `Id="common"`, and by convention its `CategoryId` is `common` too. The entry is in `DatabaseSettings.xml`, or, when the settings are kept in the common database, the host adds it from its own configuration (§4.1). A host built with `AddPolhemFramework` checks this at startup: it calls `IDatabaseSettingsProvider.ValidateRequired()` before any other hosted service starts, and without a `common` entry that throws an `InvalidOperationException` and the host does not start.
 
 `company` and `log` are the other framework categories. The framework ships opt-in `st_log_*` tables in `log` (off by default via `AuditLogOptions`) and reaches them through the entry with `Id="log"` (§5.4). A single-tenant setup may leave out the `log` entry only while auditing and anomaly logging stay disabled.
 
@@ -325,7 +324,14 @@ public class MyService(IDefineAccess defineAccess)
 }
 ```
 
-`IDefineAccess` is registered as a singleton during `AddPolhemFramework`, defaulting to `CacheDefineAccess`, which reads through `IDefineStorage`. Swap either one through the XML `Components` registry — a database-backed `IDefineStorage` is the supported way to move definitions off the file system. `DbCategorySettings` follows the storage; `DatabaseSettings` does not: `CacheDefineAccess` reads and writes it at `<DefinePath>/DatabaseSettings.xml` (§6.1) whatever the storage, because a database-backed storage needs it to connect in the first place. Clients do not implement `IDefineAccess`; they fetch definitions over the API through `ClientDefineAccess`.
+`IDefineAccess` is registered as a singleton during `AddPolhemFramework`, defaulting to `CacheDefineAccess`, which reads through `IDefineStorage`. Swap either one through the XML `Components` registry — a database-backed `IDefineStorage` is the supported way to move definitions off the file system. `DbCategorySettings` follows the storage. Clients do not implement `IDefineAccess`; they fetch definitions over the API through `ClientDefineAccess`.
+
+`DatabaseSettings` does not follow `IDefineStorage`. Where `CacheDefineAccess` reads and writes it, together with `SystemSettings`, depends on the host's configuration:
+
+- **Files (default)**: `<DefinePath>/DatabaseSettings.xml` (§6.1), whatever the `IDefineStorage`.
+- **Common database**: when the host's configuration names the common database (`Polhem:CommonDatabase`), the settings are rows of `st_define` in that database, shared by every host that names it. The stored `DatabaseSettings` holds the other entries only: the host adds the `common` entry from its own configuration, and a stored `common` entry stops the host. `polhem-db import` puts the settings into the database.
+
+See [Settings shared by several hosts](../../../src/Polhem.Hosting/README.md#settings-shared-by-several-hosts) for the configuration and the rules of the second mode.
 
 ### 4.2 Caching
 
@@ -338,7 +344,7 @@ Both settings are held centrally by the DI-registered [`ICacheContainer`](../../
 
 Behavior:
 - **20-minute sliding expiration**: reloaded if not accessed for 20 minutes
-- **Change detection on read**: a read compares the source with what was loaded and reloads when it changed. For a file source that is the file's last-write time, checked at most once per second per entry; for `DbCategorySettings` in a database-backed storage it is that entry's cache-notify version. An edit made outside the process is therefore picked up by the next read after it, not pushed.
+- **Change detection on read**: a read compares the source with what was loaded and reloads when it changed. For a file source that is the file's last-write time, checked at most once per second per entry; for settings read from a database (`DbCategorySettings` in a database-backed storage, `DatabaseSettings` in the common database) it is that entry's cache-notify version. An edit made outside the process is therefore picked up by the next read after it, not pushed.
 - **Save-then-invalidate**: calling `Save*` immediately clears the corresponding cache; the next `Get*` reloads
 
 ### 4.3 Common Lookups
@@ -390,7 +396,7 @@ TableSchemas derived from FormSchemas are stored in directories grouped by Categ
 ```text
 <DefinePath>/TableSchema/
               ├── common/
-              │     ├── st_user.TableSchema.xml
+              │     ├── st_session.TableSchema.xml
               │     └── ...
               ├── company/
               │     ├── st_employee.TableSchema.xml
@@ -407,7 +413,7 @@ Path resolution: [`PathOptions.GetTableSchemaFilePath(categoryId, tableName)`](.
 
 ### 5.3 Deployment Phase: Deriving the Table List for Each Physical DB
 
-`DatabaseItem.CategoryId` is used at the schema deployment phase (when creating or upgrading physical database table structures). The framework supplies the pieces (the category registry, the TableSchema files, and the schema comparison and upgrade API described in [Database Schema Upgrade](database-schema-upgrade.md)) but no runner that walks the DatabaseItems: that step belongs to the host, for example the schema seeder of the Northwind demo (`apps/Polhem.Northwind/Polhem.Northwind.Backend/NorthwindSchemaSeeder.cs`). **The unit of computation is DatabaseItem**: for each DatabaseItem, the derivation and DDL flow runs once, applying to the physical DB pointed to by that DatabaseItem's connection.
+`DatabaseItem.CategoryId` is used at the schema deployment phase (when creating or upgrading physical database table structures). The framework supplies the pieces (the category registry, the TableSchema files, and the schema comparison and upgrade API described in [Database Schema Upgrade](database-schema-upgrade.md)) and the runner that walks the DatabaseItems: `db upgrade`, or `IDatabaseInitializer.UpgradeTables` in code (§7). **The unit of computation is DatabaseItem**: for each DatabaseItem, the derivation and DDL flow runs once, applying to the physical DB pointed to by that DatabaseItem's connection.
 
 Derivation flow for a single DatabaseItem:
 
@@ -427,7 +433,7 @@ Because derivation runs independently per DatabaseItem, both deployment scenario
 - **Scenario 1** (3 DatabaseItems all pointing to the same physical DB): derivation runs 3 times, all connecting to the same physical DB, building the common / company / log tables coexisting in that DB.
 - **Scenario 2** (3 DatabaseItems pointing to 3 separate physical DBs): derivation runs 3 times, building tables on each respective physical DB; each physical DB only contains the tables for its category.
 
-This design fully decouples schema definitions (which tables, what structure) from physical deployment (whether to split, how many DBs). Adding a new logical category requires only changes to `DbCategorySettings.xml` and the corresponding FormSchema; changing the physical deployment layout requires only changes to the connection info of each DatabaseItem in `DatabaseSettings.xml`, leaving the definition files untouched.
+This design fully decouples schema definitions (which tables, what structure) from physical deployment (whether to split, how many DBs). Adding a table requires only changes to `DbCategorySettings.xml` and the corresponding FormSchema; changing the physical deployment layout requires only changes to the connection info of each DatabaseItem in `DatabaseSettings.xml`, leaving the definition files untouched.
 
 ### 5.4 Runtime: Database Access
 
@@ -442,8 +448,8 @@ Application code chooses `databaseId` based on "which logical category the data 
 
 | Data to Access | Category | Deployment Scenario | DatabaseId Used |
 |----------------|----------|---------------------|-----------------|
-| Common tables (`st_user`, `st_session`, ...) | common | Any | Fixed string `"common"` (framework contract: `DatabaseItem.Id == "common"`) |
-| Company tables (`st_employee`, business tables, ...) | company | Single company | The `company_database_id` of the company's `st_company` row, normally the one entry with `CategoryId=company` |
+| Common tables (`st_session`, `st_company`, ...) | common | Any | Fixed string `"common"` (framework contract: `DatabaseItem.Id == "common"`) |
+| Company tables (`st_user`, `st_employee`, business tables, ...) | company | Single company | The `company_database_id` of the company's `st_company` row, normally the one entry with `CategoryId=company` |
 | Company tables | company | Multi-tenant | The `company_database_id` of the session's company (`SessionInfo.CompanyId` → `CompanyInfo.CompanyDatabaseId`) |
 | Framework log tables (`st_log_*`) | log | Any | Fixed string `"log"` |
 | Application log writes | log | Year-based archival | Chosen by the application, e.g. the `log_YYYY` for the current year (`$"log_{DateTime.UtcNow.Year}"`) |
@@ -463,7 +469,7 @@ BO methods consume the router via `BusinessObject.ResolveDatabaseId(DbScope)` or
 
 Cross-DatabaseItem aggregation (e.g. log year-range queries) and explicit archive access (e.g. reading `log_2024`) are not part of the default routing path — the application layer specifies the target databaseId directly in a custom bo repo deriving from `RepositoryBase`, which takes its database access from `CreateDbAccess(databaseId)`. That access is unbound unless the id is the repository's own company database, so it is for data with no company; company data goes through `CreateDbAccess()`, or `CreateDbAccess(databaseId, companyId)` for code with no session, both bound to the company (§5.5).
 
-`DatabaseItem.CategoryId` and `DbCategorySettings` are used only at the design phase (§5.1–5.2) and the deployment phase (§5.3) described above. At runtime, BO methods speak in terms of `DbScope` (the runtime access intent) rather than CategoryId strings; the one place a CategoryId string is read at runtime is a form repository turning its schema's `CategoryId` into a `DbScope` (§3.4).
+`DatabaseItem.CategoryId` and `DbCategorySettings` serve the design phase (§5.1–5.2) and the deployment phase (§5.3) described above; looking up a connection uses neither. The operator console does read `DatabaseItem.CategoryId` on the running server, to list the company databases a new company can be placed in and to check the one chosen. At runtime, BO methods speak in terms of `DbScope` (the runtime access intent) rather than CategoryId strings; routing reads a CategoryId string in one place only, where a form repository turns its schema's `CategoryId` into a `DbScope` (§3.4).
 
 
 ### 5.5 Companies Sharing a Company Database
@@ -513,7 +519,7 @@ One setting in `SystemSettings.xml` says what kind of deployment this is. Set it
 | `db upgrade`, for a company without a tenant | Gives it that tenant | Gives it a tenant of its own, with the id and name of the company |
 | Several tenants in `st_tenant` | The host does not start and says why | Expected |
 
-The setting is changed in the file only and takes effect when the host restarts. It decides how tenants are managed, never who
+No page of the operator console changes the setting: edit it where the host reads `SystemSettings` from (§4.1). It takes effect when the host restarts. It decides how tenants are managed, never who
 may enter a company: that follows from the tenants alone.
 
 > **Upgrading a deployment that already serves several customers:** set `IsMultiTenant` to `true` **before** running
@@ -538,7 +544,11 @@ enabled. The other companies' own accounts are not affected.
 
 The head company can let its accounts into the other companies
 ([Permission & Authorization Guide](../security/permission-authorization.md#let-the-head-companys-accounts-into-other-companies)).
-The companies of a group may share a company database, have one each, or mix the two:
+The companies of a group may share a company database, have one each, or mix the two. The figure shows where the accounts are in
+each case, with companies outside a group for comparison; [Deployment Scenarios](../guides/deployment-scenarios.md) explains how to
+choose and set up each one.
+
+![Four scenarios. In a group with one shared company database, the head company's account and its grants are in that database and let the user into companies a and b. In a group with a database for each company, the account and its grants are in the head company's database, and the databases of a and b hold a copy without a password. A single company with its own database has its own accounts and no grants. Unrelated companies sharing a database each have their own accounts and do not see each other's.](../guides/images/deployment-scenarios.svg)
 
 | Data | Where it is |
 |------|-------------|
@@ -575,7 +585,7 @@ The reasons are in [ADR-071](../../../maintainers/adr/adr-071-user-accounts-owne
 
 ### 6.1 File Paths
 
-Both settings files are located at the root of `PathOptions.DefinePath`:
+Settings kept in files are located at the root of `PathOptions.DefinePath`. With the settings in the common database, both are rows of `st_define` instead (§4.1).
 
 | Settings | File Path | Resolution |
 |----------|-----------|------------|
@@ -636,13 +646,14 @@ Start from the file the framework ships, [`src/Polhem.Definition/Defaults/DbCate
   <Categories>
     <DbCategory Id="common" DisplayName="Common database">
       <Tables>
-        <TableItem TableName="st_user" DisplayName="User" />
+        <TableItem TableName="st_session" DisplayName="Session" />
         ...
       </Tables>
     </DbCategory>
     <DbCategory Id="company" DisplayName="Company database">
       <Tables>
         <TableItem TableName="st_department" DisplayName="Department" />
+        <TableItem TableName="st_user" DisplayName="User" />
         ...
         <!-- your business tables -->
         <TableItem TableName="ft_project" DisplayName="Project" />

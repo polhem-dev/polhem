@@ -22,8 +22,8 @@ marks `apps/Polhem.Northwind/` as the complete implementation to compare against
 
 ## When not to use
 
-- You only need "a JSON-RPC server + client round trip that runs", with no company scope / seeder →
-  **`polhem-jsonrpc-backend`** (it is also the authoritative source for this file's bootstrap and auth templates)
+- You only need "a JSON-RPC server + client round trip that runs", with no business tables or seeder →
+  **`polhem-jsonrpc-backend`** (it is also the authoritative source for this file's bootstrap and sign-in templates)
 - A pure MAUI / Avalonia front-end skeleton → **`maui-app-scaffold`** / `avalonia-*` (front-end heads, no backend
   wiring)
 - You just want to "add a form" to an app that is already wired → **`polhem-add-form`**
@@ -34,7 +34,7 @@ marks `apps/Polhem.Northwind/` as the complete implementation to compare against
 | Skill | Handles |
 |-------|---------|
 | **`polhem-app-scaffold`** (this skill) | Adds DB scoping + company context + seeder on top of the items below |
-| `polhem-jsonrpc-backend` | **Authoritative templates for host bootstrap / empty controller / the login trio / client calls** |
+| `polhem-jsonrpc-backend` | **Authoritative templates for host bootstrap / the `db` commands and the first account / a custom credential check / client calls** |
 | `polhem-add-form` | Adding a form to an already-wired app (FormSchema/FormLayout/TableSchema/registration/menu) |
 | `polhem-scaffold-from-formschema` | Generating layout/language/tableschema sidecars from one FormSchema |
 | `demo-smoke` | End-to-end smoke test once wired |
@@ -46,15 +46,15 @@ marks `apps/Polhem.Northwind/` as the complete implementation to compare against
 
 ## Part 1 — DB scoping (the most critical, the easiest to get wrong)
 
-> **CategoryId is not a free-form string; it is the DB scope selector.** `FormRepositoryFactory.ParseCategoryId`
+> **CategoryId is not a free-form string; it is the DB scope selector.** `RepositoryFactory.ParseCategoryId`
 > only accepts `common` / `company` / `log` (`DbCategoryIds`); anything else throws `Unknown schema.CategoryId`.
 > Putting business tables under `common` is wrong (this was the main fix when Polhem.Northwind was wired up). See
 > `.claude/rules/database.md` for the two orthogonal axes, table prefix and CategoryId.
 
 | Scope | What goes here | How it resolves |
 |-------|----------------|-----------------|
-| **`company`** | **Business data**: `ft_*`, plus the app's organization tables `st_department` / `st_employee` (an app's employees belong to that company) | The router goes `session.CompanyId → ICompanyInfoService.Get → CompanyInfo.CompanyDatabaseId` |
-| **`common`** | Framework tables shared across companies (`st_session`, `st_cache_notify`). **Not application data** | Fixed databaseId `"common"` (the framework enforces `DatabaseItem.Id == CategoryId == "common"`) |
+| **`company`** | **Business data**: `ft_*`, plus the framework's per-company tables: the organization tables `st_department` / `st_employee`, the accounts `st_user`, and the roles and grants | The router goes `session.CompanyId → ICompanyInfoService.Get → CompanyInfo.CompanyDatabaseId` |
+| **`common`** | Framework tables shared across companies (`st_company`, `st_tenant`, `st_session`, `st_cache_notify`). **Not application data** | Fixed databaseId `"common"` (the framework enforces `DatabaseItem.Id == CategoryId == "common"`) |
 | `log` | Audit / operation log | Fixed `"log"` |
 
 Three things to put in place:
@@ -74,19 +74,18 @@ Three things to put in place:
 
 ## Part 2 — Host bootstrap (`AddXxxBackend` / `UseXxxBackend`)
 
-> **For the complete order and copy-paste templates see the `polhem-jsonrpc-backend` skill's
-> `references/backend-bootstrap.md`** (master key fallback, `ResolveDefinePath` walk-up,
-> `Defaults.MaterializeTo` laying down framework tables, provider/dialect registration, `SystemSettingsLoader` →
-> `SysInfo` → `AddPolhemFramework` → `AddPolhemPayload`, `MapJsonRpc`).
+> **For the template see the `polhem-jsonrpc-backend` skill's `references/backend-bootstrap.md`** (provider/dialect
+> registration, `AddPolhemBackend`, the master key, the `db` commands, `MapJsonRpc`).
 > That file is the single authoritative source; this file does not duplicate it.
 
 On top of that template, **this scenario (company scope + seeder) adds no service overrides**. Northwind registers
-nothing after `AddPolhemFramework`: sign-in, company entry and company lookup all run the framework's own
+nothing after `AddPolhemBackend`: sign-in and company lookup both run the framework's own
 implementations against rows the seeder writes (Part 3). What it does add:
 
-1. **`Defaults.MaterializeTo` lays down the framework's `TableSchema/common/` and `TableSchema/log/` definitions**
-   (skip-if-exists), and `DbCategorySettings.xml` registers those tables under `common` / `log`, so the ordinary
-   category loop builds them (Part 5).
+1. **Every framework table is defined and registered.** `AddPolhemBackend` writes the default definitions the app lacks
+   (skip-if-exists), the `TableSchema/common/`, `company/` and `log/` files included. `DbCategorySettings.xml` registers
+   the tables under their category, so the ordinary category loop builds them (Part 5). Northwind narrows this with
+   `MaterializeOptions` to `common/` and `log/`, because it commits its own company definitions.
 2. **`UseXxxBackend` runs the full seeder** (Part 5) before `app.Run()`, so the hosted startup checks read seeded tables.
 
 Implementation to compare against: `apps/Polhem.Northwind/Polhem.Northwind.Backend/NorthwindBackend.cs`.
@@ -112,13 +111,19 @@ context, and writes the company into the `st_session` seed. A session never chan
 
 The correct approach costs less than the shortcut:
 
-- **Seed two tables**: `st_company` in common (do not miss `customize_id`; the customization layer depends on it), and
+- **Seed the company and its accounts**, or let `db seed-admin --company <id>` write them with the Administrator role:
+  `st_company` in common (do not miss `customize_id`; the customization layer depends on it), and
   the accounts in the company database's `st_user`, each with `sys_company_id` set to the company. The three XML
   columns of `st_company` (`number_formats_xml` / `cash_rounding_xml` / `allowed_currencies_xml`) are
   `DbType="Text"`; hand-written INSERTs must give `''` explicitly (MySQL's TEXT cannot have a DEFAULT).
-- ⛔ **Also register `st_role` / `st_role_grant` / `st_user_role`** (company category; empty tables are fine).
-  `RolePermissionRepository` has **no** schema-probe guard (`AuditRuleRepository` does). Without them sign-in
-  fails, since it reads the roles.
+- ⛔ **Also register `st_role` / `st_role_grant` / `st_user_role` and `st_employee`** (company category; sign-in works
+  with them empty). Without them sign-in fails: it reads the account's roles and its linked employee, and
+  `RolePermissionRepository` has **no** schema-probe guard (`AuditRuleRepository` does). The framework's default
+  `DbCategorySettings.xml` registers every table; keep its entries.
+- **Only for a company group** (accounts of a head company that also sign in to its other companies): an `st_tenant`
+  row that names the head company, `st_company.tenant_id` on each company, and an `st_user_access` grant for each account
+  and company. A single company needs none of these. Compare against `SeedTenant` in
+  `NorthwindSchemaSeeder.Accounts.cs`.
 - **On the client, sign in once with the company**: `SystemApiConnector.LoginAsync(companyId, userId, password)` +
   `ClientInfo.ApplyLoginResult(...)`. With a single company, fill the company in (or set the shells'
   `PolhemShellOptions.HideCompanyField` with `DefaultCompanyId`); no picker needed.
@@ -128,8 +133,8 @@ The correct approach costs less than the shortcut:
 - Every form is guarded: a form needs its `ProgramItem` with `Actions`, and a role granted its permission model (a
   form no model lists is its own model, id = ProgId), or every call to it is refused.
 
-Implementation to compare against: `apps/Polhem.Northwind/Polhem.Northwind.Backend/NorthwindSchemaSeeder.cs`
-(`SeedDemoCompany`, `SeedDemoUser`).
+Implementation to compare against:
+`apps/Polhem.Northwind/Polhem.Northwind.Backend/NorthwindSchemaSeeder.Accounts.cs` (`SeedCompany`, `SeedDemoUser`).
 
 ## Part 4 — Authentication: the framework's `st_user` sign-in
 
@@ -138,7 +143,7 @@ Northwind has no authentication code. The seeder writes its demo accounts into t
 `PasswordHasher.HashPassword`, plus `time_zone` / `culture`, which the session reads), and `Login` runs the framework's
 own `st_user` check. The reserved progId `System` is listed in `ProgramSettings.xml` without a `BusinessObject`, so it
 resolves to the framework's `SystemBusinessObject`. Compare against `NorthwindCredentials.cs` and `SeedDemoUser` in
-`NorthwindSchemaSeeder.cs`.
+`NorthwindSchemaSeeder.Accounts.cs`.
 
 Only when accounts live somewhere else: subclass `SystemBusinessObject`, override
 `AuthenticateUser(LoginArgs, CompanyInfo)` to return the account's `st_user` row id in that company, and bind the
@@ -147,7 +152,7 @@ not stamp it inside the override.
 
 ## Part 5 — Seeder (create tables + seed data)
 
-Compare against `NorthwindSchemaSeeder.cs`. Idempotent (tables are create-if-not-exists; each table is filled only
+Compare against `NorthwindSchemaSeeder.cs`. Idempotent (tables are created or upgraded; each table is filled only
 when empty).
 
 - **Table creation is data-driven**: enumerate each category in `DbCategorySettings`,
@@ -207,8 +212,10 @@ The full description is `docs/en/definitions/definition-files-overview.md` § 4 
 - **Port in use**: before re-running the server, `lsof -ti :<port> | xargs kill -9`; if the old instance is not
   stopped you get `address already in use`, yet the new instance's seeder may already have run (the seeder runs before
   `app.Run()`) — do not misread it.
-- **Schema changes need a rebuild**: after adding a column, delete `*.db` and re-run so the seeder rebuilds it
-  (create-if-not-exists does not ALTER existing tables to add columns). `.db` should be gitignored.
+- **Schema changes reach an existing database**: `TableSchemaBuilder.Execute` compares and upgrades the table, so an
+  added column needs only a restart of a host whose seeder builds its tables, or `db upgrade`. A narrowing is refused
+  unless `UpgradeOptions.AllowColumnNarrowing` is set. Delete `*.db` only to seed again from scratch. `.db` should be
+  gitignored.
 - **apps/ is not in CI**: `build-ci.yml` builds and tests only `Polhem.slnx`, which does not include `apps/`. Backend
   correctness relies on a local build + `demo-smoke`; when you change low-level src, CI still builds src+tests.
 - **Avalonia UI self-testing is handed to the user**: computer-use's `request_access` does not recognize a bare

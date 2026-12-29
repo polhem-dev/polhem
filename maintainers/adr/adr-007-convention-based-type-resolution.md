@@ -128,3 +128,5 @@ the current code:
   ([ADR-037](adr-037-wire-explicit-registration.md)). The naming convention of this ADR is unchanged.
 - **2026-09-27: where the conversion runs.** `ApiOutputConverter.Convert` is now called from
   `JsonRpcExecutor.ExecuteAsync`; the `ExecuteAsyncCore` method named under "Implementation points" no longer exists.
+- **2026-10-02: `JsonRpcExecutor` is gone** ([ADR-049](adr-049-jsonrpc-packages-in-1-2.md)). The conversion is called
+  from `PolhemPayloadFilter` (`src/Polhem.Api.Server/Dispatch/PolhemPayloadFilter.cs`).

@@ -84,8 +84,8 @@ namespace Polhem.Business.Session
             // WARNING: Everything is resolved into locals first and published at the end as one
             // `SessionCompanyScope`. The same `SessionInfo` instance is shared by every concurrent
             // request carrying this access token, and `CompanyId` and `Roles` are the two inputs
-            // `ScopeResolver` authorizes from; writing them one at a time let a parallel request pair
-            // the new company with the previous company's roles.
+            // `ScopeResolver` authorizes from; writing them one at a time would let a parallel request pair
+            // one scope's company with another scope's roles.
 
             // Snapshot the user's roles for this company so the layer-1 Can check runs from
             // SessionInfo.Roles (sys_id) without re-hitting the database on every request.

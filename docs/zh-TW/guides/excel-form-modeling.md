@@ -1,4 +1,4 @@
-<!-- source: en/guides/excel-form-modeling.md blob: fc1728ced3dcacec4753c8d52cfa08c4bf719bb3 -->
+<!-- source: en/guides/excel-form-modeling.md blob: 84b2e40a5c3f2998583c050772e183f201d42d6b -->
 # 用 Excel 建模表單
 
 [English](../../en/guides/excel-form-modeling.md) · [← 文件索引](../README.md)
@@ -25,7 +25,7 @@
 
 專案初期，熟悉業務的人（系統分析師、關鍵使用者）負責描述表單，再由開發人員把描述轉成定義檔。表單活頁簿讓前者直接用
 框架讀得懂的格式寫下描述。一份活頁簿描述一張表單：它的資料表、欄位、驗證規則，以及在選單中的位置。匯入後會產生這張
-表單需要的所有定義檔，表單可以立刻開啟使用，之後再到 DefineEditor 細調。
+表單需要的所有定義檔。建好資料表、把表單授權給角色之後，使用者就能開啟它；細節可再到 DefineEditor 調整。
 
 活頁簿不是和定義檔並存的第二份權威來源。表單匯入之後，FormSchema 就是定義本身；需要再交給分析師修改時，就重新匯出
 一份活頁簿。
@@ -50,9 +50,12 @@ dotnet polhem forms import Quote.xlsx --define ./Define
 
 `--define` 是定義資料夾，也就是放 `FormSchema/` 的那一層。匯入只寫定義檔；建立資料表是應用程式的工作。以 Northwind
 示範為例，它的伺服器啟動時會建立 `DbCategorySettings.xml` 中註冊的所有資料表（`NorthwindSchemaSeeder`），所以在那裡
-只要重新啟動，表單就會出現在選單中並可以使用。`db upgrade` 指令會建立資料表，`--table` 可限定只處理這張表單的資料表
+重新啟動就會建好表單的資料表，並讓它出現在選單中。`db upgrade` 指令會建立資料表，`--table` 可限定只處理這張表單的資料表
 （[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）；DefineEditor 匯入後可透過資料庫管理工具直接執行
 （[資料庫相關工作](../../../tools/DefineEditor/README.zh-TW.md#資料庫相關工作)）。
+
+匯入不會把表單授權給任何人；在有角色持有它之前，對它的呼叫一律被拒絕。請對該公司再執行一次 `db seed-admin`，讓
+`Administrator` 角色取得新表單；其他角色則在 `Role` 表單授權（[授權角色](../security/permission-authorization.md#3-授權角色)）。
 
 ## 3. 活頁簿
 
@@ -102,7 +105,7 @@ dotnet polhem forms import Quote.xlsx --define ./Define
 | `TableSchema/<範圍>/<資料表>.TableSchema.xml`，每張表一份 | 依 TableSchema 模式而定，見 [再次匯入](#6-再次匯入)。既有資料庫透過 [結構升級](../database/database-schema-upgrade.md) 同步 |
 | `FormLayout/<ProgId>.FormLayout.xml` | **保留**，見 [再次匯入](#6-再次匯入) |
 | `DbCategorySettings.xml` | 資料表尚未登記時，加入對應的範圍 |
-| `ProgramSettings.xml` | 程式尚未登記時加入 |
+| `ProgramSettings.xml` | 程式尚未登記時加入，並帶上 `Actions="Create Read Update Delete"` |
 | `MenuSettings.xml` | 尚未有選單項目開啟這張表單時，加入到 Form 工作表指定的資料夾；資料夾不存在就新建 |
 | `Language/zh-TW/<ProgId>.Language.xml` 與 `Language/zh-TW/Menu.Language.xml` | 寫入活頁簿的中文文字，其他鍵保留 |
 
