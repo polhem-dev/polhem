@@ -93,13 +93,13 @@ sqlite3 northwind.db "UPDATE st_company SET customize_id = 'traders' WHERE sys_i
 dotnet run
 ```
 
-The seed creates the company `contoso` and lets `admin` into it, with the `Administrator` role. Several companies may
-share one code, which is how a group of companies gets the same customization.
+The seed creates the company `contoso` with an administrator of its own, also named `admin`, whose password is the one
+you enter here. An account belongs to one company, so this is not the `admin` of `northwind`. Several companies may share one code, which is how a group of companies gets the same customization.
 
 ## 5. Try it
 
 Sign in to `northwind` in 繁體中文, open **訂單** and choose **新增**: the customer field says 經銷商. Sign out and sign in
-to `contoso`: the same field says 客戶. Both companies see every other caption the same.
+to `contoso` with the password you gave its `admin`: the same field says 客戶. Both companies see every other caption the same.
 
 Save the empty order in `northwind`. The rule message still says 客戶: it is another key, `Rule.customer_required.Message`,
 and the customization did not change it. Add it to the customization's file to change it too.

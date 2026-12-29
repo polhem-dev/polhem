@@ -83,7 +83,7 @@ The limits of that check are in
 [Development Constraints § API Replay Protection](../architecture/development-constraints.md#api-replay-protection-constraints).
 
 See [Permission & Authorization, Part 3](permission-authorization.md) for the deployment-level model
-and how to appoint the first administrator.
+and how to create the first operator.
 
 ## 4. Rotating a key
 
@@ -134,7 +134,8 @@ folder named after the application under the per-user local application data dir
 written owner-only: on Unix it is created with mode `0600`, and on Windows it inherits the per-user
 folder's access list. Browser (WebAssembly) hosts have no persistent file system and replace both
 `ClientInfo.EndpointStorage` and `ClientInfo.ApiKeyStorage` with an implementation backed by browser
-storage; the framework does not ship one.
+storage. For an Avalonia browser head that is `BrowserLocalStorage` (`Polhem.UI.Avalonia.Shell`), one instance of which
+serves both.
 
 ## 7. What gets recorded
 

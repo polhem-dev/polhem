@@ -1,4 +1,4 @@
-<!-- source: en/guides/development-cookbook.md blob: 0dd849c29376a3c5279d295161de60c236a38d2f -->
+<!-- source: en/guides/development-cookbook.md blob: b959f8c61576b6ad205fd2af95e229185e776425 -->
 # 端到端開發指引
 
 [English](../../en/guides/development-cookbook.md) · [← 文件索引](../README.md)
@@ -49,7 +49,7 @@ ctor 注入解析，無靜態入口點（service locator）。
 
 啟動流程的第一步要求 `DefinePath` 已存在框架自己的定義檔：`SystemSettings.xml`、
 `DatabaseSettings.xml`、`DbCategorySettings.xml`、`st_*` TableSchema，以及框架的表單
-（Department、Employee、AuditRule、PermissionModel、Role）連同其版面與語系檔；完整清單可用
+（Department、Employee、AuditRule、PermissionModel、Role、User）連同其版面與語系檔；完整清單可用
 `dotnet polhem defines list` 列出。這些檔以 embedded resource 形式 ship 在
 `Polhem.Definition.dll` 內；消費者首次啟動前 materialize 一次到目標目錄即可。
 
@@ -341,7 +341,7 @@ var companyDbId = ResolveDatabaseId(DbScope.Company); // 透過 session.CompanyI
 
 ### 客製化 ProgId 對應的 BO
 
-框架預設每個 ProgId 都以 `FormBusinessObject` 具現化。當特定表單需要超出 FormSchema 驅動 CRUD 的行為（客製驗證、領域事件、AnyCode SQL 等），繼承 `FormBusinessObject` 並透過 `ProgramSettings.xml` 綁定子類別。
+框架預設每個 ProgId 都以 `FormBusinessObject` 具現化。當特定表單需要超出 FormSchema 驅動 CRUD 的行為（客製驗證、領域事件、呼叫自訂 Repository 等），繼承 `FormBusinessObject` 並透過 `ProgramSettings.xml` 綁定子類別。
 
 #### 1. 繼承 `FormBusinessObject`
 
@@ -368,6 +368,7 @@ public class CustomerBo : FormBusinessObject
 ```xml
 <ProgramItem ProgId="Customer"
              DisplayName="Customer Management"
+             Actions="Create Read Update Delete"
              BusinessObject="MyErp.Business.CustomerBo, MyErp.Business" />
 ```
 
@@ -377,7 +378,7 @@ public class CustomerBo : FormBusinessObject
 
 `ProgramSettingsBoTypeResolver`（由 `AddPolhemFramework` 註冊）讀取 `ProgramItem.BusinessObject`、透過 `AssemblyLoader` 載入型別、驗證繼承自 `BusinessObject`。**已宣告的名稱解析不出可用型別時一律拋例外**——型別載不到、或繼承不對，都是設定錯誤，沒有無害的解讀。退回換到的只有「看起來還在跑」：`FormBusinessObject` 接受任何 progId，一定建構成功，故障因此浮現得晚，症狀是「這支程式行為變成通用 CRUD」。
 
-漸進採用仍然安全，因為**「沒宣告」不是失敗**：註冊表沒這筆 progId、或 `BusinessObject` 留空，仍如舊解析為 `FormBusinessObject`。只需要為真的要客製的 progId 填 `BusinessObject`。
+漸進採用仍然安全，因為**「沒宣告」不是失敗**：註冊表沒這筆 progId、或 `BusinessObject` 留空，仍如舊解析為 `FormBusinessObject`。只需要為真的要客製的 progId 填 `BusinessObject`。登記本身則不可省略：`ProgramSettings` 沒有列出並宣告 `Actions` 的表單，不論解析到哪個型別，所有 CRUD 呼叫都會被拒絕；表單還要授權給角色（[權限與授權](../security/permission-authorization.md)）。
 
 **保留字 progId**（`ReservedProgIds.All`：`System`、`AuditLog`、`AuditRule`、`PermissionModel`、`Role`、`User`）適用同一策略，只是基底約束更緊：`System` 與 `AuditLog` 必須解析為該軸的框架物件或其子類，`AuditRule`、`PermissionModel`、`Role` 與 `User` 則須為 `FormBusinessObject`。它們沒有項目時，resolver 會使用框架自己的型別，而 Generic Host 啟動時會把缺少的項目寫進註冊表（`SaveProgramSettings`），既有的 `ProgramSettings.xml` 不需手動修改。
 
@@ -610,6 +611,7 @@ public sealed class OrderRepository : DataFormRepository, IOrderRepository
 ```xml
 <ProgramItem ProgId="Order"
              DisplayName="Orders"
+             Actions="Create Read Update Delete"
              BusinessObject="MyErp.Business.OrderBo, MyErp.Business"
              Repository="MyErp.Repositories.OrderRepository, MyErp.Repositories" />
 ```
@@ -744,7 +746,7 @@ _cacheNotify.Touch($"CompanyInfo:{companyId}", transaction, databaseType);
 `"群組:實體"` key 的慣例：
 
 - **群組** = 該快取的 `CacheGroup`，除非快取覆寫它，否則就是被快取型別名（`CompanyInfo`、`FormSchema`、`LanguageResource`…）。
-- **實體** = 與該快取 `Remove` 所用的 key 完全一致。單鍵快取直接傳該 key（`progId`、`layoutId`）；複合鍵快取用**點**形式（`TableSchema` → `"common.st_user"`、`LanguageResource` → `"zh-TW.common"`）；單物件快取用 `"*"`（`"DbCategorySettings:*"`）。
+- **實體** = 與該快取 `Remove` 所用的 key 完全一致。單鍵快取直接傳該 key（`progId`、`layoutId`）；複合鍵快取用**點**形式（`TableSchema` → `"company.st_user"`、`LanguageResource` → `"zh-TW.common"`）；單物件快取用 `"*"`（`"DbCategorySettings:*"`）。
 
 > ⚠️ bump **必須**與資料變更在同一 transaction 提交。分開提交會讓 poller 在資料可見前就看到新版本 → reload 讀到舊值並標記新鮮 → 永久 stale。`DbDefineStorage.SaveX` 已如此處理；自訂 repository 要把自己的寫入 `DbTransaction` 傳給 `Touch`（服務為 `ICacheNotifyService`，repository 可由 `Context.CacheNotify` 取得；宿主未註冊時為 `null`）。
 

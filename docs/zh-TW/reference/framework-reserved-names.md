@@ -1,4 +1,4 @@
-<!-- source: en/reference/framework-reserved-names.md blob: f039e9a4046f18a42bc6826774d0d7788b8d1bb4 -->
+<!-- source: en/reference/framework-reserved-names.md blob: 83741741139cd9b1e63c3c9d58944e49f9b05744 -->
 # 框架保留命名
 
 [English](../../en/reference/framework-reserved-names.md) · [← 文件索引](../README.md)
@@ -23,7 +23,7 @@
 |------|------|
 | `st_company` | 公司清單；`tenant_id` 指定各公司所屬的租戶。 |
 | `st_tenant` | 租戶：公司所屬的組織，各自可以有一家總公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 5）。 |
-| `st_operator` | 部署的維運帳號，不屬於任何公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 10）。維運登入改讀它之前尚未使用。 |
+| `st_operator` | 部署的維運帳號，不屬於任何公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 10）。由 `System.OperatorLogin` 讀取，並由 `System` 的維運帳號 action 與 `db operator` 指令維護。 |
 | `st_session` | Session 種子，以 access token 的雜湊為鍵（token 本身不存放），並記錄每個 session 的帳號（`user_rowid`）與公司（`company_id`，維運人員為 `*`）。 |
 | `st_api_key` | 已發放的 API 金鑰（`X-Api-Key`）：應用識別，以雜湊存放。 |
 | `st_define` | DB-backed 定義儲存（FormSchema / TableSchema 等，非 XML 檔案版本）。 |
@@ -83,7 +83,7 @@
 
 這兩者連同下方的 `AuditRule`、`PermissionModel`、`Role` 與 `User` 表單（`SysProgIds.AuditRule`、`SysProgIds.PermissionModel`、`SysProgIds.Role`、`SysProgIds.User`），就是 `Polhem.Business.ReservedProgIds` 的保留 progId：host 啟動時若 `ProgramSettings.xml` 缺少它們會自行補上，且若某一個被綁到框架預期基底以外的型別，host 會拒絕啟動。見[定義檔全景 §4](../definitions/definition-files-overview.md#4-programsettings-是型別註冊表)。
 
-完整 action 清單見 [API 方法參考 §軸：System](../api/api-method-reference.md)。
+完整 action 清單見 [API 方法參考 §軸：System](../api/api-method-reference.md#軸systemsystembusinessobject)。
 
 ### 2.2 框架預設 form
 
@@ -100,7 +100,7 @@
 
 這些模型都隨框架的 `PermissionModels.xml` 提供。enforcement 為 fail-closed，模型必須先授權給角色，對應的表單才能使用。
 
-每個 form progId 共通繼承的 FormBO action 清單見 [API 方法參考 §軸：Form](../api/api-method-reference.md)。
+每個 form progId 共通繼承的 FormBO action 清單見 [API 方法參考 §軸：Form](../api/api-method-reference.md#軸formformbusinessobject)。
 
 ---
 

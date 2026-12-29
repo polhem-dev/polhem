@@ -1,4 +1,4 @@
-<!-- source: en/definitions/customization.md blob: 7d1dd17cf3fb6a20acbbe7172e04dccbd0ed00f0 -->
+<!-- source: en/definitions/customization.md blob: e87c8e816d251aa87f7c2619f54de238c2019480 -->
 # 租戶客製化
 
 [English](../../en/definitions/customization.md) · [← 文件索引](../README.md)
@@ -16,6 +16,9 @@
 `SessionInfo.CustomizeId`，伺服端的消費端從那裡讀取。唯一的例外是僅限本機的 plugin 維護 API
 （[見下文](#除了-plugin-之外都是唯讀)），它會指名要維護的租戶。
 
+本頁的「租戶」是指共用同一個客製化代碼的公司，不是擁有公司的組織，也就是 `st_tenant` 的資料列
+（[租戶與公司集團](../database/database-settings-guide.md#56-租戶與公司集團)）：同一個組織的各家公司可以使用不同的代碼。
+
 ## 該用哪一種
 
 | 你想改的 | 用 | 檔案位置 |
@@ -23,7 +26,7 @@
 | 欄位標題、表單名稱、規則訊息、選項文字 | **語系資源** | `{CustomizePath}/{customizeId}/Language/{lang}/{namespace}.Language.xml` |
 | 哪些欄位出現、畫面怎麼排 | **FormLayout** | `{CustomizePath}/{customizeId}/FormLayout/{layoutId}.FormLayout.xml` |
 | 選單怎麼分組、排序、標題，哪些項目看得到 | **MenuSettings** | `{CustomizePath}/{customizeId}/MenuSettings.xml` |
-| 一個程式的整體行為——驗證、流程、AnyCode SQL | **客製 BO** | `{CustomizePath}/{customizeId}/ProgramSettings.xml` |
+| 一個程式的整體行為——驗證、流程 | **客製 BO** | `{CustomizePath}/{customizeId}/ProgramSettings.xml` |
 | 一個程式如何讀寫自己的資料 | **客製 Repository** | `{CustomizePath}/{customizeId}/ProgramSettings.xml` |
 | 在既有存檔／刪除流程上多一個步驟 | **業務 plugin** | `{CustomizePath}/{customizeId}/PluginSettings.xml` |
 

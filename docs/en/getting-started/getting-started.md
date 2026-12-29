@@ -238,21 +238,20 @@ public class EchoBusinessObject : FormBusinessObject
 
 `[ApiAccessControl]` is what makes the method reachable and decides its protection level: a call to a method no attribute covers is refused, and analyzer POLHEM3001 warns about such a method at build time. `Public` + `Anonymous` needs neither an access token nor the encryption handshake — appropriate for a first call, and **not** for real data.
 
-The progId-to-type binding lives in `ProgramSettings.xml` — the framework-wide type registry. No resolution code is required. Create `Define/ProgramSettings.xml`:
+The progId-to-type binding lives in `ProgramSettings.xml` — the framework-wide type registry. No resolution code is required. Step 2 wrote the file; add this entry to the `Items` of `Define/ProgramSettings.xml`:
 
 ```xml
-<ProgramSettings>
-  <Items>
-    <ProgramItem ProgId="Echo" DisplayName="Echo"
-                 BusinessObject="MyApp.Server.BusinessObjects.EchoBusinessObject, MyApp.Server" />
-  </Items>
-</ProgramSettings>
+<ProgramItem ProgId="Echo" DisplayName="Echo"
+             BusinessObject="MyApp.Server.BusinessObjects.EchoBusinessObject, MyApp.Server" />
 ```
 
-`BusinessObject` is an assembly-qualified type name. Any progId not listed resolves to the
-framework's default `FormBusinessObject`, so **only progIds that need custom logic belong here**.
-The same entry can also bind a dedicated repository through the `Repository` attribute; the two
+`BusinessObject` is an assembly-qualified type name; without it the progId runs on the framework's default
+`FormBusinessObject`. The same entry can also bind a dedicated repository through the `Repository` attribute; the two
 attributes are independent.
+
+**Every form belongs here, with or without custom logic.** A form that reads or saves records declares what it offers,
+such as `Actions="Create Read Update Delete"`, and a role must be granted it; a form the file does not list, or that declares
+no `Actions`, is refused for every such call. `Echo` declares none, because its only method is anonymous and touches no records.
 
 At startup the framework adds any reserved progId the file is missing and writes the file back (it creates the
 file when it is absent), so you will find `System`, `AuditLog`, `AuditRule`, `PermissionModel`, `Role` and `User` entries
@@ -310,13 +309,13 @@ Every call carries the `X-Api-Key` header. While no API key has been issued (`st
 non-empty value is accepted, which is what `AddPolhemApiKeyGateCheck` warned about at startup. Once a key is issued, only
 issued keys are. → [API Key Management](../security/api-key-management.md).
 
-`PayloadFormat.Plain` matches the `Public` + `Anonymous` declaration above. A method that requires authentication or encryption needs `Login` first (`client.System.LoginAsync`), which issues the access token and, through an RSA handshake, the session encryption key; the client keeps both and every connector it hands out calls with them.
+`PayloadFormat.Plain` matches the `Public` + `Anonymous` declaration above. A method that requires authentication or encryption needs `Login` first (`client.System.LoginAsync`), which issues the access token and, through an RSA handshake, the session encryption key; the client keeps both and every connector it hands out calls with them. Signing in names a company, whose accounts are in its company database, so it needs more than this walkthrough sets up: a `DatabaseItem` of the `company` category, its tables (`db upgrade`), and a company with its first user (`db seed-admin`). → [Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment).
 
 → Calling from JavaScript / TypeScript with no .NET on the client: [JSON-RPC Frontend Integration](../api/jsonrpc-frontend-integration.md). Every exposed method and its access control: [API Method Reference](../api/api-method-reference.md).
 
 ## 8. Define a form instead of writing code
 
-The Echo object above is hand-written on purpose — it is the smallest thing that proves the pipe works. **Ordinary CRUD needs no business object at all**: declare a `FormSchema` plus its `TableSchema`, and the framework generates the SQL, the list, and the save path from the definition.
+The Echo object above is hand-written on purpose — it is the smallest thing that proves the pipe works. **Ordinary CRUD needs no business object at all**: declare a `FormSchema` plus its `TableSchema`, register the form in `ProgramSettings.xml` with its `Actions` and grant it to a role, and the framework generates the SQL, the list, and the save path from the definition.
 
 That is the actual point of the framework, and it starts here → [Definition Files Overview](../definitions/definition-files-overview.md), then [Architecture Overview](../architecture/architecture-overview.md).
 

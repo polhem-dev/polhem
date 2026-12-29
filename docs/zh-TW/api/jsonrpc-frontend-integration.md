@@ -1,4 +1,4 @@
-<!-- source: en/api/jsonrpc-frontend-integration.md blob: 6fb8e66f4a0df6e6f107407378574a90b97a8d86 -->
+<!-- source: en/api/jsonrpc-frontend-integration.md blob: fe57f8f343a3a308191c1108f5d4f0834e647b52 -->
 # JSON-RPC 前端整合指引
 
 [English](../../en/api/jsonrpc-frontend-integration.md) · [← 文件索引](../README.md)
@@ -58,7 +58,7 @@ Authorization: Bearer <access-token>     // 匿名呼叫可省略
   "method": "System.Login",
   "params": {
     "format": 0,
-    "value": { "userId": "demo", "password": "demo", "clientPublicKey": "" }
+    "value": { "companyId": "c001", "userId": "demo", "password": "demo", "clientPublicKey": "" }
   },
   "id": "<uuid>"
 }
@@ -84,13 +84,17 @@ Authorization: Bearer <access-token>     // 匿名呼叫可省略
       "userId": "demo",
       "userName": "Demo User",
       "timeZone": "Asia/Taipei",
-      "culture": "en-US"
+      "culture": "en-US",
+      "company": { "companyId": "c001", "companyName": "Demo Company" }
     },
     "type": ""
   },
   "id": "<echoed>"
 }
 ```
+
+範例有所省略：`company` 還有其他成員，value 另外帶有 `capabilities`、`programCapabilities`、
+`userRowId` 與 `employeeRowId`。
 
 ### Response — 錯誤
 
@@ -106,7 +110,8 @@ Authorization: Bearer <access-token>     // 匿名呼叫可省略
 ```
 
 互斥：response 一定**只有** `result` 或 `error`，不會兩者並存。像這樣的框架訊息在離開伺服端前會先翻譯：
-翻成 session 的語系；沒有 session 的呼叫（例如登入失敗）則翻成部署的預設語系。
+翻成 session 的語系；沒有 session 的呼叫（例如登入失敗）則翻成 `Accept-Language`
+header 指定的語言，header 沒有伺服器認得的語言時，翻成部署的預設語系。
 
 ### 為什麼 JS 不需要 `params.type`
 
@@ -212,7 +217,8 @@ Token 是 `Guid` 字串。Token 在登入回應所帶的 `expiredAt` 時間到�
 [`docs/zh-TW/api/api-method-reference.md`](api-method-reference.md)。其中兩個欄位決定瀏覽器能呼叫什麼：
 
 - **Protection。** Plain 呼叫只能到達保護等級為 `Public` 的方法。`Encoded` 方法需要 Encoded 或
-  Encrypted body，`Encrypted` 方法（稽核記錄查詢與 API 金鑰管理）需要 Encrypted body —— 也就是上述的
+  Encrypted body，`Encrypted` 方法（稽核記錄查詢、API 金鑰／公司／租戶的管理，
+  以及 `System.ChangeOperatorPassword`）需要 Encrypted body —— 也就是上述的
   JSON codec 路徑。`LocalOnly` 方法（如 `System.CreateSession`、`System.SaveDefine`）不論格式，
   一律拒絕遠端呼叫。
 - **Auth。** `Anonymous` 方法不需要 token；`Authenticated` 方法需要。
@@ -221,10 +227,10 @@ Plain client 可呼叫的 `Public` 方法：
 
 | 類別 | 方法 |
 |------|------|
-| Anonymous | `System.Ping`、`System.GetCommonConfiguration`、`System.Login`、`<ProgId>.ExecFuncAnonymous` |
+| Anonymous | `System.Ping`、`System.GetCommonConfiguration`、`System.Login`、`System.OperatorLogin`、`<ProgId>.ExecFuncAnonymous` |
 | Authenticated — Session | `System.Logout`、`System.GetDepartmentTree` |
 | Authenticated — Definition | `System.GetDefine`、`System.GetFormSchema`、`System.GetFormLayout`、`System.GetLanguage`、`System.GetCustomizeFormLayout`、`System.GetCustomizeLanguage` |
-| Authenticated — Form | `<ProgId>.GetList`、`GetLookup`、`GetNewData`、`GetData`、`Save`、`Delete`、`FieldValueChange`、`ExecFunc` |
+| Authenticated — Form | `<ProgId>.GetList`、`GetLookup`、`GetNewData`、`GetData`、`Save`、`Delete`、`FieldValueChange`、`GetUserQueries`、`SaveUserQuery`、`DeleteUserQuery`、`SetDefaultUserQuery`、`ExecFunc` |
 
 **定義以 XML 傳回**
 
@@ -268,7 +274,7 @@ XML 相同。定義在每條路徑上都以 XML 傳輸，因為它們的巢狀�
 | `-32603` | `InternalError` | 未處理的 server 端例外（1.1.0 以前為 `-32000`）。驗證失敗的 `Encrypted` payload 也會落在這裡，所以 payload 版本與伺服端不相符的用戶端，每個 `Encrypted` 呼叫都會收到它 | 訊息不適合對使用者顯示。除非伺服端在 debug 模式，訊息一律為「Internal server error」。若所有 `Encrypted` 呼叫都這樣失敗、其他格式正常，請確認用戶端與伺服端的版本相符 |
 | `-32001` | `Unauthorized` | 方法需要已登入的呼叫者，而 access token 缺漏、未知或已過期 | 重新登入 |
 | `-32002` | `CompanyNotEntered` | 方法需要公司 context，而 session 沒有 | 以 `System.Login` 重新登入 |
-| `-32003` | `CompanyAccessDenied` | 公司不存在，或使用者沒有此公司權限 | 顯示拒絕、切換公司 |
+| `-32003` | `CompanyAccessDenied` | 應用程式碼擲出 `CompanyAccessDeniedException`，拒絕存取某家公司。框架本身不會回這個碼：登入不存在的公司，或帳號不得進入的公司，回的是 `-32099` 與「Invalid username or password.」 | 顯示拒絕；要在另一家公司作業，以 `System.Login` 登入該公司 |
 | `-32004` | `PermissionDenied` | 已登入但對此 model/action 無權限 | 顯示拒絕 |
 | `-32005` | `ReplayRejected` | wire frame 缺漏、無法讀取、序號重複，或時間戳超出容許區間 | 重送同一個 frame 無用；檢查 client 時鐘 |
 | `-32099` | `UserMessage` | 違反業務規則（驗證、領域規則），訊息是寫給終端使用者的；被拒的呼叫也會回這個碼，例如以 Plain 呼叫 `Encrypted` 方法、或遠端呼叫 `LocalOnly` 方法，這時帶的是固定的通用訊息（「Access denied.」、「The request is not valid.」），真正原因記在伺服端 log | 直接把 `message` 顯示給使用者 |

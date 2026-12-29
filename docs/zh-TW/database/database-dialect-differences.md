@@ -1,4 +1,4 @@
-<!-- source: en/database/database-dialect-differences.md blob: 2f460db4af507ce0ade1336e8b8ddb793eddc81d -->
+<!-- source: en/database/database-dialect-differences.md blob: 0a849ce5992a04c73b5987a566f05531a8efc32f -->
 # 資料庫方言差異（DDL）
 
 [English](../../en/database/database-dialect-differences.md) · [← 文件索引](../README.md)
@@ -103,7 +103,7 @@ Oracle 沒有「非 null 的空字串」——`''` **就是** `NULL`。所以 `V
 
 ### 3.2 MySQL：`TEXT` / `BLOB` 不能有 `DEFAULT`
 
-MySQL 禁止 `TEXT` / `BLOB` 欄位帶 `DEFAULT` 子句。因此 `AllowNull=false` 的 `Text` 欄位會輸出成 `TEXT NOT NULL` 且**無預設值**（[MySqlSchemaSyntax.cs](../../../src/Polhem.Db/Providers/MySql/MySqlSchemaSyntax.cs)）——欄位維持 `NOT NULL`，但沒有 DB 端的 fallback 值。
+MySQL 禁止 `TEXT` / `BLOB` 欄位帶 `DEFAULT` 子句。因此 `AllowNull=false` 的 `Text` 欄位會輸出成 `LONGTEXT NOT NULL` 且**無預設值**（[MySqlSchemaSyntax.cs](../../../src/Polhem.Db/Providers/MySql/MySqlSchemaSyntax.cs)）——欄位維持 `NOT NULL`，但沒有 DB 端的 fallback 值。
 
 **對 hand-written SQL 的後果：** 任何**省略**某個 `NOT NULL` `Text` 欄位的 `INSERT`，在 strict mode 下**只有 MySQL** 會失敗：
 

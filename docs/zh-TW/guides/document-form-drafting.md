@@ -1,4 +1,4 @@
-<!-- source: en/guides/document-form-drafting.md blob: ef014c0c62a3b3fcb20ccaf8b0547f6ed4063e8c -->
+<!-- source: en/guides/document-form-drafting.md blob: c9477da70e3f1668771ac9eb221f61fc0eec3e43 -->
 # 從文件草擬表單
 
 [English](../../en/guides/document-form-drafting.md) · [← 文件索引](../README.md)
@@ -110,6 +110,9 @@ ProgId 已存在時，**畫面**分頁顯示的是既有版面加上新欄位的
   （`CacheDefineAccess`）對 Northwind 定義資料夾的副本實測：新表單、它的程式項目與選單項目，都在寫入後約一秒被讀到。
 - **資料表必須存在。** 接受 DefineEditor 提議的升級，或自行執行 `db upgrade`
   （[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。
+- **必須有角色持有這張表單。** 匯入會登記表單與它的動作，但不會授權給任何人，所以對它的呼叫一律被拒絕。請對該公司
+  再執行一次 `db seed-admin`，讓 `Administrator` 角色取得這張表單；其他角色則在 `Role` 表單授權
+  （[授權角色](../security/permission-authorization.md#3-授權角色)）。
 - **重新登入才看得到選單項目。** 用戶端在登入時取得選單，所以已經開著的用戶端要重新登入後才會顯示新項目。
 
 ## 6. 費用與時間

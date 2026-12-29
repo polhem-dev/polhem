@@ -63,8 +63,9 @@ user out of the `Administrator` role. They can sign in, but hold no role yet, so
 ## 3. Give them roles
 
 Roles live in three tables of the company database: `st_role` names a role, `st_role_grant` lists what the role holds
-on each model, and `st_user_role` gives users their roles. The framework has no screen for them yet, so this chapter
-writes them with SQL. Create `roles.sql` in the project folder:
+on each model, and `st_user_role` gives users their roles. The framework's `Role` form maintains them: a role, its
+grants and its users on one screen. This chapter writes them with SQL instead, so that you can script the setup and repeat
+it in chapter 8. Create `roles.sql` in the project folder:
 
 [roles.sql](../../../samples/Tutorial/Step05/roles.sql#roles "snippet")
 
@@ -73,8 +74,10 @@ writes them with SQL. Create `roles.sql` in the project folder:
 [roles.sql](../../../samples/Tutorial/Step05/roles.sql#assignments "snippet")
 
 - Every row names its company in `sys_company_id`. A row without it belongs to no company and is ignored.
-- A user role names the account by its row id, `st_user.sys_rowid`, so the assignment reads it from `st_user`. The
-  tutorial keeps the common and company tables in one database, so one statement can do that.
+- `sys_rowid` identifies a row. The script writes it with hyphens, as the framework does: SQLite's default for the column
+  has none, and the `Role` form could not open such a role.
+- `sys_master_rowid` holds the row id of the role. It is what puts the grants and the users under their role in the form.
+- A user role names the account by its row id, `st_user.sys_rowid`, so the assignment reads it from `st_user`.
 - A grant is one action on one model. The clerk reads the master data, and creates, reads and updates orders; the
   viewer reads both. Nobody but `admin` deletes.
 - `scope` says which records the action reaches. `1` is every record of the company; the
@@ -87,6 +90,10 @@ The site keeps each company's roles in memory, so run the script while it is sto
 sqlite3 northwind.db < roles.sql
 dotnet run
 ```
+
+To see the result in the form, open <http://localhost:5180/form/Role> and sign in as `admin`. From there on you can change
+the roles in the form, and a change takes effect without a restart. To offer it in the menu, add a `MenuEntry` with
+`ProgId="Role"` to `Define/MenuSettings.xml`.
 
 ## 4. Try it
 

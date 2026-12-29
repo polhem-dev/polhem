@@ -1,4 +1,4 @@
-<!-- source: en/definitions/expression-rules.md blob: dda048457f0aca7bc3f59920e8fe512a73187113 -->
+<!-- source: en/definitions/expression-rules.md blob: 6a2e6b0f658eb09ad68849528ab2fee5fbfc7f53 -->
 # 運算式與規則（欄位運算與存檔/刪除前驗證）
 
 [English](../../en/definitions/expression-rules.md) · [← 文件索引](../README.md)
@@ -151,7 +151,6 @@
 
 - **標成「未變更」的列**不會寫入，但規則仍會讀它。呼叫端標成未變更的主檔列，可以帶著資料庫裡並不存在的值。
 - **關聯欄位**（`ref_*`）在選取紀錄時由前端填入，不會儲存，所以規則讀到的是呼叫端送來的值。
-- **沒有權限模型的表單**，沒有任何檢查把明細列綁定到正在儲存的記錄：payload 可以改動別筆記錄的明細列，而那筆記錄自己的規則不會執行。
 
 例外是彙總讀取的明細表：伺服端會以儲存的記錄補齊（見[明細加總](#明細加總)）。除此之外，規則防的是經由前端操作的失誤，不是能儲存這張表單的呼叫端。必須對這類呼叫端成立的檢查（例如允許的狀態變更），請寫在 BO 的 `DoBeforeSave`，讀取儲存的記錄判斷。payload 加密保護的是傳輸途中，擋不了持有 session 金鑰的已登入使用者。理由記錄在 [#577](https://github.com/polhem-dev/polhem/issues/577)。
 

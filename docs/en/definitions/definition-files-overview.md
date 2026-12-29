@@ -20,10 +20,10 @@ The text written in the definition files — captions, display names, rule messa
 | **TableSchema** | `TableSchema/{categoryId}/{tableName}.TableSchema.xml` | The physical table: columns, types, lengths, nullability, indexes | [Schema Upgrade](../database/database-schema-upgrade.md) |
 | **FormLayout** | `FormLayout/{layoutId}.FormLayout.xml` | How the form is arranged on screen. Authored at design time — the runtime renders this file and fails when it is absent | [Architecture Overview](../architecture/architecture-overview.md) |
 | **Language** | `Language/{lang}/{namespace}.Language.xml` | Translations of the base text — captions, enum entries, rule messages, menu captions — one file per namespace × language | [Tenant Customization](customization.md) |
-| **SystemSettings** | `SystemSettings.xml` | Process-wide settings: master key source, payload options, debug mode | [Development Cookbook](../guides/development-cookbook.md) |
+| **SystemSettings** | `SystemSettings.xml` | Process-wide settings: the encryption keys (stored encrypted with the host's master key), payload options, debug mode | [Development Cookbook](../guides/development-cookbook.md) |
 | **DatabaseSettings** | `DatabaseSettings.xml` | Physical databases and their connection strings | [Database Settings Guide](../database/database-settings-guide.md) |
 | **DbCategorySettings** | `DbCategorySettings.xml` | Which logical category (`common` / `company` / `log`) each table belongs to. The databases are not listed here: each `DatabaseItem` in `DatabaseSettings` names the category it holds | [Database Settings Guide](../database/database-settings-guide.md) |
-| **ProgramSettings** | `ProgramSettings.xml` | The type registry: progId → the business object and repository bound to it. Server-side only | — |
+| **ProgramSettings** | `ProgramSettings.xml` | The type registry: every progId the deployment serves, the actions it offers, and the business object and repository bound to it. Server-side only | — |
 | **MenuSettings** | `MenuSettings.xml` | The navigation menu: folders, ordering, captions and visibility, each entry pointing at a progId | — |
 | **PermissionModels** | `PermissionModels.xml` | Permission model registry: models, actions and record-scope strategies | [Permission & Authorization](../security/permission-authorization.md) |
 | **CurrencySettings** | `CurrencySettings.xml` | Currency master: per-currency decimals and natural minor units | [Development Cookbook](../guides/development-cookbook.md) |
@@ -53,7 +53,7 @@ One `FormSchema` drives three layers at once. This is the single most important 
 - **Against the UI**: `FormLayout` arranges the fields a FormSchema declares; controls read the field metadata (max length, list items, read-only, relation → lookup) directly.
 - **Against validation**: computed fields and `FormRule` entries live inside the FormSchema itself. See [Expressions and Rules](expression-rules.md). A field marked `Required="true"` is enforced on the server: `FormBusinessObject.Save` refuses an added or modified row, master or detail, that leaves it empty, and names the field by its caption in the user's language. The check runs after the server fills default values and before anything is written. Empty means no value, text that is blank, or an empty GUID; a number, a boolean or a date always has a value, because those columns are `NOT NULL` with a default. Only stored fields are checked, so to require a lookup mark its stored key field, not the relation field that displays it. The Avalonia `FormView` and the Blazor `FormPage` apply the same rule (`RequiredFieldCheck` in `Polhem.Definition`) before they send a save, and name every empty field at once instead of sending it.
 
-The practical consequence: **ordinary CRUD requires no code**. A FormSchema, its TableSchema, its FormLayout and a `DbCategorySettings` entry are a working form, and a `MenuEntry` in `MenuSettings` puts it on the menu. A `ProgramSettings` item is needed only to bind a custom business object or repository: a progId the registry does not name resolves to `FormBusinessObject` and `DataFormRepository` (§4).
+The practical consequence: **ordinary CRUD requires no code**. A FormSchema, its TableSchema, its FormLayout, a `DbCategorySettings` entry and a `ProgramItem` in `ProgramSettings` that declares the form's `Actions` define a working form, and a `MenuEntry` in `MenuSettings` puts it on the menu. A form that `ProgramSettings` does not register, or that declares no `Actions`, is refused for every call, and so is one no role of the caller is granted (see [Grant roles](../security/permission-authorization.md#3-grant-roles)). The item names a `BusinessObject` or `Repository` only to bind a custom one; without them the form runs on `FormBusinessObject` and `DataFormRepository` (§4).
 
 ## 3. The Startup Trio
 
@@ -61,18 +61,18 @@ Three settings files underpin every data access, and the first must load before 
 
 ```text
 SystemSettings.xml          ──▶ SysInfo.Initialize + AddPolhemPayload
-   (master key, payload)         (process-wide state, payload options)
+   (encryption keys, payload)    (process-wide state, payload options)
         │
         ▼
 DatabaseSettings.xml        ──▶ physical databases + connection strings
-   (referenced by id)            (passwords decrypted using the master key)
+   (referenced by id)            (passwords decrypted with ConfigEncryptionKey)
         │
         ▼
 DbCategorySettings.xml      ──▶ table → category
    (common / company / log)
 ```
 
-`SystemSettings` must load before anything else because the master key it names is what decrypts the database passwords in `DatabaseSettings`. See [Development Cookbook § Framework Initialization Order](../guides/development-cookbook.md#framework-initialization-order) for the full sequence, and [Development Constraints](../architecture/development-constraints.md) for what breaks when the order is violated.
+`SystemSettings` must load before anything else because it stores the `ConfigEncryptionKey` that decrypts the database passwords in `DatabaseSettings`. That key is itself encrypted, and the master key, which the host supplies, unlocks it. See [Development Cookbook § Framework Initialization Order](../guides/development-cookbook.md#framework-initialization-order) for the full sequence, and [Development Constraints](../architecture/development-constraints.md) for what breaks when the order is violated.
 
 ### Category is a scope selector, not a free string
 
@@ -80,40 +80,42 @@ DbCategorySettings.xml      ──▶ table → category
 
 | Category | Meaning |
 |----------|---------|
-| `common` | Cross-company framework tables (sessions, cache notifications, users) |
-| `company` | Per-company data — **all business tables belong here**, as do the application organisation tables |
+| `common` | Cross-company framework tables (sessions, companies, tenants, operator accounts, API keys, cache notifications) |
+| `company` | Per-company data — **all business tables belong here**, as do the accounts, the roles and the application organisation tables |
 | `log` | Log and audit tables |
 
 A table prefix (`st_` / `ft_`) indicates *who owns* the table; the category indicates *where the data lives*. They are independent axes. See [Database Settings Guide](../database/database-settings-guide.md) and [Framework-Reserved Names](../reference/framework-reserved-names.md).
 
 ## 4. ProgramSettings Is the Type Registry
 
-`ProgramSettings.xml` maps each progId to the types bound to it, and to nothing else. It is one
-flat list — a progId is the key, so global uniqueness is a property of the structure and a
+`ProgramSettings.xml` registers each progId the deployment serves, with the actions it offers and the
+types bound to it. It is one flat list — a progId is the key, so global uniqueness is a property of the structure and a
 duplicate is rejected when the file loads.
 
 ```xml
 <ProgramSettings>
   <Items>
-    <ProgramItem ProgId="Customer" DisplayName="Customers" />
-    <ProgramItem ProgId="Order" DisplayName="Orders"
+    <ProgramItem ProgId="Customer" DisplayName="Customers" Actions="Create Read Update Delete" />
+    <ProgramItem ProgId="Order" DisplayName="Orders" Actions="Create Read Update Delete"
                  BusinessObject="MyApp.Server.BusinessObjects.OrderBO, MyApp.Server"
                  Repository="MyApp.Server.Repositories.OrderRepository, MyApp.Server" />
   </Items>
 </ProgramSettings>
 ```
 
+- **`Actions`** → the operations the form offers. A call for any other action is refused, so a form without
+  `Actions` is refused for every call. A role must also hold the action ([Permission & Authorization](../security/permission-authorization.md)).
 - **`BusinessObject` empty** → the progId resolves to the framework's default `FormBusinessObject`, i.e. pure definition-driven CRUD.
 - **`BusinessObject` set** → that type handles the progId, for the cases declarations cannot express (database lookups, aggregates beyond the expression engine's).
 - **`Repository` empty** → the framework's `DataFormRepository`, whose statements are generated from the FormSchema.
 - **`Repository` set** → that type, which must derive from `DataFormRepository` so the CRUD surface stays intact. A business object asks for it by its own interface: `CreateFormRepository<IOrderRepository>()`.
 
-The two attributes are independent — a program may customise its logic, its data access, both, or
+`BusinessObject` and `Repository` are independent — a program may customise its logic, its data access, both, or
 neither. When both are set they are the same progId's pair: one program, one business object, one
 repository.
 
-**Both attributes follow the same failure policy: a name that will not load throws.** Declaring
-nothing is not a failure — an empty attribute keeps the framework default, which is what makes
+**Both follow the same failure policy: a name that will not load throws.** Naming no type
+is not a failure — an empty attribute keeps the framework default, which is what makes
 incremental adoption safe. But a name that is present and will not resolve is a configuration
 error. Falling back would buy only the appearance of a running system: a misconfigured `Order`
 would behave generically for a while, and on the data-access side it would run the program's reads
@@ -168,18 +170,18 @@ type names; the menu is read by the client and holds ordering, captions and visi
 different readers, different lifecycles and different sensitivity — and keeping type names off the
 wire is a direct consequence.
 
-Adding a form to a running application is therefore a matter of XML edits, with no code.
+Adding a form to a running application is therefore a matter of XML edits, a `db upgrade` and a role grant, with no code.
 
 ## 5. Change One, Change What Else
 
 | You changed | Also update |
 |-------------|-------------|
 | Added a field to a **FormSchema** | The matching **TableSchema** column, then run a [schema upgrade](../database/database-schema-upgrade.md); add it to the **FormLayout** if it should be visible; add translations of its caption to **Language** |
-| Added a **new form** | **FormSchema** + **TableSchema** + **FormLayout** + a table entry in **DbCategorySettings** + a `MenuEntry` in **MenuSettings**; a `ProgramItem` in **ProgramSettings** only to bind a custom business object or repository |
+| Added a **new form** | **FormSchema** + **TableSchema** + **FormLayout** + a table entry in **DbCategorySettings** + a `ProgramItem` with its `Actions` in **ProgramSettings** + a `MenuEntry` in **MenuSettings**. Then build its table with `db upgrade` and grant it to a role: `db seed-admin` run again for the company grants it to `Administrator` ([Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)), the `Role` form to any role |
 | Added a **table** | Its **TableSchema** must sit in the `TableSchema/{categoryId}/` folder matching its `DbCategorySettings` category — the folder name *is* the category |
 | Added a **database** | A `DatabaseItem` in **DatabaseSettings** whose `CategoryId` names the category it holds; a company database is assigned to its company through `st_company.company_database_id` — see [Database Settings Guide](../database/database-settings-guide.md) |
 | Changed a **currency or unit precision** | **CurrencySettings** / **UnitSettings**; field-level rounding follows `NumberKind`, not the raw column type |
-| Added a **permission-controlled action** | **PermissionModels**, then the relevant `FormField.ScopeRole` entries — see [Permission & Authorization](../security/permission-authorization.md) |
+| Added a **permission-controlled action** | The form's `Actions` in **ProgramSettings** and the `Rules` of its model in **PermissionModels**, then the relevant `FormField.ScopeRole` entries — see [Permission & Authorization](../security/permission-authorization.md) |
 
 ## 6. `DefinePath` and the `Defaults/` Scaffold
 

@@ -263,7 +263,7 @@ Repository adopts a **dual-track parallel** design, choosing the appropriate imp
 | Track | Applicable Operations | SQL Source | Characteristics |
 |-------|----------------------|------------|-----------------|
 | **FormSchema-driven** ([details](../definitions/formschema-data-access.md)) | CRUD (create, update, delete) | Dynamically generated from FormSchema | Define once, auto-sync; no hand-written SQL |
-| **AnyCode** | Reports, analytical queries, batch operations | Written by BO | Full control; complex JOINs, aggregations, performance tuning |
+| **AnyCode** | Reports, analytical queries, batch operations | Hand-written in a custom repository the BO calls | Full control; complex JOINs, aggregations, performance tuning |
 
 ### Why This Division
 

@@ -25,8 +25,8 @@
 Early in a project, the people who know the business (analysts, key users) describe the forms, and developers turn
 the description into definition files. A form workbook lets the first group write the description in a format the
 framework reads directly. One workbook describes one form: its tables, its fields, its validation rules and where it
-sits in the menu. Importing it produces every definition file the form needs, so the form can be opened and used at
-once, and refined in DefineEditor afterwards.
+sits in the menu. Importing it produces every definition file the form needs. Once its tables are built and
+a role is granted the form, users can open it, and you can refine it in DefineEditor.
 
 The workbook is not a second source of truth that lives next to the definition files. Once a form is imported, the
 FormSchema is the definition; export it to a new workbook whenever the analyst should edit it again.
@@ -52,11 +52,15 @@ dotnet polhem forms import Quote.xlsx --define ./Define
 
 `--define` is the definition folder, the one that holds `FormSchema/`. The import writes definitions only; creating
 the tables is the application's job. The Northwind demo, for example, builds every table registered in
-`DbCategorySettings.xml` when its server starts (`NorthwindSchemaSeeder`), so there a restart is all it takes for the
-form to appear in the menu and work. The `db upgrade` command builds them, and `--table` limits it to the form's tables
+`DbCategorySettings.xml` when its server starts (`NorthwindSchemaSeeder`), so there a restart builds the form's
+tables and puts it in the menu. The `db upgrade` command builds them, and `--table` limits it to the form's tables
 ([Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)); DefineEditor
 offers to run it right after an import, through the database manager tool
 ([Database work](../../../tools/DefineEditor/README.md#database-work)).
+
+The import grants the form to nobody, and until a role holds it every call to it is refused. Run `db seed-admin` again
+for the company to give its `Administrator` role the new form, and grant it to other roles in the `Role` form
+([Grant roles](../security/permission-authorization.md#3-grant-roles)).
 
 ## 3. The Workbook
 
@@ -112,7 +116,7 @@ the workbook leaves it out:
 | `TableSchema/<category>/<table>.TableSchema.xml`, one per table | Depends on the TableSchema mode; see [Importing Again](#6-importing-again). An existing database is brought in line by the [schema upgrade](../database/database-schema-upgrade.md) |
 | `FormLayout/<ProgId>.FormLayout.xml` | **Kept**; see [Importing Again](#6-importing-again) |
 | `DbCategorySettings.xml` | The tables are added to the category when missing |
-| `ProgramSettings.xml` | The program is added when missing |
+| `ProgramSettings.xml` | The program is added when missing, with `Actions="Create Read Update Delete"` |
 | `MenuSettings.xml` | An entry is added to the folder named on the Form sheet when no entry opens the form yet; a missing folder is created |
 | `Language/zh-TW/<ProgId>.Language.xml` and `Language/zh-TW/Menu.Language.xml` | The workbook's zh-TW texts are set; other keys stay |
 

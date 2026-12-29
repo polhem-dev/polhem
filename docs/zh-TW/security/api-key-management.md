@@ -1,4 +1,4 @@
-<!-- source: en/security/api-key-management.md blob: 4eeb5774db8b6d6d4d675c2c35f03de749457df0 -->
+<!-- source: en/security/api-key-management.md blob: c4d27eb8cb095e7b60b67d8153b0c9b6b6d1d6b1 -->
 # API 金鑰管理
 
 [English](../../en/security/api-key-management.md) · [← 文件索引](../README.md)
@@ -70,7 +70,7 @@ Console.WriteLine(response.ApiKey);    // "acme-portal.<secret>"
 wire frame（`AddPolhemPayload` 的 `RequireFrame`）後，這類呼叫被重放的副本會遭拒絕。這道檢查的限制見
 [開發限制 § API 重放防護](../architecture/development-constraints.md#api-重放防護限制)。
 
-部署層模型與第一位管理員的指派方式，見[權限與授權指南第三部分](permission-authorization.md)。
+部署層模型與第一個維運帳號的建立方式，見[權限與授權指南第三部分](permission-authorization.md)。
 
 ## 4. 輪替金鑰
 
@@ -112,8 +112,8 @@ wire frame（`AddPolhemPayload` 的 `RequireFrame`）後，這類呼叫被重放
 預設是 `FileEndpointStorage`：金鑰存在端點旁的 `apikey.txt`，位於每位使用者本機應用程式資料目錄下、
 以應用程式命名的資料夾。這個檔案只有擁有者能讀：在 Unix 上以 `0600` 模式建立，在 Windows 上繼承
 該使用者資料夾的存取清單。瀏覽器（WebAssembly）宿主沒有持久的檔案系統，會把
-`ClientInfo.EndpointStorage` 與 `ClientInfo.ApiKeyStorage` 都換成以瀏覽器儲存體實作的版本；
-框架並未出貨這樣的實作。
+`ClientInfo.EndpointStorage` 與 `ClientInfo.ApiKeyStorage` 都換成以瀏覽器儲存體實作的版本。
+Avalonia 的瀏覽器 head 使用 `BrowserLocalStorage`（`Polhem.UI.Avalonia.Shell`），同一個執行個體可同時指派給兩者。
 
 ## 7. 留下什麼記錄
 

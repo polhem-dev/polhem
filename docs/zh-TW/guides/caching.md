@@ -1,4 +1,4 @@
-<!-- source: en/guides/caching.md blob: 0b68b6b83bcdd4f4a50115e41280a98ee45cbad2 -->
+<!-- source: en/guides/caching.md blob: 67cc9acf9db0f07b7f564bedd2c49809d022efe3 -->
 # 快取機制
 
 [English](../../en/guides/caching.md) · [← 文件索引](../README.md)
@@ -247,9 +247,9 @@ policy.ChangeNotifyKey        = changeSource.NotifyKey;   // 資料庫式 storag
   的種子重建 session，這使得**每一個寫入該表的人**都成了鑄造合法 token 的管道。任何新增的寫入端
   必須自行完成認證、或限定為可信呼叫者 —— 這正是 `SystemBusinessObject.CreateSession` 標為 `LocalOnly`、而且只服務主機列出的帳號的原因。
 
-**結束 session** 走的是下一節的通知表。`ISessionRepository.DeleteSession`、`DeleteUserSessions`（整個帳號，或帳號在某一家
-公司）與 `DeleteOperatorSessions` 會刪除 `st_session` 的列，並為每一筆發出通知（每個 session 各自一個 transaction），key 是 `SessionInfo:`
-加上該列作為鍵的雜湊。通知裡從不含 access token。其他 process 在下一次輪詢後就拒絕該 session。針對帳號與維運人員的方法，
+**結束 session** 走的是下一節的通知表。`ISessionRepository.DeleteSession`，以及同一介面中結束某個帳號、公司或維運人員
+所有 session 的方法（例如 `DeleteUserSessions`、`DeleteCompanySessions` 與 `DeleteOperatorSessions`），會刪除 `st_session` 的列，並為每一筆發出通知（每個 session 各自一個 transaction），key 是 `SessionInfo:`
+加上該列作為鍵的雜湊。通知裡從不含 access token。其他 process 在下一次輪詢後就拒絕該 session。可能結束多個 session 的方法，
 每結束一個 session 就以它的 storage key 回呼；傳入 `ISessionInfoService.RemoveByStorageKey`，呼叫端自己的 process 就會立即移除。
 這些 key 不會再被使用，所以過期 session 清理會在兩天後刪除它們的列。
 
@@ -367,6 +367,7 @@ t=9.2  節點 B：某個請求讀取 FormSchema "Employee"。MemoryCache 評估�
 | `CompanyAuditRulesCache` | `companyId` | `GetCompanyAuditRules` | 各公司的稽核規則快照 |
 | `ApiKeyCache` | 金鑰識別碼 | `GetApiKey` | **60 分鐘絕對到期**；負向視窗 **1 分鐘**，存於有上限的集合 |
 | `ApiKeyGateCache` | 單一固定 key | `GetApiKeyGateState` | **60 分鐘絕對到期**；與 `ApiKeyInfo` 共用 cache group，金鑰異動也會失效閘門 |
+| `OperatorInfoCache` | 維運帳號的 row id | `GetOperatorInfo` | **5 分鐘絕對到期**；維運人員的 session 只在帳號啟用時有效 |
 
 ---
 

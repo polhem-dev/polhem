@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/framework-capabilities.md blob: 28a117fab451832eaece9d52efcbecf0e068ad48 -->
+<!-- source: en/getting-started/framework-capabilities.md blob: 5a132d1d9055c5dbe7ae7b2798424e3e530f6282 -->
 # 框架機制清單
 
 [English](../../en/getting-started/framework-capabilities.md) · [← 文件索引](../README.md)
@@ -19,14 +19,14 @@
 | **TableSchema** | 實體資料表：欄位、型別、長度、可空性、索引 |
 | **FormLayout** | 表單在畫面上如何排版，排列 FormSchema 宣告的欄位 |
 | **`IDefineAccess`** | 伺服端讀寫每一種定義的統一介面。用戶端則以 `ClientDefineAccess` 經 API 讀取定義 |
-| **ProgramSettings** | 型別註冊表，把每個 `progId` 對映到其商業物件與 Repository。僅供 server 端 |
+| **ProgramSettings** | 型別註冊表：部署提供的每個 `progId`、它提供的動作，以及其商業物件與 Repository。僅供 server 端 |
 | **MenuSettings** | 導覽選單：分組、排序、標題與可見性，每個項目指向一個 `progId` |
 | **啟動設定** | 先讀 SystemSettings（`SystemSettingsLoader`），因為其中的金鑰設定用來解密 DatabaseSettings 裡的資料庫密碼；DbCategorySettings 登記每張資料表屬於哪個資料庫類別 |
 | **FormRule** | 宣告式的存檔前 / 刪除前驗證，直接寫在 FormSchema 內 |
 | **運算式引擎** | DynamicExpresso 求值計算欄與規則；`IExpressionEvaluator` 讓引擎可替換。見[運算式與規則](../definitions/expression-rules.md) |
 | **主從結構** | 子表以 `sys_master_rowid` 串接，單次 `Save` 一併寫入 |
 | **Lookup 關聯** | 欄位宣告關聯目標與欄位對映後，開窗查詢與帶值即自動成立 |
-| **清單查詢條件** | `QueryFields` 宣告清單可查詢的欄位；使用者在 Avalonia 清單逐條加入條件，查詢面板也能放進其他畫面。請參閱[清單查詢條件](../guides/list-query-conditions.md) |
+| **清單查詢條件** | `QueryFields` 宣告清單可查詢的欄位；使用者在 Avalonia 與 Blazor 的清單逐條加入條件，查詢面板也能放進其他畫面。請參閱[清單查詢條件](../guides/list-query-conditions.md) |
 | **PluginSettings** | 每個 `progId` 掛哪些業務 plugin，各自宣告所掛的那一個時點，依宣告順序執行 |
 
 ## 2. 資料存取
@@ -55,8 +55,8 @@
 | 機制 | 提供什麼 |
 |------|---------|
 | **BO 軸** | System（框架層）、Form（每個 `progId` 一個實體）、AuditLog（稽核查詢） |
-| **`FormBusinessObject`** | 預設 CRUD 表面：`GetList`、`GetData`、`GetNewData`、`Save`、`Delete`、`GetLookup` |
-| **`IBusinessObjectFactory`** | 依 `progId` 解析商業物件，未註冊時退回框架預設 |
+| **`FormBusinessObject`** | 預設 CRUD 表面：`GetList`、`GetData`、`GetNewData`、`Save`、`Delete`、`GetLookup`，以及欄位值變更時詢問伺服端用的 `FieldValueChange` |
+| **`IBusinessObjectFactory`** | 依 `progId` 解析商業物件，未綁定時退回框架預設。退回不代表表單可用：ProgramSettings 沒有登記並宣告 `Actions` 的 `progId`，所有 CRUD 呼叫都會被拒絕 |
 | **ExecFunc** | 依名稱呼叫 host 自訂方法的通用 dispatch，另有匿名版供註冊之類的流程 |
 | **`FormBusinessPlugin`** | 存檔與刪除管線上的掛載點；一個類別掛一個時點，依宣告順序串成鏈 |
 | **GlobalEvents** | 全程序事件；目前只有 `DatabaseSettingsChanged`，在資料庫設定重新載入時觸發，由連線管理員監聽 |
@@ -82,11 +82,12 @@
 | 機制 | 提供什麼 |
 |------|---------|
 | **Session 與 access token** | GUID token、具到期時間；`st_session` 以 token 的雜湊（`AccessTokenHasher`）為鍵保存 session 狀態，從不儲存 token 本身 |
-| **Login** | 驗證憑證，回傳 access token 與該 session 的 API 加密金鑰 |
+| **Login** | 驗證公司、使用者代號與密碼，回傳該公司的 access token 與該 session 的 API 加密金鑰 |
 | **CreateSession** | 為指定使用者發行 token 而**不驗憑證**，供受信任的背景作業使用；僅限不帶存取權杖的本機呼叫，且帳號須列在主機的清單中 |
 | **登入失敗追蹤** | 預設的 `LoginAttemptTracker` 在多次登入失敗後暫時鎖定帳號；host 可註冊自己的 `ILoginAttemptTracker` |
 | **API 金鑰** | 識別的是呼叫的應用程式而非使用者：只存雜湊、明文僅回傳一次、可停用或設到期。見 [API 金鑰管理](../security/api-key-management.md) |
-| **部署層授權** | 管理整個部署的資產（API key、資料庫異常記錄），與任何公司權限互不蘊含；只有部署維運人員具備它，也就是 common 中以 `OperatorLogin` 登入、不屬於任何公司的帳號。主機以 `db operator` 管理這些帳號 |
+| **部署層授權** | 管理屬於整個部署的事項（API key、資料庫異常記錄、跨公司的登入與 API 異常記錄、維運帳號、定義、資料庫升級、公司與租戶），與任何公司權限互不蘊含；只有部署維運人員具備它，也就是 common 中以 `OperatorLogin` 登入、不屬於任何公司的帳號。主機以 `db operator` 管理這些帳號 |
+| **維運主控台** | Avalonia 與 Blazor 殼層中的頁面，維運人員在此管理公司、租戶與 API 金鑰，並查看整個部署的記錄 |
 
 ## 6. 安全與加密
 
@@ -108,6 +109,7 @@
 | **兩層模型** | 動作 gate 判定操作是否允許；record scope 判定看得到哪些列 |
 | **PermissionModels** | 權限模型、其動作與 record scope 策略的 registry |
 | **角色與授權三表** | `st_role`、`st_role_grant`、`st_user_role` 承載角色與授權 |
+| **管理表單** | `User`、`Role` 與 `PermissionModel` 表單讓各公司在執行期維護自己的帳號、角色與權限模型 |
 | **`FormField.ScopeRole`** | 標示範圍欄位；讀取自動過濾，寫入端在 server 以權威 re-query 確認 |
 | **欄位能力解析** | `ElementCapabilityResolver` 把權限換算成每個欄位的可讀 / 可寫 / 隱藏狀態供 UI 套用 |
 

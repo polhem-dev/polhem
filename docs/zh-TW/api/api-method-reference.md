@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: 470817ed4dbb57ece47b929f6f716c98d5a5016d -->
+<!-- source: en/api/api-method-reference.md blob: afc1262997271135a92c4b7a017bf69eb7da5974 -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -170,7 +170,7 @@ per-program BO 實體，wire 上以 `<progId>.<action>` 派發（例如 `Employe
 
 ## 軸：Audit Log（`AuditLogBusinessObject`）
 
-對 `st_log_*` 稽核表的唯讀查詢（稽核軌跡的**讀取**側；寫入側即下方副作用）。以 `AuditLog.<action>` 派發。以公司為範圍的 action 皆以 `AuditLog` 權限模型 gate（需 `Read` 授權），避免一般使用者讀他人軌跡，結果並限縮於呼叫者當前公司。兩個 DB 異常 action 沒有公司維度，改為要求部署層授權（`IDeploymentAuthorizationService`），本機呼叫亦同；框架目前不授予任何 session 這項授權。
+對 `st_log_*` 稽核表的唯讀查詢（稽核軌跡的**讀取**側；寫入側即下方副作用）。以 `AuditLog.<action>` 派發。以公司為範圍的 action 皆以 `AuditLog` 權限模型 gate（需 `Read` 授權），避免一般使用者讀他人軌跡，結果並限縮於呼叫者當前公司。`GetDbAnomalyLog`、`GetDbAnomalySummary`、`GetCrossCompanyLoginLog`、`GetCrossCompanyApiAnomalyLog` 與 `GetAuditCompanies` 不以公司為範圍，改為要求部署層授權（`IDeploymentAuthorizationService`），本機呼叫亦同；框架只授予維運人員的 session（`System.OperatorLogin`）這項授權。
 
 change 軸採**清單 / 明細**二段式：`GetChangeLog` 只回輕量事件**標頭**（分頁 `DataTable`，不含 DiffGram）；DiffGram 由 `GetChangeDetail` 依單筆事件按需還原。
 
@@ -196,10 +196,13 @@ change 軸採**清單 / 明細**二段式：`GetChangeLog` 只回輕量事件**�
 | 方法 | Log 表 | 記錄內容 |
 |------|--------|---------|
 | `System.Login` / `System.Logout` | `st_log_login` | 登入成功 / 失敗 / 鎖定 / 登出 |
+| `System.OperatorLogin` | `st_log_login` | 維運人員登入成功 / 失敗 / 鎖定，公司記為 `*` |
 | `System.CreateSession` | `st_log_login` | 發行工作階段時記 `ServiceSessionCreated`；本機呼叫因帶存取權杖，或帳號未列入清單、不存在或不得在該公司作業而被拒絕時，記 `LoginFailed`，來源為 `System.CreateSession`，並附原因。拒絕紀錄中的帳號是被要求的帳號；呼叫端所用的權杖由 `token_fingerprint` 識別 |
 | `Form.Save` | `st_log_change` | 資料異動（DataSet DiffGram 新舊值） |
 | `Form.Delete` | `st_log_change` | 刪除，含被刪記錄的 before-image |
 | `System.ChangePassword` | `st_log_change`、`st_log_login` | 變更本身，含登入代號、絕不含密碼，一律記錄並標為敏感；目前密碼錯誤時記 `LoginFailed` 或 `LockedOut` |
+| `System.ChangeOperatorPassword` | `st_log_change`、`st_log_login` | 變更本身，含維運帳號代號、絕不含密碼，以部署層操作記錄（見下一列）；目前密碼錯誤時記 `LoginFailed` 或 `LockedOut` |
+| `System` 的部署層操作：`CreateApiKey`、`SetApiKeyEnabled`、`SetApiKeyExpiry`、`AddCompany`、`RenameCompany`、`SetCompanyEnabled`、`AddTenant`、`RenameTenant`、`SetTenantHeadCompany`、`SetCompanyTenant`、`AddOperator`、`DisableOperator`、`ResetOperatorPassword`、`SaveCustomizePluginSettings` | `st_log_change` | 操作本身與它設定的值，絕不含密碼或 API 金鑰本身，並標為敏感。只要 `AuditLogOptions.Enabled` 開啟就記錄，`ChangeEnabled` 關閉時亦同 |
 | `User.ResetUserPassword` | `st_log_change` | 重設本身，含登入代號、絕不含密碼，一律記錄並標為敏感。`User` 表單的儲存以相同方式記錄 |
 | `User.SetCompanyAccess`、`User.SetGroupAccountEnabled` | `st_log_change` | 帳號每多或少一家可進入的公司各記一筆，停用或重新啟用記一筆，含登入代號。一律記錄並標為敏感 |
 | `Form.GetData` | `st_log_access` | 檢視記錄（誰看了哪筆） |

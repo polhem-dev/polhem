@@ -50,7 +50,7 @@ framework defaults at process start) as the `DefinePath`.
 
 Step 1 of the startup flow requires `DefinePath` to exist with the framework's
 own define files: `SystemSettings.xml`, `DatabaseSettings.xml`, `DbCategorySettings.xml`,
-the `st_*` TableSchemas and the framework's forms (Department, Employee, AuditRule, PermissionModel, Role) with
+the `st_*` TableSchemas and the framework's forms (Department, Employee, AuditRule, PermissionModel, Role, User) with
 their layouts and language files; `dotnet polhem defines list` prints the full set. The
 framework ships these as embedded resources in `Polhem.Definition.dll`; consumers
 materialise them once into the target directory before first run.
@@ -350,7 +350,7 @@ See [ADR-010 § "Later extension: runtime routing"](../../../maintainers/adr/adr
 
 ### Customising the BO for a ProgId
 
-The framework instantiates `FormBusinessObject` by default for every `ProgId`. When a form needs behaviour that goes beyond the FormSchema-driven CRUD pipeline (custom validation, domain events, AnyCode SQL, etc.), subclass `FormBusinessObject` and bind the subclass through `ProgramSettings.xml`.
+The framework instantiates `FormBusinessObject` by default for every `ProgId`. When a form needs behaviour that goes beyond the FormSchema-driven CRUD pipeline (custom validation, domain events, calls to a custom repository, etc.), subclass `FormBusinessObject` and bind the subclass through `ProgramSettings.xml`.
 
 #### 1. Subclass `FormBusinessObject`
 
@@ -377,6 +377,7 @@ public class CustomerBo : FormBusinessObject
 ```xml
 <ProgramItem ProgId="Customer"
              DisplayName="Customer Management"
+             Actions="Create Read Update Delete"
              BusinessObject="MyErp.Business.CustomerBo, MyErp.Business" />
 ```
 
@@ -386,7 +387,7 @@ public class CustomerBo : FormBusinessObject
 
 `ProgramSettingsBoTypeResolver` (registered by `AddPolhemFramework`) looks up `ProgramItem.BusinessObject`, loads the type via `AssemblyLoader`, and verifies it derives from `BusinessObject`. **A declared name that will not resolve throws** — an unloadable type, or one with the wrong base class, is a configuration error with no harmless reading. Falling back would buy only the appearance of a running system: `FormBusinessObject` accepts any progId, so it constructs happily and the failure surfaces later as generic behaviour where custom logic was expected.
 
-Incremental adoption is still safe, because **declaring nothing is not a failure**: a progId the registry does not mention, or one whose `BusinessObject` is empty, resolves to `FormBusinessObject` as before. Only declare `BusinessObject` for the progIds you actually customise.
+Incremental adoption is still safe, because **declaring nothing is not a failure**: a progId the registry does not mention, or one whose `BusinessObject` is empty, resolves to `FormBusinessObject` as before. Only declare `BusinessObject` for the progIds you actually customise. Registration itself is not optional: a form that `ProgramSettings` does not list with its `Actions` is refused for every CRUD call, whichever type it resolves to, and a role must also be granted it ([Permission & Authorization](../security/permission-authorization.md)).
 
 The **reserved progIds** (`ReservedProgIds.All`: `System`, `AuditLog`, `AuditRule`, `PermissionModel`, `Role`, `User`) follow the same policy with a tighter base-type constraint: `System` and `AuditLog` must resolve to the framework object for that axis or a subclass of it, and `AuditRule`, `PermissionModel`, `Role` and `User` to a `FormBusinessObject`. When one of them has no entry, the resolver uses the framework's own type, and at startup a Generic Host writes the missing entries to the registry (`SaveProgramSettings`), so an existing `ProgramSettings.xml` needs no manual edit.
 
@@ -642,6 +643,7 @@ the POLHEM3004 analyzer reports it.
 ```xml
 <ProgramItem ProgId="Order"
              DisplayName="Orders"
+             Actions="Create Read Update Delete"
              BusinessObject="MyErp.Business.OrderBo, MyErp.Business"
              Repository="MyErp.Repositories.OrderRepository, MyErp.Repositories" />
 ```
@@ -776,7 +778,7 @@ _cacheNotify.Touch($"CompanyInfo:{companyId}", transaction, databaseType);
 Conventions for the `"group:entity"` key:
 
 - **group** = the cache's `CacheGroup`, which is the cached type's name unless the cache overrides it (`CompanyInfo`, `FormSchema`, `LanguageResource`, …).
-- **entity** = exactly the key the cache's `Remove` uses. Single-key caches pass the key as-is (`progId`, `layoutId`); composite-key caches use the **dot** form (`TableSchema` → `"common.st_user"`, `LanguageResource` → `"zh-TW.common"`); single-object caches use `"*"` (`"DbCategorySettings:*"`).
+- **entity** = exactly the key the cache's `Remove` uses. Single-key caches pass the key as-is (`progId`, `layoutId`); composite-key caches use the **dot** form (`TableSchema` → `"company.st_user"`, `LanguageResource` → `"zh-TW.common"`); single-object caches use `"*"` (`"DbCategorySettings:*"`).
 
 > ⚠️ The bump **must** commit in the same transaction as the data change. Committing it separately lets the poller observe the new version before the data is visible, which reloads a stale value and marks it fresh — permanently stale. `DbDefineStorage.SaveX` already does this; a custom repository passes its write `DbTransaction` to `Touch` (the service is `ICacheNotifyService`, available to repositories as `Context.CacheNotify`, which is `null` when the host registers none).
 

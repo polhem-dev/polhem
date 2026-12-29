@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 5cee86e9acee3e459bd50772269365c267904df3 -->
+<!-- source: en/security/permission-authorization.md blob: b57d48cc25625a2a38a4a02a217d92d85f60767a -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -140,12 +140,14 @@ INSERT INTO st_user_role (sys_company_id, user_rowid, role_id) VALUES ('acme', '
 
 `scope = Inherit (0)` → 取 model 該 action 的預設（第 1 節）。
 
+這樣寫入的資料列就會生效，但 `Role` 表單是以 `sys_master_rowid`（角色的 `sys_rowid`）列出角色的授權與使用者，要在表單中維護的資料列請一併寫入這個欄位。在 SQLite 上還要自行寫入 `sys_rowid`，使用大寫並包含連字號：該欄位的預設值沒有連字號，表單會找不到這樣的資料列。完整的指令碼見[教學第 5 章](../tutorials/05-permissions.md)。
+
 新部署一開始只有一個角色：`db seed-admin` 會在它建立的公司裡建立 `Administrator`，指派給它建立的使用者，並授予每個
 model 的每個動作，範圍一律為 `All`（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。其他角色都由你自行建立。
 
 公司在框架的 `Role` 表單（`RoleBusinessObject`）維護角色，不必手寫這些資料列：角色本身、它的授權與它的使用者。權限模型與使用者
-都是直接輸入，輸入當下與儲存時各檢查一次：模型必須是公司的模型且能授與該動作，同一模型的同一動作只出現一次，每位使用者都必須存在
-且能登入這家公司：屬於這家公司的帳號，或持有這家公司已啟用授權的帳號。使用者以登入帳號輸入、以 row id 儲存：表單讀取角色時會補上登入帳號，找不到對應使用者的帳號則拒絕。已儲存的角色不能變更代碼，因為授權與指派都以代碼指向它。變更立即生效，本程序如此，其他程序則透過 cache-notify
+都是直接輸入，輸入當下與儲存時各檢查一次：模型必須是公司的模型且能授與該動作，同一模型的同一動作只出現一次，每位使用者都必須是
+這家公司的帳號，或總公司讓它進入這家公司的帳號；已停用的帳號，以及進入權被這家公司停用的帳號，仍可接受。使用者以登入帳號輸入、以 row id 儲存：表單讀取角色時會補上登入帳號，找不到對應使用者的帳號則拒絕。已儲存的角色不能變更代碼，因為授權與指派都以代碼指向它。變更立即生效，本程序如此，其他程序則透過 cache-notify
 資料表跟進。這張表單是它自己的 `Role` 模型唯一的成員，`db seed-admin` 會把這個模型授予 `Administrator`。
 
 沒有任何機制阻止管理員移除自己開啟這張表單所需的授權。對同一位使用者與公司再執行一次 `db seed-admin`，就會把 `Administrator`
@@ -223,7 +225,7 @@ st_user.sys_rowid  ──(st_employee.user_rowid)──▶  st_employee  ──(
 
 登入時框架一次性解析 `user → employee → 部門`，把 `UserRowId`、`EmployeeRowId`、`DeptRowId` 快照進 session，之後 scope 過濾零 DB。未綁員工的使用者其 employee/部門為空——`Own` 仍會比對 `UserRowId`，`Dept`/`DeptAndSub` 則不匹配任何列（fail-closed）。
 
-`Employee` 表單以登入帳號欄位連結兩者，查詢視窗從 `User` 表單挑選帳號。儲存時，公司未擁有的帳號與已連到另一位員工的帳號都會被拒絕；
+`Employee` 表單以登入帳號欄位連結兩者，查詢視窗從 `User` 表單挑選帳號。儲存時，不能進入這家公司的帳號（既不屬於這家公司，也沒有總公司給予且已啟用的進入權）與已連到另一位員工的帳號都會被拒絕；
 先前已儲存的連結可以保留。這項檢查適用於所有以 `st_employee` 為資料表的表單。它先讀取再寫入，而該欄位沒有唯一索引，所以兩筆同時進行的
 儲存仍可能把同一個帳號連結兩次。查詢視窗會套用 `User` 模型的 `Read` 記錄範圍，所以負責連結帳號的人需要該模型的 `Read`，但不需要 `Update`。
 

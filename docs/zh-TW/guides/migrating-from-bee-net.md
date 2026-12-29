@@ -1,4 +1,4 @@
-<!-- source: en/guides/migrating-from-bee-net.md blob: 4f9501a32ee0f7bc5a687fd6c0106b496177cdad -->
+<!-- source: en/guides/migrating-from-bee-net.md blob: 6ac8d60b6f49fb79ac764fec654b8cc9ab16bd48 -->
 # 從 Bee.NET 遷移
 
 [English](../../en/guides/migrating-from-bee-net.md) · [← 文件索引](../README.md)
@@ -106,4 +106,18 @@ grep -rnE "Bee\.|Bee[A-Z]|BEE_|BEE[0-9]{4}|dotnet[- ]bee|bee-(dynamic|form|login
   `null`。
 - **DefineEditor 以全新的設定啟動。** 它在使用者應用程式資料資料夾下的設定資料夾，由 `Bee.DefineEditor` 改為
   `Polhem.DefineEditor`。要保留最近開啟的檔案與偏好設定，請複製舊資料夾。
-- **資料表名稱不變。** 框架資料表維持 `st_` 開頭的名稱。除了上述記錄表的欄位，沒有任何結構變更需要資料遷移。
+- **1.0.0 的資料表名稱不變。** 框架資料表維持 `st_` 開頭的名稱；除了上述記錄表的欄位，1.0.0 沒有任何結構變更需要資料
+  遷移。之後的版本則有資料表變更，見下一節。
+
+## 1.0.0 之後
+
+本頁說明的是切換到 Polhem 1.0.0。要升級到更新的版本，還要執行中間每個版本的遷移步驟，說明在
+[CHANGELOG](../../../CHANGELOG.zh-TW.md) 連結的各版發佈說明中。以下幾項決定遷移後的應用程式能不能登入與使用：
+
+- **帳號存於公司資料庫。** `st_user` 是每個公司資料庫的資料表，一個帳號屬於一家公司。common 資料庫的 `st_user` 與
+  `st_user_company` 裡的帳號不會被讀取，也沒有任何工具會搬移它們：以 `db seed-admin` 建立每家公司的第一個帳號，其他帳號
+  則在 `User` 表單建立（[1.17.0](../changelogs/1.17.0.md#帳號改存於公司資料庫)）。
+- **每張表單都要登記並授權。** 表單需要在 `ProgramSettings.xml` 有一個帶 `Actions` 的 `ProgramItem`，還要有角色持有它所屬的
+  權限模型（[1.17.0](../changelogs/1.17.0.md#每張表單都經由所屬的權限模型把關)）。
+- **每家公司都屬於一個租戶。** 你自己的 `DbCategorySettings.xml` 必須在 `common` 底下登記 `st_tenant` 與 `st_operator`；
+  `db upgrade` 會接著建立資料表，並為每家公司指定租戶（[1.18.0](../changelogs/1.18.0.md#每家公司都屬於一個租戶)）。
