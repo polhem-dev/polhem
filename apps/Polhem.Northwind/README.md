@@ -13,13 +13,13 @@ Master-data forms, master-detail orders with three lookups, framework organizati
 - **Definition-driven CRUD** — `FormSchema` is the single source of truth that drives the UI form, the list view, the database table, and the validation surface.
 - **Cross-table lookups with zero code** — a relation field plus a field-mapping in XML gives you a pick dialog, the foreign key, and the denormalized display columns (re-derived by a server JOIN on reload).
 - **Master-detail documents** — orders carry a detail grid with per-row product lookup, saved and reloaded as one unit.
-- **Declared rules, and one business-logic object for the rest** — the order's required fields and per-line amount are declared in its `FormSchema`; order numbering, status transitions, the at-least-one-line check and the order total are the *only* C# business logic in the app, in one `OrderBO`. The comparison table below shows exactly which behavior is definition, which is framework, and which is application code.
+- **Declared rules, and one business-logic object for the rest** — the order's required fields, at-least-one-line check, per-line amount and order total are declared in its `FormSchema`; order numbering, status transitions, the creator and the stock warning are the *only* C# business logic in the app, in one `OrderBO`. The comparison table below shows exactly which behavior is definition, which is framework, and which is application code.
 - **Framework system tables (`st_`) alongside business tables (`ft_`)** — `Employee` / `Department` are framework tables the app reuses and extends; `Customer` / `Product` / `Order` are business tables the app defines.
 - **Localized captions and a tenant customization layer** — the Order form's zh-TW captions come from a language resource, and a customization layer renames two of them for this tenant while inheriting the rest. Both are definition files; neither is code.
 - **A field change that asks the server** — picking a product on an order line calls the order's business object (`ValueChangeCallback`), which brings back the product's current unit price, a column the lookup window does not show; changing the quantity warns when it exceeds the stock.
 - **A company group** — `northwind` is the head company and lets two of its accounts into its subsidiary `nwasia`, which shares the company database and has data of its own.
 - **Who created an order** — the order list and form show the creator's name, joined from the account; the server records it and ignores any value a client sends.
-- **Permissions the front ends follow** — every form is bound to a permission model named after it; the `demo-ro` account may only read, and may not open products or audit rules, so every head hides New, Save and Delete for it and opens records read-only, while the backend refuses the calls anyway.
+- **Permissions the front ends follow** — every form is bound to a permission model named after it; the `demo-ro` account may only read, and may not open products or the Administration forms, so every head hides New, Save and Delete for it and opens records read-only, while the backend refuses the calls anyway.
 - **Opening a related record** — on a read-only order, double-click the customer or a line's product to open that record read-only in a dialog. `demo-ro` may not read products, so for it the product is refused with a message, and nothing is requested.
 - **One backend, two hosts** — the business object, the repository and the seed live in a class library that the JSON-RPC server and the Blazor Server head both run, on the same definitions and the same database.
 
@@ -67,10 +67,10 @@ Then in the app: **Connect** (the endpoint is pre-filled) → **Sign in** with o
 |---|---|---|---|
 | `demo` | `demo` | `en-US` | English captions and formats |
 | `demo-tw` | `demo` | `zh-TW` | Traditional Chinese captions (including the tenant's customized ones) and formats |
-| `demo-ro` | `demo` | `en-US` | the same data, but read-only (New, Save and Delete are hidden), and products and audit rules may not be opened |
+| `demo-ro` | `demo` | `en-US` | the same data, but read-only (New, Save and Delete are hidden), and products and the Administration forms may not be opened |
 | `asia` | `demo` | `en-US` | the subsidiary `nwasia` only; change the company on the sign-in screen to `nwasia` |
 
-The first three accounts belong to the head company, `northwind`, which the sign-in screens fill in, and see the same data there; [the group](#a-company-group) describes the subsidiary. The session takes its language from the account (`st_user.culture`), not from the operating system. The [Blazor Server](#web-client-blazor-server) and [Blazor WebAssembly](#web-client-blazor-webassembly) heads are the exception: their screens follow the sign-in screen's language switch. `demo` and `demo-tw` hold the `OrderClerk` role, which may do everything on every form, and `demo-ro` holds `OrderViewer`, which may read orders, categories, suppliers, customers, shippers, departments and employees, and nothing else (`Define/PermissionModels.xml`, seeded into `st_role`, `st_role_grant` and `st_user_role`). Those three tables are topped up on every start, so a grant added in a later version reaches an existing `northwind.db`. Each account is also linked to an employee (`st_employee.user_rowid`): `demo` to Nancy Davolio, `demo-tw` to Andrew Fuller and `demo-ro` to Janet Leverling, so **Me** on an order's salesperson in the query pane lists that account's own orders. In `nwasia`, `demo`, `demo-tw` and `asia` hold `OrderClerk`, and `asia` is linked to the employee `A001`. The seeder writes a link only when the account has none and the employee is not linked to an existing user.
+The first three accounts belong to the head company, `northwind`, which the sign-in screens fill in, and see the same data there; [the group](#a-company-group) describes the subsidiary. The session takes its language from the account (`st_user.culture`), not from the operating system. The [Blazor Server](#web-client-blazor-server) and [Blazor WebAssembly](#web-client-blazor-webassembly) heads are the exception: their screens follow the sign-in screen's language switch. `demo` and `demo-tw` hold the `OrderClerk` role, which may do everything on every form, and `demo-ro` holds `OrderViewer`, which may read orders, categories, suppliers, customers, shippers, departments and employees, and nothing else. `Define/PermissionModels.xml` declares the models; the roles, their grants and who holds them are `Role.json`, `RoleGrant.json` and `UserRole.json` under `Polhem.Northwind.Backend/SeedData/`, seeded into `st_role`, `st_role_grant` and `st_user_role`. Those three tables are topped up on every start, so a grant added in a later version reaches an existing `northwind.db`. Each account is also linked to an employee (`st_employee.user_rowid`): `demo` to Nancy Davolio, `demo-tw` to Andrew Fuller and `demo-ro` to Janet Leverling, so **Me** on an order's salesperson in the query pane lists that account's own orders. In `nwasia`, `demo`, `demo-tw` and `asia` hold `OrderClerk`, and `asia` is linked to the employee `A001`. The seeder writes a link only when the account has none and the employee is not linked to an existing user.
 
 ### Web client (Avalonia WASM)
 
@@ -244,6 +244,9 @@ The same Order form rendered by all four Avalonia heads — same definitions, sa
 | Employees | `Employee` | `st_employee` | framework system + extension | framework fields + `title` / `hire_date`; `dept` lookup carries the department manager as supervisor |
 | Orders | `Order` | `ft_order` + `ft_order_detail` | business (master-detail) | **three master lookups** (Customer / Employee / Shipper) + per-row **product lookup** that calls back for the price; the one `OrderBO` |
 | Audit Rules | `AuditRule` | `st_audit_rule` | framework system | per-form audit overrides, under Administration; framework business object |
+| Permission Models | `PermissionModel` | `st_permission_model` + its rules and members | framework system (master-detail) | the company's own permission models; framework business object |
+| Users | `User` | `st_user` | framework system | the company's accounts; an account is disabled, never deleted; framework business object |
+| Roles | `Role` | `st_role` + `st_role_grant` + `st_user_role` | framework system (master-detail) | what each role grants and who holds it; framework business object |
 
 ## Framework system tables vs business tables (`st_` / `ft_`)
 
@@ -259,7 +262,7 @@ The table prefix records **who owns the table, not which database it lives in**:
 The prefix says who *owns* a table; a separate axis says which *database* it lives in. A `FormSchema`'s `CategoryId` selects the database scope, and it has exactly three values:
 
 - **`company`** — per-company data: the `ft_` tables, the org tables `st_department` / `st_employee` (an application's employees belong to that company), and the accounts, roles and grants (`st_user`, `st_role`, `st_user_access` and the tables with them), since an account belongs to a company. The router resolves company scope through the session's company to the company database.
-- **`common`** — cross-company shared framework tables: sessions, the cache-notify signal, definition storage, companies, operators and API keys. Not application data.
+- **`common`** — cross-company shared framework tables: sessions, the cache-notify signal, definition storage, tenants, companies, operators and API keys. Not application data.
 - **`log`** — the audit trail: one table each for logins, data changes, reads, and API / database anomalies. Production deployments usually give this its own database, because it grows on a different curve from business data and is read by different people.
 
 **The two axes are orthogonal**: `st_department` / `st_employee` are framework-owned tables (`st_` prefix) that live in the **company** database, because a company's employees are that company's data. Tying "who owns it" to "where it lives" is what breaks on a multi-company deployment.
@@ -327,7 +330,7 @@ This is the whole argument in one table.
 | Insert / update / delete dispatch | **framework** | `FormBusinessObject` + repository |
 | Lookup dialog, foreign key write-back, JOIN reload | **definition + framework** | relation field + `RelationFieldMappings`; framework `GetLookup` |
 | Master-detail save as one unit | **framework** | repository, driven by the multi-table `FormSchema` |
-| Order's required fields and per-line amount | **definition** | `Order.FormSchema.xml`: `Rules` (`FormRule`) and a `ValueExpression` field |
+| Order's required fields, at-least-one-line check, per-line amount and order total | **definition** | `Order.FormSchema.xml`: `Rules` (`FormRule`) and `ValueExpression` fields |
 | A picked product's unit price on the order line | **definition + framework** | `ValueChangeCallback` + a `LookupOnly` mapping; framework `FieldValueChange` |
 | Who may create, read, update and delete each form's records | **definition + framework** | `ProgramSettings.xml` (the actions each form offers), `PermissionModels.xml` (which model each form belongs to), the role tables; framework enforcement, front-end degradation |
 | progId to business-object and repository binding | **definition** | `ProgramSettings.xml` (the type registry) |
@@ -335,7 +338,7 @@ This is the whole argument in one table.
 | Localized captions and display names | **definition** | `Define/Language/{lang}/{progId}.Language.xml` |
 | Per-tenant caption overrides | **definition** | `Customize/{customizeId}/Language/…`, resolved per key |
 | Login / session / encryption | **framework** | `SystemBusinessObject`, API pipeline |
-| **Order number, status transitions, at-least-one-line check, order total, creator, stock warning** | **application code** | `OrderBO` (the only business logic in the app) |
+| **Order number, status transitions, creator, stock warning** | **application code** | `OrderBO` (the only business logic in the app) |
 
 The single C# business object, [`OrderBO`](Polhem.Northwind.Backend/BusinessObjects/OrderBO.cs), overrides `GetNewData`, `DoBeforeSave` and `FieldValueChange` to add what a generic form cannot express. Its pure rules are factored into [`OrderRules`](Polhem.Northwind.Backend/BusinessObjects/OrderRules.cs) and [`OrderDataSet`](Polhem.Northwind.Backend/BusinessObjects/OrderDataSet.cs), kept free of database dependencies and separate from the orchestration.
 
@@ -393,7 +396,7 @@ a view renders the definitions as stored: English captions, and the packaged lay
 
 ## Closing chapter: add a Region form in 30 minutes, with zero code
 
-Northwind has a `Region` table the demo leaves out — so you can add it yourself. You will add **definition files and settings entries only, no code**, then restart and get a fully working CRUD screen.
+Northwind has a `Region` table the demo leaves out — so you can add it yourself. You will add **definition files, settings entries and seed rows for its grants only, no code**, then restart and get a fully working CRUD screen.
 
 ### 1. The table — `Define/TableSchema/company/ft_region.TableSchema.xml`
 
@@ -470,13 +473,24 @@ The file is named after the progId, not the table. The runtime renders this file
 
 This is what makes the seeder build the table on the next start (it builds every table registered here, into the database the category maps to).
 
-### 5. Optionally, register the program — add to `Define/ProgramSettings.xml`
+### 5. Register the program and grant it — add to `Define/ProgramSettings.xml`
 
 ```xml
-<ProgramItem ProgId="Region" DisplayName="Regions" />
+<ProgramItem ProgId="Region" DisplayName="Regions" Actions="Create Read Update Delete" />
 ```
 
-`ProgramSettings.xml` is the type registry: it maps a progId to the types bound to it — a business object and a repository. A progId with no entry, or an entry without those attributes, gets the framework default (`FormBusinessObject` and the default form repository), so Region works without this line; declaring it keeps the registry a complete list of the programs. Here only `Order` binds its own types, and `AuditLog` names the framework's audit-log business object.
+`ProgramSettings.xml` is the type registry: it lists each progId with the actions it offers and the types bound to it — a business object and a repository. `Actions` is what makes the form usable: a progId with no entry, or an entry without `Actions`, offers nothing, so every call to it is refused. The types are optional; without them the form gets the framework default (`FormBusinessObject` and the default form repository). Here only `Order` binds its own types, and `AuditLog` names the framework's audit-log business object.
+
+A user also needs a role that grants the actions. Region belongs to no model in `PermissionModels.xml`, so it is its own model, `Region`. Add its grants to the array in `Polhem.Northwind.Backend/SeedData/RoleGrant.json`, one row per action (1 create, 2 read, 4 update, 8 delete); the seeder writes them at the next start:
+
+```json
+{ "role_id": "OrderClerk", "model_id": "Region", "action": "1", "scope": "0" },
+{ "role_id": "OrderClerk", "model_id": "Region", "action": "2", "scope": "0" },
+{ "role_id": "OrderClerk", "model_id": "Region", "action": "4", "scope": "0" },
+{ "role_id": "OrderClerk", "model_id": "Region", "action": "8", "scope": "0" }
+```
+
+Or leave the file alone and, after the restart, add the same grants to `OrderClerk` in the **Roles** form as `demo`, then sign in again.
 
 ### 6. Put it on the menu — add to `Define/MenuSettings.xml`
 
@@ -488,16 +502,17 @@ Add it inside the `master-data` folder. `Id` is the node key and must be unique 
 
 ### 7. Restart
 
-Restart the server (it creates `ft_region`) and the desktop client. **Regions** is now in the left menu under Master Data, with working list, new, edit, delete, and a unique-code check per company from the `uk_` index — all from definition edits, no compilation of your own code.
+Restart the server (it creates `ft_region`) and the desktop client. Sign in as `demo`: **Regions** is now in the left menu under Master Data, with working list, new, edit, delete, and a unique-code check per company from the `uk_` index — all from definition edits and the grants, without writing any code.
 
 To create the table without starting the demo, run `dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Server -- db upgrade --table ft_region`,
 or DefineEditor's **Upgrade Database**; both open the same `northwind.db` as the running hosts.
 
 ### Or describe it in Excel
 
-Steps 1 to 6 can also come from a workbook. `dotnet polhem forms template --out Region.xlsx` writes an empty one;
+Steps 1 to 6, except the grants of step 5, can also come from a workbook. `dotnet polhem forms template --out Region.xlsx` writes an empty one;
 fill in the Form sheet and the fields, then `dotnet polhem forms import Region.xlsx --define apps/Polhem.Northwind/Define`
-writes every file above, filling in the system fields and the table name by convention. Restart as in step 7. See
+writes every file above, filling in the system fields and the table name by convention, and registers the form with its actions.
+Add the grants as in step 5, then restart as in step 7. See
 [Modeling Forms in Excel](../../docs/en/guides/excel-form-modeling.md).
 
 ## Project layout

@@ -67,7 +67,7 @@ app.Run();
 ```
 
 `AddPolhemBackend` 以 callback 接受選項（`PolhemBackendOptions`）：`DefinePath`、`CustomizePath`、
-`MaterializeDefaults` 與 `MaterializeOptions`、`MasterKeyProvider`，以及 `ServiceSessionAccounts`。不建立 `IHostApplicationBuilder`
+`MaterializeDefaults` 與 `MaterializeOptions`、`MasterKeyProvider`、`CommonDatabase`、`HostSecurity`，以及 `ServiceSessionAccounts`。不建立 `IHostApplicationBuilder`
 或以其他方式載入設定的宿主，自己依序呼叫 `SystemSettingsLoader.Load`、`SysInfo.Initialize`、`AddPolhemPayload` 與
 `AddPolhemFramework`（主金鑰 provider 與 `CreateSession` 的帳號清單由它的 `PolhemFrameworkOptions` 傳入）。
 
@@ -183,7 +183,7 @@ await host.StartAsync();
 
 // 行程內 client 接受後端服務提供者，而不是端點 URL。它和遠端 client 一樣需要登入。
 var client = PolhemApiClient.CreateLocal(host.Services);
-var login = await client.System.LoginAsync("demo", "demo");
+var login = await client.System.LoginAsync(companyId, userId, password);
 ```
 
 建立在 [`Polhem.UI.ApiBridge`](../Polhem.UI.ApiBridge/README.zh-TW.md) 上的單一使用者 head 則把 `host.Services`
@@ -216,6 +216,7 @@ if (DatabaseCommandLine.TryRun(host.Services, args) is int exitCode) return exit
 - `ApiKeys/` -- 尚未發出任何 API 金鑰時的啟動警告
 - `Audit/` -- `IAuditLogSink` 與內部的稽核寫入器
 - `CacheNotify/` -- cache-notify 輪詢器
-- `Database/` -- 啟動時檢查 `DatabaseSettings` 具備框架必需的項目，以及 `db` 指令背後的資料庫初始化
+- `CommonDatabase/` -- 從 common 資料庫讀取設定
+- `Database/` -- 啟動時對 `DatabaseSettings` 與租戶的檢查、`db` 指令背後的資料庫初始化，以及把定義資料夾寫入 common 資料庫的 `DefinitionImporter`
 - `Session/` -- 過期 session 清理
 - `Registry/` -- 啟動時的註冊與警告服務

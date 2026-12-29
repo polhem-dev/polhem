@@ -4,7 +4,7 @@
 
 A showcase of the `Polhem.Web.Blazor.Fluent` controls, organized by **topic**: a navigation tree on the left (topic → case), `Demo` / `Source` tabs on the right, and a Light / Dark switch at the top. **Dark by default**, as in [`Avalonia.DemoCenter`](../Avalonia.DemoCenter/README.md).
 
-Each demo center covers one UI framework. They all use the same topics, case titles, module file names and sample data, so a control's behavior can be compared case by case. The cases use `Polhem.Web.Blazor.Fluent` and Fluent UI (`Microsoft.FluentUI.AspNetCore.Components`) directly; nothing is shared with another UI framework's demo center.
+Each demo center covers one UI framework. They share their topics, case titles, module file names and sample data, apart from the topics listed under [Not available](#not-available), so a control's behavior can be compared case by case. The cases use `Polhem.Web.Blazor.Fluent` and Fluent UI (`Microsoft.FluentUI.AspNetCore.Components`) directly; nothing is shared with another UI framework's demo center.
 
 The demo center covers **the control layer only**: no backend, no sign-in, all data in memory. For an end-to-end application see [`apps/Polhem.Northwind`](../../apps/Polhem.Northwind/README.md).
 
@@ -43,6 +43,7 @@ The order and the descriptions are in [`DemoModuleRegistry`](Modules/DemoModuleR
 ### Not available
 
 - **Property Grid** (`PropertyGridModule`): `Polhem.Web.Blazor.Fluent` has no `PropertyGridControl`.
+- **Query Conditions** (`CriteriaPanelModule`, `ListQueryModule`, `SavedQueriesModule`): there is no case for it here. The query pane is part of `FormPage`, which runs in `apps/Polhem.Northwind`.
 - **`FormPage` over your own data**: `FormPage` loads and saves through `PolhemApiClient`, so it needs a Polhem backend. `FormDataObject` and the Avalonia `ListView` and `FormView` take an `IFormApiConnector`. `WithoutBackendModule` shows what the public controls can do instead; `FormPage` itself runs in `apps/Polhem.Northwind`.
 
 ## Adding a case

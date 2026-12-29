@@ -24,7 +24,7 @@
 
 ### 系統操作
 
-- `ISystemBusinessObject` -- 跨 BO 契約：`Login`、`CreateSession`、`Logout`。僅供 API 的方法（`Ping`、`GetFormSchema`、`GetFormLayout`、`GetLanguage` 等）以 `[ApiAccessControl]` 公開在具體的 `SystemBusinessObject` 上，刻意不放進此介面
+- `ISystemBusinessObject` -- 跨 BO 契約：`Login`、`CreateSession`、`Logout`，以及部署維運人員的 `OperatorLogin`、`AddOperator`、`DisableOperator`、`ResetOperatorPassword`。僅供 API 的方法（`Ping`、`GetFormSchema`、`GetFormLayout`、`GetLanguage` 等）以 `[ApiAccessControl]` 公開在具體的 `SystemBusinessObject` 上，刻意不放進此介面
 - 每個操作在 `System/` 中都有一組參數/結果（`LoginArgs` / `LoginResult`、`GetDefineArgs` / `GetDefineResult` 等）
 
 ### 表單操作
@@ -38,13 +38,14 @@
 - `AuditRuleBusinessObject` -- 稽核規則的維護（保留 progId `AuditRule`）
 - `PermissionModelBusinessObject` -- 公司權限模型的維護（保留 progId `PermissionModel`）
 - `RoleBusinessObject` -- 公司角色、其授權與使用者的維護（保留 progId `Role`）
+- `UserBusinessObject` -- 公司帳號、其密碼與可進入的集團公司的維護（保留 progId `User`）
 
 ### 驗證與安全
 
 - `LoginAttemptTracker` -- 記憶體內帳號鎖定；預設值為常數 `DefaultMaxFailedAttempts` 與 `DefaultLockoutMinutes`
 - `AccessTokenValidator` -- 驗證需認證 API 呼叫的存取權杖
 - `DerivedApiEncryptionKeyProvider`（預設）、`DynamicApiEncryptionKeyProvider`、`StaticApiEncryptionKeyProvider` -- API 酬載保護的加密金鑰策略
-- `DeploymentAuthorizationService` -- 判定 session 能否對整個部署執行作業；目前不授予任何 session
+- `DeploymentAuthorizationService` -- 判定 session 能否對整個部署執行作業；只授予已登入且帳號仍啟用的部署維運人員 session
 
 ### 資料、Session 與快取
 
@@ -83,7 +84,7 @@
 - `Attributes/` -- `ExecFuncAccessControlAttribute`
 - `AuditLog/` -- `AuditLogBusinessObject`、`AuditRuleBusinessObject` 及其參數與結果
 - `Form/` -- `IFormBusinessObject`、`FormBusinessObject`（依職責拆檔）、表單外掛，以及表單參數與結果
-- `Permission/` -- `ScopeResolver`（資料範圍）、`PermissionModelBusinessObject`、`RoleBusinessObject`
+- `Permission/` -- `ScopeResolver`（資料範圍）、`PermissionModelBusinessObject`、`RoleBusinessObject`、`UserBusinessObject`
 - `Providers/` -- 加密金鑰提供者、`CacheDataSourceProvider`
 - `Security/` -- `LoginAttemptTracker`、`DeploymentAuthorizationService`
 - `Session/` -- `SessionCompanyBinder`、`EmployeeContextResolver`

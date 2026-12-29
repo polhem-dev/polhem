@@ -88,7 +88,7 @@ dotnet add package Polhem.Db
 |---|---|
 | [Polhem.Core](https://www.nuget.org/packages/Polhem.Core) | 提供基礎函式與工具（序列化、加密等），作為共通基礎模組。 |
 | [Polhem.Definition](https://www.nuget.org/packages/Polhem.Definition) | 定義系統結構化資料，包含 FormSchema、欄位結構描述與版面配置。 |
-| [Polhem.Expressions](https://www.nuget.org/packages/Polhem.Expressions) | 可攜、沙箱化的運算式求值引擎（DynamicExpresso 封裝），供計算欄與驗證規則使用；後端存檔與 Avalonia、Blazor 前端的即時預覽共用，兩端算法一致。 |
+| [Polhem.Expressions](https://www.nuget.org/packages/Polhem.Expressions) | 可攜的運算式求值引擎（DynamicExpresso 封裝），供計算欄與驗證規則使用；後端存檔與 Avalonia、Blazor 前端的即時預覽共用，兩端算法一致。 |
 | [Polhem.Api.Contracts](https://www.nuget.org/packages/Polhem.Api.Contracts) | 前後端共用的資料契約（請求 / 回應模型）與表單連接器契約（`IFormApiConnector`）。 |
 | [Polhem.Api.Core](https://www.nuget.org/packages/Polhem.Api.Core) | 前後端共用的 API wire 層：請求與回應訊息、Payload 加解密與序列化管線。 |
 

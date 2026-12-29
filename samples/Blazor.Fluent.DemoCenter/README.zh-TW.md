@@ -4,7 +4,7 @@
 
 `Polhem.Web.Blazor.Fluent` 控制項的展示專案，依**主題**編排：左側是導覽樹（主題 → 案例），右側是 `Demo` / `Source` 分頁，上方是淺色／深色切換。與 [`Avalonia.DemoCenter`](../Avalonia.DemoCenter/README.zh-TW.md) 一樣**預設深色**。
 
-每個 DemoCenter 對應一個 UI 框架。各 DemoCenter 的主題、案例標題、模組檔名和範例資料都相同，方便逐案對照同一個控制項的行為。案例直接使用 `Polhem.Web.Blazor.Fluent` 與 Fluent UI（`Microsoft.FluentUI.AspNetCore.Components`），不和其他 UI 框架的 DemoCenter 共用程式碼。
+每個 DemoCenter 對應一個 UI 框架。除了[沒有對應的項目](#沒有對應的項目)所列的主題，各 DemoCenter 的主題、案例標題、模組檔名和範例資料都相同，方便逐案對照同一個控制項的行為。案例直接使用 `Polhem.Web.Blazor.Fluent` 與 Fluent UI（`Microsoft.FluentUI.AspNetCore.Components`），不和其他 UI 框架的 DemoCenter 共用程式碼。
 
 DemoCenter 只涵蓋**控制項層**：沒有後端、不用登入，資料全在記憶體。端到端應用見 [`apps/Polhem.Northwind`](../../apps/Polhem.Northwind/README.zh-TW.md)。
 
@@ -43,6 +43,7 @@ dotnet run --project samples/Blazor.Fluent.DemoCenter/Blazor.Fluent.DemoCenter.c
 ### 沒有對應的項目
 
 - **Property Grid**（`PropertyGridModule`）：`Polhem.Web.Blazor.Fluent` 沒有 `PropertyGridControl`。
+- **Query Conditions**（`CriteriaPanelModule`、`ListQueryModule`、`SavedQueriesModule`）：這裡沒有對應案例。查詢窗格是 `FormPage` 的一部分，見 `apps/Polhem.Northwind`。
 - **以自有資料執行 `FormPage`**：`FormPage` 透過 `PolhemApiClient` 載入與儲存，所以需要 Polhem 後端；`FormDataObject` 與 Avalonia 的 `ListView`、`FormView` 則接受 `IFormApiConnector`。`WithoutBackendModule` 示範改用公開控制項能做到的部分，`FormPage` 本身見 `apps/Polhem.Northwind`。
 
 ## 新增案例

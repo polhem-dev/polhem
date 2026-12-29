@@ -79,8 +79,10 @@ A first deployment runs, with the variables set:
 polhem-db import --define ./Define
 polhem-db create
 polhem-db upgrade
-polhem-db seed-admin
+polhem-db seed-admin --company <id>
 ```
+
+`--tenant <id>` is required as well for a new company when `CommonConfiguration.IsMultiTenant` is true.
 
 How the hosts read the stored settings is described in
 [Settings shared by several hosts](https://github.com/polhem-dev/polhem/blob/main/src/Polhem.Hosting/README.md#settings-shared-by-several-hosts).

@@ -52,7 +52,7 @@
 
 框架透過 dialect factory 層依 `DatabaseType` 路由 SQL 生成與結構描述讀取：
 
-- `IDialectFactory` -- 每個 provider 的工廠，提供 `IFormCommandBuilder`、`ICreateTableCommandBuilder`、`ITableAlterCommandBuilder`、`ITableRebuildCommandBuilder`、`ITableSchemaProvider` 與 `GetDefaultValueExpression(FieldDbType)`
+- `IDialectFactory` -- 每個 provider 的工廠，提供 `IFormCommandBuilder`、`ICreateTableCommandBuilder`、`ITableAlterCommandBuilder`、`ITableRebuildCommandBuilder`、`IDescriptionSyncCommandBuilder`（可選）、`ITableSchemaProvider` 與 `GetDefaultValueExpression(FieldDbType)`
 - `DbDialectRegistry` -- 將 `DatabaseType` 映射到對應的 `IDialectFactory`（與 `DbProviderRegistry` 映射 ADO.NET `DbProviderFactory` 對稱）；註冊由 host 應用程式明示完成
 - 內建 dialect 實作：
   - **SQL Server**（`Providers/SqlServer/`）-- 完整支援：表單 SELECT / INSERT / UPDATE / DELETE、CREATE/ALTER/REBUILD DDL、透過 `sys.*` catalog view 進行結構描述探查
@@ -178,7 +178,8 @@ Host=localhost;Port=5432;Database={@DbName};Username={@UserId};Password={@Passwo
   `SelectContext`、`TableSchemaCommandBuilder`）；insert 與 update 改走 `DbDataAdapter`
   （見 [ADR-024](../../maintainers/adr/adr-024-dataform-save-dataadapter.md)）
 - `Schema/` -- `TableSchema` 比對與升級流程（`TableSchemaBuilder`、`TableSchemaComparer`、
-  `TableUpgradeOrchestrator`、`ITableSchemaProvider`），本身不產 SQL。`Schema/Changes/` 放各種變更型別
+  `TableUpgradeOrchestrator`、`ITableSchemaProvider`），DDL 由各 dialect 的建構器產生；以及 `st_table_upgrade` 中
+  每張資料表的升級紀錄（`TableUpgradeRecordStore`、`SchemaFormat`）。`Schema/Changes/` 放各種變更型別
 - `CacheNotify/` -- `st_cache_notify` 讀寫兩端：`ICacheNotifyService`（版本遞增）與 `ICacheNotifyReader`（輪詢讀取）
 - `Storage/` -- `DbDefineStorage`（定義存放於資料庫）
 - `Providers/` -- `IDialectFactory`，每個 provider 一個子資料夾（`SqlServer/`、`PostgreSql/`、`MySql/`、`Oracle/`、`Sqlite/`）

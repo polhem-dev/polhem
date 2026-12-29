@@ -1,6 +1,6 @@
 # Polhem.Web.Blazor
 
-> Polhem Blazor head 的共用層：表單資料物件、欄位編輯器基底與使用者內容。
+> Polhem Blazor head 的共用層：元件與欄位編輯器基底、即時計算、外殼狀態與使用者內容。
 
 [English](README.md)
 
@@ -9,7 +9,7 @@
 ## 內容
 
 元件基底（名稱以 `Base` 結尾的型別）之所以公開，是因為 `.Mud` 與 `.Fluent` 的元件繼承它們。除了參數之外，它們的成員只供這兩個
-套件使用（ADR-059 決策 4）：應用程式使用的是元件，不是基底。新的欄位編輯器是例外，繼承 `FieldEditorBase`。
+套件使用（ADR-059 決策 4）：應用程式使用的是元件，不是基底。新的欄位編輯器是例外，繼承 `FieldEditorBase`。以下列出主要型別，並非所有基底。
 
 - `FormLiveComputation`（`Polhem.Web.Blazor.DataObjects`）。元件綁定的是各 head 共用、位於
   [`Polhem.UI.Core`](../Polhem.UI.Core/README.zh-TW.md) 的 `FormDataObject`。

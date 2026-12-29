@@ -51,7 +51,7 @@ server references the Polhem packages and the driver of one database:
 | `.vscode/` | Tasks **Polhem: Initialize database**, **Polhem: Upgrade database** and **Polhem: Open DefineEditor**, the F5 launch **Server + Desktop**, and with the other clients **Server + Browser**, **Polhem: Run iOS simulator**, **Polhem: Run Android emulator** and **Polhem: Run all** (the server and every client at once) |
 
 The generated `README.md` walks through the first run: set the database password, initialize the database, import
-forms from Excel, press F5.
+forms from Excel, give the administrator their grants, press F5.
 
 ### Options
 

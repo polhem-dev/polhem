@@ -122,7 +122,7 @@ Avalonia 的 `ObjectTreeView` 兩者都接受。
 - `Fields/` -- `TimeFieldFormat`、`RelationTarget`、`FieldValueOrigin`、`FieldValueChangeAppliedEventArgs`、
   `FieldValueChangeFailedEventArgs`
 - `Connectors/` -- `FormListResult`、`FormDataResult`、`FormDeleteResult`
-- `Criteria/` -- `QueryCriteria`、`CriteriaRow`、`CriteriaField`、`CriteriaOperator`、`RelativeDate`、`GetListFilterConverter`、`ColumnFilterCriteria`
+- `Criteria/` -- 清單的查詢條件（`QueryCriteria`、`CriteriaRow` 等）、轉換為篩選（`GetListFilterConverter`）、欄頭篩選（`ColumnFilterCriteria`），以及使用者查詢的儲存格式（`UserQueryCodec`）
 - `Lists/` -- `ColumnFilterKind`
 - `Permissions/` -- `IElementCapabilityResolver`、`ElementCapabilityResolver`、`FieldCapability`、`LayoutCapabilityApplier`
 - `Trees/` -- `ITreeNodeCommandProvider`、`TreeNodeCommand`、`ITreeNodeDragDropHandler`、`TreeNodeDropPosition`

@@ -140,7 +140,7 @@ by hand from any other hierarchy. The Avalonia `ObjectTreeView` takes both.
 - `Fields/` -- `TimeFieldFormat`, `RelationTarget`, `FieldValueOrigin`, `FieldValueChangeAppliedEventArgs`,
   `FieldValueChangeFailedEventArgs`
 - `Connectors/` -- `FormListResult`, `FormDataResult`, `FormDeleteResult`
-- `Criteria/` -- `QueryCriteria`, `CriteriaRow`, `CriteriaField`, `CriteriaOperator`, `RelativeDate`, `GetListFilterConverter`, `ColumnFilterCriteria`
+- `Criteria/` -- the query conditions of a list (`QueryCriteria`, `CriteriaRow`, …), their conversion to a filter (`GetListFilterConverter`), the column filters (`ColumnFilterCriteria`) and the stored form of a user query (`UserQueryCodec`)
 - `Lists/` -- `ColumnFilterKind`
 - `Permissions/` -- `IElementCapabilityResolver`, `ElementCapabilityResolver`, `FieldCapability`, `LayoutCapabilityApplier`
 - `Trees/` -- `ITreeNodeCommandProvider`, `TreeNodeCommand`, `ITreeNodeDragDropHandler`, `TreeNodeDropPosition`

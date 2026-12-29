@@ -1,6 +1,6 @@
 # Polhem.Web.Blazor.Fluent
 
-> Polhem Blazor head 的 Fluent UI UI 套件。應用程式與宿主套件（例如 [`Polhem.Web.Blazor.Server`](../Polhem.Web.Blazor.Server/README.zh-TW.md)）一起參考它。
+> Polhem Blazor head 的 Fluent UI UI 套件。應用程式與宿主套件（例如 [`Polhem.Web.Blazor.Server`](../Polhem.Web.Blazor.Server/README.zh-TW.md) 或 [`Polhem.Web.Blazor.Wasm`](../Polhem.Web.Blazor.Wasm/README.zh-TW.md)）一起參考它。
 
 [English](README.md)
 

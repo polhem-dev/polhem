@@ -42,8 +42,8 @@ Without a path, choose **Open Folder…** on the welcome page. A relative path i
 directory.
 
 Opening a folder only reads it. To seed a new DefinePath with the framework's default definitions (the `st_*` table
-schemas, the Department, Employee and AuditRule forms, and the settings files), choose **File → Add Missing Framework
-Defaults…**; it lists the files it will write and leaves existing ones alone. The editor saves in place, so copy
+schemas, the framework's own forms with their layouts and language files, and the settings files), choose
+**File → Add Missing Framework Defaults…**; it lists the files it will write and leaves existing ones alone. The editor saves in place, so copy
 `tests/Define/` before exploring it: the tests share those files.
 
 ## A tour
@@ -74,7 +74,8 @@ Selecting a file opens it in a tab: a tree of the document on the left and a pro
 ![The FormSchema editor: the Order form's tables and fields in a tree, and the selected field's properties on the right](https://github.com/polhem-dev/polhem/raw/main/tools/DefineEditor/docs/images/formschema.png)
 
 - **The property grid** groups the properties by category and describes the selected one underneath. A value that
-  differs from its default is in bold, and its context menu resets it.
+  differs from its default is in bold, and its context menu resets it. The categories and descriptions follow the UI
+  language; the property names stay as they are, since they are the names in the definition file.
 - **Values that name something** offer what the solution has: a field's `RelationProgId` the programs, a layout
   field's `FieldName` the fields of the form, a FormSchema's `CategoryId` the database categories, and so on. A typed
   value is kept, and validation reports one that names nothing.
@@ -210,8 +211,8 @@ by the database manager [Polhem.DbManager](../DbManager/README.md) (`polhem-db`)
 supported database. The editor runs it through `dotnet tool exec` at exactly its own version, against the open
 DefinePath, so nothing has to be installed and no project is needed.
 
-- **Test Connections**, at the top of the DatabaseSettings editor and in the **File** menu, opens a connection to each
-  database item.
+- **Test Connections**, at the top of the DatabaseSettings editor, and **File → Test Database Connections** open a
+  connection to each database item.
 - **File → Upgrade Database** builds or upgrades every registered table; **Preview Database Upgrade** lists the
   statements without running them. After an import or a sync, the completion dialog upgrades only that form's tables;
   a FormSchema's context menu does the same at any time.

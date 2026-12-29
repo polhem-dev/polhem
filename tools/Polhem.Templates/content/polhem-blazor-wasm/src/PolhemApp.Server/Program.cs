@@ -39,7 +39,7 @@ DbDialectRegistry.Register(DatabaseType.SQLite, new SqliteDialectFactory());
 
 var builder = WebApplication.CreateBuilder(args);
 // Finds the Define folder above the build output, adds the framework's default definitions it does not have yet (the
-// settings files, the system tables and the Department, Employee and AuditRule forms), reads SystemSettings and
+// settings files, the system tables and the framework's own forms), reads SystemSettings and
 // registers the framework. In the Development environment, appsettings.Development.json takes the master key from
 // Define/Master.key and creates it on the first run; elsewhere the server reads the POLHEM_MASTER_KEY environment variable.
 #if (database == "Sqlite")

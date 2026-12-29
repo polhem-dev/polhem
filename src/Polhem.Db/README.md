@@ -53,7 +53,7 @@ Several companies can share one company database, their rows separated by `sys_c
 
 The framework routes SQL generation and schema reading by `DatabaseType` through a dialect factory layer:
 
-- `IDialectFactory` -- per-provider factory exposing `IFormCommandBuilder`, `ICreateTableCommandBuilder`, `ITableAlterCommandBuilder`, `ITableRebuildCommandBuilder`, `ITableSchemaProvider`, and `GetDefaultValueExpression(FieldDbType)`
+- `IDialectFactory` -- per-provider factory exposing `IFormCommandBuilder`, `ICreateTableCommandBuilder`, `ITableAlterCommandBuilder`, `ITableRebuildCommandBuilder`, `IDescriptionSyncCommandBuilder` (optional), `ITableSchemaProvider`, and `GetDefaultValueExpression(FieldDbType)`
 - `DbDialectRegistry` -- maps `DatabaseType` to its `IDialectFactory` (mirrors how `DbProviderRegistry` maps to ADO.NET `DbProviderFactory`); registration is explicit and performed by the host
 - Built-in dialect implementations:
   - **SQL Server** (`Providers/SqlServer/`) -- full support: form SELECT / INSERT / UPDATE / DELETE, CREATE/ALTER/REBUILD DDL, schema introspection via the `sys.*` catalog views
@@ -182,7 +182,8 @@ converted — see [ADR-033](../../maintainers/adr/adr-033-time-of-day-semantics.
   the clause builders, `SelectContext`, `TableSchemaCommandBuilder`); insert and update go through the
   `DbDataAdapter` (see [ADR-024](../../maintainers/adr/adr-024-dataform-save-dataadapter.md))
 - `Schema/` -- the `TableSchema` comparison and upgrade flow (`TableSchemaBuilder`, `TableSchemaComparer`,
-  `TableUpgradeOrchestrator`, `ITableSchemaProvider`); it emits no SQL itself. `Schema/Changes/` holds the change types
+  `TableUpgradeOrchestrator`, `ITableSchemaProvider`), which leaves the DDL to the dialect builders, and the record of
+  each table's upgrade in `st_table_upgrade` (`TableUpgradeRecordStore`, `SchemaFormat`). `Schema/Changes/` holds the change types
 - `CacheNotify/` -- both directions of `st_cache_notify`: `ICacheNotifyService` (version bump) and
   `ICacheNotifyReader` (poll read)
 - `Storage/` -- `DbDefineStorage` (definitions persisted in the database)

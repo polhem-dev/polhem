@@ -18,22 +18,20 @@
 
 ### 定義快取（`Define/`）
 
-- 每種定義一個快取：`SystemSettingsCache`、`DatabaseSettingsCache`、`DbCategorySettingsCache`、
-  `ProgramSettingsCache`、`MenuSettingsCache`、`PluginSettingsCache`、`TableSchemaCache`、`FormSchemaCache`、
-  `FormLayoutCache`、`LanguageResourceCache` 及其他 `*SettingsCache`
+- 每種定義一個快取，例如 `FormSchemaCache`、`TableSchemaCache`、`ProgramSettingsCache` 與
+  `PermissionModelsCache`；全部由 `ICacheContainer` 提供
 - `CacheDefineAccess` -- 透過這些快取讀取定義的 `IDefineAccess` 實作（可搭配客製化疊層），儲存時使對應快取失效
 
 ### 資料庫相依快取（`Database/`）
 
 - `SessionInfoCache` -- 已驗證的 Session 資料，以存取權杖的雜湊為鍵
-- `CompanyInfoCache`、`CompanyRolePermissionsCache`、`DepartmentTreeCache`、`CompanyAuditRulesCache`、
-  `ApiKeyCache`、`ApiKeyGateCache` -- 透過 `ICacheDataSourceProvider` 載入、透過共用的 cache-notify 資料表失效的資料
+- 資料夾中的其他快取，例如 `CompanyInfoCache`、`DepartmentTreeCache`、`ApiKeyCache` 與 `OperatorInfoCache` --
+  透過 `ICacheDataSourceProvider` 載入、透過共用的 cache-notify 資料表失效的公司、權限、稽核規則、API 金鑰與維運人員資料
 
 ### 服務（`Services/`）
 
-- `SessionInfoService`、`CompanyInfoService`、`CompanyAuthorizationService`、`RolePermissionService`、
-  `DepartmentTreeService`、`AuditRuleService`、`ApiKeyValidator`、`ApiKeyGateStateProvider` -- 以快取實作的
-  Definition 層服務介面
+- 以快取實作的 Definition 層服務介面：session、公司、權限、部門、稽核規則、API 金鑰與維運人員
+  （`SessionInfoService`、`CompanyAuthorizationService`、`OperatorInfoService` 等）
 
 ### 快取基礎設施
 

@@ -25,7 +25,7 @@
 
 ### System Operations
 
-- `ISystemBusinessObject` -- the cross-BO contract: `Login`, `CreateSession`, `Logout`. API-only methods (`Ping`, `GetFormSchema`, `GetFormLayout`, `GetLanguage`, …) are public on the concrete `SystemBusinessObject` with `[ApiAccessControl]` and deliberately stay off this interface
+- `ISystemBusinessObject` -- the cross-BO contract: `Login`, `CreateSession`, `Logout`, and the deployment operators' `OperatorLogin`, `AddOperator`, `DisableOperator`, `ResetOperatorPassword`. API-only methods (`Ping`, `GetFormSchema`, `GetFormLayout`, `GetLanguage`, …) are public on the concrete `SystemBusinessObject` with `[ApiAccessControl]` and deliberately stay off this interface
 - Each operation has an argument/result pair in `System/` (`LoginArgs` / `LoginResult`, `GetDefineArgs` / `GetDefineResult`, …)
 
 ### Form Operations
@@ -39,6 +39,7 @@
 - `AuditRuleBusinessObject` -- maintenance of the audit rules (reserved progId `AuditRule`)
 - `PermissionModelBusinessObject` -- maintenance of a company's permission models (reserved progId `PermissionModel`)
 - `RoleBusinessObject` -- maintenance of a company's roles, their grants and their users (reserved progId `Role`)
+- `UserBusinessObject` -- maintenance of a company's accounts, their passwords and their access to the companies of the group (reserved progId `User`)
 
 ### Authentication & Security
 
@@ -46,7 +47,7 @@
   `DefaultMaxFailedAttempts` and `DefaultLockoutMinutes`
 - `AccessTokenValidator` -- validates access tokens for authenticated API calls
 - `DerivedApiEncryptionKeyProvider` (the default), `DynamicApiEncryptionKeyProvider`, `StaticApiEncryptionKeyProvider` -- encryption key strategies for API payload protection
-- `DeploymentAuthorizationService` -- answers whether a session may act on the installation; for now it grants that to no session
+- `DeploymentAuthorizationService` -- answers whether a session may act on the installation; it grants that only to the session of a signed-in deployment operator whose account is still enabled
 
 ### Data, Sessions & Caching
 
@@ -85,7 +86,7 @@
 - `Attributes/` -- `ExecFuncAccessControlAttribute`
 - `AuditLog/` -- `AuditLogBusinessObject`, `AuditRuleBusinessObject` and their arguments and results
 - `Form/` -- `IFormBusinessObject`, `FormBusinessObject` (split by concern), the form plugins, and the form arguments and results
-- `Permission/` -- `ScopeResolver` (record scope), `PermissionModelBusinessObject`, `RoleBusinessObject`
+- `Permission/` -- `ScopeResolver` (record scope), `PermissionModelBusinessObject`, `RoleBusinessObject`, `UserBusinessObject`
 - `Providers/` -- the encryption key providers, `CacheDataSourceProvider`
 - `Security/` -- `LoginAttemptTracker`, `DeploymentAuthorizationService`
 - `Session/` -- `SessionCompanyBinder`, `EmployeeContextResolver`

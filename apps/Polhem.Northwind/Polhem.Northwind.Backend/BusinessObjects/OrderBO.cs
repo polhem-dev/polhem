@@ -12,12 +12,12 @@ namespace Polhem.Northwind.Backend.BusinessObjects;
 /// <summary>
 /// Application-layer business object for the <c>Order</c> form — the demo's deliberate
 /// "pro-code boundary" example. Most of the order's logic is now declarative: the line
-/// <c>amount</c> is a computed field (<c>ValueExpression</c>) and the required-field checks are
-/// <c>FormRule</c>s in <c>Order.FormSchema.xml</c>. This class overrides <see cref="GetNewData"/>
-/// to seed the order date and <see cref="DoBeforeSave"/> only for the rules a per-row expression
-/// cannot yet express: the at-least-one-detail aggregate, the master total (a cross-row SUM), the
-/// status-transition guard (needs the stored status), order-number generation (needs the
-/// database sequence), and the creator (needs the session and the stored creator).
+/// <c>amount</c> and the order total are computed fields (<c>ValueExpression</c>), and the required-field
+/// and at-least-one-line checks are <c>FormRule</c>s in <c>Order.FormSchema.xml</c>. This class overrides
+/// <see cref="GetNewData"/> to seed the order date, <see cref="DoBeforeSave"/> only for the rules a
+/// definition cannot express: the status-transition guard (needs the stored status), order-number
+/// generation (needs the database sequence), and the creator (needs the session and the stored creator),
+/// and <see cref="FieldValueChange"/> to warn when a line's quantity exceeds the stock.
 /// </summary>
 /// <remarks>
 /// Registered for progId <c>Order</c> via <c>Define/ProgramSettings.xml</c>; the framework's
@@ -146,8 +146,7 @@ public sealed class OrderBO : FormBusinessObject
     /// The sequence is derived from the current per-month maximum read just before insert. Under
     /// concurrent inserts two callers could read the same maximum and collide; the unique index on
     /// <c>sys_id</c> would then reject the second. A production system would allocate from a
-    /// transactional sequence table — out of scope for the demo (see the plan's framework-feedback
-    /// list).
+    /// transactional sequence table — out of scope for the demo.
     /// </remarks>
     private void AssignOrderNumber(DataRow master)
     {

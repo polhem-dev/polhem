@@ -67,8 +67,10 @@ dotnet tool exec Polhem.DbManager@<版號> -- upgrade --define ./Define
 polhem-db import --define ./Define
 polhem-db create
 polhem-db upgrade
-polhem-db seed-admin
+polhem-db seed-admin --company <代號>
 ```
+
+`CommonConfiguration.IsMultiTenant` 為 true 時，建立新公司還必須加上 `--tenant <代號>`。
 
 主機如何讀取存放的設定，見
 [多台主機共用設定](https://github.com/polhem-dev/polhem/blob/main/src/Polhem.Hosting/README.zh-TW.md#多台主機共用設定)。

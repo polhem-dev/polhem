@@ -36,7 +36,7 @@
 
 ### 框架 Repository（internal）
 
-框架資料表（session、使用者、公司、部門、員工、角色、API 金鑰、稽核紀錄與稽核規則，以及資料庫管理）的
+框架資料表（例如 session、使用者、公司、租戶、維運人員、角色、使用者查詢、API 金鑰與稽核紀錄）的
 Repository 皆為 `internal`。Host 透過 `Polhem.Repository.Abstractions` 中的介面，以
 `IRepositoryFactory.Create<T>(accessToken)` 取得。
 

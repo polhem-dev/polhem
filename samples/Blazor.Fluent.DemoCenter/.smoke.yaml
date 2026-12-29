@@ -30,7 +30,7 @@ flow:
 
   - step: shell screenshot
     action: screenshot
-    save_as: blazor-mud-democenter-shell.png
+    save_as: blazor-fluent-democenter-shell.png
 
 teardown:
   kill_app: true

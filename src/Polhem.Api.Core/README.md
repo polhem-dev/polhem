@@ -90,8 +90,9 @@ and the details.
 
 ### Built-in Messages
 
-- Request/response types for the built-in operations live in `Messages/System/` (login, sessions, companies,
-  definitions, API keys), `Messages/Form/` (list, data, save, delete, lookup, field value change) and `Messages/AuditLog/`;
+- Request/response types for the built-in operations live in `Messages/System/` (login, passwords, sessions,
+  operators, companies, tenants, definitions, API keys), `Messages/Form/` (list, data, save, delete, lookup, field value
+  change, user queries, password reset, group access) and `Messages/AuditLog/`;
   `ExecFuncRequest` / `ExecFuncResponse` sit in `Messages/`.
 
 ## Key Public APIs

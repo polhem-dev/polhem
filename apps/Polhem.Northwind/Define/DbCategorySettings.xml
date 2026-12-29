@@ -32,8 +32,8 @@
         <TableItem TableName="st_user_query_default" DisplayName="Default User Query" />
         <!-- The permission tables. Sign-in snapshots roles for the session it is building,
              and the repository behind that read has no "table missing" fallback, so the tables
-             must be registered even where nothing is granted. The demo grants one model: Order
-             (Define/PermissionModels.xml), through the roles the seeder writes. -->
+             must be registered even where nothing is granted. The demo grants the models of
+             Define/PermissionModels.xml through the roles the seeder writes. -->
         <TableItem TableName="st_role" DisplayName="Role" />
         <TableItem TableName="st_role_grant" DisplayName="Role Grant" />
         <TableItem TableName="st_user_role" DisplayName="User Role" />

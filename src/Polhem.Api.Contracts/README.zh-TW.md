@@ -22,6 +22,13 @@
 - `ICreateSessionRequest` / `ICreateSessionResponse` -- 在某家公司為指定使用者 id 建立 Session，只接受行程內（本機）呼叫
 - `ILogoutRequest` / `ILogoutResponse` -- 結束呼叫端的 Session
 
+### 密碼、維運人員、公司與租戶
+
+- `IChangePasswordRequest` / `IChangePasswordResponse` -- 使用者變更自己的密碼
+- `IOperatorLoginRequest`、`IAddOperatorRequest`、`IDisableOperatorRequest`、`IResetOperatorPasswordRequest`、`IChangeOperatorPasswordRequest`（及其回應）-- 部署維運人員的登入與帳號
+- `IListCompaniesRequest`、`IAddCompanyRequest`、`ISetCompanyEnabledRequest` 與其他 `*Company*` 配對 -- 部署中的公司
+- `IListTenantsRequest`、`IAddTenantRequest`、`ISetTenantHeadCompanyRequest` 與其他 `*Tenant*` 配對 -- 租戶與各租戶的總公司
+
 ### 健康檢查
 
 - `IPingRequest` / `IPingResponse` -- 輕量級 API 健康/連線檢查
@@ -55,6 +62,7 @@
 - `Form/IFormApiConnector` -- 用戶端對單一程式呼叫的表單操作（`GetListAsync`、`GetLookupAsync`、`GetNewDataAsync`、`GetDataAsync`、`SaveAsync`、`DeleteAsync`），回傳上述的回應介面。前端相依於這個合約而非傳輸：`Polhem.Api.Client` 的 `FormApiConnector` 以 JSON-RPC 實作它，沒有 Polhem 後端的應用程式則以自己的資料實作它。
 - `Form/IFormApiConnectorFactory` -- `Create(progId)` 回傳某個程式的 `IFormApiConnector`；前端的畫面解析它來建立連接器。
 - `Form/IFieldValueChangeConnector`、`IFieldValueChangeRequest`、`IFieldValueChangeResponse` -- 標示 `ValueChangeCallback` 的欄位變動時回呼表單的 business object，並傳回它要求在該列修改的內容。實作它的連接器才能讓前端發出這個呼叫；JSON-RPC 的 `FormApiConnector` 有實作。
+- `Form/IUserQueryConnector` -- 使用者在表單上儲存的查詢；`Form/IUserPasswordConnector` -- 為公司帳號設定新密碼；`Form/IGroupAccessConnector` -- 帳號可進入集團中的哪些公司。三者各有自己的請求 / 回應配對，前端會檢查連接器是否實作它。
 - `AuditLog/` -- 異動、存取、登入與異常紀錄查詢，以及 `IAuditLogListResponse`、`IAuditLogAggregateResponse`、`RecordFieldChange`
 
 ## 主要公開 API
