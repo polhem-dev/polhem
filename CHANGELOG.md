@@ -19,6 +19,7 @@ Details and migration steps: [docs/en/changelogs/1.19.0.md](docs/en/changelogs/1
 - **Breaking:** `GridEditorScript` loses its replay delay parameter and no longer looks for an input inside a web component.
 - DefineEditor previews layouts on Avalonia and MudBlazor only.
 - The Avalonia controls no longer open a lookup twice on a double-click, nor show some icons as boxes in a browser.
+- In a browser or a mobile app, picking a value in a dialog no longer closes the Avalonia query panel behind it.
 
 ## [1.18.0] - 2026-12-29
 

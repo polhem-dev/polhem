@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -73,6 +75,12 @@ namespace Polhem.UI.Avalonia.Controls.Editors
                 Background = new SolidColorBrush(Colors.Black, 0.45),
                 Child = card,
             };
+            // The dialog is modal, so a click in it is not a click on the page: without this, a pane that closes when the
+            // pointer is released outside it (the list's query pane) closes behind the dialog it opened.
+            backdrop.PointerReleased += (_, e) => e.Handled = true;
+            bool isPressed = false;
+            backdrop.AddHandler(InputElement.PointerPressedEvent, (_, _) => isPressed = true, RoutingStrategies.Tunnel);
+            backdrop.AddHandler(InputElement.PointerReleasedEvent, (_, _) => isPressed = false, RoutingStrategies.Tunnel);
 
             var safeArea = insets?.SafeAreaPadding ?? default;
             var keyboard = inputPane?.State == InputPaneState.Open ? inputPane.OccludedRect : default;
@@ -123,11 +131,38 @@ namespace Polhem.UI.Avalonia.Controls.Editors
                 if (inputPane is not null) inputPane.StateChanged -= OnInputPaneChanged;
                 if (insets is not null) insets.SafeAreaChanged -= OnSafeAreaChanged;
                 overlay.Children.Remove(backdrop);
+                if (isPressed) SwallowNextRelease(host);
                 // Hand the content back unparented, so a caller that keeps it (the list's query pane) can show it
                 // again, in another card or its own host; a control has one visual parent at a time.
                 if (content.Parent is Panel holder)
                     holder.Children.Remove(content);
             }
+        }
+
+        /// <summary>
+        /// Keeps the release of a press that closed the dialog from the page. A double-click on a lookup row commits on
+        /// its second press, so the release arrives when the dialog is gone and would count as a click on the page.
+        /// </summary>
+        /// <param name="host">A visual of the page the dialog was shown over.</param>
+        private static void SwallowNextRelease(Visual host)
+        {
+            if (host.GetSelfAndVisualAncestors().OfType<InputElement>().LastOrDefault() is not { } root) return;
+
+            void OnReleased(object? sender, PointerReleasedEventArgs e)
+            {
+                e.Handled = true;
+                Detach();
+            }
+            // A new press means the release never came, as when the system cancels a touch.
+            void OnPressed(object? sender, PointerPressedEventArgs e) => Detach();
+            void Detach()
+            {
+                root.RemoveHandler(InputElement.PointerReleasedEvent, OnReleased);
+                root.RemoveHandler(InputElement.PointerPressedEvent, OnPressed);
+            }
+
+            root.AddHandler(InputElement.PointerReleasedEvent, OnReleased, RoutingStrategies.Tunnel);
+            root.AddHandler(InputElement.PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel);
         }
 
         /// <summary>
