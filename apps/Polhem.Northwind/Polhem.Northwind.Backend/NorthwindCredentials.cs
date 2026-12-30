@@ -40,8 +40,11 @@ public static class NorthwindCredentials
     /// <summary>The Traditional Chinese demo password.</summary>
     public const string ZhTwPassword = "demo";
 
-    /// <summary>The Traditional Chinese demo user's display name.</summary>
-    public const string ZhTwDisplayName = "示範使用者";
+    /// <summary>
+    /// The Traditional Chinese demo user's display name. It is in English because every account sees it as the creator
+    /// of seeded orders, and the browser head has no font for Chinese.
+    /// </summary>
+    public const string ZhTwDisplayName = "Demo User (zh-TW)";
 
     /// <summary>The Traditional Chinese demo user's culture, seeded into <c>st_user.culture</c>.</summary>
     public const string ZhTwCulture = "zh-TW";
