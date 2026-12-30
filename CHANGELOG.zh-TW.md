@@ -17,6 +17,7 @@ Polhem 套件的重要變更，每個版本只列幾項重點。每個版本都�
 - **破壞性：** 移除 `Polhem.Web.Blazor.Fluent` 與 Fluent UI 範本；`Polhem.Web.Blazor.Mud` 是唯一的 Blazor UI 套件。
 - **破壞性：** `GridEditorScript` 移除重播延遲參數，也不再尋找 web component 內的輸入欄。
 - DefineEditor 只以 Avalonia 與 MudBlazor 預覽版面。
+- Avalonia 控制項雙擊時不再重複開啟 lookup，在瀏覽器中也不再把部分圖示顯示成方塊。
 
 ## [1.18.0] - 2026-12-29
 

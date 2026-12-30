@@ -18,6 +18,7 @@ Details and migration steps: [docs/en/changelogs/1.19.0.md](docs/en/changelogs/1
 - **Breaking:** `Polhem.Web.Blazor.Fluent` and the Fluent UI templates are removed; `Polhem.Web.Blazor.Mud` is the only Blazor UI package.
 - **Breaking:** `GridEditorScript` loses its replay delay parameter and no longer looks for an input inside a web component.
 - DefineEditor previews layouts on Avalonia and MudBlazor only.
+- The Avalonia controls no longer open a lookup twice on a double-click, nor show some icons as boxes in a browser.
 
 ## [1.18.0] - 2026-12-29
 
