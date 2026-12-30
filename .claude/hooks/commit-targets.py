@@ -81,6 +81,21 @@ def git_commit_dir(words, current):
     return None
 
 
+def change_directory(words, current, stack):
+    """Return the directory after a `cd`, `pushd` or `popd`, keeping the `pushd` stack; any other command stays put."""
+    name = os.path.basename(words[0])
+    if name == "popd" and stack:
+        return stack.pop()
+    if name not in ("cd", "pushd"):
+        return current
+    candidate = resolve(words[1] if len(words) > 1 else "~", current)
+    if not os.path.isdir(candidate):
+        return current
+    if name == "pushd":
+        stack.append(current)
+    return candidate
+
+
 def commit_dirs(command, cwd):
     current = cwd
     stack = []
@@ -90,20 +105,12 @@ def commit_dirs(command, cwd):
             words = words[1:]
         if not words:
             continue
-        name = os.path.basename(words[0])
-        if name in ("cd", "pushd"):
-            target = words[1] if len(words) > 1 else "~"
-            candidate = resolve(target, current)
-            if os.path.isdir(candidate):
-                if name == "pushd":
-                    stack.append(current)
-                current = candidate
-        elif name == "popd" and stack:
-            current = stack.pop()
-        elif name == "git":
-            directory = git_commit_dir(words, current)
-            if directory and directory not in targets:
-                targets.append(directory)
+        if os.path.basename(words[0]) != "git":
+            current = change_directory(words, current, stack)
+            continue
+        directory = git_commit_dir(words, current)
+        if directory and directory not in targets:
+            targets.append(directory)
     return targets
 
 
