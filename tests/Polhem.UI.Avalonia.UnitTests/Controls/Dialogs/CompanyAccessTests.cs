@@ -50,10 +50,10 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Dialogs
             var (host, task) = Open(connector);
             Assert.Equal("Companies \"amy\" may enter", host.Title);
             var panel = host.Panel<CompanyAccessPanel>();
-            Assert.Equal([true, true, true, false], panel.Boxes.Select(box => box.IsChecked == true));
-            Assert.Equal([false, true, true, true], panel.Boxes.Select(box => box.IsEnabled));
+            Assert.Equal([true, true, true, false], panel.GetBoxes().Select(box => box.IsChecked == true));
+            Assert.Equal([false, true, true, true], panel.GetBoxes().Select(box => box.IsEnabled));
 
-            panel.Boxes[3].IsChecked = true;
+            panel.GetBoxes()[3].IsChecked = true;
             InlineContinuationScope.Completed(panel.SaveAsync());
 
             InlineContinuationScope.Completed(task);
@@ -71,7 +71,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Dialogs
             var connector = new GroupConnector();
             var (host, task) = Open(connector);
             var panel = host.Panel<CompanyAccessPanel>();
-            panel.Boxes[1].IsChecked = false;
+            panel.GetBoxes()[1].IsChecked = false;
 
             var save = panel.SaveAsync();
             Question(host).Cancel();
@@ -93,7 +93,7 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Dialogs
             using var scope = new InlineContinuationScope();
             var (host, task) = Open(new GroupConnector { Failure = "Taken there." });
             var panel = host.Panel<CompanyAccessPanel>();
-            panel.Boxes[3].IsChecked = true;
+            panel.GetBoxes()[3].IsChecked = true;
 
             InlineContinuationScope.Completed(panel.SaveAsync());
 

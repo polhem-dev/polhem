@@ -158,7 +158,7 @@ namespace Polhem.UI.Avalonia.Controls
         private static string PeriodText(RelativeDate? period)
             => period is { } value ? CriteriaRowSummary.PeriodText(value, UIText.Get) : UIText.Get(PolhemUIText.DatePeriod);
 
-        private ComboBox BuildBooleanEditor(CriteriaRow row)
+        private WheelSafeComboBox BuildBooleanEditor(CriteriaRow row)
         {
             var box = new WheelSafeComboBox
             {

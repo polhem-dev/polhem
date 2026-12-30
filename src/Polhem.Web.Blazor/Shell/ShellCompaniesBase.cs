@@ -41,7 +41,7 @@ namespace Polhem.Web.Blazor.Shell
         internal IReadOnlyList<KeyValuePair<string, string>> TenantChoices { get; private set; } = [];
 
         /// <summary>Gets every company.</summary>
-        internal IReadOnlyList<CompanySummary> Companies => [.. _companies.Select(row => row.Company)];
+        internal IReadOnlyList<CompanySummary> GetCompanies() => [.. _companies.Select(row => row.Company)];
 
         /// <summary>
         /// Gets the line that names the head company of the one organization, or <see langword="null"/> with several tenants.
@@ -132,13 +132,13 @@ namespace Polhem.Web.Blazor.Shell
         /// <summary>Closes the open dialog and reads the companies again.</summary>
         internal async Task CloseDialogAsync()
         {
-            var before = IsAdding ? Companies : null;
+            var before = IsAdding ? GetCompanies() : null;
             IsAdding = false;
             Renaming = null;
             Moving = null;
             IsSettingHead = false;
             // The new company would not be listed, as if it had not been added.
-            if (await RunAsync(LoadAsync).ConfigureAwait(true) && before is not null && OperatorTenantRules.HidesNewCompany(before, Companies, TenantId))
+            if (await RunAsync(LoadAsync).ConfigureAwait(true) && before is not null && OperatorTenantRules.HidesNewCompany(before, GetCompanies(), TenantId))
                 TenantId = string.Empty;
         }
 

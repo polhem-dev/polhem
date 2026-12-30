@@ -47,9 +47,14 @@ namespace Polhem.Web.Blazor.Shell
         internal IReadOnlyList<CompanySummary> TenantCompanies => OperatorTenantRules.CompaniesOf(Companies, TenantId);
 
         /// <summary>Gets the text of what a company lacks to be added at all, or <c>null</c> when it lacks nothing.</summary>
-        internal string? MissingText => Tenants is { Count: 0 } ? PolhemShellText.Get(PolhemShellText.OperatorTenantNone)
-            : DatabaseIds.Count == 0 ? PolhemShellText.Get(PolhemShellText.OperatorCompanyNoDatabase)
-            : null;
+        internal string? MissingText
+        {
+            get
+            {
+                if (Tenants is { Count: 0 }) { return PolhemShellText.Get(PolhemShellText.OperatorTenantNone); }
+                return DatabaseIds.Count == 0 ? PolhemShellText.Get(PolhemShellText.OperatorCompanyNoDatabase) : null;
+            }
+        }
 
         /// <summary>Gets or sets the company's id.</summary>
         internal string? CompanyId { get; set; }

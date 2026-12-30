@@ -29,8 +29,8 @@
     }
     @* Keyed by the log: its choices change with it, and a select keeps the text of the choice it had. *@
     <MudSelect @key="View" T="string" Class="polhem-operator__filter polhem-operator__kind" Value="Kind" ValueChanged="value => Kind = value ?? string.Empty" Label="@KindLabel"
-               ToStringFunc="value => ShellChoices.Text(KindChoices, value)" Variant="Variant.Outlined" Margin="Margin.Dense">
-        @foreach (var choice in KindChoices)
+               ToStringFunc="value => ShellChoices.Text(GetKindChoices(), value)" Variant="Variant.Outlined" Margin="Margin.Dense">
+        @foreach (var choice in GetKindChoices())
         {
             <MudSelectItem T="string" Value="@choice.Key">@choice.Value</MudSelectItem>
         }

@@ -58,7 +58,7 @@ namespace Polhem.Web.Blazor.Shell
         internal IReadOnlyList<KeyValuePair<string, string>> CompanyChoices { get; private set; } = [];
 
         /// <summary>Gets the events or kinds of anomaly to filter by, all first.</summary>
-        internal IReadOnlyList<KeyValuePair<string, string>> KindChoices => View == AuditLogView.SignIn
+        internal IReadOnlyList<KeyValuePair<string, string>> GetKindChoices() => View == AuditLogView.SignIn
             ? [new(string.Empty, PolhemShellText.Get(PolhemShellText.OperatorEventAll)),
                 .. OperatorConsoleRules.LoginEvents.Select(e => new KeyValuePair<string, string>(e.ToString(), PolhemShellText.Get(e)))]
             : [new(string.Empty, PolhemShellText.Get(PolhemShellText.OperatorKindAll)),

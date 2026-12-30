@@ -47,7 +47,7 @@
 }
 @if (IsAdding)
 {
-    <PolhemShellAddCompanyDialog Tenants="@(IsMultiTenant ? Tenants : null)" Companies="Companies" DatabaseIds="AvailableDatabaseIds" OnClosed="() => CloseDialogAsync()" />
+    <PolhemShellAddCompanyDialog Tenants="@(IsMultiTenant ? Tenants : null)" Companies="GetCompanies()" DatabaseIds="AvailableDatabaseIds" OnClosed="() => CloseDialogAsync()" />
 }
 @if (Renaming is { } renaming)
 {
@@ -55,9 +55,9 @@
 }
 @if (Moving is { } moving)
 {
-    <PolhemShellChangeTenantDialog Row="moving" Tenants="Tenants" Companies="Companies" OnClosed="() => CloseDialogAsync()" />
+    <PolhemShellChangeTenantDialog Row="moving" Tenants="Tenants" Companies="GetCompanies()" OnClosed="() => CloseDialogAsync()" />
 }
 @if (IsSettingHead)
 {
-    <PolhemShellHeadCompanyDialog Companies="Companies" OnClosed="() => CloseDialogAsync()" />
+    <PolhemShellHeadCompanyDialog Companies="GetCompanies()" OnClosed="() => CloseDialogAsync()" />
 }

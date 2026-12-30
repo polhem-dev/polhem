@@ -49,7 +49,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         private void Add() => Dialog = new AddTenantViewModel(_server, CloseDialogAsync);
 
         [RelayCommand]
-        private Task EditAsync(TenantRow row) => RunAsync(async () =>
+        private Task<bool> EditAsync(TenantRow row) => RunAsync(async () =>
         {
             // Read again, so the dialog starts from what the server holds.
             await LoadAsync().ConfigureAwait(true);

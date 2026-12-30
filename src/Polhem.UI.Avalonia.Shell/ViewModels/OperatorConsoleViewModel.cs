@@ -79,9 +79,12 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         public bool HasTenants => IsMultiTenant is true;
 
         /// <summary>Gets the line that says which kind of deployment this is, empty until the server has said so.</summary>
-        public string DeploymentText => IsMultiTenant is { } several
-            ? ShellLocalizer.Current[several ? "Operator_DeploymentHosted" : "Operator_DeploymentSelfHosted"]
-            : string.Empty;
+        public string DeploymentText => IsMultiTenant switch
+        {
+            true => ShellLocalizer.Current["Operator_DeploymentHosted"],
+            false => ShellLocalizer.Current["Operator_DeploymentSelfHosted"],
+            null => string.Empty,
+        };
 
         /// <summary>Gets whether the tenants are shown.</summary>
         public bool IsTenants => Page is TenantsViewModel;

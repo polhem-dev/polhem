@@ -63,5 +63,8 @@
     }
 
     private static string? StatusClass(CompanyAccessRow row)
-        => row.IsDisabledByCompany ? "polhem-account__warning" : row.Access.IsHeadCompany ? "polhem-operator__disabled" : "polhem-operator__enabled";
+    {
+        if (row.IsDisabledByCompany) { return "polhem-account__warning"; }
+        return row.Access.IsHeadCompany ? "polhem-operator__disabled" : "polhem-operator__enabled";
+    }
 }
