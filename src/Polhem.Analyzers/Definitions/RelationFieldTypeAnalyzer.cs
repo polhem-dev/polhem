@@ -31,6 +31,7 @@ namespace Polhem.Analyzers.Definitions
     public sealed class RelationFieldTypeAnalyzer : DefinitionFileAnalyzer
     {
         private const string DefaultDbType = "String";
+        private const string FieldNameAttribute = "FieldName";
 
         private static readonly DiagnosticDescriptor TypeMismatch = new DiagnosticDescriptor(
             id: DiagnosticIds.RelationFieldTypeMismatch,
@@ -108,7 +109,7 @@ namespace Polhem.Analyzers.Definitions
             if (RelationFieldTypes.Holds(destinationType, sourceType))
                 return;
 
-            var location = destination.Attribute("DbType") ?? destination.Attribute("FieldName");
+            var location = destination.Attribute("DbType") ?? destination.Attribute(FieldNameAttribute);
             if (location is null)
                 return;
 
@@ -116,9 +117,9 @@ namespace Polhem.Analyzers.Definitions
                 TypeMismatch,
                 schema.CreateLocation(location),
                 schema.ProgId,
-                destination.Attribute("FieldName")?.Value ?? destinationName,
+                destination.Attribute(FieldNameAttribute)?.Value ?? destinationName,
                 destinationType,
-                source.Attribute("FieldName")?.Value ?? sourceName,
+                source.Attribute(FieldNameAttribute)?.Value ?? sourceName,
                 referenced.ProgId,
                 sourceType));
         }
@@ -136,7 +137,7 @@ namespace Polhem.Analyzers.Definitions
             var fields = new Dictionary<string, XElement>(StringComparer.OrdinalIgnoreCase);
             foreach (var formField in table.Descendants("FormField"))
             {
-                var name = formField.Attribute("FieldName")?.Value;
+                var name = formField.Attribute(FieldNameAttribute)?.Value;
                 if (!string.IsNullOrEmpty(name) && !fields.ContainsKey(name!))
                     fields.Add(name!, formField);
             }
