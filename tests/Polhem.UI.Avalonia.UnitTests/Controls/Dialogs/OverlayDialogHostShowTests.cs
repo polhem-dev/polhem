@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Polhem.UI.Avalonia.Controls.Editors;
@@ -50,6 +51,83 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Dialogs
                 Assert.Null(content.Parent);
             }
         }
+
+        [Fact]
+        [DisplayName("A pointer released in the dialog does not reach the page, so a pane behind it does not close")]
+        public void ShowAsync_PointerReleasedInDialog_DoesNotReachPage()
+        {
+            using var scope = new InlineContinuationScope();
+            var host = new OverlayTestHost();
+            var content = new Border();
+            var completion = new TaskCompletionSource();
+            var task = OverlayDialogHost.ShowAsync(host.Host, content, null, completion.Task);
+            int reachedPage = 0;
+            host.Overlay.PointerReleased += (_, _) => reachedPage++;
+
+            Release(content);
+            Assert.Equal(0, reachedPage);
+
+            // The same event raised outside the dialog does arrive, so the count above says something.
+            Release(host.Overlay);
+            Assert.Equal(1, reachedPage);
+            completion.SetResult();
+            InlineContinuationScope.Completed(task);
+        }
+
+        [Fact]
+        [DisplayName("The release of the press that closed the dialog does not reach the page, and the next click does")]
+        public void ShowAsync_ClosedByPress_SwallowsOnlyThatRelease()
+        {
+            using var scope = new InlineContinuationScope();
+            var host = new OverlayTestHost();
+            var content = new Border();
+            var completion = new TaskCompletionSource();
+            var task = OverlayDialogHost.ShowAsync(host.Host, content, null, completion.Task);
+            int reachedPage = 0;
+            host.LayerManager.PointerReleased += (_, _) => reachedPage++;
+
+            Press(content);
+            completion.SetResult();
+            InlineContinuationScope.Completed(task);
+            Release(host.Host);
+            Assert.Equal(0, reachedPage);
+
+            Press(host.Host);
+            Release(host.Host);
+            Assert.Equal(1, reachedPage);
+        }
+
+        [Fact]
+        [DisplayName("When the release of the closing press never comes, the next click still reaches the page")]
+        public void ShowAsync_ClosedByPressWithoutRelease_NextClickReachesPage()
+        {
+            using var scope = new InlineContinuationScope();
+            var host = new OverlayTestHost();
+            var content = new Border();
+            var completion = new TaskCompletionSource();
+            var task = OverlayDialogHost.ShowAsync(host.Host, content, null, completion.Task);
+            int reachedPage = 0;
+            host.LayerManager.PointerReleased += (_, _) => reachedPage++;
+
+            Press(content);
+            completion.SetResult();
+            InlineContinuationScope.Completed(task);
+            Press(host.Host);
+            Release(host.Host);
+
+            Assert.Equal(1, reachedPage);
+        }
+
+        private static void Press(Control target)
+            => target.RaiseEvent(new PointerPressedEventArgs(target, new Pointer(1, PointerType.Mouse, isPrimary: true),
+                target, default, 0,
+                new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed),
+                KeyModifiers.None));
+
+        private static void Release(Control target)
+            => target.RaiseEvent(new PointerReleasedEventArgs(target, new Pointer(1, PointerType.Mouse, isPrimary: true),
+                target, default, 0, new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased),
+                KeyModifiers.None, MouseButton.Left));
 
         [Fact]
         [DisplayName("A dialog without a title shows only its panel in the card")]
