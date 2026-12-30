@@ -61,7 +61,12 @@ namespace Polhem.UI.Avalonia.Controls
             };
             ToolTip.SetTip(_modifiedMarker, UIText.Get(PolhemUIText.UserQueryModified));
 
-            _actionsButton = new Button { Content = "⋯", Flyout = _actions, Margin = new Thickness(4, 0, 0, 0) };
+            _actionsButton = new Button
+            {
+                Content = ControlIcon.Create(ControlIcon.More, size: 16),
+                Flyout = _actions,
+                Margin = new Thickness(4, 0, 0, 0),
+            };
             string actionsName = UIText.Get(PolhemUIText.UserQueryActions);
             global::Avalonia.Automation.AutomationProperties.SetName(_actionsButton, actionsName);
             ToolTip.SetTip(_actionsButton, actionsName);

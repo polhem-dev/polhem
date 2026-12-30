@@ -64,7 +64,7 @@ namespace Polhem.UI.Avalonia.Controls
                 footer.Children.Add(button);
             }
 
-            var closeButton = new Button { Content = "✕", HorizontalAlignment = HorizontalAlignment.Right };
+            var closeButton = new Button { Content = ControlIcon.Create(ControlIcon.Dismiss), HorizontalAlignment = HorizontalAlignment.Right };
             AutomationNameOf(closeButton, UIText.Get(PolhemUIText.Close));
             closeButton.Click += (_, _) => CloseRequested?.Invoke(this, EventArgs.Empty);
             var header = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -279,7 +279,12 @@ namespace Polhem.UI.Avalonia.Controls
 
             if (row.Kind != CriteriaRowKind.Required)
             {
-                var remove = new Button { Content = "✕", Padding = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center };
+                var remove = new Button
+                {
+                    Content = ControlIcon.Create(ControlIcon.Dismiss),
+                    Padding = new Thickness(6, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
                 AutomationNameOf(remove, UIText.Get(PolhemUIText.RemoveCondition));
                 remove.Click += (_, _) =>
                 {

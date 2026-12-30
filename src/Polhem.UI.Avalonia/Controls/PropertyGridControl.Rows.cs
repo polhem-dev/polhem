@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Documents;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Polhem.Definition.Language;
@@ -43,12 +42,21 @@ namespace Polhem.UI.Avalonia.Controls
         private void AddCategoryHeader(Type componentType, string category, List<Control> members)
         {
             var text = PropertyGridMetadata.Translate(LabelTranslator, PropertyGridTextKind.Category, componentType, null, category);
-            var glyph = new Run("▾ ");
+            // Two icons rather than one whose geometry changes: parsing a geometry needs an attached control.
+            var expanded = ControlIcon.Create(ControlIcon.Expanded, size: 8);
+            var collapsed = ControlIcon.Create(ControlIcon.Collapsed, size: 8);
+            collapsed.IsVisible = false;
+            var caption = new TextBlock { Text = text, FontWeight = FontWeight.SemiBold };
             var header = new Border
             {
                 Padding = new Thickness(6, 4),
                 Tag = new CategoryTag(text),
-                Child = new TextBlock { FontWeight = FontWeight.SemiBold, Inlines = [glyph, new Run(text)] },
+                Child = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 6,
+                    Children = { expanded, collapsed, caption },
+                },
             };
             // The header needs a background to take clicks on its blank area (gotcha #2).
             BindResource(header, Border.BackgroundProperty, "SemiColorBackground2", Brushes.Gainsboro);
@@ -57,7 +65,8 @@ namespace Polhem.UI.Avalonia.Controls
                 var expand = members.Count > 0 && !members[0].IsVisible;
                 foreach (var member in members)
                     member.IsVisible = expand;
-                glyph.Text = expand ? "▾ " : "▸ ";
+                expanded.IsVisible = expand;
+                collapsed.IsVisible = !expand;
                 e.Handled = true;
             };
             Grid.SetColumnSpan(header, 2);

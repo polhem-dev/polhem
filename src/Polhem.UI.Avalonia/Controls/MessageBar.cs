@@ -22,9 +22,6 @@ namespace Polhem.UI.Avalonia.Controls
         private const string ErrorIconGeometry =
             "F0 M12 2a10 10 0 1 1 0 20a10 10 0 0 1 0-20Zm0 5a1.1 1.1 0 0 0-1.1 1.1v4.8a1.1 1.1 0 0 0 2.2 0V8.1A1.1 1.1 0 0 0 12 7Z" +
             "m0 8.6a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 0 0 0-2.6Z";
-        private const string DismissIconGeometry =
-            "M6.7 5.3a1 1 0 0 0-1.4 1.4L10.6 12l-5.3 5.3a1 1 0 1 0 1.4 1.4l5.3-5.3 5.3 5.3a1 1 0 0 0 1.4-1.4L13.4 12" +
-            "l5.3-5.3a1 1 0 0 0-1.4-1.4L12 10.6 6.7 5.3Z";
 
         private readonly TextBlock _text;
         private readonly PathIcon _icon;
@@ -57,10 +54,9 @@ namespace Polhem.UI.Avalonia.Controls
                 VerticalAlignment = VerticalAlignment.Center,
             };
 
-            var dismissIcon = new PathIcon { Width = 12, Height = 12 };
             var dismiss = new Button
             {
-                Content = dismissIcon,
+                Content = ControlIcon.Create(ControlIcon.Dismiss),
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 Padding = new Thickness(6),
@@ -75,12 +71,8 @@ namespace Polhem.UI.Avalonia.Controls
             dismiss.Click += (_, _) => Clear();
 
             // `Geometry.Parse` needs platform services that are absent when unit tests build the
-            // view without an Avalonia platform, so the glyphs are parsed on first visual attach.
-            AttachedToVisualTree += (_, _) =>
-            {
-                icon.Data ??= Geometry.Parse(ErrorIconGeometry);
-                dismissIcon.Data ??= Geometry.Parse(DismissIconGeometry);
-            };
+            // view without an Avalonia platform, so the glyph is parsed on first visual attach.
+            AttachedToVisualTree += (_, _) => icon.Data ??= Geometry.Parse(ErrorIconGeometry);
 
             var layout = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
             Grid.SetColumn(icon, 0);
