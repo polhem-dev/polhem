@@ -1,4 +1,5 @@
 using System.Data;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -21,10 +22,17 @@ namespace Polhem.UI.Avalonia.Controls.Editors
     /// </remarks>
     public static class LookupDialog
     {
+        // The hosts whose lookup is opening or open.
+        private static readonly ConditionalWeakTable<Visual, object> s_openHosts = [];
+
         /// <summary>
         /// Opens the lookup picker for <paramref name="progId"/> and returns the
         /// selected row, or <c>null</c> when the user cancels.
         /// </summary>
+        /// <remarks>
+        /// A host has one lookup at a time: a call for a <paramref name="host"/> whose lookup is still opening or open
+        /// opens nothing and returns <c>null</c>.
+        /// </remarks>
         /// <param name="host">A visual inside the owning window; used to resolve the dialog owner.</param>
         /// <param name="progId">The target program identifier (the lookup source form).</param>
         /// <param name="schema">
@@ -48,6 +56,26 @@ namespace Polhem.UI.Avalonia.Controls.Editors
             ArgumentNullException.ThrowIfNull(host);
             ArgumentException.ThrowIfNullOrWhiteSpace(progId);
 
+            // Loading the schema takes a moment in which the form still takes input, so the second press of a
+            // double-click would otherwise open a second dialog over the first.
+            if (!s_openHosts.TryAdd(host, host)) return null;
+            try
+            {
+                return await ShowCoreAsync(host, progId, schema, connector, cancellationToken).ConfigureAwait(true);
+            }
+            finally
+            {
+                s_openHosts.Remove(host);
+            }
+        }
+
+        private static async Task<DataRow?> ShowCoreAsync(
+            Visual host,
+            string progId,
+            FormSchema? schema,
+            IFormApiConnector? connector,
+            CancellationToken cancellationToken)
+        {
             if (schema is null && UIServices.Get<IFormDefinitionSource>() is { } source)
                 schema = await source.GetFormSchemaAsync(progId, cancellationToken).ConfigureAwait(true);
             if (schema is null)

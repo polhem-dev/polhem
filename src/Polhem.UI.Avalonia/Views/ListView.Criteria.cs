@@ -247,7 +247,12 @@ namespace Polhem.UI.Avalonia.Views
             content.Children.Add(open);
             if (row.Kind != CriteriaRowKind.Required)
             {
-                var remove = new Button { Content = "✕", Padding = new Thickness(6, 2), BorderThickness = new Thickness(0) };
+                var remove = new Button
+                {
+                    Content = ControlIcon.Create(ControlIcon.Dismiss),
+                    Padding = new Thickness(6, 2),
+                    BorderThickness = new Thickness(0),
+                };
                 string name = string.Format(CultureInfo.CurrentCulture, UIText.Get(PolhemUIText.RemoveItem), text);
                 global::Avalonia.Automation.AutomationProperties.SetName(remove, name);
                 ToolTip.SetTip(remove, name);

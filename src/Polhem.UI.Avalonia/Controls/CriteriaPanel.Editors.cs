@@ -219,7 +219,7 @@ namespace Polhem.UI.Avalonia.Controls
                     var chip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(0, 0, 8, 4) };
                     var text = CriteriaRowSummary.ValueText(value, UIText.Get);
                     chip.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-                    var remove = new Button { Content = "✕", Padding = new Thickness(4, 0) };
+                    var remove = new Button { Content = ControlIcon.Create(ControlIcon.Dismiss), Padding = new Thickness(4, 0) };
                     AutomationNameOf(remove, string.Format(CultureInfo.CurrentCulture, UIText.Get(PolhemUIText.RemoveItem), text));
                     remove.Click += (_, _) =>
                     {

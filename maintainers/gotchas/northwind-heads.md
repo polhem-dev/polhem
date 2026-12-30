@@ -165,6 +165,41 @@ has no `keyCode` 229 or `insertText` handling, and neither `Avalonia.Browser.dll
 whether upstream now skips `keyCode` 229 and handles `insertText`; if it does, delete the script and its import from
 both heads.** Checking needs a real browser and a real input method: the preview pane cannot drive one.
 
+**Characters show as boxes: the bundled font lacks them, and the browser has no other font to offer**
+([#878](https://github.com/polhem-dev/polhem/issues/878)). Symptom, in the Avalonia browser head only: Chinese text is a
+row of boxes, and so are icons written as characters. It has shown in three places; only the first still does:
+
+- The captions of an account whose culture is `zh-TW` (`demo-tw`).
+- **Chinese in the data, for every account.** Orders' Created By showed boxes under `demo` too, because about half of the
+  seeded orders were created by `demo-tw`, whose display name was Chinese. Signing in with an English account does not
+  avoid it. Fixed by an English name (`NorthwindCredentials.ZhTwDisplayName`); Chinese a visitor enters still shows it.
+- **Buttons whose icon was a character**: the query panel, the saved-query menu and the filter chips wrote `✕` (U+2715)
+  and `⋯` (U+22EF) as text, and `PropertyGridControl` wrote `▾` and `▸`. Fixed by the vector icons of `ControlIcon`;
+  `IconCharacterGateTests` (tests/Polhem.UI.Avalonia.UnitTests) fails on a new one.
+
+Root cause: Avalonia draws text on a canvas with the fonts it has loaded, and `WithInterFont()` loads only Inter. The
+character maps of the fonts in `Avalonia.Fonts.Inter` 12.2.2 hold no CJK ideograph and none of the four symbols above
+(they do hold `⚠`, `−`, `↑`, `↓`, `≥` and `≤`). The desktop and mobile heads load the same font but borrow a missing
+glyph from the operating system; a browser gives a canvas no access to the system's fonts. The Blazor heads are not
+affected, because there the browser itself draws the text. **So it is not an encoding, database, culture or
+localization problem, and installing a font on the visitor's computer does not help.** To check another character, look
+it up in the font's character map, not on a desktop head, where the fallback hides the gap.
+
+Fixes, by what is missing:
+
+- *Icons*: draw them as a vector icon (`ControlIcon`) instead of writing a character.
+- *Chinese text*: serve a CJK font with the page. polhem-md does this
+  ([`DownloadedFonts.cs`](https://github.com/polhem-dev/polhem-md/blob/main/src/PolhemMd.Browser/DownloadedFonts.cs),
+  explained in its [`maintainers/browser.md`](https://github.com/polhem-dev/polhem-md/blob/main/maintainers/browser.md)):
+  the page downloads the subset of one language, about 4.2 MB with Brotli for Traditional Chinese. It must be a static
+  Regular weight, since a variable font is drawn at its thinnest instance, and it must be loaded before the text is laid
+  out, or the text keeps its boxes. Northwind decided against the download (the comment in
+  `Polhem.Northwind.Browser/Program.cs`), so the language switch stays off there.
+- *The demo's data*: keep the names in the seed data in English.
+
+Do not confuse it with [#623](https://github.com/polhem-dev/polhem/issues/623), where the Chinese glyphs are found but
+drawn in the wrong weight; that one is about the fallback on the desktop.
+
 ## Blazor Server head
 
 - **It runs the backend in process by default** (`UseLocalProvider`), so `dotnet run` on it needs no other server.
