@@ -104,26 +104,32 @@ namespace Polhem.Definition.Forms
         }
 
         /// <summary>
+        /// The detail rows an expression aggregates, and how their values are read.
+        /// </summary>
+        /// <param name="DataSet">The data set whose detail rows are aggregated; <c>null</c> aggregates no rows.</param>
+        /// <param name="RoundingContext">
+        /// Rounds each detail value to its own field's decimals before it is summed; <c>null</c> takes the values as
+        /// they are.
+        /// </param>
+        /// <param name="TimeZoneId">The time zone the conditions of <c>Count</c>, <c>Any</c> and <c>All</c> are evaluated in.</param>
+        /// <param name="Basis">The date-time basis of those conditions, the same as the expression's.</param>
+        private readonly record struct AggregateSource(DataSet? DataSet, RoundingContext? RoundingContext, string TimeZoneId,
+            DateTimeBasis Basis);
+
+        /// <summary>
         /// Computes the detail aggregates of an expression into <paramref name="variables"/> and returns the
         /// expression to evaluate: the rewritten one when it holds an aggregate, the original otherwise.
         /// </summary>
         /// <param name="expression">The expression.</param>
         /// <param name="schema">The form schema.</param>
         /// <param name="formTable">The table the expression is evaluated on; aggregates need the master table.</param>
-        /// <param name="dataSet">The data set whose detail rows are aggregated.</param>
         /// <param name="variables">The row's variables, which receive one entry per aggregate.</param>
-        /// <param name="roundingContext">
-        /// Rounds each detail value to its own field's decimals before it is summed; <c>null</c> takes the values as
-        /// they are.
-        /// </param>
-        /// <param name="timeZoneId">The time zone the conditions of <c>Count</c>, <c>Any</c> and <c>All</c> are evaluated in.</param>
-        /// <param name="basis">The date-time basis of those conditions, the same as the expression's.</param>
+        /// <param name="source">The detail rows, and how their values are read.</param>
         /// <exception cref="ExpressionEvaluationException">
         /// An aggregate is used outside the master table, or names a table or field the schema does not have.
         /// </exception>
-        private string BindAggregates(string expression, FormSchema schema, FormTable formTable, DataSet? dataSet,
-            Dictionary<string, object?> variables, RoundingContext? roundingContext, string timeZoneId,
-            DateTimeBasis basis)
+        private string BindAggregates(string expression, FormSchema schema, FormTable formTable,
+            Dictionary<string, object?> variables, AggregateSource source)
         {
             var parsed = ParseAggregates(expression);
             if (!parsed.HasAggregates) { return expression; }
@@ -134,21 +140,20 @@ namespace Polhem.Definition.Forms
             {
                 var (detailTable, field, error) = ResolveAggregate(aggregate, schema);
                 if (error is not null) { throw new ExpressionEvaluationException(error); }
-                variables[aggregate.VariableName] = ComputeAggregate(aggregate, schema, detailTable!, field, dataSet,
-                    roundingContext, timeZoneId, basis);
+                variables[aggregate.VariableName] = ComputeAggregate(aggregate, schema, detailTable!, field, source);
             }
             return parsed.Expression;
         }
 
         private object ComputeAggregate(DetailAggregate aggregate, FormSchema schema, FormTable detailTable,
-            FormField? field, DataSet? dataSet, RoundingContext? roundingContext, string timeZoneId, DateTimeBasis basis)
+            FormField? field, AggregateSource source)
         {
             var function = aggregate.Function;
-            var rows = LiveRows(dataSet, detailTable.TableName);
+            var rows = LiveRows(source.DataSet, detailTable.TableName);
             if (aggregate.HasCondition)
             {
                 var holding = rows.Count(row => _evaluator.Evaluate<bool>(aggregate.Condition,
-                    NarrowVariables(aggregate.Condition, BuildVariables(row, detailTable)), timeZoneId, basis));
+                    NarrowVariables(aggregate.Condition, BuildVariables(row, detailTable)), source.TimeZoneId, source.Basis));
                 return function switch
                 {
                     DetailAggregateFunction.Any => holding > 0,
@@ -160,7 +165,7 @@ namespace Polhem.Definition.Forms
 
             var values = new List<object>(rows.Count);
             foreach (var row in rows)
-                values.Add(AggregateValue(row, field!, schema, roundingContext));
+                values.Add(AggregateValue(row, field!, schema, source.RoundingContext));
 
             if (function == DetailAggregateFunction.Sum)
             {
@@ -289,7 +294,7 @@ namespace Polhem.Definition.Forms
         // The fields of the aggregated table that a condition names. Matched by identifier, so a field name that
         // only appears inside a string literal counts too; that can only add a field, which costs a recomputation
         // and never misses one.
-        private static IEnumerable<string> ConditionFields(DetailAggregate aggregate, FormSchema schema)
+        private static List<string> ConditionFields(DetailAggregate aggregate, FormSchema schema)
         {
             if (!aggregate.HasCondition || schema.Tables is null || !schema.Tables.Contains(aggregate.TableName)) { return []; }
             var fields = schema.Tables[aggregate.TableName].Fields;

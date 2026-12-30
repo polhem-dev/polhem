@@ -53,9 +53,9 @@ namespace Polhem.Repository.System
             var stored = ReadStored(dbAccess, dbType, transaction, null);
             var targets = accounts.Values.Where(account => stored.ContainsKey(account.RowId) || granted.Contains(account.RowId)).ToList();
             // A granted account's row id can be held by a row that is no projection, which the read above leaves out.
-            foreach (var account in targets.Where(account => !stored.ContainsKey(account.RowId)).ToList())
+            foreach (var rowId in targets.Select(account => account.RowId).Where(rowId => !stored.ContainsKey(rowId)).ToList())
             {
-                if (ReadStored(dbAccess, dbType, transaction, account.RowId).GetValueOrDefault(account.RowId) is { } other) { stored[account.RowId] = other; }
+                if (ReadStored(dbAccess, dbType, transaction, rowId).GetValueOrDefault(rowId) is { } other) { stored[rowId] = other; }
             }
             foreach (var row in targets.Select(account => stored.GetValueOrDefault(account.RowId)).OfType<StoredRow>())
                 RequireProjection(row, company.DatabaseId);

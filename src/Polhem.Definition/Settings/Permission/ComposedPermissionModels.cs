@@ -126,26 +126,11 @@ namespace Polhem.Definition.Settings
 
             var result = new PermissionModels();
             var models = result.Models!;
-            var companyIds = new HashSet<string>(StringComparer.Ordinal);
             var memberSources = new List<(PermissionModel Source, PermissionModel Target)>();
 
-            if (company?.Models != null)
-            {
-                foreach (var source in company.Models)
-                {
-                    if (models.Contains(source.ModelId)) { continue; }
-                    memberSources.Add((source, AddCopy(models, source)));
-                    companyIds.Add(source.ModelId);
-                }
-            }
-            if (definition.Models != null)
-            {
-                foreach (var source in definition.Models)
-                {
-                    if (companyIds.Contains(source.ModelId) || models.Contains(source.ModelId)) { continue; }
-                    memberSources.Add((source, AddCopy(models, source)));
-                }
-            }
+            // The company's models go first, so a definition model with the id of one of them is left out.
+            AddCopies(models, company, memberSources);
+            AddCopies(models, definition, memberSources);
 
             var modelIdByProgId = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -173,6 +158,19 @@ namespace Polhem.Definition.Settings
             }
 
             return new ComposedPermissionModels(result, modelIdByProgId, offeredByProgId);
+        }
+
+        // Copies the models whose ids `models` does not have yet, and pairs each with its copy.
+        private static void AddCopies(
+            PermissionModelCollection models,
+            PermissionModels? sources,
+            List<(PermissionModel Source, PermissionModel Target)> memberSources)
+        {
+            foreach (var source in sources?.Models ?? [])
+            {
+                if (models.Contains(source.ModelId)) { continue; }
+                memberSources.Add((source, AddCopy(models, source)));
+            }
         }
 
         // A ProgId that no member list claims: a model with its own id, or else a new implicit model.

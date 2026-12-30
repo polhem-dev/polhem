@@ -119,7 +119,7 @@ namespace Polhem.Hosting.DependencyInjection
             {
                 if (commonStorage is null) return new FileSettingsStorage(sp.GetRequiredService<PathOptions>());
                 if (sp.GetService<ILoggerFactory>() is { } loggerFactory)
-                    commonStorage.AttachLogger(loggerFactory.CreateLogger(typeof(CommonDatabaseSettingsStorage)));
+                    commonStorage.AttachLogger(loggerFactory.CreateLogger<CommonDatabaseSettingsStorage>());
                 return commonStorage;
             });
             //    The data source is passed as a factory, not an instance. Resolving it here would

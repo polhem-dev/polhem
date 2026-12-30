@@ -60,16 +60,22 @@ namespace Polhem.Repository.Abstractions.Form
                 if (!StringUtilities.IsEquals(table.TableName, formTable.TableName))
                     throw new InvalidRequestValueException($"A table of the data set is not named exactly '{formTable.TableName}'.");
 
-                foreach (var field in formTable.Fields)
-                {
-                    if (field.Type != FieldType.DbField || field.DbType == FieldDbType.AutoIncrement) { continue; }
-                    if (table.Columns[field.FieldName] is not { } column) { continue; }
-                    if (!StringUtilities.IsEquals(column.ColumnName, field.FieldName))
-                        throw new InvalidRequestValueException($"A column of the data set is not named exactly '{field.FieldName}'.");
-                    PlanColumn(table, column, field, repository, keepGuidText, changes);
-                }
+                PlanTable(table, formTable.Fields, repository, keepGuidText, changes);
             }
             foreach (var change in changes) { change(); }
+        }
+
+        private static void PlanTable(DataTable table, FormFieldCollection fields, IDataFormRepository repository,
+            bool keepGuidText, List<Action> changes)
+        {
+            foreach (var field in fields)
+            {
+                if (field.Type != FieldType.DbField || field.DbType == FieldDbType.AutoIncrement) { continue; }
+                if (table.Columns[field.FieldName] is not { } column) { continue; }
+                if (!StringUtilities.IsEquals(column.ColumnName, field.FieldName))
+                    throw new InvalidRequestValueException($"A column of the data set is not named exactly '{field.FieldName}'.");
+                PlanColumn(table, column, field, repository, keepGuidText, changes);
+            }
         }
 
         private static void PlanColumn(DataTable table, DataColumn column, FormField field, IDataFormRepository repository,
@@ -91,24 +97,7 @@ namespace Polhem.Repository.Abstractions.Form
             // A column with an expression computes its own value and rejects a write.
             if (column.Expression.Length > 0) { return; }
 
-            var pending = new List<(DataRow Row, string Text, string? Standard)>();
-            foreach (DataRow row in table.Rows)
-            {
-                foreach (var version in Versions(row))
-                {
-                    if (row[column, version] is not string text) { continue; }
-                    string? standard = StandardText(text, field.DbType);
-                    if (IsWritten(row, version))
-                    {
-                        if (!string.Equals(text, standard, StringComparison.OrdinalIgnoreCase)) { pending.Add((row, text, standard)); }
-                    }
-                    else if (standard is null && IsKey(field))
-                    {
-                        // Not written, but it decides which row the save reaches.
-                        throw Refuse(field);
-                    }
-                }
-            }
+            var pending = NonStandardText(table, column, field);
             if (pending.Count == 0) { return; }
 
             // The standard form can be longer than the payload's column allows, or the same as another row's.
@@ -129,6 +118,30 @@ namespace Polhem.Repository.Abstractions.Form
                 if (standard is null) { throw Refuse(field); }
                 changes.Add(() => row[column] = standard);
             }
+        }
+
+        // The written values that are not in the standard form, each with that form, or null when it cannot be read.
+        private static List<(DataRow Row, string Text, string? Standard)> NonStandardText(DataTable table, DataColumn column, FormField field)
+        {
+            var found = new List<(DataRow Row, string Text, string? Standard)>();
+            foreach (DataRow row in table.Rows)
+            {
+                foreach (var version in Versions(row))
+                {
+                    if (row[column, version] is not string text) { continue; }
+                    string? standard = StandardText(text, field.DbType);
+                    if (IsWritten(row, version))
+                    {
+                        if (!string.Equals(text, standard, StringComparison.OrdinalIgnoreCase)) { found.Add((row, text, standard)); }
+                    }
+                    else if (standard is null && IsKey(field))
+                    {
+                        // Not written, but it decides which row the save reaches.
+                        throw Refuse(field);
+                    }
+                }
+            }
+            return found;
         }
 
         private static string? StandardText(string text, FieldDbType declared)

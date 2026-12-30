@@ -158,25 +158,21 @@ namespace Polhem.Hosting.Database
             var wanted = tableNames is { Count: > 0 }
                 ? new HashSet<string>(tableNames, StringComparer.OrdinalIgnoreCase)
                 : null;
-            var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var selected = (categories ?? [])
+                .Select(category => (category.Id, Tables: SelectTables(category, wanted)))
+                .Where(category => category.Tables.Count > 0)
+                .ToList();
             // A database id is a key of the settings, which match it without regard to case.
             var recordStores = new Dictionary<string, DatabaseRecords>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var category in categories ?? [])
+            foreach (var (categoryId, categoryTables) in selected)
             {
-                var categoryTables = (category.Tables ?? [])
-                    .Where(t => wanted is null || wanted.Contains(t.TableName))
-                    .Where(t => !IsRetired(category.Id, t.TableName))
-                    .ToList();
-                if (categoryTables.Count == 0) continue;
-                found.UnionWith(categoryTables.Select(t => t.TableName));
-
-                var databases = databaseSettings.GetDatabaseIds(category.Id);
+                var databases = databaseSettings.GetDatabaseIds(categoryId);
                 if (databases.Count == 0)
                 {
                     problems.Add(
-                        $"No database item belongs to the '{category.Id}' category, so its tables were not built. " +
-                        $"Add a database item with CategoryId=\"{category.Id}\" to the database settings.");
+                        $"No database item belongs to the '{categoryId}' category, so its tables were not built. " +
+                        $"Add a database item with CategoryId=\"{categoryId}\" to the database settings.");
                     continue;
                 }
 
@@ -185,14 +181,15 @@ namespace Polhem.Hosting.Database
                     var records = RecordsFor(databaseId, recordStores, problems);
                     if (records.NewerFormat is not null) continue;
 
-                    foreach (var entry in UpgradeDatabase(databaseId, category.Id, categoryTables, options, dryRun, companyIdsChecked, records.Store))
+                    foreach (var entry in UpgradeDatabase(databaseId, categoryId, categoryTables, options, dryRun, companyIdsChecked, records.Store))
                     {
                         tables.Add(entry);
                         tableCompleted?.Invoke(entry);
                     }
                 }
             }
-            if (wanted is not null) problems.AddRange(UnregisteredTableProblems(wanted, found));
+            if (wanted is not null)
+                problems.AddRange(UnregisteredTableProblems(wanted, selected.SelectMany(category => category.Tables)));
             var tenantAssignments = AssignTenants(databaseSettings, tableNames, dryRun, problems);
             var assignments = AssignCompanyRows(databaseSettings, tableNames, dryRun, problems);
             LinkDetailRows(databaseSettings, tableNames, dryRun, problems);
@@ -204,6 +201,12 @@ namespace Polhem.Hosting.Database
                 TenantAssignments = tenantAssignments,
             };
         }
+
+        // The tables of a category to build: those asked for, or all of them, without the retired ones.
+        private static List<TableItem> SelectTables(DbCategory category, HashSet<string>? wanted)
+            => [.. (category.Tables ?? [])
+                .Where(table => wanted is null || wanted.Contains(table.TableName))
+                .Where(table => !IsRetired(category.Id, table.TableName))];
 
         // The upgrade records of a database, opened once per call. A database whose records a newer schema format wrote
         // is reported once, and its tables are left alone.
@@ -224,8 +227,8 @@ namespace Polhem.Hosting.Database
                && (string.Equals(tableName, "st_group_user", StringComparison.OrdinalIgnoreCase)
                    || string.Equals(tableName, "st_group_user_access", StringComparison.OrdinalIgnoreCase));
 
-        private static IEnumerable<string> UnregisteredTableProblems(HashSet<string> wanted, HashSet<string> found) =>
-            wanted.Where(name => !found.Contains(name)).Order(StringComparer.OrdinalIgnoreCase)
+        private static IEnumerable<string> UnregisteredTableProblems(HashSet<string> wanted, IEnumerable<TableItem> found) =>
+            wanted.Except(found.Select(table => table.TableName), StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)
                 .Select(name => $"Table '{name}' is not registered in the database category settings, so it was not built.");
 
         /// <summary>

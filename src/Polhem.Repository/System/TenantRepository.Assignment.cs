@@ -33,7 +33,9 @@ namespace Polhem.Repository.System
             var existing = tenants.ToDictionary(tenant => tenant.TenantId, StringComparer.OrdinalIgnoreCase);
             foreach (var company in unassigned)
             {
-                string tenantId = request.IsMultiTenant ? company.CompanyId : tenants.FirstOrDefault()?.TenantId ?? OnlyTenantId;
+                var (tenantId, tenantName) = request.IsMultiTenant
+                    ? (company.CompanyId, company.CompanyName)
+                    : (tenants.FirstOrDefault()?.TenantId ?? OnlyTenantId, OnlyTenantName);
                 // Joining a tenant somebody else added under the same id could open the company to that tenant's accounts.
                 if (request.IsMultiTenant && existing.TryGetValue(tenantId, out var taken)
                     && (taken.HeadCompanyId.Length > 0 || companies.Exists(other => StringUtilities.IsEquals(other.TenantId, tenantId))))
@@ -44,7 +46,7 @@ namespace Polhem.Repository.System
                 }
                 try
                 {
-                    if (!request.DryRun) { Assign(request.DatabaseId, company, tenantId, request.IsMultiTenant ? company.CompanyName : OnlyTenantName); }
+                    if (!request.DryRun) { Assign(request.DatabaseId, company, tenantId, tenantName); }
                 }
                 catch (DbException ex)
                 {

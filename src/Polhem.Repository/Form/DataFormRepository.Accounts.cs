@@ -64,11 +64,10 @@ namespace Polhem.Repository.Form
 
         private void RequireNotGranted(DbAccess headAccess, string headCompanyId, string[] userIds, DbTransaction? transaction)
         {
-            foreach (string userId in userIds)
-            {
-                if (GroupAccountGrants.IsGrantedLoginId(headAccess, headAccess.DatabaseType, headCompanyId, CompanyId, userId, Guid.Empty, transaction))
-                    throw new UserMessageException(PolhemMessages.UserIdDuplicated, "The login id '{0}' is already taken.", userId);
-            }
+            string? taken = Array.Find(userIds, userId => GroupAccountGrants.IsGrantedLoginId(
+                headAccess, headAccess.DatabaseType, headCompanyId, CompanyId, userId, Guid.Empty, transaction));
+            if (taken is not null)
+                throw new UserMessageException(PolhemMessages.UserIdDuplicated, "The login id '{0}' is already taken.", taken);
         }
 
         // The caller chooses the row id. One of a head-company account would take the place its projection needs, and the account

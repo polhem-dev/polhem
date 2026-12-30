@@ -57,12 +57,13 @@ namespace Polhem.Hosting.Database
                 return Task.CompletedTask;
             }
 
-            return tenants.Count <= 1
-                ? Task.CompletedTask
-                : throw new InvalidOperationException(
-                    $"The deployment is set up for one organization (CommonConfiguration.IsMultiTenant is false), but st_tenant has {tenants.Count} " +
-                    $"tenants ({string.Join(", ", tenants.Take(5).Select(tenant => tenant.TenantId))}{(tenants.Count > 5 ? ", ..." : string.Empty)}). " +
-                    "Set IsMultiTenant to true in the system settings.");
+            if (tenants.Count <= 1) { return Task.CompletedTask; }
+
+            string more = tenants.Count > 5 ? ", ..." : string.Empty;
+            throw new InvalidOperationException(
+                $"The deployment is set up for one organization (CommonConfiguration.IsMultiTenant is false), but st_tenant has {tenants.Count} " +
+                $"tenants ({string.Join(", ", tenants.Take(5).Select(tenant => tenant.TenantId))}{more}). " +
+                "Set IsMultiTenant to true in the system settings.");
         }
 
         /// <inheritdoc/>

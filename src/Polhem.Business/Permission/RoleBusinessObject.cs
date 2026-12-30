@@ -226,19 +226,8 @@ namespace Polhem.Business.Permission
             foreach (var row in PermissionFormSupport.LiveRows(dataSet, UserTableName))
             {
                 var storedRowId = ValueUtilities.CGuid(row[UserRowIdField]);
-                string userId = hasUserId ? ValueUtilities.CStr(row[UserIdField]).Trim() : string.Empty;
-                bool byRowId = userId.Length == 0;
-                if (byRowId) { userId = UserIdOf(storedRowId); }
-
-                var userRowId = ResolveUserRowId(userId);
-                if (userRowId == Guid.Empty || (byRowId && userRowId != storedRowId))
-                {
-                    // IMPORTANT: the message repeats only what the caller sent. The login id read from a row id can belong to
-                    // an account of another company in the same database.
-                    string sent = byRowId && storedRowId != Guid.Empty ? storedRowId.ToString() : userId;
-                    throw new UserMessageException(PolhemMessages.RoleUserUnknown,
-                        "'{0}' is not a user who can enter this company.", sent);
-                }
+                string sentUserId = hasUserId ? ValueUtilities.CStr(row[UserIdField]).Trim() : string.Empty;
+                var (userRowId, userId) = RequireUser(sentUserId, storedRowId, UserIdOf);
                 if (!seen.Add(userRowId))
                 {
                     throw new UserMessageException(PolhemMessages.RoleUserDuplicated,
@@ -246,6 +235,27 @@ namespace Polhem.Business.Permission
                 }
                 if (storedRowId != userRowId) { row[UserRowIdField] = userRowId; }
             }
+        }
+
+        /// <summary>
+        /// Finds the account a row names, by its login id or, without one, by its row id.
+        /// </summary>
+        /// <exception cref="UserMessageException">The row names no account that can enter the company.</exception>
+        private (Guid RowId, string UserId) RequireUser(string sentUserId, Guid storedRowId, Func<Guid, string> userIdOf)
+        {
+            bool byRowId = sentUserId.Length == 0;
+            string userId = byRowId ? userIdOf(storedRowId) : sentUserId;
+
+            var userRowId = ResolveUserRowId(userId);
+            if (userRowId == Guid.Empty || (byRowId && userRowId != storedRowId))
+            {
+                // IMPORTANT: the message repeats only what the caller sent. The login id read from a row id can belong to
+                // an account of another company in the same database.
+                string sent = byRowId && storedRowId != Guid.Empty ? storedRowId.ToString() : userId;
+                throw new UserMessageException(PolhemMessages.RoleUserUnknown,
+                    "'{0}' is not a user who can enter this company.", sent);
+            }
+            return (userRowId, userId);
         }
 
         /// <summary>

@@ -1,7 +1,6 @@
 using System.Data;
 using Polhem.Core;
 using Polhem.Business.AuditLog;
-using Polhem.Business.Permission;
 using Polhem.Core.Security;
 using Polhem.Definition;
 using Polhem.Definition.Logging;
@@ -163,14 +162,15 @@ namespace Polhem.Business.Form
             var rule = string.IsNullOrEmpty(companyId)
                 ? null
                 : Services.GetService<IAuditRuleService>()?.Get(companyId)?.Find(ProgId);
-            if (this is not UserBusinessObject) { return rule; }
-            // Who may sign in, and with which password, is a grant of capability: its changes are recorded whatever the
-            // company's rules say. Whether views are recorded stays with the rule.
-            return rule is null ? s_accountRule : rule with { ChangeMode = AuditRuleMode.On, IsSensitive = true };
+            return ApplyAuditFloor(rule);
         }
 
-        private static readonly AuditRule s_accountRule =
-            new(SysProgIds.User, AuditRuleMode.On, AuditRuleMode.Inherit, IsSensitive: true);
+        /// <summary>
+        /// Returns the rule the form is held to, given the one the company set. A form whose changes are always recorded
+        /// overrides it.
+        /// </summary>
+        /// <param name="rule">The company's rule, or <c>null</c> when it has none for this form.</param>
+        private protected virtual AuditRule? ApplyAuditFloor(AuditRule? rule) => rule;
 
         /// <summary>
         /// Gets the progId written to audit entries: the loaded FormSchema's own spelling.
