@@ -109,7 +109,7 @@ internal sealed class FakeOperatorConsoleServer : IOperatorConsoleServer
 
     public Task SetCompanyTenantAsync(string companyId, string tenantId) => Record($"tenant {companyId}={tenantId}");
 
-    private Task Record(string change)
+    private Task<bool> Record(string change)
     {
         if (Failure is null) { TenantChanges.Add(change); }
         return Answer(true);

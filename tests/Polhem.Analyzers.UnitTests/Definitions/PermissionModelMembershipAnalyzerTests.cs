@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Globalization;
 using Microsoft.CodeAnalysis;
@@ -43,7 +44,7 @@ namespace Polhem.Analyzers.UnitTests.Definitions
             </PermissionModel>
             """;
 
-        private static IReadOnlyList<Diagnostic> Run(string programs, string models)
+        private static ImmutableArray<Diagnostic> Run(string programs, string models)
             => AnalyzerRunner.Run(new PermissionModelMembershipAnalyzer(), (ProgramsPath, programs), (ModelsPath, models));
 
         [Fact]

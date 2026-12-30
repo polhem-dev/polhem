@@ -12,8 +12,7 @@ namespace Polhem.Api.Client.UnitTests
     /// <summary>
     /// Tests for the async typed access, caching and exception propagation of <see cref="ClientDefineAccess"/>.
     /// It is built on a local <see cref="SystemApiConnector"/>, which dispatches to
-    /// <see cref="Polhem.Tests.Shared.TestProcessBootstrap.LocalServices"/>, wired up once by the constructor of
-    /// <see cref="Polhem.Tests.Shared.PolhemTestFixture"/>.
+    /// <see cref="Polhem.Tests.Shared.TestProcessBootstrap.LocalServices"/>, which wires itself up on first use.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -28,7 +27,7 @@ namespace Polhem.Api.Client.UnitTests
     /// The right fix is not to create that dependency at all.
     /// </para>
     /// </remarks>
-    public class ClientDefineAccessTests : IClassFixture<Polhem.Tests.Shared.PolhemTestFixture>
+    public class ClientDefineAccessTests
     {
         private static ClientDefineAccess CreateAccess()
         {

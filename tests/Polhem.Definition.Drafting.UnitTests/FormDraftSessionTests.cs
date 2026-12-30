@@ -117,7 +117,7 @@ namespace Polhem.Definition.Drafting.UnitTests
             var options = client.Requests[0].Options!;
             Assert.Equal("test-model", options.ModelId);
             Assert.Contains(options.Tools!, tool => tool.Name == "mark_ready");
-            Assert.All(options.Tools!, tool => Assert.IsNotAssignableFrom<AIFunction>(tool));
+            Assert.All(options.Tools!, tool => Assert.IsNotType<AIFunction>(tool, exactMatch: false));
         }
 
         [Fact]

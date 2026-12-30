@@ -63,7 +63,7 @@ namespace Polhem.Repository.UnitTests
         };
 
         [Theory]
-        [MemberData(nameof(Readable))]
+        [MemberData(nameof(Readable), DisableDiscoveryEnumeration = true)]
         [DisplayName("A value that can be read as the declared type is converted to it")]
         public void Convert_ReadableValue_ReturnsDeclaredType(object value, FieldDbType declared, object expected)
         {
@@ -80,7 +80,7 @@ namespace Polhem.Repository.UnitTests
         }
 
         [Theory]
-        [MemberData(nameof(Unreadable))]
+        [MemberData(nameof(Unreadable), DisableDiscoveryEnumeration = true)]
         [DisplayName("A value that cannot be read as the declared type is refused")]
         public void Convert_UnreadableValue_ReturnsNull(object value, FieldDbType declared)
             => Assert.Null(SaveValueConverter.Convert(value, declared));
