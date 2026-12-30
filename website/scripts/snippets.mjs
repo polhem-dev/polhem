@@ -84,12 +84,12 @@ export function expandSnippets(lines, documentPath, repoDir) {
   const out = [];
   let fence = null;
   lines.forEach((line, index) => {
-    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
+    const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
     if (fenceMatch) {
       if (fence === null) fence = fenceMatch[1];
       else if (fenceMatch[1].startsWith(fence[0]) && fenceMatch[1].length >= fence.length) fence = null;
     }
-    const m = fence === null ? line.match(SNIPPET_LINE) : null;
+    const m = fence === null ? SNIPPET_LINE.exec(line) : null;
     if (!m) {
       out.push(line);
       return;
@@ -103,7 +103,7 @@ export function expandSnippets(lines, documentPath, repoDir) {
     if (path.relative(repoDir, file).startsWith('..')) throw new Error(`${where}: snippet ${target} leaves the repository.`);
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`${where}: snippet file ${target} not found.`);
 
-    const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').split('\n');
+    const source = fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n').split('\n');
     const selected = region ? extractRegion(source, region, `${where}: ${filePart}`) : source;
     const code = trimBlankEdges(dedent(selected.filter((l) => !REGION_START.test(l) && !REGION_END.test(l))));
     if (code.length === 0) throw new Error(`${where}: snippet ${target} is empty.`);

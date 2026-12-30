@@ -51,6 +51,13 @@ const KINDS = [
   ['Delegate', 'Delegates'],
 ];
 
+// The tags docfx or an XML comment can leave in a page. One that is still there after the conversion fails the run.
+const HTML_TAGS = [
+  'a', 'b', 'br', 'c', 'code', 'description', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'i', 'img', 'item', 'li',
+  'list', 'ol', 'p', 'para', 'pre', 'see', 'seealso', 'span', 'strong', 'table', 'td', 'term', 'th', 'tr', 'ul', 'xref',
+];
+const HTML_TAG = new RegExp(String.raw`</?(?:${HTML_TAGS.join('|')})\b[^>]*>`);
+
 // Marks the place of a block set aside while the text around it is converted. A private use character has no meaning in
 // text; convertPages fails on a page that holds one.
 const MARK = '\uE000';
@@ -59,7 +66,12 @@ const toPosix = (p) => p.split(path.sep).join('/');
 const unescapeMd = (s) => s.replace(/\\(.)/g, '$1');
 const idOf = (uid) => uid.replace(/[^A-Za-z0-9]/g, '_');
 const decodeEntities = (s) =>
-  s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  s
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&amp;', '&');
 
 function inlineCode(text) {
   const code = decodeEntities(text);
@@ -139,18 +151,34 @@ function readDocfxPages(packages) {
   return { types, namespacePages, anchors };
 }
 
-function convertPages({ types, namespacePages, anchors }) {
+function xrefText(uid, member) {
+  const parts = uid
+    .replace(/\(.*$/, '')
+    .replace(/`+\d+/g, '')
+    .split('.');
+  return (member ? parts.slice(-2) : parts.slice(-1)).join('.');
+}
+
+// The packages that declare each namespace.
+function groupNamespaces(types) {
   const namespacePackages = new Map();
   for (const t of types.values()) {
     if (!namespacePackages.has(t.namespace)) namespacePackages.set(t.namespace, []);
     const list = namespacePackages.get(t.namespace);
     if (!list.includes(t.pkg)) list.push(t.pkg);
   }
+  return namespacePackages;
+}
+
+// The functions that turn docfx's links and <see cref> targets into links between the site's pages.
+function createLinks({ types, namespacePages, anchors }) {
+  const namespacePackages = groupNamespaces(types);
 
   // The title of a page has no anchor of its own on the site, so a link to the type itself drops docfx's anchor.
   const typeLink = (base, anchor) => {
     const t = types.get(base);
-    return `../${t.pkg}/${base}.md${anchor && anchor !== t.id ? `#${anchor}` : ''}`;
+    const hash = anchor && anchor !== t.id ? `#${anchor}` : '';
+    return `../${t.pkg}/${base}.md${hash}`;
   };
   const namespaceLink = (namespace, fromPkg) => {
     const pkgs = namespacePackages.get(namespace) ?? [];
@@ -160,7 +188,7 @@ function convertPages({ types, namespacePages, anchors }) {
 
   // A <see cref> target: a type page, a member anchor, or (for a cref to an overload group) its first overload.
   function resolveUid(uid) {
-    const base = uid.replace(/`/g, '-');
+    const base = uid.replaceAll('`', '-');
     if (types.has(base)) return { href: typeLink(base), member: false };
     const id = idOf(uid);
     if (anchors.has(id) && types.has(anchors.get(id))) return { href: typeLink(anchors.get(id), id), member: true };
@@ -170,20 +198,12 @@ function convertPages({ types, namespacePages, anchors }) {
     return null;
   }
 
-  function xrefText(uid, member) {
-    const parts = uid
-      .replace(/\(.*$/, '')
-      .replace(/`+\d+/g, '')
-      .split('.');
-    return (member ? parts.slice(-2) : parts.slice(-1)).join('.');
-  }
-
-  function convertXref(uid, inner) {
-    uid = decodeURIComponent(decodeEntities(uid));
+  function convertXref(encodedUid, inner) {
+    const uid = decodeURIComponent(decodeEntities(encodedUid));
     const target = resolveUid(uid);
     if (target) return `[${inner || xrefText(uid, target.member)}](${target.href})`;
     if (/^(System|Microsoft)\./.test(uid)) {
-      const url = LEARN + uid.replace(/\(.*$/, '').replace(/`/g, '-').toLowerCase();
+      const url = LEARN + uid.replace(/\(.*$/, '').replaceAll('`', '-').toLowerCase();
       return `[${inner || xrefText(uid, false)}](${url})`;
     }
     return inlineCode(inner || xrefText(uid, false));
@@ -202,64 +222,134 @@ function convertPages({ types, namespacePages, anchors }) {
     return text;
   }
 
-  for (const t of types.values()) {
-    if (t.text.includes(MARK)) throw new Error(`The API page of ${t.base} holds U+E000, which sync-api uses as a mark.`);
-    const blocks = [];
-    const keep = (block) => `${MARK}${blocks.push(block) - 1}${MARK}`;
-    let text = t.text.replace(/^```[\s\S]*?^```$/gm, keep);
+  return { convertXref, rewriteLink };
+}
 
-    text = text.replace(/<pre><code(?: class="lang-(\w+)")?>([\s\S]*?)<\/code><\/pre>/g, (_, lang, code) =>
-      `\n\n${keep(`\`\`\`${lang ?? ''}\n${decodeEntities(code)}\n\`\`\``)}\n\n`,
-    );
-
-    text = text.replace(/^#### Inherited Members\n[\s\S]*?(?=^#)/m, '');
-    text = text.replace(/^# <a id="[^"]+"><\/a> ?(.*)$/m, '# $1');
-    text = text.replace(/^(#{2,6}) <a id="([^"]+)"><\/a> ?(.*)$/gm, '$1 $3 {#$2}');
-    text = text.replace(/\[((?:\\.|[^\]\\])*)\]\(((?:\\.|[^)\\\s])+)\)/g, (whole, linkText, target) =>
-      rewriteLink(whole, linkText, target, t.pkg),
-    );
-    text = text.replace(/^Assembly: (\S+)[ \t]*$/m, `Package: [${t.pkg}](index.md)  \nAssembly: $1`);
-
-    text = text.replace(/<xref href="([^"]+)"[^>]*>([\s\S]*?)<\/xref>/g, (_, uid, inner) => convertXref(uid, inner));
-    text = text.replace(/<code(?: class="[^"]*")?>([\s\S]*?)<\/code>/g, (_, code) => keep(inlineCode(code)));
-    text = text.replace(/<a href="([^"]+)">([\s\S]*?)<\/a>/g, '[$2]($1)');
-    text = text.replace(/<\/?(?:b|strong)>/g, '**').replace(/<\/?(?:i|em)>/g, '*');
-    text = text.replace(/<br\s*\/?>/g, '  \n');
-    text = text.replace(/<\/?p>/g, '\n\n');
-    const lists = [];
-    text = text.replace(/<(\/?)(ul|ol|li)>/g, (_, close, tag) => {
-      if (tag !== 'li') {
-        if (close) lists.pop();
-        else lists.push(tag);
-        return '\n\n';
-      }
-      if (close) return '';
-      return `\n${'   '.repeat(Math.max(0, lists.length - 1))}${lists.at(-1) === 'ol' ? '1.' : '-'} `;
-    });
-
-    const leftover = text.match(
-      /<\/?(?:a|b|br|c|code|description|div|em|h[1-6]|i|img|item|li|list|ol|p|para|pre|see|seealso|span|strong|table|td|term|th|tr|ul|xref)\b[^>]*>/,
-    );
-    if (leftover) throw new Error(`Unconverted HTML in the API page of ${t.base}: ${leftover[0]}`);
-
-    text = text.replace(/[ \t]+\n\n/g, '\n\n').replace(/\n{3,}/g, '\n\n');
-    for (let i = 0; /\uE000\d+\uE000/.test(text) && i < 3; i++) {
-      text = text.replace(/\uE000(\d+)\uE000/g, (_, n) => blocks[Number(n)]);
+// Turns the HTML lists of a page into markdown, indented by how deep each list is nested.
+function convertLists(text) {
+  const lists = [];
+  return text.replace(/<(\/?)(ul|ol|li)>/g, (_, close, tag) => {
+    if (tag !== 'li') {
+      if (close) lists.pop();
+      else lists.push(tag);
+      return '\n\n';
     }
-    t.output = `${text.trim()}\n`;
+    if (close) return '';
+    const indent = '   '.repeat(Math.max(0, lists.length - 1));
+    return `\n${indent}${lists.at(-1) === 'ol' ? '1.' : '-'} `;
+  });
+}
 
-    // The summary is the first paragraph under the namespace, package and assembly lines.
-    const lines = t.output.split('\n');
-    const start = lines.findIndex((l) => l.startsWith('Assembly: ')) + 1;
-    const summary = [];
-    for (let i = start; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (line === '' && summary.length === 0) continue;
-      if (line === '' || line.startsWith('```') || line.startsWith('#')) break;
-      summary.push(line);
-    }
-    t.summary = summary.join(' ');
+function convertPage(t, { convertXref, rewriteLink }) {
+  if (t.text.includes(MARK)) throw new Error(`The API page of ${t.base} holds U+E000, which sync-api uses as a mark.`);
+  const blocks = [];
+  const keep = (block) => `${MARK}${blocks.push(block) - 1}${MARK}`;
+  let text = t.text.replace(/^```[\s\S]*?^```$/gm, keep);
+
+  text = text.replace(/<pre><code(?: class="lang-(\w+)")?>([\s\S]*?)<\/code><\/pre>/g, (_, lang, code) => {
+    const fence = ['```' + (lang ?? ''), decodeEntities(code), '```'].join('\n');
+    return `\n\n${keep(fence)}\n\n`;
+  });
+
+  text = text.replace(/^#### Inherited Members\n[\s\S]*?(?=^#)/m, '');
+  text = text.replace(/^# <a id="[^"]+"><\/a> ?(.*)$/m, '# $1');
+  text = text.replace(/^(#{2,6}) <a id="([^"]+)"><\/a> ?(.*)$/gm, '$1 $3 {#$2}');
+  text = text.replace(/\[((?:\\.|[^\]\\])*)\]\(((?:\\.|[^)\\\s])+)\)/g, (whole, linkText, target) =>
+    rewriteLink(whole, linkText, target, t.pkg),
+  );
+  text = text.replace(/^Assembly: (\S+)[ \t]*$/m, `Package: [${t.pkg}](index.md)  \nAssembly: $1`);
+
+  text = text.replace(/<xref href="([^"]+)"[^>]*>([\s\S]*?)<\/xref>/g, (_, uid, inner) => convertXref(uid, inner));
+  text = text.replace(/<code(?: class="[^"]*")?>([\s\S]*?)<\/code>/g, (_, code) => keep(inlineCode(code)));
+  text = text.replace(/<a href="([^"]+)">([\s\S]*?)<\/a>/g, '[$2]($1)');
+  text = text.replace(/<\/?(?:b|strong)>/g, '**').replace(/<\/?(?:i|em)>/g, '*');
+  text = text.replace(/<br\s*\/?>/g, '  \n');
+  text = text.replace(/<\/?p>/g, '\n\n');
+  text = convertLists(text);
+
+  const leftover = text.match(HTML_TAG);
+  if (leftover) throw new Error(`Unconverted HTML in the API page of ${t.base}: ${leftover[0]}`);
+
+  text = text.replace(/[ \t]+\n\n/g, '\n\n').replace(/\n{3,}/g, '\n\n');
+  for (let i = 0; /\uE000\d+\uE000/.test(text) && i < 3; i++) {
+    text = text.replace(/\uE000(\d+)\uE000/g, (_, n) => blocks[Number(n)]);
   }
+  return `${text.trim()}\n`;
+}
+
+// The summary of a type is the first paragraph under the namespace, package and assembly lines of its page.
+function summaryOf(page) {
+  const lines = page.split('\n');
+  const start = lines.findIndex((l) => l.startsWith('Assembly: ')) + 1;
+  const summary = [];
+  for (let i = start; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line === '' && summary.length === 0) continue;
+    if (line === '' || line.startsWith('```') || line.startsWith('#')) break;
+    summary.push(line);
+  }
+  return summary.join(' ');
+}
+
+function convertPages(pages) {
+  const links = createLinks(pages);
+  for (const t of pages.types.values()) {
+    t.output = convertPage(t, links);
+    t.summary = summaryOf(t.output);
+  }
+}
+
+const byName = (a, b) => a.name.localeCompare(b.name, 'en');
+
+// The lines of a package index that list the types of one namespace, by kind.
+function namespaceLines(namespace, types) {
+  const lines = [`## ${namespace} {#${idOf(namespace)}}`, ''];
+  for (const [kind, plural] of KINDS) {
+    const ofKind = types.filter((t) => t.kind === kind);
+    if (ofKind.length === 0) continue;
+    lines.push(`### ${plural}`, '');
+    for (const t of ofKind) {
+      const label = t.name.replace(/[[\]\\*_<>]/g, (c) => `\\${c}`);
+      const summary = t.summary ? `: ${t.summary}` : '';
+      lines.push(`- [${label}](${t.base}.md)${summary}`);
+    }
+    lines.push('');
+  }
+  return lines;
+}
+
+// Writes the index and the type pages of one package, and returns its sidebar categories, one a namespace.
+function writePackage(pkg, pkgTypes) {
+  const unknown = pkgTypes.filter((t) => !KINDS.some(([kind]) => kind === t.kind));
+  if (unknown.length > 0) {
+    const names = unknown.map((t) => `${t.kind} ${t.base}`).join(', ');
+    throw new Error(`Unknown type kind: ${names}`);
+  }
+
+  const dir = path.join(apiDir, pkg.name);
+  fs.mkdirSync(dir, { recursive: true });
+  const lines = [
+    `# ${pkg.name}`,
+    '',
+    pkg.description,
+    '',
+    `[NuGet](${NUGET}${pkg.name}) · [Source](${GITHUB_TREE}src/${pkg.name})`,
+    '',
+    UNRELEASED_NOTE,
+    '',
+  ];
+  const categories = [];
+  for (const namespace of [...new Set(pkgTypes.map((t) => t.namespace))].sort(compareOrdinal)) {
+    const types = pkgTypes.filter((t) => t.namespace === namespace).sort(byName);
+    lines.push(...namespaceLines(namespace, types));
+    for (const t of types) fs.writeFileSync(path.join(dir, `${t.base}.md`), withDescription(t.output));
+    const items = types.map((t) => ({ type: 'doc', id: `${pkg.name}/${t.base}`, label: t.name }));
+    categories.push({ type: 'category', label: namespace, collapsed: true, items });
+  }
+
+  const index = lines.join('\n').trim();
+  fs.writeFileSync(path.join(dir, 'index.md'), withDescription(`${index}\n`));
+  return categories;
 }
 
 function writePages(packages, types) {
@@ -279,59 +369,18 @@ function writePages(packages, types) {
   for (const pkg of packages) {
     const pkgTypes = [...types.values()].filter((t) => t.pkg === pkg.name);
     if (pkgTypes.length === 0) continue;
-    const dir = path.join(apiDir, pkg.name);
-    fs.mkdirSync(dir, { recursive: true });
     rootLines.push(`- [${pkg.name}](${pkg.name}/index.md): ${pkg.description}`);
-
-    const lines = [
-      `# ${pkg.name}`,
-      '',
-      pkg.description,
-      '',
-      `[NuGet](${NUGET}${pkg.name}) · [Source](${GITHUB_TREE}src/${pkg.name})`,
-      '',
-      UNRELEASED_NOTE,
-      '',
-    ];
-    const namespaces = [...new Set(pkgTypes.map((t) => t.namespace))].sort(compareOrdinal);
-    const categories = [];
-    for (const namespace of namespaces) {
-      lines.push(`## ${namespace} {#${idOf(namespace)}}`, '');
-      const items = [];
-      for (const [kind, plural] of KINDS) {
-        const ofKind = pkgTypes
-          .filter((t) => t.namespace === namespace && t.kind === kind)
-          .sort((a, b) => a.name.localeCompare(b.name, 'en'));
-        if (ofKind.length === 0) continue;
-        lines.push(`### ${plural}`, '');
-        for (const t of ofKind) {
-          const label = t.name.replace(/[[\]\\*_<>]/g, (c) => `\\${c}`);
-          lines.push(`- [${label}](${t.base}.md)${t.summary ? `: ${t.summary}` : ''}`);
-        }
-        lines.push('');
-      }
-      for (const t of pkgTypes
-        .filter((x) => x.namespace === namespace)
-        .sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
-        items.push({ type: 'doc', id: `${pkg.name}/${t.base}`, label: t.name });
-        fs.writeFileSync(path.join(dir, `${t.base}.md`), withDescription(t.output));
-      }
-      categories.push({ type: 'category', label: namespace, collapsed: true, items });
-    }
-    const unknown = pkgTypes.filter((t) => !KINDS.some(([kind]) => kind === t.kind));
-    if (unknown.length > 0) throw new Error(`Unknown type kind: ${unknown.map((t) => `${t.kind} ${t.base}`).join(', ')}`);
-
-    fs.writeFileSync(path.join(dir, 'index.md'), withDescription(`${lines.join('\n').trim()}\n`));
     sidebar.push({
       type: 'category',
       label: pkg.name,
       collapsed: true,
       link: { type: 'doc', id: `${pkg.name}/index` },
-      items: categories,
+      items: writePackage(pkg, pkgTypes),
     });
   }
 
-  fs.writeFileSync(path.join(apiDir, 'index.md'), withDescription(`${rootLines.join('\n')}\n`));
+  const root = rootLines.join('\n');
+  fs.writeFileSync(path.join(apiDir, 'index.md'), withDescription(`${root}\n`));
   fs.writeFileSync(sidebarFile, `${JSON.stringify({ api: sidebar }, null, 2)}\n`);
 }
 
