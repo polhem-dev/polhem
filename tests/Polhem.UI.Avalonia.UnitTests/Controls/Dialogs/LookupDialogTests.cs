@@ -73,6 +73,31 @@ namespace Polhem.UI.Avalonia.UnitTests.Controls.Dialogs
         }
 
         [Fact]
+        [DisplayName("A host whose lookup is open opens no second one, and can open one again after it closes")]
+        public void ShowAsync_AlreadyOpenForHost_OpensOnlyOne()
+        {
+            using var scope = new InlineContinuationScope();
+            var host = new OverlayTestHost();
+            var connector = new StubConnector(BuildRows());
+            var first = LookupDialog.ShowAsync(host.Host, "Customer", BuildCustomerSchema(), connector);
+            int shown = host.Overlay.Children.Count;
+
+            var second = LookupDialog.ShowAsync(host.Host, "Customer", BuildCustomerSchema(), connector);
+
+            Assert.Null(InlineContinuationScope.Completed(second));
+            Assert.False(first.IsCompleted);
+            Assert.Equal(shown, host.Overlay.Children.Count);
+
+            host.Panel<LookupPanel>().Cancel();
+            InlineContinuationScope.Completed(first);
+            var third = LookupDialog.ShowAsync(host.Host, "Customer", BuildCustomerSchema(), connector);
+
+            Assert.False(third.IsCompleted);
+            host.Panel<LookupPanel>().Cancel();
+            InlineContinuationScope.Completed(third);
+        }
+
+        [Fact]
         [DisplayName("Without a schema and with no definition source registered, the lookup is refused")]
         public void ShowAsync_NoSchema_Throws()
         {
