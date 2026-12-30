@@ -72,7 +72,7 @@ namespace Polhem.UI.Avalonia.Controls.Editors
         internal string ErrorText => _error.Text;
 
         /// <summary>Gets the boxes of the companies, in the order of the list.</summary>
-        internal IReadOnlyList<CheckBox> Boxes => [.. _rows.Children.OfType<Grid>().SelectMany(row => row.Children.OfType<CheckBox>())];
+        internal IReadOnlyList<CheckBox> GetBoxes() => [.. _rows.Children.OfType<Grid>().SelectMany(row => row.Children.OfType<CheckBox>())];
 
         /// <summary>Reads the companies and shows them.</summary>
         internal async Task LoadAsync()
@@ -87,7 +87,7 @@ namespace Polhem.UI.Avalonia.Controls.Editors
         internal async Task SaveAsync()
         {
             if (IsBusy || !_isLoaded || _isConfirming) { return; }
-            if (_editor.Removed.Count > 0 && !await ConfirmAsync().ConfigureAwait(true)) { return; }
+            if (_editor.GetRemoved().Count > 0 && !await ConfirmAsync().ConfigureAwait(true)) { return; }
             if (await RunAsync(() => _editor.SaveAsync()).ConfigureAwait(true)) { Complete(); }
         }
 
@@ -157,14 +157,19 @@ namespace Polhem.UI.Avalonia.Controls.Editors
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(12, 0, 0, 0),
             };
-            var brush = row.IsDisabledByCompany ? "SemiColorWarning" : row.Access.IsHeadCompany ? "SemiColorText2" : "SemiColorSuccess";
-            status.Bind(TextBlock.ForegroundProperty, status.GetResourceObservable(brush));
+            status.Bind(TextBlock.ForegroundProperty, status.GetResourceObservable(StatusBrush(row)));
 
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             Grid.SetColumn(status, 1);
             grid.Children.Add(box);
             grid.Children.Add(status);
             return grid;
+        }
+
+        private static string StatusBrush(CompanyAccessRow row)
+        {
+            if (row.IsDisabledByCompany) { return "SemiColorWarning"; }
+            return row.Access.IsHeadCompany ? "SemiColorText2" : "SemiColorSuccess";
         }
 
         private void OnKeyDown(object? sender, KeyEventArgs e)

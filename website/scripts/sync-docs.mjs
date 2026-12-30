@@ -195,7 +195,7 @@ const lastUpdates = readLastUpdates();
 
 const isTutorialChapter = (rel) => rel.startsWith(`${TUTORIALS_DIR}/`) && path.basename(rel) !== 'README.md';
 
-const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const escapeHtml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 // Inline Markdown of a tutorial label: code spans and links, whose targets must leave docs/ (the complete code).
 function labelHtml(text, fileRel, lang) {
@@ -204,7 +204,7 @@ function labelHtml(text, fileRel, lang) {
   let rest = text;
   for (let m = rest.match(/\[([^\]]+)\]\(([^)\s]+)\)/); m; m = rest.match(/\[([^\]]+)\]\(([^)\s]+)\)/)) {
     const href = rewriteTarget(m[2], fileRel, lang);
-    if (!/^https:/.test(href)) {
+    if (!href.startsWith('https:')) {
       throw new Error(`docs/${lang}/${fileRel}: the link in the chapter's time and code line must leave docs/ (${m[2]}).`);
     }
     html += code(rest.slice(0, m.index)) + `<a href="${escapeHtml(href)}">${code(m[1])}</a>`;

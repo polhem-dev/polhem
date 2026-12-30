@@ -120,9 +120,6 @@ namespace Polhem.Definition
             RejectMasterKeySource(reader, sourceName);
         }
 
-        private static XmlReaderSettings CreateReaderSettings()
-            => new() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
-
         private static void RejectMasterKeySource(XmlReader reader, string sourceName)
         {
             var path = new List<string>();
@@ -149,5 +146,8 @@ namespace Polhem.Definition
                 if (!reader.IsEmptyElement) path.Add(reader.LocalName);
             }
         }
+
+        private static XmlReaderSettings CreateReaderSettings()
+            => new() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
     }
 }

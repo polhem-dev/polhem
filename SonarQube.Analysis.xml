@@ -35,4 +35,19 @@
     previous one, so a change to a shared script lands in every step at once.
   -->
   <Property Name="sonar.cpd.exclusions">**/Providers/**,samples/Tutorial/**</Property>
+
+  <!--
+    Rules turned off for some files, each because the whole category does not apply there. A single finding is marked
+    in the SonarCloud UI instead.
+
+    tutorialSql: S1192 asks for a constant in place of a repeated literal. The tutorial's scripts run in the sqlite3
+    shell, which has no constants, and the tutorial pages quote them.
+    websiteScripts: S8786 reports a regular expression that can take super-linear time. These scripts run only when
+    the documentation website is built, over the files of this repository, so nobody outside can choose the input.
+  -->
+  <Property Name="sonar.issue.ignore.multicriteria">tutorialSql,websiteScripts</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.tutorialSql.ruleKey">plsql:S1192</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.tutorialSql.resourceKey">samples/Tutorial/**/*.sql</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.websiteScripts.ruleKey">javascript:S8786</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.websiteScripts.resourceKey">website/scripts/**</Property>
 </SonarQubeAnalysisProperties>

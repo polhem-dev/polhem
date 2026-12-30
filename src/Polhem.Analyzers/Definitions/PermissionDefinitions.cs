@@ -82,13 +82,8 @@ namespace Polhem.Analyzers.Definitions
         /// <returns>The model, or <c>null</c> when the function gets an implicit model.</returns>
         public PermissionModelEntry? FindModelOf(string progId)
         {
-            foreach (var model in ModelEntries)
-            {
-                if (model.Members.Any(member => string.Equals(member.ProgId, progId, StringComparison.Ordinal)))
-                    return model;
-            }
-
-            return ModelEntries.FirstOrDefault(model => string.Equals(model.ModelId, progId, StringComparison.OrdinalIgnoreCase));
+            return ModelEntries.FirstOrDefault(model => model.Members.Any(member => string.Equals(member.ProgId, progId, StringComparison.Ordinal)))
+                ?? ModelEntries.FirstOrDefault(model => string.Equals(model.ModelId, progId, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>
@@ -142,7 +137,7 @@ namespace Polhem.Analyzers.Definitions
                 var members = model.Elements("Members").Elements("PermissionModelMember")
                     .Select(member => member.Attribute("ProgId"))
                     .Where(progId => progId is not null && progId.Value.Length > 0)
-                    .Select(progId => new PermissionModelMemberEntry(progId!.Value, progId))
+                    .Select(progId => new PermissionModelMemberEntry(progId.Value, progId))
                     .ToList();
 
                 entries.Add(new PermissionModelEntry(modelId!, actions, members));

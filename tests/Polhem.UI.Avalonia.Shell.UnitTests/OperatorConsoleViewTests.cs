@@ -127,7 +127,7 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
         view.AddButton.Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
-        var tenant = Assert.IsAssignableFrom<ComboBox>(TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement());
+        var tenant = Assert.IsType<ComboBox>(TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement(), exactMatch: false);
         tenant.SelectedIndex = 1;
         Dispatcher.UIThread.RunJobs();
 
@@ -146,7 +146,7 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
         var view = window.GetVisualDescendants().OfType<CompaniesView>().Single();
         view.AddButton.Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        var tenant = Assert.IsAssignableFrom<ComboBox>(TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement());
+        var tenant = Assert.IsType<ComboBox>(TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement(), exactMatch: false);
         tenant.SelectedIndex = 0;
         Dispatcher.UIThread.RunJobs();
         var scroll = tenant.FindAncestorOfType<ScrollViewer>()!;
@@ -212,7 +212,7 @@ public class OperatorConsoleViewTests(HeadlessSessionFixture session)
 
     private static double Luminance(IBrush? brush)
     {
-        var solid = Assert.IsAssignableFrom<ISolidColorBrush>(brush);
+        var solid = Assert.IsType<ISolidColorBrush>(brush, exactMatch: false);
         Assert.Equal((255, 1d), (solid.Color.A, solid.Opacity));
         return 0.2126 * Linear(solid.Color.R) + 0.7152 * Linear(solid.Color.G) + 0.0722 * Linear(solid.Color.B);
     }

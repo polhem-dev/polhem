@@ -63,6 +63,7 @@ namespace Polhem.Definition.Forms
         private void ValidateRuleRows(FormRule rule, FormSchema schema, FormTable formTable, DataTable dataTable,
             string timeZoneId, DateTimeBasis basis)
         {
+            var source = new AggregateSource(dataTable.DataSet, RoundingContext: null, timeZoneId, basis);
             foreach (DataRow row in dataTable.Rows)
             {
                 if (row.RowState is DataRowState.Deleted or DataRowState.Detached) { continue; }
@@ -70,12 +71,10 @@ namespace Polhem.Definition.Forms
                 var variables = BuildVariables(row, formTable);
                 if (StringUtilities.IsNotEmpty(rule.When))
                 {
-                    var when = BindAggregates(rule.When, schema, formTable, row.Table.DataSet, variables, null,
-                        timeZoneId, basis);
+                    var when = BindAggregates(rule.When, schema, formTable, variables, source);
                     if (!_evaluator.Evaluate<bool>(when, NarrowVariables(when, variables), timeZoneId, basis)) { continue; }
                 }
-                var condition = BindAggregates(rule.Condition, schema, formTable, row.Table.DataSet, variables, null,
-                    timeZoneId, basis);
+                var condition = BindAggregates(rule.Condition, schema, formTable, variables, source);
                 if (!_evaluator.Evaluate<bool>(condition, NarrowVariables(condition, variables), timeZoneId, basis))
                     throw CreateRuleViolation(rule, schema.ProgId);
             }

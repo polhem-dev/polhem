@@ -5,7 +5,7 @@
 <div class="polhem-operator">
     <div class="polhem-operator__header">
         <nav class="polhem-operator__tabs" aria-label="@PolhemShellText.Get(PolhemShellText.OperatorPages)">
-            @foreach (var (page, caption) in Pages)
+            @foreach (var (page, caption) in GetPages())
             {
                 <MudButton Class="polhem-operator__tab" Size="Size.Small" Variant="@(page == Page ? Variant.Filled : Variant.Outlined)"
                            Color="@(page == Page ? Color.Primary : Color.Default)" aria-current="@(page == Page ? "page" : null)"

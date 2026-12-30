@@ -192,6 +192,17 @@ namespace Polhem.Business.Permission
         /// </remarks>
         protected override void DoBeforeDelete(DeleteContext context) => throw DeleteRefused();
 
+        private static readonly AuditRule s_accountRule =
+            new(SysProgIds.User, AuditRuleMode.On, AuditRuleMode.Inherit, IsSensitive: true);
+
+        /// <inheritdoc/>
+        /// <remarks>
+        /// Who may sign in, and with which password, is a grant of capability: its changes are recorded whatever the
+        /// company's rules say. Whether views are recorded stays with the rule.
+        /// </remarks>
+        private protected override AuditRule? ApplyAuditFloor(AuditRule? rule)
+            => rule is null ? s_accountRule : rule with { ChangeMode = AuditRuleMode.On, IsSensitive = true };
+
         /// <summary>
         /// Drops what the form does not declare from the payload, and the columns the caller never sets.
         /// </summary>
@@ -209,10 +220,11 @@ namespace Polhem.Business.Permission
                     dataSet.Tables.Remove(table);
                     continue;
                 }
-                foreach (var column in table.Columns.Cast<DataColumn>().ToList()
+                foreach (var column in table.Columns.Cast<DataColumn>()
                     .Where(column => formTable.Fields?.Contains(column.ColumnName) != true
                         || ProtectedFields.IsProtected(UserTable, column.ColumnName)
-                        || StringUtilities.IsEquals(column.ColumnName, SysFields.CompanyId)))
+                        || StringUtilities.IsEquals(column.ColumnName, SysFields.CompanyId))
+                    .ToList())
                 {
                     table.Columns.Remove(column);
                 }

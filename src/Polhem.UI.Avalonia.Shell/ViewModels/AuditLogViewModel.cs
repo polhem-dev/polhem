@@ -163,12 +163,12 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         private bool CanGoBack() => PageNumber > 1;
 
         [RelayCommand(CanExecute = nameof(CanGoBack))]
-        private Task PreviousAsync() => RunAsync(() => LoadAsync(PageNumber - 1));
+        private Task<bool> PreviousAsync() => RunAsync(() => LoadAsync(PageNumber - 1));
 
         private bool CanGoForward() => HasMore;
 
         [RelayCommand(CanExecute = nameof(CanGoForward))]
-        private Task NextAsync() => RunAsync(() => LoadAsync(PageNumber + 1));
+        private Task<bool> NextAsync() => RunAsync(() => LoadAsync(PageNumber + 1));
 
         private async Task LoadAsync(int page)
         {

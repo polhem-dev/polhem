@@ -205,21 +205,19 @@ namespace Polhem.Hosting.Database
                 var files = Directory.EnumerateFiles(root, "*" + suffix, nested ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly);
                 foreach (var file in files.Order(StringComparer.Ordinal))
                 {
-                    var name = Path.GetFileName(file)[..^suffix.Length];
-                    string[] relative;
-                    if (nested)
-                    {
-                        var parent = Path.GetRelativePath(root, Path.GetDirectoryName(file)!);
-                        if (parent.Contains(Path.DirectorySeparatorChar) || parent == ".") continue;
-                        relative = [parent, name];
-                    }
-                    else
-                    {
-                        relative = [name];
-                    }
-                    if (seen.Add(string.Join('/', relative))) yield return (relative, paths);
+                    if (RelativeSegments(root, file, suffix, nested) is { } relative && seen.Add(string.Join('/', relative)))
+                        yield return (relative, paths);
                 }
             }
+        }
+
+        // The path segments that name a file under `root`; null for a nested file that is not exactly one subfolder down.
+        private static string[]? RelativeSegments(string root, string file, string suffix, bool nested)
+        {
+            var name = Path.GetFileName(file)[..^suffix.Length];
+            if (!nested) return [name];
+            var parent = Path.GetRelativePath(root, Path.GetDirectoryName(file)!);
+            return parent.Contains(Path.DirectorySeparatorChar) || parent == "." ? null : [parent, name];
         }
     }
 }

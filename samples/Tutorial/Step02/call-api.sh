@@ -7,11 +7,12 @@ API=http://localhost:5180/api
 
 # Sends one JSON-RPC request: $1 is the method, $2 the arguments, $3 the access token (empty for an anonymous call).
 call() {
+  local method=$1 arguments=$2 token=${3:-}
   curl -s "$API" \
     -H 'Content-Type: application/json' \
     -H 'X-Api-Key: tutorial' \
-    ${3:+-H "Authorization: Bearer $3"} \
-    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$1\",\"params\":{\"format\":0,\"value\":$2}}"
+    ${token:+-H "Authorization: Bearer $token"} \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$method\",\"params\":{\"format\":0,\"value\":$arguments}}"
 }
 
 TOKEN=$(call System.Login \

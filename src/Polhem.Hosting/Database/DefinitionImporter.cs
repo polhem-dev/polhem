@@ -8,6 +8,7 @@ using Polhem.Definition.Database;
 using Polhem.Definition.Settings;
 using Polhem.Definition.Storage;
 using Polhem.Hosting.CommonDatabase;
+using Polhem.Hosting.DependencyInjection;
 
 namespace Polhem.Hosting.Database
 {
@@ -81,6 +82,67 @@ namespace Polhem.Hosting.Database
         {
             ArgumentNullException.ThrowIfNull(request);
             ArgumentNullException.ThrowIfNull(cacheNotify);
+            var database = RequireDatabase(request);
+
+            var effectiveScope = new DefinitionSourceScope
+            {
+                IncludeDefaults = scope.IncludeDefaults && request.IncludeDefaults,
+                IncludeSettings = scope.IncludeSettings,
+            };
+            using var source = new DefinitionSource(request.DefinePath, effectiveScope, request.DefaultsOptions);
+            var items = source.ReadAll();
+            var commonItem = new DatabaseItem
+            {
+                Id = DbCategoryIds.Common,
+                CategoryId = DbCategoryIds.Common,
+                DatabaseType = database.DatabaseType,
+                ConnectionString = database.ConnectionString,
+            };
+            using var connectionManager = new DbConnectionManagerService(new CommonDatabaseConnectionSettings(commonItem));
+            var info = connectionManager.GetConnectionInfo(DbCategoryIds.Common);
+
+            DatabaseCreateResult? created = null;
+            if (!request.DryRun)
+                created = DatabaseCreator.EnsureExists(info.DatabaseType, info.Provider, info.ConnectionString);
+
+            // Opening a SQLite file that does not exist creates it, which a dry run must not do. An in-memory
+            // database has no file name.
+            bool databaseMissing = request.DryRun && info.DatabaseType == DatabaseType.SQLite
+                && DatabaseCreator.GetDatabaseName(info.DatabaseType, info.Provider, info.ConnectionString) is { Length: > 0 } file
+                && !File.Exists(file);
+            var missingTables = databaseMissing
+                ? [FrameworkTableSchema(DefineTableName), FrameworkTableSchema(CacheNotifyTableName)]
+                : MissingTables(connectionManager, info.DatabaseType);
+            var storage = new DbDefineStorage(connectionManager, cacheNotify, DbCategoryIds.Common);
+            bool defineTableMissing = missingTables.Exists(table => table.TableName == DefineTableName);
+            var outcomes = items.Select(item => Compare(storage, item, defineTableMissing)).ToList();
+            if (!request.DryRun)
+            {
+                RejectSettingsReplacement(items, outcomes, request.ReplaceSettings);
+                foreach (var table in missingTables)
+                    CreateTable(connectionManager, info.DatabaseType, table);
+                for (int i = 0; i < items.Count; i++)
+                {
+                    if (outcomes[i] != DefinitionImportOutcome.Unchanged) items[i].Write(storage);
+                }
+            }
+
+            var entries = items.Select((item, i) =>
+                new DefinitionImportEntry { DefineType = item.DefineType, DefineKey = item.Key, Outcome = outcomes[i] }).ToList();
+            return new DefinitionImportReport
+            {
+                CommonDatabase = created,
+                CreatedTables = [.. missingTables.Select(table => table.TableName)],
+                Entries = entries,
+                UnencryptedPasswords = UnencryptedPasswords(items),
+            };
+        }
+
+        /// <summary>
+        /// Checks that the request names a folder and a common database this process can open, and returns the database.
+        /// </summary>
+        private static CommonDatabaseOptions RequireDatabase(DefinitionImportRequest request)
+        {
             if (string.IsNullOrWhiteSpace(request.DefinePath))
                 throw new ArgumentException("The definition folder to import is not named.", nameof(request));
             var database = request.CommonDatabase
@@ -93,61 +155,7 @@ namespace Polhem.Hosting.Database
                     $"The provider and dialect of {database.DatabaseType} must be registered before the import: call " +
                     "DbProviderRegistry.Register and DbDialectRegistry.Register.");
             }
-
-            var effectiveScope = new DefinitionSourceScope
-            {
-                IncludeDefaults = scope.IncludeDefaults && request.IncludeDefaults,
-                IncludeSettings = scope.IncludeSettings,
-            };
-            using var source = new DefinitionSource(request.DefinePath, effectiveScope, request.DefaultsOptions);
-            {
-                var items = source.ReadAll();
-                var commonItem = new DatabaseItem
-                {
-                    Id = DbCategoryIds.Common,
-                    CategoryId = DbCategoryIds.Common,
-                    DatabaseType = database.DatabaseType,
-                    ConnectionString = database.ConnectionString,
-                };
-                using var connectionManager = new DbConnectionManagerService(new CommonDatabaseConnectionSettings(commonItem));
-                var info = connectionManager.GetConnectionInfo(DbCategoryIds.Common);
-
-                DatabaseCreateResult? created = null;
-                if (!request.DryRun)
-                    created = DatabaseCreator.EnsureExists(info.DatabaseType, info.Provider, info.ConnectionString);
-
-                // Opening a SQLite file that does not exist creates it, which a dry run must not do. An in-memory
-                // database has no file name.
-                bool databaseMissing = request.DryRun && info.DatabaseType == DatabaseType.SQLite
-                    && DatabaseCreator.GetDatabaseName(info.DatabaseType, info.Provider, info.ConnectionString) is { Length: > 0 } file
-                    && !File.Exists(file);
-                var missingTables = databaseMissing
-                    ? [FrameworkTableSchema(DefineTableName), FrameworkTableSchema(CacheNotifyTableName)]
-                    : MissingTables(connectionManager, info.DatabaseType);
-                var storage = new DbDefineStorage(connectionManager, cacheNotify, DbCategoryIds.Common);
-                bool defineTableMissing = missingTables.Exists(table => table.TableName == DefineTableName);
-                var outcomes = items.Select(item => Compare(storage, item, defineTableMissing)).ToList();
-                if (!request.DryRun)
-                {
-                    RejectSettingsReplacement(items, outcomes, request.ReplaceSettings);
-                    foreach (var table in missingTables)
-                        CreateTable(connectionManager, info.DatabaseType, table);
-                    for (int i = 0; i < items.Count; i++)
-                    {
-                        if (outcomes[i] != DefinitionImportOutcome.Unchanged) items[i].Write(storage);
-                    }
-                }
-
-                var entries = items.Select((item, i) =>
-                    new DefinitionImportEntry { DefineType = item.DefineType, DefineKey = item.Key, Outcome = outcomes[i] }).ToList();
-                return new DefinitionImportReport
-                {
-                    CommonDatabase = created,
-                    CreatedTables = [.. missingTables.Select(table => table.TableName)],
-                    Entries = entries,
-                    UnencryptedPasswords = UnencryptedPasswords(items),
-                };
-            }
+            return database;
         }
 
         /// <summary>
@@ -158,16 +166,13 @@ namespace Polhem.Hosting.Database
         {
             if (items.Find(item => item.DefineType == DefineType.DatabaseSettings)?.Value is not DatabaseSettings settings)
                 return [];
-            var names = new List<string>();
-            foreach (var server in settings.Servers ?? [])
-            {
-                if (IsClearPassword(server.Password, server.ConnectionString)) names.Add($"DatabaseServer '{server.Id}'");
-            }
-            foreach (var item in settings.Items ?? [])
-            {
-                if (IsClearPassword(item.Password, item.ConnectionString)) names.Add($"DatabaseItem '{item.Id}'");
-            }
-            return names;
+            return
+            [
+                .. (settings.Servers ?? []).Where(server => IsClearPassword(server.Password, server.ConnectionString))
+                    .Select(server => $"DatabaseServer '{server.Id}'"),
+                .. (settings.Items ?? []).Where(item => IsClearPassword(item.Password, item.ConnectionString))
+                    .Select(item => $"DatabaseItem '{item.Id}'"),
+            ];
         }
 
         private static bool IsClearPassword(string? password, string? connectionString)
@@ -245,12 +250,9 @@ namespace Polhem.Hosting.Database
         private static List<TableSchema> MissingTables(IDbConnectionManager connectionManager, DatabaseType databaseType)
         {
             var provider = DbDialectRegistry.Get(databaseType).CreateTableSchemaProvider(DbCategoryIds.Common, connectionManager);
-            var missing = new List<TableSchema>();
-            foreach (var tableName in new[] { DefineTableName, CacheNotifyTableName })
-            {
-                if (provider.GetTableSchema(tableName) is null) missing.Add(FrameworkTableSchema(tableName));
-            }
-            return missing;
+            return [.. new[] { DefineTableName, CacheNotifyTableName }
+                .Where(tableName => provider.GetTableSchema(tableName) is null)
+                .Select(FrameworkTableSchema)];
         }
 
         private static void CreateTable(IDbConnectionManager connectionManager, DatabaseType databaseType, TableSchema table)

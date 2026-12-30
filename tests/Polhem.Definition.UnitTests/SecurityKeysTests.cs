@@ -49,7 +49,7 @@ namespace Polhem.Definition.UnitTests
         /// <param name="apiKey">Receives the API encryption key.</param>
         /// <param name="cookieKey">Receives the cookie encryption key.</param>
         private static void LoadSecurityKey(
-            SecurityKeySettings settings, IMasterKeyProvider masterKeyProvider, out byte[] apiKey, out byte[] cookieKey)
+            SecurityKeySettings settings, FileMasterKeyProvider masterKeyProvider, out byte[] apiKey, out byte[] cookieKey)
         {
             byte[] masterKey = masterKeyProvider.GetMasterKey();
             AesCbcHmacKeyGenerator.FromCombinedKey(masterKey, out var aesKey, out var hmacKey);

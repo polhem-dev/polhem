@@ -59,21 +59,7 @@ namespace Polhem.Repository.System
             ArgumentNullException.ThrowIfNull(addedCompanies);
             ArgumentNullException.ThrowIfNull(removedCompanies);
             var head = FindHead(headCompanyId) ?? throw NoGroup();
-            if (addedCompanies.Concat(removedCompanies).Any(item => string.IsNullOrWhiteSpace(item.CompanyId)
-                    || string.IsNullOrWhiteSpace(item.DatabaseId)
-                    || string.Equals(item.CompanyId, head.CompanyId, StringComparison.OrdinalIgnoreCase)))
-            {
-                throw new ArgumentException("A grant names a company of the group other than the head company, and its database.", nameof(addedCompanies));
-            }
-            // WARNING: a grant to a company of another tenant would open nothing now, since sign-in checks the tenant again, but it
-            // would once the company moved. One left behind can still be removed.
-            if (addedCompanies.Count > 0)
-            {
-                var tenantCompanies = new CompanyRepository(Context, AccessToken, ProgId).GetTenantCompanies(head.CompanyId)
-                    .Select(company => company.CompanyId).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                if (addedCompanies.Any(item => !tenantCompanies.Contains(item.CompanyId)))
-                    throw new ArgumentException("A grant names a company of the head company's tenant.", nameof(addedCompanies));
-            }
+            RequireGrantable(head, addedCompanies, removedCompanies);
             CompanyDatabase[] adding = [.. addedCompanies.DistinctBy(item => item.CompanyId, StringComparer.OrdinalIgnoreCase)];
             CompanyDatabase[] removing = [.. removedCompanies.DistinctBy(item => item.CompanyId, StringComparer.OrdinalIgnoreCase)];
             bool IsElsewhere(CompanyDatabase item) => !GroupAccountGrants.IsSameDatabase(item.DatabaseId, head.DatabaseId);
@@ -81,10 +67,10 @@ namespace Polhem.Repository.System
             // IMPORTANT: the companies in other databases are prepared before the transaction starts. Holding the lock while
             // another database is slow would block the head company's sign-ins, and nothing prepared gives a right.
             var prepared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (adding.Any(IsElsewhere))
+            if (adding.Any(IsElsewhere)
+                && !PrepareElsewhere(head, userRowId, [.. adding.Where(IsElsewhere)], prepared, out var taken))
             {
-                if (!PrepareElsewhere(head, userRowId, [.. adding.Where(IsElsewhere)], prepared, out var taken))
-                    return new CompanyGrantChange { AccountFound = taken.Count > 0, ConflictingCompanies = taken };
+                return new CompanyGrantChange { AccountFound = taken.Count > 0, ConflictingCompanies = taken };
             }
 
             var dbType = TypeOf(head.DatabaseId);
@@ -112,17 +98,7 @@ namespace Polhem.Repository.System
                 throw new DBConcurrencyException("The grants of the account changed meanwhile; nothing was written.");
             }
 
-            foreach (var item in removing)
-            {
-                DeleteRow(dbAccess, dbType, AccessTable, item.CompanyId, userRowId, transaction);
-                if (!IsElsewhere(item)) { DeleteRow(dbAccess, dbType, UserRoleTable, item.CompanyId, userRowId, transaction); }
-            }
-            foreach (var item in added)
-            {
-                // A role assignment left from before the grant would give the account rights nobody handed out now.
-                if (!IsElsewhere(item)) { DeleteRow(dbAccess, dbType, UserRoleTable, item.CompanyId, userRowId, transaction); }
-                InsertGrant(dbAccess, dbType, item.CompanyId, userRowId, transaction);
-            }
+            WriteGrants(dbAccess, head, userRowId, added, removing, transaction);
             transaction.Commit();
             bool takenBack = added.Length > 0 && TakeBackOutsideTenant(head, userRowId, added);
             string[] stored = [.. added.Select(item => item.CompanyId)];
@@ -134,6 +110,52 @@ namespace Polhem.Repository.System
                 Removed = [.. removing.Select(item => item.CompanyId).Where(granted.Contains)],
                 RolesToDelete = [.. removing.Where(IsElsewhere)],
             };
+        }
+
+        /// <summary>
+        /// Deletes the removed grants and stores the new ones, with the account's roles in the companies that share the
+        /// head company's database.
+        /// </summary>
+        private static void WriteGrants(DbAccess dbAccess, CompanyDatabase head, Guid userRowId,
+            CompanyDatabase[] added, CompanyDatabase[] removing, DbTransaction transaction)
+        {
+            var dbType = dbAccess.DatabaseType;
+            bool HasRolesHere(CompanyDatabase item) => GroupAccountGrants.IsSameDatabase(item.DatabaseId, head.DatabaseId);
+
+            foreach (var item in removing)
+            {
+                DeleteRow(dbAccess, dbType, AccessTable, item.CompanyId, userRowId, transaction);
+                if (HasRolesHere(item)) { DeleteRow(dbAccess, dbType, UserRoleTable, item.CompanyId, userRowId, transaction); }
+            }
+            foreach (var item in added)
+            {
+                // A role assignment left from before the grant would give the account rights nobody handed out now.
+                if (HasRolesHere(item)) { DeleteRow(dbAccess, dbType, UserRoleTable, item.CompanyId, userRowId, transaction); }
+                InsertGrant(dbAccess, dbType, item.CompanyId, userRowId, transaction);
+            }
+        }
+
+        /// <summary>
+        /// Checks that every grant names a company other than the head and a database, and that those added are in its tenant.
+        /// </summary>
+        /// <exception cref="ArgumentException">A grant does not.</exception>
+        private void RequireGrantable(CompanyDatabase head, IReadOnlyCollection<CompanyDatabase> addedCompanies,
+            IReadOnlyCollection<CompanyDatabase> removedCompanies)
+        {
+            if (addedCompanies.Concat(removedCompanies).Any(item => string.IsNullOrWhiteSpace(item.CompanyId)
+                    || string.IsNullOrWhiteSpace(item.DatabaseId)
+                    || string.Equals(item.CompanyId, head.CompanyId, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new ArgumentException("A grant names a company of the group other than the head company, and its database.", nameof(addedCompanies));
+            }
+            if (addedCompanies.Count == 0) { return; }
+
+            // WARNING: a grant to a company of another tenant would open nothing now, since sign-in checks the tenant again, but it
+            // would once the company moved. One left behind can still be removed.
+            var tenantCompanies = new CompanyRepository(Context, AccessToken, ProgId).GetTenantCompanies(head.CompanyId)
+                .Select(company => company.CompanyId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (addedCompanies.Any(item => !tenantCompanies.Contains(item.CompanyId)))
+                throw new ArgumentException("A grant names a company of the head company's tenant.", nameof(addedCompanies));
         }
 
         // WARNING: a company or the head company can leave the tenant while the grant is being stored. A grant left behind opens nothing, but

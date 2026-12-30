@@ -81,8 +81,8 @@ namespace Polhem.Definition.Forms
             }
 
             var variables = SampleVariables(master, sample.Values);
-            expression = BindAggregates(expression, schema, master, dataSet, variables, roundingContext: null,
-                sample.TimeZoneId, DateTimeBasis.UserZone);
+            expression = BindAggregates(expression, schema, master, variables,
+                new AggregateSource(dataSet, RoundingContext: null, sample.TimeZoneId, DateTimeBasis.UserZone));
             return _evaluator.Evaluate<bool>(expression, NarrowVariables(expression, variables), sample.TimeZoneId,
                 DateTimeBasis.UserZone);
         }
@@ -154,8 +154,8 @@ namespace Polhem.Definition.Forms
                 ?? throw new ExpressionEvaluationException(
                     $"The table '{formTable.TableName}' belongs to no form, so its aggregates cannot be resolved.");
             // No rows, so no condition is evaluated and the zone does not matter.
-            return BindAggregates(expression, schema, formTable, dataSet: null, variables, roundingContext: null,
-                timeZoneId: string.Empty, DateTimeBasis.UserZone);
+            return BindAggregates(expression, schema, formTable, variables,
+                new AggregateSource(DataSet: null, RoundingContext: null, TimeZoneId: string.Empty, DateTimeBasis.UserZone));
         }
 
         // The variables of a sample row: every field of the table by its declared name, coerced as

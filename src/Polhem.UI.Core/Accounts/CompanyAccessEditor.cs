@@ -12,14 +12,14 @@ namespace Polhem.UI.Core.Accounts
         public IReadOnlyList<CompanyAccessRow> Rows { get; private set; } = [];
 
         /// <summary>Gets the companies whose grant saving deletes.</summary>
-        public IReadOnlyList<CompanyAccessRow> Removed => [.. Rows.Where(row => row is { CanChange: true, IsChecked: false, Access.Granted: true })];
+        public IReadOnlyList<CompanyAccessRow> GetRemoved() => [.. Rows.Where(row => row is { CanChange: true, IsChecked: false, Access.Granted: true })];
 
         private IEnumerable<CompanyAccessRow> Added => Rows.Where(row => row is { CanChange: true, IsChecked: true, Access.Granted: false });
 
         /// <summary>Gets the names of the companies whose grant saving deletes, for the question asked first.</summary>
         /// <param name="separator">The text between two names.</param>
         public string DescribeRemoved(string separator)
-            => string.Join(separator, Removed.Select(row => $"{row.Access.CompanyId} {row.Access.CompanyName}".Trim()));
+            => string.Join(separator, GetRemoved().Select(row => $"{row.Access.CompanyId} {row.Access.CompanyName}".Trim()));
 
         /// <summary>Reads the companies.</summary>
         /// <param name="cancellationToken">A token that cancels the call.</param>
@@ -34,7 +34,7 @@ namespace Polhem.UI.Core.Accounts
         public async Task SaveAsync(CancellationToken cancellationToken = default)
         {
             string[] added = [.. Added.Select(row => row.Access.CompanyId)];
-            string[] removed = [.. Removed.Select(row => row.Access.CompanyId)];
+            string[] removed = [.. GetRemoved().Select(row => row.Access.CompanyId)];
             if (added.Length == 0 && removed.Length == 0) { return; }
             await connector.SetCompanyAccessAsync(rowId, added, removed, cancellationToken).ConfigureAwait(true);
         }

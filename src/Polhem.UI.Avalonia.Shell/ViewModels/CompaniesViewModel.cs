@@ -91,7 +91,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         {
             // Read again, so the databases offered are the ones free now.
             if (await RunAsync(LoadAsync).ConfigureAwait(true))
-                Dialog = new AddCompanyViewModel(_server, _databaseIds, HasTenants ? new TenantChoiceViewModel(_tenants, Companies) : null, CloseAddAsync);
+                Dialog = new AddCompanyViewModel(_server, _databaseIds, HasTenants ? new TenantChoiceViewModel(_tenants, GetCompanies()) : null, CloseAddAsync);
         }
 
         [RelayCommand]
@@ -102,9 +102,9 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         {
             // Read again, so the companies shown for a tenant are the ones it has now.
             if (await RunAsync(LoadAsync).ConfigureAwait(true)
-                && Companies.FirstOrDefault(c => OperatorTenantRules.IsSameId(c.CompanyId, row.Company.CompanyId)) is { } company)
+                && GetCompanies().FirstOrDefault(c => OperatorTenantRules.IsSameId(c.CompanyId, row.Company.CompanyId)) is { } company)
             {
-                Dialog = new ChangeTenantViewModel(_server, company, new TenantChoiceViewModel(_tenants, Companies), CloseDialogAsync);
+                Dialog = new ChangeTenantViewModel(_server, company, new TenantChoiceViewModel(_tenants, GetCompanies()), CloseDialogAsync);
             }
         }
 
@@ -112,17 +112,17 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         private async Task SetHeadAsync()
         {
             if (await RunAsync(LoadAsync).ConfigureAwait(true) && !HasTenants)
-                Dialog = new HeadCompanyViewModel(_server, Companies, CloseDialogAsync);
+                Dialog = new HeadCompanyViewModel(_server, GetCompanies(), CloseDialogAsync);
         }
 
-        private IReadOnlyList<CompanySummary> Companies => [.. _companies.Select(row => row.Company)];
+        private IReadOnlyList<CompanySummary> GetCompanies() => [.. _companies.Select(row => row.Company)];
 
         private async Task CloseAddAsync()
         {
-            var before = Companies;
+            var before = GetCompanies();
             await CloseDialogAsync().ConfigureAwait(true);
             // The new company would not be listed, as if it had not been added.
-            if (OperatorTenantRules.HidesNewCompany(before, Companies, Tenant?.Value)) { Tenant = TenantChoices[0]; }
+            if (OperatorTenantRules.HidesNewCompany(before, GetCompanies(), Tenant?.Value)) { Tenant = TenantChoices[0]; }
         }
 
         private async Task CloseDialogAsync()
@@ -166,7 +166,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
 
         private string DescribeHead()
         {
-            var head = Companies.FirstOrDefault(company => company.IsHeadCompany);
+            var head = GetCompanies().FirstOrDefault(company => company.IsHeadCompany);
             return ShellLocalizer.Current.Format("Operator_CompanyGroup",
                 head is null ? ShellLocalizer.Current["Operator_HeadNone"] : OperatorTenantRules.Describe(head.CompanyId, head.CompanyName));
         }

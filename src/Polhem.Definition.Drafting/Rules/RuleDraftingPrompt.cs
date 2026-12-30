@@ -135,7 +135,7 @@ namespace Polhem.Definition.Drafting.Rules
             var line = builder.ToString();
             if (line.Length <= 80) { return line; }
             var cut = char.IsHighSurrogate(line[79]) ? 79 : 80;
-            if (cut > 0 && line[cut - 1] == '\\') { cut--; }
+            if (line[cut - 1] == '\\') { cut--; }
             return line[..cut] + "…";
         }
 

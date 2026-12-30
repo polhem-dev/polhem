@@ -21,6 +21,7 @@ namespace Polhem.Repository.System
         private const string GrantTable = "st_role_grant";
         private const string UserRowIdColumn = "user_rowid";
         private const string RoleIdColumn = "role_id";
+        private const string EnabledColumn = GroupAccountGrants.EnabledColumn;
 
         // The cache group and key of a company's role permissions, which every process serving the company polls for.
         private const string RolePermissionsNotifyGroup = nameof(CompanyRolePermissions);
@@ -204,7 +205,7 @@ namespace Polhem.Repository.System
         {
             string Q(string identifier) => commonType.QuoteIdentifier(identifier);
             return Count(CreateDbAccess(),
-                $"SELECT COUNT(*) FROM {Q(CompanyTable)} WHERE {Q(SysFields.RowId)} = {{0}} AND {Q("enabled")} = {{1}}", companyRowId, true) > 0;
+                $"SELECT COUNT(*) FROM {Q(CompanyTable)} WHERE {Q(SysFields.RowId)} = {{0}} AND {Q(EnabledColumn)} = {{1}}", companyRowId, true) > 0;
         }
 
         private bool HoldsOtherAccounts(AdministratorSeedRecord record)
@@ -243,7 +244,7 @@ namespace Polhem.Repository.System
         {
             string Q(string identifier) => commonType.QuoteIdentifier(identifier);
             WriteCompany(commonType, new DbCommandSpec(DbCommandKind.NonQuery,
-                $"UPDATE {Q(CompanyTable)} SET {Q("enabled")} = {{0}} WHERE {Q(SysFields.RowId)} = {{1}}", true, companyRowId),
+                $"UPDATE {Q(CompanyTable)} SET {Q(EnabledColumn)} = {{0}} WHERE {Q(SysFields.RowId)} = {{1}}", true, companyRowId),
                 CompanyRepository.NotifyKey(companyId), $"{RolePermissionsNotifyGroup}:{companyId}");
         }
 
@@ -284,7 +285,7 @@ namespace Polhem.Repository.System
         {
             string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
             return new DbCommandSpec(DbCommandKind.NonQuery,
-                $"UPDATE {Q(UserTable)} SET {Q(SysFields.Name)} = {{0}}, {Q("password")} = {{1}}, {Q("enabled")} = {{2}} " +
+                $"UPDATE {Q(UserTable)} SET {Q(SysFields.Name)} = {{0}}, {Q("password")} = {{1}}, {Q(EnabledColumn)} = {{2}} " +
                 $"WHERE {Q(SysFields.CompanyId)} = {CommandTextVariable.CompanyId} AND {Q(SysFields.RowId)} = {{3}}",
                 record.UserName, record.PasswordHash, true, rowId);
         }
@@ -389,7 +390,7 @@ namespace Polhem.Repository.System
             string Q(string identifier) => databaseType.QuoteIdentifier(identifier);
             var sql = $"INSERT INTO {Q(UserTable)} ({Q(SysFields.RowId)}, {Q(SysFields.CompanyId)}, {Q(SysFields.Id)}, " +
                       $"{Q(SysFields.Name)}, {Q("password")}, {Q("email")}, {Q("note")}, {Q("time_zone")}, {Q("culture")}, " +
-                      $"{Q("enabled")}, {Q("is_projection")}) " +
+                      $"{Q(EnabledColumn)}, {Q("is_projection")}) " +
                       $"VALUES ({{0}}, {CommandTextVariable.CompanyId}, {{1}}, {{2}}, {{3}}, {{4}}, {{5}}, {{6}}, {{7}}, {{8}}, {{9}})";
             return new DbCommandSpec(DbCommandKind.NonQuery, sql,
                 rowId, record.UserId, record.UserName, record.PasswordHash,
@@ -419,7 +420,7 @@ namespace Polhem.Repository.System
             // explicitly as empty strings.
             var sql = BuildInsert(databaseType, CompanyTable,
                 SysFields.RowId, SysFields.Id, SysFields.Name, "company_database_id", "customize_id",
-                "number_formats_xml", "default_currency", "cash_rounding_xml", "allowed_currencies_xml", "enabled",
+                "number_formats_xml", "default_currency", "cash_rounding_xml", "allowed_currencies_xml", EnabledColumn,
                 GroupAccountGrants.TenantIdColumn);
             return new DbCommandSpec(DbCommandKind.NonQuery, sql,
                 rowId, record.CompanyId, record.CompanyName, record.CompanyDatabaseId, string.Empty,

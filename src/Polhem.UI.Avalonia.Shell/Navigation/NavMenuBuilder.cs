@@ -20,6 +20,14 @@ namespace Polhem.UI.Avalonia.Shell.Navigation
         public static IReadOnlyList<NavItem> Build(MenuSettings? settings, MenuLocalizer? localizer, string lang)
             => Build(settings?.Items, node => localizer?.GetCaption(node, lang) ?? node.Caption);
 
+        /// <summary>Builds the rows of <paramref name="nodes"/> with captions from <paramref name="caption"/>.</summary>
+        public static IReadOnlyList<NavItem> Build(MenuNodeCollection? nodes, Func<MenuNodeBase, string> caption)
+        {
+            ArgumentNullException.ThrowIfNull(caption);
+
+            return MenuRows.Flatten(nodes, caption, NavItem.Header, NavItem.Form);
+        }
+
         /// <summary>Adds the page of the head company's accounts, after the form of the login accounts.</summary>
         /// <param name="rows">The menu's rows.</param>
         /// <param name="isOffered">Whether the user's menu has the page.</param>
@@ -28,13 +36,5 @@ namespace Polhem.UI.Avalonia.Shell.Navigation
                 ? GroupAccountRules.AddToMenu(rows, row => row.ProgId,
                     () => NavItem.Form(UIText.Get(PolhemUIText.GroupAccounts), GroupAccountRules.PageId))
                 : rows;
-
-        /// <summary>Builds the rows of <paramref name="nodes"/> with captions from <paramref name="caption"/>.</summary>
-        public static IReadOnlyList<NavItem> Build(MenuNodeCollection? nodes, Func<MenuNodeBase, string> caption)
-        {
-            ArgumentNullException.ThrowIfNull(caption);
-
-            return MenuRows.Flatten(nodes, caption, NavItem.Header, NavItem.Form);
-        }
     }
 }

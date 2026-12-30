@@ -89,7 +89,7 @@ namespace Polhem.UI.Avalonia.Shell.ViewModels
         private bool CanIssue() => IsNotIssued && !string.IsNullOrWhiteSpace(KeyId) && !string.IsNullOrWhiteSpace(KeyName);
 
         [RelayCommand(CanExecute = nameof(CanIssue))]
-        private Task IssueAsync() => RunAsync(async () =>
+        private Task<bool> IssueAsync() => RunAsync(async () =>
         {
             DateTime? expiredAt = Expiry is { } day
                 ? OperatorConsoleRules.ExpiryUtc(DateOnly.FromDateTime(day), _server.TimeZone)

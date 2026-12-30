@@ -17,7 +17,7 @@ namespace Polhem.Web.Blazor.Shell
     public abstract class ShellOperatorConsoleBase : ComponentBase
     {
         /// <summary>Gets the pages and their captions, in the order of the tabs.</summary>
-        internal IEnumerable<(ShellOperatorPage Page, string Caption)> Pages =>
+        internal IEnumerable<(ShellOperatorPage Page, string Caption)> GetPages() =>
         [
             .. IsMultiTenant is true ? [(ShellOperatorPage.Tenants, PolhemShellText.Get(PolhemShellText.OperatorTenants))] : s_noPages,
             (ShellOperatorPage.Companies, PolhemShellText.Get(PolhemShellText.OperatorCompanies)),
@@ -38,9 +38,12 @@ namespace Polhem.Web.Blazor.Shell
         internal bool? IsMultiTenant { get; private set; }
 
         /// <summary>Gets the line that says which kind of deployment this is, or <c>null</c> until the server has said so.</summary>
-        internal string? DeploymentText => IsMultiTenant is { } several
-            ? PolhemShellText.Get(several ? PolhemShellText.OperatorDeploymentHosted : PolhemShellText.OperatorDeploymentSelfHosted)
-            : null;
+        internal string? DeploymentText => IsMultiTenant switch
+        {
+            true => PolhemShellText.Get(PolhemShellText.OperatorDeploymentHosted),
+            false => PolhemShellText.Get(PolhemShellText.OperatorDeploymentSelfHosted),
+            null => null,
+        };
 
         /// <summary>Gets the tenant the company page starts filtered by, or <c>null</c> for every tenant.</summary>
         internal string? CompanyTenantId { get; private set; }

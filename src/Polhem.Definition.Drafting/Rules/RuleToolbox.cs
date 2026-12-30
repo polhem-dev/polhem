@@ -324,10 +324,9 @@ namespace Polhem.Definition.Drafting.Rules
                 return null;
             }
             var ok = true;
-            foreach (var item in input)
-            {
-                if (item is not null && !TryReadValue(table, item, label, problems, values)) { ok = false; }
-            }
+            // Every value is read, so one refusal names every problem. The model can send a null among them.
+            foreach (var item in input.OfType<SampleValue>())
+                ok &= TryReadValue(table, item, label, problems, values);
             return ok ? values : null;
         }
 
@@ -367,8 +366,11 @@ namespace Polhem.Definition.Drafting.Rules
             string.Create(CultureInfo.InvariantCulture, $"{what} is longer than {max} characters.");
 
         // What the model sent, echoed in a refusal at a bounded length, so a huge argument does not grow the history.
-        private static string Echo(string? text) =>
-            text is null ? string.Empty : text.Length <= 60 ? text : text[..60] + "…";
+        private static string Echo(string? text)
+        {
+            if (text is null) { return string.Empty; }
+            return text.Length <= 60 ? text : text[..60] + "…";
+        }
 
         // At most MaxProblemsShown lines, so a submission with thousands of faults cannot grow the history without bound.
         private static DraftToolException Refuse(IEnumerable<string> problems)

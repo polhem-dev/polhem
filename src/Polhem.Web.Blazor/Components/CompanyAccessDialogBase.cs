@@ -76,7 +76,7 @@ namespace Polhem.Web.Blazor.Components
         internal Task SaveAsync()
         {
             if (IsBusy || !IsLoaded || _editor is null) { return Task.CompletedTask; }
-            if (_editor.Removed.Count == 0) { return SaveChangesAsync(); }
+            if (_editor.GetRemoved().Count == 0) { return SaveChangesAsync(); }
             IsConfirming = true;
             return Task.CompletedTask;
         }

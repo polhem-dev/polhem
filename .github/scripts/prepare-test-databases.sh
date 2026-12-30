@@ -37,7 +37,8 @@ wait_for() {
 }
 
 sqlserver() {
-  docker exec polhem-sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -C -b -Q "$1"
+  local statement="$1"
+  docker exec polhem-sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -C -b -Q "$statement"
 }
 
 # Oracle's health check passes once the database is open, before the image has created `testuser`. The image prints
