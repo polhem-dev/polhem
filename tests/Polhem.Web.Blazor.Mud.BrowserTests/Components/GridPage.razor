@@ -14,6 +14,7 @@
 <button id="capture" @onclick="Capture">capture</button>
 <button id="other-layout" @onclick="UseOtherLayout">other layout</button>
 <button id="equal-layout" @onclick="UseEqualLayout">equal layout</button>
+<button id="memo-layout" @onclick="UseMemoLayout">memo layout</button>
 <FormScope DataObject="_dataObject" FormMode="_mode">
     <GridControl Layout="_layout" />
 </FormScope>
@@ -59,6 +60,12 @@
 
     // A lookup builds an equal copy of its layout on every render.
     private void UseEqualLayout() => _layout = NewLayout("item", "qty");
+
+    private void UseMemoLayout()
+    {
+        _layout = new LayoutGrid { TableName = "Line", AllowActions = GridControlAllowActions.All };
+        _layout.Columns!.Add(new LayoutColumn("item", "Item", ControlType.MemoEdit));
+    }
 
     private static DataRow NewLine(DataTable lines, string item, decimal qty)
     {

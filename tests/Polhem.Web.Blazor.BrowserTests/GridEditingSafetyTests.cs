@@ -119,6 +119,138 @@ namespace Polhem.Web.Blazor.BrowserTests
         }
 
         [BrowserFact]
+        [DisplayName("Text typed after Enter, before the editor arrives, opens the cell again as it does on a fast link")]
+        public async Task SlowLink_EnterThenTypeBeforeEditor_ReopensTheCell()
+        {
+            var page = await OpenAsync(slow: true);
+
+            await Cell(page, 0, 0).FocusAsync();
+            await page.Keyboard.TypeAsync("5");
+            await page.Keyboard.PressAsync("Enter");
+            await page.Keyboard.TypeAsync("7");
+
+            await WaitForDataAsync(page, "5|1;Nut|2");
+            var input = page.Locator(".polhem-grid-cell__editor input");
+            await Assertions.Expect(input).ToHaveValueAsync("7");
+            await Assertions.Expect(input).ToBeFocusedAsync();
+            await page.Locator("#capture").ClickAsync();
+            await Assertions.Expect(page.Locator("#captured")).ToHaveTextAsync("7|1;Nut|2");
+        }
+
+        [BrowserFact]
+        [DisplayName("A button clicked after Enter, before the editor arrives, runs after the typed text is written")]
+        public async Task SlowLink_EnterThenClickButtonBeforeEditor_RunsTheButton()
+        {
+            var page = await OpenAsync(slow: true);
+
+            await Cell(page, 0, 0).FocusAsync();
+            await page.Keyboard.TypeAsync("5");
+            await page.Keyboard.PressAsync("Enter");
+            await page.Locator("#capture").ClickAsync();
+
+            await Assertions.Expect(page.Locator("#captured")).ToHaveTextAsync("5|1;Nut|2");
+            await Assertions.Expect(page.Locator(".polhem-grid-cell__editor")).ToHaveCountAsync(0);
+        }
+
+        [BrowserFact]
+        [DisplayName("Keys typed after Enter and a click outside the grid go to where the click landed")]
+        public async Task SlowLink_EnterThenClickOutsideThenType_SplitsTheText()
+        {
+            var page = await OpenAsync(slow: true);
+
+            await Cell(page, 0, 0).FocusAsync();
+            await page.Keyboard.TypeAsync("5");
+            await page.Keyboard.PressAsync("Enter");
+            await page.Locator("#outside").ClickAsync();
+            await page.Keyboard.TypeAsync("note");
+
+            await WaitForDataAsync(page, "5|1;Nut|2");
+            await Assertions.Expect(page.Locator("#outside")).ToHaveValueAsync("note");
+        }
+
+        [BrowserFact]
+        [DisplayName("Text typed between Enter and Tab stays in its cell and does not reach the next one")]
+        public async Task SlowLink_EnterThenTypeThenTab_KeepsTextInItsCell()
+        {
+            var page = await OpenAsync(slow: true);
+
+            await Cell(page, 0, 0).FocusAsync();
+            await page.Keyboard.TypeAsync("5");
+            await page.Keyboard.PressAsync("Enter");
+            await page.Keyboard.TypeAsync("7");
+            await page.Keyboard.PressAsync("Tab");
+
+            await WaitForDataAsync(page, "7|1;Nut|2");
+            var next = page.Locator(".polhem-field-editor--numeric input");
+            await Assertions.Expect(next).ToBeFocusedAsync();
+            await Assertions.Expect(next).ToHaveValueAsync("1");
+        }
+
+        [BrowserFact]
+        [DisplayName("Tab after Enter, before the editor arrives, moves to the next cell with the text typed after it")]
+        public async Task SlowLink_EnterThenTabThenType_WritesTheNextCell()
+        {
+            var page = await OpenAsync(slow: true);
+
+            await Cell(page, 0, 0).FocusAsync();
+            await page.Keyboard.TypeAsync("5");
+            await page.Keyboard.PressAsync("Enter");
+            await page.Keyboard.PressAsync("Tab");
+            await page.Keyboard.TypeAsync("7");
+            await page.Keyboard.PressAsync("Tab");
+
+            await WaitForDataAsync(page, "5|7;Nut|2");
+        }
+
+        [BrowserFact]
+        [DisplayName("Text typed after a tab out of the last cell is dropped and a button still works")]
+        public async Task SlowLink_TabFromLastCellThenType_DropsTheTextAndKeepsButtonsWorking()
+        {
+            var page = await OpenAsync(slow: true);
+
+            await Cell(page, 1, 1).FocusAsync();
+            await page.Keyboard.TypeAsync("5");
+            await page.Keyboard.PressAsync("Tab");
+            await page.Keyboard.TypeAsync("7");
+
+            await WaitForDataAsync(page, "Bolt|1;Nut|5");
+            await page.Locator("#capture").ClickAsync();
+            await Assertions.Expect(page.Locator("#captured")).ToHaveTextAsync("Bolt|1;Nut|5");
+        }
+
+        [BrowserFact]
+        [DisplayName("A button clicked after a tab out of the last cell, before the editor arrives, runs")]
+        public async Task SlowLink_TabFromLastCellThenClickButton_RunsTheButton()
+        {
+            var page = await OpenAsync(slow: true);
+
+            await Cell(page, 1, 1).FocusAsync();
+            await page.Keyboard.TypeAsync("5");
+            await page.Keyboard.PressAsync("Tab");
+            await page.Locator("#capture").ClickAsync();
+
+            await Assertions.Expect(page.Locator("#captured")).ToHaveTextAsync("Bolt|1;Nut|5");
+        }
+
+        [BrowserFact]
+        [DisplayName("Enter before a multi-line editor arrives is a new line and a button still works")]
+        public async Task SlowLink_EnterInMemoBeforeEditor_AddsANewLine()
+        {
+            var page = await OpenAsync(slow: true);
+
+            await page.Locator("#memo-layout").ClickAsync();
+            await Assertions.Expect(page.Locator(".polhem-grid-cell__text")).ToHaveCountAsync(2);
+            await Cell(page, 0, 0).FocusAsync();
+            await page.Keyboard.TypeAsync("a");
+            await page.Keyboard.PressAsync("Enter");
+            await page.Keyboard.TypeAsync("b");
+
+            await Assertions.Expect(page.Locator(".polhem-grid-cell__editor textarea").First).ToHaveValueAsync("a\nb");
+            await page.Locator("#capture").ClickAsync();
+            await Assertions.Expect(page.Locator("#captured")).ToContainTextAsync("Nut|2");
+        }
+
+        [BrowserFact]
         [DisplayName("Enter on a numeric cell writes the number and closes the editor")]
         public async Task Enter_NumericCell_WritesAndCloses()
         {

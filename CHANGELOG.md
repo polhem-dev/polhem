@@ -20,6 +20,7 @@ Details and migration steps: [docs/en/changelogs/1.19.0.md](docs/en/changelogs/1
 - DefineEditor previews layouts on Avalonia and MudBlazor only.
 - The Avalonia controls no longer open a lookup twice on a double-click, nor show some icons as boxes in a browser.
 - In a browser or a mobile app, picking a value in a dialog no longer closes the Avalonia query panel behind it.
+- On a slow connection, pressing Enter in a Blazor grid cell before its editor arrives no longer leaves the page's buttons dead.
 
 ## [1.18.0] - 2026-12-29
 
