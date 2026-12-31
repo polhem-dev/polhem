@@ -25,6 +25,13 @@ function isTextCell(element) {
     return !!element && !!element.classList && element.classList.contains(TEXT_CELL);
 }
 
+// The focus opens a cell, except the one a closed editor just returned it to. The second focus event opens that one.
+function openRestingCell(text) {
+    openingSince = Date.now();
+    openingSlot = text.parentElement;
+    text.dispatchEvent(new FocusEvent('focus'));
+}
+
 document.addEventListener('focusin', event => {
     if (!isTextCell(event.target)) return;
     if (event.target === restingCell) {
@@ -42,12 +49,7 @@ document.addEventListener('keydown', event => {
     if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
         queue.push({ text: event.key });
         event.preventDefault();
-        if (isResting) {
-            // The focus opens a cell, except the one Escape just returned it to. The second focus event opens that one.
-            openingSince = Date.now();
-            openingSlot = active.parentElement;
-            active.dispatchEvent(new FocusEvent('focus'));
-        }
+        if (isResting) openRestingCell(active);
     } else if (event.key === 'Tab' && isOpening()) {
         // Leaving now would strand what is queued and race the editor for the focus, so the move waits for the editor.
         queue.push({ tab: true, backwards: event.shiftKey });
@@ -115,14 +117,46 @@ function nextStop(from, backwards) {
 }
 
 // The render that brings the text back can arrive after the call that closed the editor returned.
-function focusTextWhenRendered(row, attempts) {
+function focusTextWhenRendered(row, attempts, resume) {
     const text = row?.querySelector(`.${TEXT_CELL}`);
     if (text) {
         restingCell = text;
         text.focus();
+        if (resume) resumeQueue(text);
     } else if (attempts > 0) {
-        requestAnimationFrame(() => focusTextWhenRendered(row, attempts - 1));
+        requestAnimationFrame(() => focusTextWhenRendered(row, attempts - 1, resume));
+    } else if (resume) {
+        abandonQueue();
     }
+}
+
+// Replays what followed Enter as if it were pressed on the cell now at rest.
+//
+// WARNING: every path that leaves an editor with keys still queued must end here, in `abandonQueue`, or in a cell that is
+// opening. While anything is queued, `mousedown` and `click` are held for an editor to replay, so without one no button on
+// the page works again.
+function resumeQueue(text) {
+    openingSince = 0;
+    // Enter does nothing on a cell at rest.
+    while (queue[0]?.enter) queue.shift();
+    if (queue.length === 0) return;
+    if (queue[0].text) {
+        openRestingCell(text);
+        return;
+    }
+    const next = queue.shift();
+    // A click on something that takes no focus leaves the cell too.
+    if (next.click) text.blur();
+    followLeave(text, next);
+}
+
+// No editor is coming for the queued keys. A click among them still runs, and so do the keys typed after it.
+function abandonQueue() {
+    openingSince = 0;
+    const clickAt = queue.findIndex(item => item.click);
+    const pendingClick = queue[clickAt];
+    queue = pendingClick ? queue.slice(clickAt + 1) : [];
+    if (pendingClick) followClick(pendingClick);
 }
 
 function findInput(editor) {
@@ -130,22 +164,26 @@ function findInput(editor) {
 }
 
 // Takes the text typed for the editor that arrived and the key or click that leaves it. What came after that stays queued,
-// because it was not meant for this editor.
-function takeQueuedForEditor() {
-    const leaveAt = queue.findIndex(item => item.tab || item.click || item.enter);
+// because it was not meant for this editor. Enter leaves only an editor it commits; in a multi-line one it is a new line.
+function takeQueuedForEditor(input, commitsOnEnter) {
+    const leaveAt = queue.findIndex(item => item.tab || item.click || (item.enter && commitsOnEnter));
     const end = leaveAt < 0 ? queue.length : leaveAt;
-    const typed = queue.slice(0, end).map(item => item.text).join('');
+    const newLine = input.tagName === 'TEXTAREA' ? '\n' : '';
+    const typed = queue.slice(0, end).map(item => item.text ?? newLine).join('');
     const pendingLeave = queue[end] ?? null;
     queue = queue.slice(end + 1);
     return { typed, pendingLeave };
 }
 
-function followLeave(editor, pendingLeave) {
+function followLeave(from, pendingLeave) {
     if (pendingLeave.click) {
         followClick(pendingLeave);
-    } else {
-        nextStop(editor, pendingLeave.backwards)?.focus();
+        return;
     }
+    const stop = nextStop(from, pendingLeave.backwards);
+    stop?.focus();
+    // Past the last cell, or before the first, no cell takes the keys typed after the Tab.
+    if (!isTextCell(stop)) abandonQueue();
 }
 
 export function focusEditor(editor, cell, openPopupSelector) {
@@ -153,10 +191,7 @@ export function focusEditor(editor, cell, openPopupSelector) {
     if (isTextCell(document.activeElement) && isOpening()) return;
     const input = findInput(editor);
     if (!input) {
-        openingSince = 0;
-        const pendingClick = queue.find(item => item.click);
-        queue = [];
-        pendingClick && followClick(pendingClick);
+        abandonQueue();
         return;
     }
     const original = input.value;
@@ -165,7 +200,10 @@ export function focusEditor(editor, cell, openPopupSelector) {
 
     const close = () => {
         const row = editor.closest('td');
-        cell.invokeMethodAsync('CloseEditor').then(() => focusTextWhenRendered(row, 20));
+        // Keys and clicks keep queueing behind what is left until the text is back.
+        const resume = queue.length > 0;
+        if (resume) openingSince = Date.now();
+        cell.invokeMethodAsync('CloseEditor').then(() => focusTextWhenRendered(row, 20, resume));
     };
     // Leaving the input fires `change`, which writes the value, and that event reaches the server before the call that
     // closes the editor.
@@ -193,15 +231,15 @@ export function focusEditor(editor, cell, openPopupSelector) {
     }, true);
 
     openingSince = 0;
-    const { typed, pendingLeave } = takeQueuedForEditor();
+    const { typed, pendingLeave } = takeQueuedForEditor(input, commitsOnEnter);
     if (typed.length > 0 && !input.readOnly) {
         // WARNING: never set `value` here. A value set from script does not fire `change` when the input is left, so the
         // text would show and then be lost. Inserted text counts as typing.
         document.execCommand('insertText', false, typed);
     }
-    if (pendingLeave?.enter && commitsOnEnter) {
+    if (pendingLeave?.enter) {
         commitAndClose();
-    } else if (pendingLeave && !pendingLeave.enter) {
+    } else if (pendingLeave) {
         input.blur();
         followLeave(editor, pendingLeave);
     }
