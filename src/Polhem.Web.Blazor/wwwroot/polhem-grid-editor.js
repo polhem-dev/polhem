@@ -129,6 +129,25 @@ function findInput(editor) {
     return editor?.querySelector('input:not([type=checkbox]), textarea, select, input, [role=combobox]') ?? null;
 }
 
+// Takes the text typed for the editor that arrived and the key or click that leaves it. What came after that stays queued,
+// because it was not meant for this editor.
+function takeQueuedForEditor() {
+    const leaveAt = queue.findIndex(item => item.tab || item.click || item.enter);
+    const end = leaveAt < 0 ? queue.length : leaveAt;
+    const typed = queue.slice(0, end).map(item => item.text).join('');
+    const pendingLeave = queue[end] ?? null;
+    queue = queue.slice(end + 1);
+    return { typed, pendingLeave };
+}
+
+function followLeave(editor, pendingLeave) {
+    if (pendingLeave.click) {
+        followClick(pendingLeave);
+    } else {
+        nextStop(editor, pendingLeave.backwards)?.focus();
+    }
+}
+
 export function focusEditor(editor, cell, openPopupSelector) {
     // The user clicked on while this editor was on its way, and the cell now focused has its own editor coming.
     if (isTextCell(document.activeElement) && isOpening()) return;
@@ -174,10 +193,7 @@ export function focusEditor(editor, cell, openPopupSelector) {
     }, true);
 
     openingSince = 0;
-    const leaveAt = queue.findIndex(item => item.tab || item.click || item.enter);
-    const typed = (leaveAt < 0 ? queue : queue.slice(0, leaveAt)).map(item => item.text).join('');
-    const pendingLeave = leaveAt < 0 ? null : queue[leaveAt];
-    queue = leaveAt < 0 ? [] : queue.slice(leaveAt + 1);
+    const { typed, pendingLeave } = takeQueuedForEditor();
     if (typed.length > 0 && !input.readOnly) {
         // WARNING: never set `value` here. A value set from script does not fire `change` when the input is left, so the
         // text would show and then be lost. Inserted text counts as typing.
@@ -187,11 +203,6 @@ export function focusEditor(editor, cell, openPopupSelector) {
         commitAndClose();
     } else if (pendingLeave && !pendingLeave.enter) {
         input.blur();
-        if (pendingLeave.click) {
-            followClick(pendingLeave);
-        } else {
-            const next = nextStop(editor, pendingLeave.backwards);
-            next?.focus();
-        }
+        followLeave(editor, pendingLeave);
     }
 }
