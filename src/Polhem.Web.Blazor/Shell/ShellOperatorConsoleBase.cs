@@ -4,7 +4,8 @@ namespace Polhem.Web.Blazor.Shell
 {
     /// <summary>
     /// The state of the shell's deployment operator console, which a UI package draws: tabs for the companies, the API
-    /// keys, the audit log of every company and the operator's password, and for the tenants when the deployment serves several.
+    /// keys, the audit log of every company, the identity providers and the operator's own account, and for the tenants when the
+    /// deployment serves several.
     /// </summary>
     /// <remarks>
     /// It opens no form and has no company choice: an operator session belongs to no company, and the server refuses it
@@ -23,7 +24,8 @@ namespace Polhem.Web.Blazor.Shell
             (ShellOperatorPage.Companies, PolhemShellText.Get(PolhemShellText.OperatorCompanies)),
             (ShellOperatorPage.ApiKeys, PolhemShellText.Get(PolhemShellText.OperatorApiKeys)),
             (ShellOperatorPage.AuditLog, PolhemShellText.Get(PolhemShellText.OperatorAuditLog)),
-            (ShellOperatorPage.ChangePassword, PolhemShellText.Get(PolhemShellText.OperatorChangePassword)),
+            (ShellOperatorPage.IdentityProviders, PolhemShellText.Get(PolhemShellText.OperatorProviders)),
+            (ShellOperatorPage.Account, PolhemShellText.Get(PolhemShellText.OperatorMyAccount)),
         ];
 
         private static readonly (ShellOperatorPage Page, string Caption)[] s_noPages = [];

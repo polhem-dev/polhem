@@ -6,16 +6,58 @@
 <MudPaper Outlined="true" Class="polhem-shell-signin polhem-shell-signin--operator">
     <span class="polhem-shell-operator-badge">@Badge</span>
     <MudText Typo="Typo.h5" Class="polhem-shell-signin__title">@Title</MudText>
-    @if (IsSupported)
+    @if (!IsSupported)
     {
-        <MudText Typo="Typo.body2" Class="polhem-shell-signin__hint">@Hint</MudText>
-        <PolhemLoginPanel OperatorSignIn="true"
-                          UserIdLabel="@OperatorIdLabel"
-                          OnOperatorLoggedIn="_ => OnLoggedInAsync()" />
+        <MudText Typo="Typo.body2" Class="polhem-shell-signin__hint polhem-shell-signin__unsupported">@UnsupportedText</MudText>
+    }
+    else if (IsCompleting)
+    {
+        <div class="polhem-shell-signin__completing" role="status">
+            <MudProgressCircular Indeterminate="true" Size="Size.Small" />
+            <span>@PolhemShellText.Get(PolhemShellText.OperatorExternalCompleting)</span>
+        </div>
+    }
+    else if (IsLinking)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="polhem-shell-signin__verified">@VerifiedText</MudAlert>
+        <MudText Typo="Typo.body2" Class="polhem-shell-signin__hint">@PolhemShellText.Get(PolhemShellText.OperatorLinkHint)</MudText>
+        <form class="polhem-login-panel polhem-shell-signin__link" @onsubmit="() => LinkAsync()" @onsubmit:preventDefault>
+            <MudTextField T="string" Class="polhem-login-panel__input" @bind-Value="LinkOperatorId" Label="@OperatorIdLabel" Disabled="@IsExternalBusy"
+                          UserAttributes="s_userAttributes" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTextField T="string" Class="polhem-login-panel__input" @bind-Value="LinkPassword" Label="@LinkPasswordLabel" InputType="InputType.Password" Disabled="@IsExternalBusy"
+                          UserAttributes="s_passwordAttributes" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudButton ButtonType="ButtonType.Submit" Class="polhem-login-panel__submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="@IsExternalBusy">@PolhemShellText.Get(PolhemShellText.OperatorLinkAccept)</MudButton>
+            <MudButton Class="polhem-shell-signin__cancel-link" Variant="Variant.Outlined" Disabled="@IsExternalBusy" OnClick="() => CancelLinkAsync()">@PolhemShellText.Get(PolhemShellText.OperatorLinkCancel)</MudButton>
+            @if (ExternalError is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-shell-signin__external-error">@ExternalError</MudAlert>
+            }
+        </form>
     }
     else
     {
-        <MudText Typo="Typo.body2" Class="polhem-shell-signin__hint polhem-shell-signin__unsupported">@UnsupportedText</MudText>
+        @if (ExternalError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-shell-signin__external-error">@ExternalError</MudAlert>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="polhem-shell-signin__hint">@Hint</MudText>
+        }
+        <PolhemLoginPanel OperatorSignIn="true"
+                          UserIdLabel="@OperatorIdLabel"
+                          OnOperatorLoggedIn="_ => OnLoggedInAsync()" />
+        @if (Providers.Count > 0)
+        {
+            <div class="polhem-shell-signin__or"><span>@PolhemShellText.Get(PolhemShellText.OperatorSignInOr)</span></div>
+            <div class="polhem-shell-signin__providers">
+                @foreach (var provider in Providers)
+                {
+                    <MudButton @key="provider.ProviderId" Class="polhem-shell-signin__provider" Variant="Variant.Outlined" FullWidth="true" Disabled="@IsExternalBusy"
+                               OnClick="() => StartAsync(provider)">@ButtonText(provider)</MudButton>
+                }
+            </div>
+        }
     }
     @if (OffersLanguages)
     {
@@ -28,3 +70,8 @@
         </div>
     }
 </MudPaper>
+
+@code {
+    private static readonly Dictionary<string, object?> s_userAttributes = new(StringComparer.Ordinal) { ["autocomplete"] = "username" };
+    private static readonly Dictionary<string, object?> s_passwordAttributes = new(StringComparer.Ordinal) { ["autocomplete"] = "current-password" };
+}

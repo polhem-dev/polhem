@@ -87,6 +87,7 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.Parameters), static x => x.Parameters, static (x, v) => x.Parameters = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.Providers), static x => x.Providers, static (x, v) => x.Providers = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.CanStoreSecret), static x => x.CanStoreSecret, static (x, v) => x.CanStoreSecret = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.CallbackUrl), static x => x.CallbackUrl, static (x, v) => x.CallbackUrl = v)
                 .Build());
 
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest>()

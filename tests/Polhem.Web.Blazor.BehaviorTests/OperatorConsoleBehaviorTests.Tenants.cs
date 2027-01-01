@@ -19,7 +19,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         {
             _backend.ServeSeveralTenants();
             var cut = RenderCompanies();
-            cut.WaitForAssertion(() => Assert.Equal(5, cut.FindAll(TabSelector).Count));
+            cut.WaitForAssertion(() => Assert.Equal(6, cut.FindAll(TabSelector).Count));
             return cut;
         }
 
@@ -50,7 +50,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         {
             var cut = RenderHosted();
 
-            Assert.Equal(["Tenants", "Companies", "API keys", "Audit log", "Change password"], cut.FindAll(TabSelector).Select(t => t.TextContent.Trim()));
+            Assert.Equal(["Tenants", "Companies", "API keys", "Audit log", "Sign-in providers", "My account"], cut.FindAll(TabSelector).Select(t => t.TextContent.Trim()));
             Assert.Equal("Companies", cut.Find($"{TabSelector}[aria-current=page]").TextContent.Trim());
             Assert.Equal("Deployment: hosted", cut.Find(".polhem-operator__deployment").TextContent.Trim());
         }

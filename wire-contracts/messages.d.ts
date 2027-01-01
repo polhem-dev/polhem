@@ -666,6 +666,7 @@ export interface ListIdentityProvidersRequest {
 }
 
 export interface ListIdentityProvidersResponse {
+  callbackUrl?: string;
   canStoreSecret?: boolean;
   parameters?: Parameter[];
   providers?: IdentityProviderSummary[];

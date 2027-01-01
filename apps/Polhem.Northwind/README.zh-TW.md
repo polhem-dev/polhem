@@ -105,6 +105,15 @@ dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Blazor
   還沒切換過時，由瀏覽器的語言決定。之後每個帳號看到的都是切換所顯示的語言：以英文登入的 `demo-tw` 看到英文畫面，
   只有使用者名稱因為是資料而顯示中文；以繁體中文登入的 `demo` 則看到繁體中文畫面。
 - **登入狀態存在瀏覽器分頁的連線裡。** 重新載入頁面或開新分頁都要重新登入。
+- **維運人員可以透過身分提供者登入。** 頁面在 <http://127.0.0.1:5300/operator/sign-in>；要以 `127.0.0.1`
+  開啟，因為未加密的 http 返回位址不接受 `localhost`。試用步驟：
+  1. 以示範執行時使用的 master key 執行 `dotnet polhem keys protect` 產生設定加密金鑰，填入 `Define/SystemSettings.xml` 的
+     `SecurityKeySettings.ConfigEncryptionKey`。沒有金鑰就不能儲存提供者。不要 commit 這個值。
+  2. 建立維運帳號：`dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Server -- db operator add --id ops`。
+  3. 在該頁登入，開啟**登入提供者**。以頁面上的回呼網址在提供者註冊應用程式，再新增提供者。
+  4. 登出，選擇提供者的按鈕，以維運帳號的密碼連結一次身分。
+
+  `appsettings.json` 的 `Northwind:PublicBaseUrl` 是提供者把瀏覽器送回的位址，改了連接埠就要一起改。示範網站不提供外部登入。
 - 殼層（登入、由 `MenuSettings.xml` 產生的選單、所有表單共用的一個路由頁面）是這個 head 自己的程式碼；表單則是框架的 `FormPage`。
 
 ### 網頁前端（Blazor WebAssembly）

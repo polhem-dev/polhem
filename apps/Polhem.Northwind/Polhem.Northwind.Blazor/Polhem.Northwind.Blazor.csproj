@@ -14,6 +14,7 @@
        Remote switch and the Demo environment. -->
   <ItemGroup>
     <ProjectReference Include="..\Polhem.Northwind.Backend\Polhem.Northwind.Backend.csproj" />
+    <ProjectReference Include="..\..\..\src\Polhem.Hosting.ExternalSignIn\Polhem.Hosting.ExternalSignIn.csproj" />
     <ProjectReference Include="..\..\..\src\Polhem.Web.Blazor.Server\Polhem.Web.Blazor.Server.csproj" />
     <ProjectReference Include="..\..\..\src\Polhem.Web.Blazor.Mud\Polhem.Web.Blazor.Mud.csproj" />
   </ItemGroup>

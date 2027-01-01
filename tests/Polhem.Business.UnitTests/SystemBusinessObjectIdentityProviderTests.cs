@@ -90,6 +90,7 @@ namespace Polhem.Business.UnitTests
             Assert.Equal(Secret, _protector.Unprotect(stored.ProtectedClientSecret));
             var result = NewBo().ListIdentityProviders(new ListIdentityProvidersArgs());
             Assert.True(result.CanStoreSecret);
+            Assert.Equal(_service.CallbackUrl, result.CallbackUrl);
             Assert.True(result.Providers.Single(provider => provider.ProviderId == _providerId).HasClientSecret);
             Assert.NotEmpty(_audit.Changes);
             Assert.All(_audit.Changes, AssertHoldsNoSecret);

@@ -1,3 +1,4 @@
+using Polhem.Hosting.ExternalSignIn;
 using Polhem.Northwind.Backend;
 using Polhem.Northwind.Blazor.Components;
 using Polhem.Northwind.Blazor.Demo;
@@ -25,6 +26,11 @@ if (isDemo && isRemote)
         "The Demo environment serves the JSON-RPC endpoint from this process and needs Northwind:Mode=Local.");
 }
 
+// Operators can sign in through an identity provider. That needs the address browsers reach this host at, and the demo
+// site has no operators.
+string publicBaseUrl = (northwind["PublicBaseUrl"] ?? string.Empty).TrimEnd('/');
+bool hasExternalSignIn = !isRemote && !isDemo && publicBaseUrl.Length > 0;
+
 if (isRemote)
 {
     builder.Services.AddPolhemBlazor(options => options.UseRemoteProvider(
@@ -39,6 +45,16 @@ else
     builder.Services.AddPolhemBlazor(options => options.UseLocalProvider());
     if (isDemo)
         builder.AddNorthwindDemo();
+    if (hasExternalSignIn)
+    {
+        builder.Services.AddPolhemExternalSignIn(options =>
+        {
+            options.PublicBaseUrl = publicBaseUrl;
+            // A return address over plain http is accepted only on 127.0.0.1, with any port, so a local run is opened there.
+            string site = new Uri(publicBaseUrl).IsLoopback ? "http://127.0.0.1" : publicBaseUrl;
+            options.ReturnUrls.Add(site + PolhemShellOperatorHome.Route);
+        });
+    }
 }
 
 builder.Services.AddPolhemShell(shell =>
@@ -73,6 +89,8 @@ app.UseStaticFiles();
 app.UseAntiforgery();
 
 app.MapPolhemShellCulture();
+if (hasExternalSignIn)
+    app.MapPolhemExternalSignIn();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 app.Run();

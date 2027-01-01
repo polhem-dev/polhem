@@ -37,6 +37,7 @@ namespace Polhem.Business.System
             return new ListIdentityProvidersResult
             {
                 CanStoreSecret = SecretProtector.IsAvailable,
+                CallbackUrl = ExternalSignInService?.CallbackUrl ?? string.Empty,
                 Providers = [.. IdentityProviderRepository.GetAll().Select(provider => new IdentityProviderSummary
                 {
                     ProviderId = provider.ProviderId,

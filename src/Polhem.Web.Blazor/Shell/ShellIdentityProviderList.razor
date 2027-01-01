@@ -1,0 +1,67 @@
+@namespace Polhem.Web.Blazor.Shell
+
+@{
+    var rows = Page.Rows;
+}
+@if (rows.Count == 0)
+{
+    @if (!Page.IsBusy && Page.Error is null)
+    {
+        <div class="polhem-operator__empty">@PolhemShellText.Get(PolhemShellText.OperatorProviderEmpty)</div>
+    }
+}
+else if (Page.IsNarrow)
+{
+    <div class="polhem-card-list">
+        @foreach (var row in rows)
+        {
+            <div class="polhem-card polhem-operator-card" @key="row.Provider.ProviderId">
+                @foreach (var (caption, value, detail, cssClass) in Cells(row))
+                {
+                    <div class="polhem-card__line">
+                        <span class="polhem-card__caption">@caption</span>
+                        <span class="polhem-card__value @cssClass">@value@if (detail is not null) {<small class="polhem-operator__detail">@detail</small>}</span>
+                    </div>
+                }
+                <div class="polhem-operator-card__actions">@Actions(row)</div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="polhem-operator-table-frame">
+        <table class="polhem-operator-table">
+            <thead>
+                <tr>
+                    @foreach (var (caption, _, _, _) in Cells(rows[0]))
+                    {
+                        <th scope="col">@caption</th>
+                    }
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in rows)
+                {
+                    <tr @key="row.Provider.ProviderId">
+                        @foreach (var (_, value, detail, cssClass) in Cells(row))
+                        {
+                            <td class="@cssClass">@value@if (detail is not null) {<small class="polhem-operator__detail">@detail</small>}</td>
+                        }
+                        <td class="polhem-operator-table__actions">@Actions(row)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private static IEnumerable<(string Caption, string? Value, string? Detail, string? CssClass)> Cells(ShellIdentityProviderRow row) =>
+    [
+        (PolhemShellText.Get(PolhemShellText.OperatorKeyName), row.Provider.ProviderName, row.Provider.ProviderId, null),
+        (PolhemShellText.Get(PolhemShellText.OperatorProviderKind), row.KindText, null, null),
+        (PolhemShellText.Get(PolhemShellText.OperatorKeyStatus), row.StatusText, null, row.Provider.Enabled ? "polhem-operator__enabled" : "polhem-operator__disabled"),
+    ];
+}

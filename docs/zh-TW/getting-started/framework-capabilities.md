@@ -1,4 +1,4 @@
-<!-- source: en/getting-started/framework-capabilities.md blob: bb95abc08c22796230eefaee318e6f90dc78fbac -->
+<!-- source: en/getting-started/framework-capabilities.md blob: 44b3308cdffb4699b220deda4166bd71fad5b647 -->
 # 框架機制清單
 
 [English](../../en/getting-started/framework-capabilities.md) · [← 文件索引](../README.md)
@@ -87,7 +87,7 @@
 | **登入失敗追蹤** | 預設的 `LoginAttemptTracker` 在多次登入失敗後暫時鎖定帳號；host 可註冊自己的 `ILoginAttemptTracker` |
 | **API 金鑰** | 識別的是呼叫的應用程式而非使用者：只存雜湊、明文僅回傳一次、可停用或設到期。見 [API 金鑰管理](../security/api-key-management.md) |
 | **部署層授權** | 管理屬於整個部署的事項（API key、資料庫異常記錄、跨公司的登入與 API 異常記錄、維運帳號、定義、資料庫升級、公司與租戶），與任何公司權限互不蘊含；只有部署維運人員具備它，也就是 common 中以 `OperatorLogin` 登入、不屬於任何公司的帳號。主機以 `db operator` 管理這些帳號 |
-| **維運主控台** | Avalonia 與 Blazor 殼層中的頁面，維運人員在此管理公司、租戶與 API 金鑰，並查看整個部署的記錄 |
+| **維運主控台** | Avalonia 與 Blazor 殼層中的頁面，維運人員在此管理公司、租戶與 API 金鑰，並查看整個部署的記錄；Blazor Server 殼層也管理維運人員用來登入的身分提供者 |
 
 ## 6. 安全與加密
 

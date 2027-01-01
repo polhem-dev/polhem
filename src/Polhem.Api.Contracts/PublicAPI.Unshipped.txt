@@ -19,6 +19,7 @@ Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse.OperatorName.get -> st
 Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse.TimeZone.get -> string!
 Polhem.Api.Contracts.System.IListIdentityProvidersRequest
 Polhem.Api.Contracts.System.IListIdentityProvidersResponse
+Polhem.Api.Contracts.System.IListIdentityProvidersResponse.CallbackUrl.get -> string!
 Polhem.Api.Contracts.System.IListIdentityProvidersResponse.CanStoreSecret.get -> bool
 Polhem.Api.Contracts.System.IListIdentityProvidersResponse.Providers.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.IdentityProviderSummary!>!
 Polhem.Api.Contracts.System.IListOperatorIdentitiesRequest

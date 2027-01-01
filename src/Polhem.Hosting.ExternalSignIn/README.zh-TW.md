@@ -24,22 +24,29 @@ builder.Services.AddPolhemExternalSignIn(options =>
     options.PublicBaseUrl = "https://erp.example.com";
 
     // Where a front end takes the one-time code.
-    options.ReturnUrls.Add("https://erp.example.com/operator/signed-in");
+    options.ReturnUrls.Add("https://erp.example.com/operator/sign-in");
 });
 
 var app = builder.Build();
 app.MapPolhemExternalSignIn();
 ```
 
+`/operator/sign-in` 是 Blazor Server 外殼的維運頁面，由它自己接收代碼。網站與後端在不同宿主時，這裡仍是後端的設定，
+`ReturnUrls` 則填網站的位址。
+
+開發時不使用 https 的話，`PublicBaseUrl` 可以是 `http://localhost:5300`，提供者接受它作為重新導向位址。這時返回位址必須是
+`http://127.0.0.1/operator/sign-in`（可對應任何連接埠），並以 `127.0.0.1` 開啟網站。
+
 接著：
 
 1. **為部署設定「設定加密金鑰」。** 用戶端密鑰以它加密；沒有金鑰時會拒絕儲存提供者。
 2. **以 `db upgrade` 更新 common 資料庫**，建立 `st_identity_provider` 與 `st_operator_identity`。既有部署還要把這兩個資料表
    加進自己的 `DbCategorySettings.xml`。
-3. **在提供者註冊應用程式**，類型為網頁應用程式，重新導向位址為 `{PublicBaseUrl}/auth/external/callback`。提供者必須回傳
-   ID token。
-4. **新增提供者**：由已登入的維運人員呼叫 `SaveIdentityProvider`，填入代號、名稱、位址、用戶端代號與用戶端密鑰。Microsoft
-   Entra ID 的位址是單一組織的位址 `https://login.microsoftonline.com/{tenant id}/v2.0`；`common` 這類共用位址會被拒絕。
+3. **在提供者註冊應用程式**，類型為網頁應用程式，重新導向位址為 `{PublicBaseUrl}/auth/external/callback`，維運
+   主控台的**登入提供者**頁會顯示它。提供者必須回傳 ID token。
+4. **新增提供者**：由已登入的維運人員在該頁新增，或呼叫 `SaveIdentityProvider`，填入代號、名稱、位址、用戶端代號與用戶端
+   密鑰。Microsoft Entra ID 以單一組織設定：該頁要求填入目錄（租用戶）識別碼，位址為
+   `https://login.microsoftonline.com/{directory id}/v2.0`；`common` 這類共用位址會被拒絕。
 
 ## 從前端呼叫
 

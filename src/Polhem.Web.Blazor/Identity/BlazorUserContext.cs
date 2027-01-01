@@ -112,12 +112,24 @@ namespace Polhem.Web.Blazor.Identity
         public void ApplyOperatorLoginResult(OperatorLoginResponse response)
         {
             ArgumentNullException.ThrowIfNull(response);
+            ApplyOperator(response.OperatorId, response.OperatorName, response.TimeZone, response.Culture);
+        }
+
+        /// <summary>
+        /// Records the deployment operator any kind of operator sign-in returned.
+        /// </summary>
+        /// <param name="operatorId">The operator's login id.</param>
+        /// <param name="operatorName">The operator's display name.</param>
+        /// <param name="timeZone">The session's time zone.</param>
+        /// <param name="culture">The session's culture.</param>
+        internal void ApplyOperator(string operatorId, string operatorName, string? timeZone, string? culture)
+        {
             User = new UserInfo
             {
-                UserId = response.OperatorId,
-                UserName = response.OperatorName,
-                TimeZone = response.TimeZone ?? string.Empty,
-                Culture = response.Culture ?? string.Empty,
+                UserId = operatorId,
+                UserName = operatorName,
+                TimeZone = timeZone ?? string.Empty,
+                Culture = culture ?? string.Empty,
             };
             Company = null;
             // Empty rather than null: a null set means "not recorded", which the pages read as unrestricted.

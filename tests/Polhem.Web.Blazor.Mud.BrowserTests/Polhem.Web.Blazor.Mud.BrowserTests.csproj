@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Polhem.Web.Blazor.Mud\Polhem.Web.Blazor.Mud.csproj" />
+    <ProjectReference Include="..\..\src\Polhem.Web.Blazor.Server\Polhem.Web.Blazor.Server.csproj" />
     <ProjectReference Include="..\Polhem.Web.Blazor.BrowserTests\Polhem.Web.Blazor.BrowserTests.csproj" />
   </ItemGroup>
 

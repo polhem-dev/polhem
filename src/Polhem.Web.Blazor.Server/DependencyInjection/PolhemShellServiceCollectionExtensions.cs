@@ -9,8 +9,9 @@ namespace Polhem.Web.Blazor.Server.DependencyInjection
     public static class PolhemShellServiceCollectionExtensions
     {
         /// <summary>
-        /// Registers the <see cref="PolhemShellOptions"/> the shell components and its request pipeline read, and the
-        /// language switch that goes through <see cref="PolhemShellEndpointRouteBuilderExtensions.MapPolhemShellCulture"/>.
+        /// Registers the <see cref="PolhemShellOptions"/> the shell components and its request pipeline read, the
+        /// language switch that goes through <see cref="PolhemShellEndpointRouteBuilderExtensions.MapPolhemShellCulture"/>,
+        /// and the storage an operator's external sign-in needs in the browser tab.
         /// </summary>
         /// <remarks>
         /// The shell runs on the services of
@@ -32,6 +33,7 @@ namespace Polhem.Web.Blazor.Server.DependencyInjection
 
             services.AddSingleton(options);
             services.AddScoped<IShellLanguageSwitcher, ShellLanguageSwitcher>();
+            services.AddScoped<IShellExternalSignInStore, ShellExternalSignInStore>();
             return services;
         }
 

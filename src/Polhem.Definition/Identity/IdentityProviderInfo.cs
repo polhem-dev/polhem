@@ -29,7 +29,8 @@ namespace Polhem.Definition.Identity
         /// <summary>The longest client secret, in ASCII characters, before it is encrypted.</summary>
         public const int ClientSecretMaxLength = 500;
 
-        private const string GoogleIssuer = "https://accounts.google.com";
+        /// <summary>The address of Google, the only one <see cref="IdentityProviderKind.Google"/> accepts.</summary>
+        public const string GoogleIssuer = "https://accounts.google.com";
 
         // The tenant of personal Microsoft accounts, which `consumers` stands for. Anyone can create an account there.
         private static readonly Guid s_consumerTenant = new("9188040d-6c67-4c5b-b112-36a304b66dad");

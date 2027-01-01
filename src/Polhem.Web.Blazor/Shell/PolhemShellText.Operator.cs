@@ -1,3 +1,4 @@
+using Polhem.Definition.Identity;
 using Polhem.Definition.Logging;
 
 namespace Polhem.Web.Blazor.Shell
@@ -127,11 +128,58 @@ namespace Polhem.Web.Blazor.Shell
         public const string OperatorPasswordMismatch = nameof(OperatorPasswordMismatch);
         public const string OperatorPasswordChanged = nameof(OperatorPasswordChanged);
         public const string OperatorUnsupported = nameof(OperatorUnsupported);
+        public const string OperatorMyAccount = nameof(OperatorMyAccount);
+        public const string OperatorSignInOr = nameof(OperatorSignInOr);
+        public const string OperatorSignInWith = nameof(OperatorSignInWith);
+        public const string OperatorExternalCompleting = nameof(OperatorExternalCompleting);
+        public const string OperatorExternalRefused = nameof(OperatorExternalRefused);
+        public const string OperatorLinkTitle = nameof(OperatorLinkTitle);
+        public const string OperatorLinkVerified = nameof(OperatorLinkVerified);
+        public const string OperatorLinkHint = nameof(OperatorLinkHint);
+        public const string OperatorLinkAccept = nameof(OperatorLinkAccept);
+        public const string OperatorLinkCancel = nameof(OperatorLinkCancel);
+        public const string OperatorProviders = nameof(OperatorProviders);
+        public const string OperatorProviderCallback = nameof(OperatorProviderCallback);
+        public const string OperatorProviderCopyFailed = nameof(OperatorProviderCopyFailed);
+        public const string OperatorProviderOff = nameof(OperatorProviderOff);
+        public const string OperatorProviderNoKey = nameof(OperatorProviderNoKey);
+        public const string OperatorProviderEmpty = nameof(OperatorProviderEmpty);
+        public const string OperatorProviderAdd = nameof(OperatorProviderAdd);
+        public const string OperatorProviderEdit = nameof(OperatorProviderEdit);
+        public const string OperatorProviderEditTitle = nameof(OperatorProviderEditTitle);
+        public const string OperatorProviderId = nameof(OperatorProviderId);
+        public const string OperatorProviderName = nameof(OperatorProviderName);
+        public const string OperatorProviderKind = nameof(OperatorProviderKind);
+        public const string OperatorProviderDirectoryId = nameof(OperatorProviderDirectoryId);
+        public const string OperatorProviderDirectoryHint = nameof(OperatorProviderDirectoryHint);
+        public const string OperatorProviderAddress = nameof(OperatorProviderAddress);
+        public const string OperatorProviderApplicationId = nameof(OperatorProviderApplicationId);
+        public const string OperatorProviderClientId = nameof(OperatorProviderClientId);
+        public const string OperatorProviderSecret = nameof(OperatorProviderSecret);
+        public const string OperatorProviderSecretKept = nameof(OperatorProviderSecretKept);
+        public const string OperatorProviderTest = nameof(OperatorProviderTest);
+        public const string OperatorProviderReached = nameof(OperatorProviderReached);
+        public const string OperatorProviderImpactTitle = nameof(OperatorProviderImpactTitle);
+        public const string OperatorProviderImpact = nameof(OperatorProviderImpact);
+        public const string OperatorProviderImpactOne = nameof(OperatorProviderImpactOne);
+        public const string OperatorProviderImpactAccept = nameof(OperatorProviderImpactAccept);
+        public const string OperatorIdentities = nameof(OperatorIdentities);
+        public const string OperatorIdentity = nameof(OperatorIdentity);
+        public const string OperatorIdentityLinked = nameof(OperatorIdentityLinked);
+        public const string OperatorIdentityLastSignIn = nameof(OperatorIdentityLastSignIn);
+        public const string OperatorIdentityEmpty = nameof(OperatorIdentityEmpty);
+        public const string OperatorIdentityHint = nameof(OperatorIdentityHint);
+        public const string OperatorIdentityUnlink = nameof(OperatorIdentityUnlink);
+        public const string OperatorIdentityUnlinkTitle = nameof(OperatorIdentityUnlinkTitle);
+        public const string OperatorIdentityUnlinkMessage = nameof(OperatorIdentityUnlinkMessage);
 
         /// <summary>Returns the text of a sign-in event.</summary>
         public static string Get(LoginEvent value) => Get($"OperatorEvent_{value}");
 
         /// <summary>Returns the text of a kind of anomaly.</summary>
         public static string Get(AnomalyKind value) => Get($"OperatorKind_{value}");
+
+        /// <summary>Returns the text of a kind of identity provider.</summary>
+        public static string Get(IdentityProviderKind value) => Get($"OperatorProviderKind_{value}");
     }
 }

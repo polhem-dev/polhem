@@ -14,6 +14,7 @@ Polhem.Business.Security.ExternalIdentity.ProviderId.init -> void
 Polhem.Business.Security.ExternalIdentity.Subject.get -> string!
 Polhem.Business.Security.ExternalIdentity.Subject.init -> void
 Polhem.Business.Security.IExternalSignInService
+Polhem.Business.Security.IExternalSignInService.CallbackUrl.get -> string!
 Polhem.Business.Security.IExternalSignInService.CreateLinkTicketAsync(Polhem.Business.Security.ExternalIdentity! identity, string! codeVerifier, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
 Polhem.Business.Security.IExternalSignInService.FindLinkTicketAsync(string! ticket, string! codeVerifier, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Business.Security.ExternalIdentity?>!
 Polhem.Business.Security.IExternalSignInService.OperatorStartUrl.get -> string!
@@ -61,6 +62,8 @@ Polhem.Business.System.LinkOperatorIdentityResult.TimeZone.set -> void
 Polhem.Business.System.ListIdentityProvidersArgs
 Polhem.Business.System.ListIdentityProvidersArgs.ListIdentityProvidersArgs() -> void
 Polhem.Business.System.ListIdentityProvidersResult
+Polhem.Business.System.ListIdentityProvidersResult.CallbackUrl.get -> string!
+Polhem.Business.System.ListIdentityProvidersResult.CallbackUrl.set -> void
 Polhem.Business.System.ListIdentityProvidersResult.CanStoreSecret.get -> bool
 Polhem.Business.System.ListIdentityProvidersResult.CanStoreSecret.set -> void
 Polhem.Business.System.ListIdentityProvidersResult.ListIdentityProvidersResult() -> void

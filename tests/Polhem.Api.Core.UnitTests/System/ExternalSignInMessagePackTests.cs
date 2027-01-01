@@ -46,6 +46,7 @@ namespace Polhem.Api.Core.UnitTests.System
             AssertRoundTrips(new ListIdentityProvidersResponse
             {
                 CanStoreSecret = true,
+                CallbackUrl = "https://erp.example.com/auth/external/callback",
                 Providers =
                 [
                     new IdentityProviderSummary

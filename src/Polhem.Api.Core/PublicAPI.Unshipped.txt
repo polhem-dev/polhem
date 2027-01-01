@@ -38,6 +38,8 @@ Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.TimeZone.set -> voi
 Polhem.Api.Core.Messages.System.ListIdentityProvidersRequest
 Polhem.Api.Core.Messages.System.ListIdentityProvidersRequest.ListIdentityProvidersRequest() -> void
 Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse
+Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.CallbackUrl.get -> string!
+Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.CallbackUrl.set -> void
 Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.CanStoreSecret.get -> bool
 Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.CanStoreSecret.set -> void
 Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.ListIdentityProvidersResponse() -> void

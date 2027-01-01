@@ -25,12 +25,18 @@ builder.Services.AddPolhemExternalSignIn(options =>
     options.PublicBaseUrl = "https://erp.example.com";
 
     // Where a front end takes the one-time code.
-    options.ReturnUrls.Add("https://erp.example.com/operator/signed-in");
+    options.ReturnUrls.Add("https://erp.example.com/operator/sign-in");
 });
 
 var app = builder.Build();
 app.MapPolhemExternalSignIn();
 ```
+
+`/operator/sign-in` is the operator page of the Blazor Server shell, which takes the code itself. When that site runs on
+another host than the backend, this is still the backend's configuration, with the site's address in `ReturnUrls`.
+
+To develop without https, `PublicBaseUrl` can be `http://localhost:5300`, which providers accept as a redirect address. The
+return address must then be `http://127.0.0.1/operator/sign-in`, which matches any port, and the site is opened at `127.0.0.1`.
 
 Then:
 
@@ -39,10 +45,11 @@ Then:
 2. **Update the common database** with `db upgrade`, which creates `st_identity_provider` and `st_operator_identity`. An existing
    deployment also adds both tables to its `DbCategorySettings.xml`.
 3. **Register an application at the provider** as a web application, with `{PublicBaseUrl}/auth/external/callback` as its
-   redirect address. The provider must return an ID token.
-4. **Add the provider** as a signed-in operator with `SaveIdentityProvider`: an id, a name, the address, the client id and the
-   client secret. The address of Microsoft Entra ID is that of one organization,
-   `https://login.microsoftonline.com/{tenant id}/v2.0`; the shared addresses such as `common` are refused.
+   redirect address, which the console's **Sign-in providers** page shows. The provider must return an ID token.
+4. **Add the provider** on that page, or with `SaveIdentityProvider`, as a signed-in operator: an id, a name, the address, the
+   client id and the client secret. Microsoft Entra ID is set up for one organization: the page asks for its directory
+   (tenant) ID, and the address is `https://login.microsoftonline.com/{directory id}/v2.0`. The shared addresses such as
+   `common` are refused.
 
 ## Calling It From a Front End
 

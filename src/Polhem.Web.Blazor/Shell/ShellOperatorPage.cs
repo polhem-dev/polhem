@@ -15,7 +15,10 @@ namespace Polhem.Web.Blazor.Shell
         /// <summary>The audit log of every company.</summary>
         AuditLog = 3,
 
-        /// <summary>The operator's own password.</summary>
-        ChangePassword = 4,
+        /// <summary>The identity providers the operators sign in with.</summary>
+        IdentityProviders = 4,
+
+        /// <summary>The operator's own password and linked identities.</summary>
+        Account = 5,
     }
 }

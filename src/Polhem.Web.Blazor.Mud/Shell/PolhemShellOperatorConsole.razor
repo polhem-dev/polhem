@@ -32,8 +32,16 @@
             case ShellOperatorPage.AuditLog:
                 <PolhemShellAuditLog IsNarrow="IsNarrow" />
                 break;
+            case ShellOperatorPage.IdentityProviders:
+                <PolhemShellIdentityProviders IsNarrow="IsNarrow" />
+                break;
             default:
-                <PolhemShellChangePassword />
+                <section class="polhem-operator-account">
+                    <h2 class="polhem-operator__heading">@PolhemShellText.Get(PolhemShellText.OperatorChangePassword)</h2>
+                    <PolhemShellChangePassword />
+                    <h2 class="polhem-operator__heading">@PolhemShellText.Get(PolhemShellText.OperatorIdentities)</h2>
+                    <PolhemShellOperatorIdentities IsNarrow="IsNarrow" />
+                </section>
                 break;
         }
     </CascadingValue>

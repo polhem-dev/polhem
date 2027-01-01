@@ -36,6 +36,7 @@ namespace Polhem.Hosting.ExternalSignIn.UnitTests
 
             var response = await host.SignInAsync();
 
+            Assert.Equal("https://erp.example.com/auth/external/callback", host.Service.CallbackUrl);
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             Assert.StartsWith(SignInHost.ReturnUrl + "?code=", response.Headers.Location!.ToString(), StringComparison.Ordinal);
             Assert.True(response.Headers.CacheControl!.NoStore);
