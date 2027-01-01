@@ -1,4 +1,4 @@
-<!-- source: en/api/api-method-reference.md blob: afc1262997271135a92c4b7a017bf69eb7da5974 -->
+<!-- source: en/api/api-method-reference.md blob: 9474844adcc4455d721101d3f94fc864b4246ea7 -->
 # API 方法參考
 
 [English](../../en/api/api-method-reference.md) · [← 文件索引](../README.md)
@@ -44,13 +44,16 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 - `RenameTenant`
 - `ResetUserPassword`
 - `Save`
+- `SaveIdentityProvider`
 - `SetApiKeyEnabled`
 - `SetApiKeyExpiry`
 - `SetCompanyAccess`
 - `SetCompanyEnabled`
 - `SetCompanyTenant`
 - `SetGroupAccountEnabled`
+- `SetIdentityProviderEnabled`
 - `SetTenantHeadCompany`
+- `UnlinkOperatorIdentity`
 
 ### 命名慣例（Contract / Args / Result 可由 action 推導）
 
@@ -103,7 +106,18 @@ polhem-connector-js 不寫 frame，所以開關開啟時，以它建構的瀏覽
 | `ChangePassword` | Encoded | Authenticated | 先檢查目前的密碼，再變更已登入公司帳號自己的密碼，並結束該帳號的其他 session，呼叫的這一個保持登入。目前密碼輸入錯誤另有自己的鎖定計數。維運人員的 session 會被拒絕。API 用戶端有 session 金鑰時一律加密這個呼叫；WebAssembly 用戶端沒有金鑰，與登入一樣靠 HTTPS 保護。 |
 | `AddOperator` | LocalOnly | Authenticated | 建立部署維運帳號；由主機的 `db operator add` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
 | `DisableOperator` | LocalOnly | Authenticated | 停用維運帳號並結束它的 session；由主機的 `db operator disable` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
-| `ResetOperatorPassword` | LocalOnly | Authenticated | 為維運帳號設定新密碼、啟用它並結束它的 session；由主機的 `db operator reset` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
+| `ResetOperatorPassword` | LocalOnly | Authenticated | 為維運帳號設定新密碼、啟用它、結束它的 session，並移除連結的外部身分；由主機的 `db operator reset` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
+| `ListSignInProviders` | Public | Anonymous | 回傳每個啟用中外部身分提供者的代號與名稱（登入頁在任何人登入前就要顯示），以及開始登入的網址。宿主沒有註冊外部登入時兩者皆為空（[維運人員的外部登入](../security/permission-authorization.md#維運人員的外部登入)）。 |
+| `OperatorExternalLogin` | Public | Anonymous | 兌換外部登入的一次性代碼。身分已連結維運帳號時，回傳與 `OperatorLogin` 相同的 session；尚未連結時不給 session，改回傳一張票券，交給 `LinkOperatorIdentity`。其他結果一律回同一個錯誤，實際原因記在登入日誌。 |
+| `LinkOperatorIdentity` | Public | Anonymous | 驗證維運帳號的代號與密碼後，把票券所代表的身分連結到該帳號，並登入。密碼錯誤會計入 `OperatorLogin` 的鎖定次數，票券在到期前仍可使用。 |
+| `ListOperatorIdentities` | Encrypted | Authenticated | 列出已登入維運人員所連結的外部身分。 |
+| `UnlinkOperatorIdentity` | Encrypted | Authenticated | 驗證目前密碼後，移除已登入維運人員的一個外部身分，並結束該維運人員的其他 session；發出呼叫的 session 維持登入。 |
+| `GetOperatorIdentities` | LocalOnly | Authenticated | 列出某個維運帳號的外部身分；由主機的 `db operator identities` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
+| `UnlinkOperatorIdentities` | LocalOnly | Authenticated | 移除某個維運帳號的所有外部身分並結束它的 session；由主機的 `db operator unlink` 執行。用戶端需要維運人員的 session，且只能在行程內呼叫；遠端呼叫一律拒絕。 |
+| `ListIdentityProviders` | Encrypted | Authenticated | 列出外部身分提供者，含已停用的。只回報是否已設定用戶端密鑰，絕不回傳內容。僅限部署維運人員的 session。 |
+| `SaveIdentityProvider` | Encrypted | Authenticated | 新增或修改身分提供者。用戶端密鑰加密後儲存；留空表示沿用已儲存的密鑰，但變更位址時除外。已有身分連結時變更位址或用戶端代號，須由呼叫者確認後才會儲存。不會啟用或停用既有的提供者。僅限部署維運人員的 session。 |
+| `SetIdentityProviderEnabled` | Encrypted | Authenticated | 啟用或停用身分提供者。停用後無法再以它登入；既有的 session 繼續有效，連結也保留。僅限部署維運人員的 session。 |
+| `TestIdentityProvider` | Encrypted | Authenticated | 讀取提供者位址上的 discovery 文件，並比對其中的 issuer 與位址。不會送出用戶端代號或密鑰。僅限部署維運人員的 session。 |
 | `GetDefine` | Public | Authenticated | 以 XML 原樣回傳任一定義型別（選單則套用 session 租戶的覆寫）。遠端呼叫者只能讀取 client 渲染表單與選單所需的型別 —— `FormSchema`、`FormLayout`、`Language`、`MenuSettings`、`CurrencySettings`、`UnitSettings`；其餘型別遠端一律拒絕。行程內，公司的 session 只能讀取同一組型別；維運人員的 session 可讀取任何型別。 |
 | `SaveDefine` | LocalOnly | Authenticated | XML envelope 持久化定義資料；同時失效對應 cache slot。寫入定義屬部署期作業，遠端呼叫一律拒絕 —— 讀取請用 `GetDefine`。行程內需要維運人員的 session，公司的 session 會被拒絕。 |
 | `GetCustomizePluginSettings` | LocalOnly | Authenticated | 以 XML 讀回單一租戶的業務 plugin 綁定；該租戶沒有客製時回空字串。LocalOnly 的理由同 `SaveCustomizePluginSettings`。行程內需要維運人員的 session，公司的 session 會被拒絕。 |
@@ -196,13 +210,13 @@ change 軸採**清單 / 明細**二段式：`GetChangeLog` 只回輕量事件**�
 | 方法 | Log 表 | 記錄內容 |
 |------|--------|---------|
 | `System.Login` / `System.Logout` | `st_log_login` | 登入成功 / 失敗 / 鎖定 / 登出 |
-| `System.OperatorLogin` | `st_log_login` | 維運人員登入成功 / 失敗 / 鎖定，公司記為 `*` |
+| `System.OperatorLogin`、`System.OperatorExternalLogin`、`System.LinkOperatorIdentity` | `st_log_login` | 維運人員登入成功 / 失敗 / 鎖定，公司記為 `*` |
 | `System.CreateSession` | `st_log_login` | 發行工作階段時記 `ServiceSessionCreated`；本機呼叫因帶存取權杖，或帳號未列入清單、不存在或不得在該公司作業而被拒絕時，記 `LoginFailed`，來源為 `System.CreateSession`，並附原因。拒絕紀錄中的帳號是被要求的帳號；呼叫端所用的權杖由 `token_fingerprint` 識別 |
 | `Form.Save` | `st_log_change` | 資料異動（DataSet DiffGram 新舊值） |
 | `Form.Delete` | `st_log_change` | 刪除，含被刪記錄的 before-image |
 | `System.ChangePassword` | `st_log_change`、`st_log_login` | 變更本身，含登入代號、絕不含密碼，一律記錄並標為敏感；目前密碼錯誤時記 `LoginFailed` 或 `LockedOut` |
 | `System.ChangeOperatorPassword` | `st_log_change`、`st_log_login` | 變更本身，含維運帳號代號、絕不含密碼，以部署層操作記錄（見下一列）；目前密碼錯誤時記 `LoginFailed` 或 `LockedOut` |
-| `System` 的部署層操作：`CreateApiKey`、`SetApiKeyEnabled`、`SetApiKeyExpiry`、`AddCompany`、`RenameCompany`、`SetCompanyEnabled`、`AddTenant`、`RenameTenant`、`SetTenantHeadCompany`、`SetCompanyTenant`、`AddOperator`、`DisableOperator`、`ResetOperatorPassword`、`SaveCustomizePluginSettings` | `st_log_change` | 操作本身與它設定的值，絕不含密碼或 API 金鑰本身，並標為敏感。只要 `AuditLogOptions.Enabled` 開啟就記錄，`ChangeEnabled` 關閉時亦同 |
+| `System` 的部署層操作：`CreateApiKey`、`SetApiKeyEnabled`、`SetApiKeyExpiry`、`AddCompany`、`RenameCompany`、`SetCompanyEnabled`、`AddTenant`、`RenameTenant`、`SetTenantHeadCompany`、`SetCompanyTenant`、`AddOperator`、`DisableOperator`、`ResetOperatorPassword`、`LinkOperatorIdentity`、`UnlinkOperatorIdentity`、`UnlinkOperatorIdentities`、`SaveIdentityProvider`、`SetIdentityProviderEnabled`、`SaveCustomizePluginSettings` | `st_log_change` | 操作本身與它設定的值，絕不含密碼、API 金鑰本身或用戶端密鑰，並標為敏感。只要 `AuditLogOptions.Enabled` 開啟就記錄，`ChangeEnabled` 關閉時亦同 |
 | `User.ResetUserPassword` | `st_log_change` | 重設本身，含登入代號、絕不含密碼，一律記錄並標為敏感。`User` 表單的儲存以相同方式記錄 |
 | `User.SetCompanyAccess`、`User.SetGroupAccountEnabled` | `st_log_change` | 帳號每多或少一家可進入的公司各記一筆，停用或重新啟用記一筆，含登入代號。一律記錄並標為敏感 |
 | `Form.GetData` | `st_log_access` | 檢視記錄（誰看了哪筆） |

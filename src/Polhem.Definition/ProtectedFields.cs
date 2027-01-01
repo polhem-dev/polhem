@@ -38,11 +38,23 @@ namespace Polhem.Definition
         /// </summary>
         public const string Projection = "is_projection";
 
+        /// <summary>
+        /// The encrypted client secret on <c>st_identity_provider</c>. Written only by the operation that saves a provider,
+        /// which encrypts it.
+        /// </summary>
+        public const string ClientSecret = "client_secret";
+
         private static readonly HashSet<string> s_protected = new(StringComparer.OrdinalIgnoreCase)
         {
             $"st_user.{Password}",
             $"st_operator.{Password}",
             $"st_user.{Projection}",
+            $"st_identity_provider.{ClientSecret}",
+            // Whoever could write it would have the stored secret sent to an address of their own.
+            "st_identity_provider.issuer",
+            // Whoever could write these would link an identity of their own to an operator account.
+            "st_operator_identity.operator_rowid",
+            "st_operator_identity.identity_key",
         };
 
         /// <summary>

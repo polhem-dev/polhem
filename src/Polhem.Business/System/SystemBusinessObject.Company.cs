@@ -274,10 +274,11 @@ namespace Polhem.Business.System
         private void WriteCompanyAudit(string companyId, ChangeKind changeKind, string action, Func<string> changes)
             => WriteTableAudit(CompanyTableName, companyId, changeKind, action, changes);
 
-        private void WriteTableAudit(string tableName, string rowKey, ChangeKind changeKind, string action, Func<string> changes)
+        private void WriteTableAudit(string tableName, string rowKey, ChangeKind changeKind, string action, Func<string> changes,
+            (string UserId, string UserName)? actor = null)
         {
             if (!DeploymentAuditEnabled()) { return; }
-            WriteAuditBestEffort(action, rowKey, () => WriteDeploymentAudit(tableName, rowKey, changeKind, changes(), action));
+            WriteAuditBestEffort(action, rowKey, () => WriteDeploymentAudit(tableName, rowKey, changeKind, changes(), action, actor));
         }
     }
 }

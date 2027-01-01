@@ -103,6 +103,7 @@ dotnet add package Polhem.Db
 | [Polhem.Business](https://www.nuget.org/packages/Polhem.Business) | Core business logic (Business Object / BO) implementing use-case workflows. |
 | [Polhem.Api.Server](https://www.nuget.org/packages/Polhem.Api.Server) | The server side of the JSON-RPC API: dispatching calls to business objects, API key and authorization checks, method-level access control, and error mapping. |
 | [Polhem.Hosting](https://www.nuget.org/packages/Polhem.Hosting) | Composition root — `AddPolhemFramework` extension registering all backend services into any `IServiceCollection` (no ASP.NET Core dependency). Used by ASP.NET Core, WinForms, Console, and Worker Service hosts. |
+| [Polhem.Hosting.ExternalSignIn](https://www.nuget.org/packages/Polhem.Hosting.ExternalSignIn) | External sign-in of the deployment operators through OpenID Connect, for ASP.NET Core hosts. |
 
 ### Frontend
 

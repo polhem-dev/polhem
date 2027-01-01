@@ -359,6 +359,11 @@ namespace Polhem.Hosting.DependencyInjection
             // deployment authorization read to end a disabled operator's sessions.
             services.AddSingleton<IOperatorInfoService>(sp =>
                 new OperatorInfoService(sp.GetRequiredService<ICacheContainer>()));
+            // The external identity providers the operators may sign in with. Without an `IExternalSignInService`
+            // (Polhem.Hosting.ExternalSignIn) nothing offers them on a sign-in page.
+            services.AddSingleton<IIdentityProviderService>(sp =>
+                new IdentityProviderService(sp.GetRequiredService<ICacheContainer>()));
+            services.AddSingleton<IConfigSecretProtector>(new ConfigSecretProtector(keys.ConfigEncryptionKey));
             services.AddSingleton<IDeploymentAuthorizationService, DeploymentAuthorizationService>();
             // Built here, so an invalid entry stops the host while it registers its services.
             services.AddSingleton(new ServiceSessionAllowList(options.ServiceSessionAccounts));

@@ -105,6 +105,7 @@ namespace Polhem.ObjectCaching
             ApiKey = new ApiKeyCache(dataSource, CachePrefix);
             ApiKeyGate = new ApiKeyGateCache(dataSource, CachePrefix);
             OperatorInfo = new OperatorInfoCache(dataSource, CachePrefix);
+            IdentityProvider = new IdentityProviderCache(dataSource, CachePrefix);
         }
 
         /// <summary>
@@ -176,6 +177,9 @@ namespace Polhem.ObjectCaching
 
         /// <inheritdoc/>
         public OperatorInfoCache OperatorInfo { get; }
+
+        /// <inheritdoc/>
+        public IdentityProviderCache IdentityProvider { get; }
 
     }
 }

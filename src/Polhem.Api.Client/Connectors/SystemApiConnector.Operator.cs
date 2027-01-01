@@ -26,14 +26,7 @@ namespace Polhem.Api.Client.Connectors
         public virtual async Task<OperatorLoginResponse> OperatorLoginAsync(string operatorId, string password,
             CancellationToken cancellationToken = default)
         {
-            string publicKey = string.Empty;
-            string privateKey = string.Empty;
-            bool useRsaHandshake = !OperatingSystem.IsBrowser();
-            if (useRsaHandshake)
-            {
-                RsaCryptor.GenerateRsaKeyPair(out publicKey, out privateKey);
-            }
-
+            var (publicKey, privateKey) = CreateKeyExchange();
             var request = new OperatorLoginRequest()
             {
                 OperatorId = operatorId,
@@ -42,15 +35,26 @@ namespace Polhem.Api.Client.Connectors
             };
             var result = await ExecuteAsync<OperatorLoginResponse>(SystemActions.OperatorLogin, request, PayloadFormat.Encoded,
                 cancellationToken).ConfigureAwait(false);
-
-            byte[] sessionKey = [];
-            if (useRsaHandshake && !string.IsNullOrEmpty(result.ApiEncryptionKey))
-            {
-                sessionKey = Convert.FromBase64String(RsaCryptor.DecryptWithPrivateKey(result.ApiEncryptionKey, privateKey));
-            }
-
-            Client.Session.SignIn(new ApiSessionCredentials(result.AccessToken, sessionKey, result.TimeZone ?? string.Empty));
+            SignInOperator(result.AccessToken, result.ApiEncryptionKey, privateKey, result.TimeZone);
             return result;
+        }
+
+        /// <summary>
+        /// Creates the key pair a sign-in sends the public half of; both are empty in a browser, which has no RSA.
+        /// </summary>
+        private static (string PublicKey, string PrivateKey) CreateKeyExchange()
+        {
+            if (OperatingSystem.IsBrowser()) { return (string.Empty, string.Empty); }
+            RsaCryptor.GenerateRsaKeyPair(out string publicKey, out string privateKey);
+            return (publicKey, privateKey);
+        }
+
+        private void SignInOperator(Guid accessToken, string? encryptedKey, string privateKey, string? timeZone)
+        {
+            byte[] sessionKey = privateKey.Length > 0 && !string.IsNullOrEmpty(encryptedKey)
+                ? Convert.FromBase64String(RsaCryptor.DecryptWithPrivateKey(encryptedKey, privateKey))
+                : [];
+            Client.Session.SignIn(new ApiSessionCredentials(accessToken, sessionKey, timeZone ?? string.Empty));
         }
 
         /// <summary>

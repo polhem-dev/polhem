@@ -7,6 +7,8 @@
 				<TableItem TableName="st_tenant" DisplayName="租戶" />
 				<TableItem TableName="st_company" DisplayName="公司" />
 				<TableItem TableName="st_operator" DisplayName="維運帳號" />
+				<TableItem TableName="st_operator_identity" DisplayName="維運帳號外部身分" />
+				<TableItem TableName="st_identity_provider" DisplayName="身分提供者" />
 				<TableItem TableName="st_api_key" DisplayName="API 金鑰" />
 				<TableItem TableName="st_cache_notify" DisplayName="快取通知" />
 				<TableItem TableName="st_define" DisplayName="定義儲存" />

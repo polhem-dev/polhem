@@ -53,12 +53,15 @@ namespace Polhem.Hosting.UnitTests
                 var container = new CacheContainerService(new FileDefineStorage(paths), paths,
                     "other_" + Guid.NewGuid().ToString("N"), () => dataSource ?? fx.GetRequiredService<ICacheDataSourceProvider>());
                 Sessions = new SessionInfoService(container);
+                Providers = new IdentityProviderService(container);
                 _validator = new AccessTokenValidator(Sessions, new OperatorInfoService(container));
                 _poller = new CacheNotifyPollSession(databaseId, fx.GetRequiredService<ICacheNotifyReader>(), marginSeconds: 5);
                 _poller.Poll();
             }
 
             public SessionInfoService Sessions { get; }
+
+            public IdentityProviderService Providers { get; }
 
             public void Poll() => _poller.Poll();
 
@@ -84,6 +87,7 @@ namespace Polhem.Hosting.UnitTests
             }
 
             public OperatorInfo? GetOperatorInfo(Guid rowId) => inner.GetOperatorInfo(rowId);
+            public IdentityProviderSet GetIdentityProviders(string scope) => inner.GetIdentityProviders(scope);
             public CompanyInfo? GetCompanyInfo(string companyId) => inner.GetCompanyInfo(companyId);
             public CompanyRolePermissions? GetCompanyRolePermissions(string companyId) => inner.GetCompanyRolePermissions(companyId);
             public Polhem.Definition.Organization.DepartmentTree? GetDepartmentTree(string companyId) => inner.GetDepartmentTree(companyId);
@@ -312,6 +316,63 @@ namespace Polhem.Hosting.UnitTests
                 Assert.False(LocalAccepts(ended));
                 Assert.False(other.Accepts(ended));
             });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("An operator who unlinks an identity keeps the calling session on both servers and loses the others")]
+        public void UnlinkOperatorIdentity_OtherServer_KeepsCallingSession()
+        {
+            WithOperators((operatorId, _) =>
+            {
+                var factory = _fx.GetRequiredService<IRepositoryFactory>();
+                Guid rowId = factory.Create<IOperatorRepository>().FindById(operatorId)!.RowId;
+                var identities = factory.Create<IOperatorIdentityRepository>();
+                var link = identities.Link(rowId, "https://login.example.com", Guid.NewGuid().ToString("N"), "Pat");
+                try
+                {
+                    var other = new OtherServer(_fx, _commonId);
+                    Guid calling = SignIn(operatorId), ended = SignIn(operatorId);
+                    Assert.True(other.Accepts(calling));
+                    Assert.True(other.Accepts(ended));
+
+                    NewBo(calling).UnlinkOperatorIdentity(new UnlinkOperatorIdentityArgs { IdentityRowId = link.RowId, CurrentPassword = Password });
+
+                    Assert.False(LocalAccepts(ended));
+                    Assert.True(other.Accepts(ended));
+                    other.Poll();
+                    Assert.False(other.Accepts(ended));
+                    Assert.True(LocalAccepts(calling));
+                    Assert.True(other.Accepts(calling));
+                }
+                finally
+                {
+                    identities.UnlinkAll(rowId);
+                }
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A provider disabled on one server is disabled on the other after a poll")]
+        public void DisableIdentityProvider_OtherServer_SeesItAfterPoll()
+        {
+            var providers = _fx.GetRequiredService<IRepositoryFactory>().Create<IIdentityProviderRepository>();
+            string id = "s" + Guid.NewGuid().ToString("N")[..16];
+            try
+            {
+                providers.Insert(new IdentityProviderInfo { ProviderId = id, ProviderName = "Corp", Issuer = "https://login.example.com", ClientId = "c", ProtectedClientSecret = "enc:x", Enabled = true });
+                var other = new OtherServer(_fx, _commonId);
+                Assert.NotNull(other.Providers.Get(IdentityProviderSet.OperatorScope).FindEnabled(id));
+
+                NewBo(isLocalCall: true).SetIdentityProviderEnabled(new SetIdentityProviderEnabledArgs { ProviderId = id, Enabled = false });
+
+                Assert.NotNull(other.Providers.Get(IdentityProviderSet.OperatorScope).FindEnabled(id));
+                other.Poll();
+                Assert.Null(other.Providers.Get(IdentityProviderSet.OperatorScope).FindEnabled(id));
+            }
+            finally
+            {
+                _fx.NewDbAccess(_commonId).Execute(new DbCommandSpec(DbCommandKind.NonQuery, "DELETE FROM st_identity_provider WHERE sys_id = {0}", id));
+            }
         }
 
         [DbFact(DatabaseType.SQLServer)]

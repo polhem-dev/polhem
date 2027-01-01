@@ -1,4 +1,4 @@
-<!-- source: en/architecture/dependency-map.md blob: 65ec601cc2b7a039811fe3b03faf51ad90d89c12 -->
+<!-- source: en/architecture/dependency-map.md blob: 9a50fb2120c3b9a001f48ec873b2f6b3b2e87649 -->
 # 專案相依性全景圖
 
 [English](../../en/architecture/dependency-map.md) · [← 文件索引](../README.md)
@@ -24,7 +24,7 @@ graph BT
   subgraph ServerSide ["伺服端"]
     Backend["<b>資料與商業邏輯</b><br/>Db, Repository,<br/>Repository.Abstractions,<br/>Business, ObjectCaching"]
     ApiServer["<b>API 伺服端</b><br/>Api.Server"]
-    Composition["<b>組合根</b><br/>Hosting"]
+    Composition["<b>組合根</b><br/>Hosting,<br/>Hosting.ExternalSignIn"]
   end
   subgraph ClientSide ["用戶端"]
     ApiClient["<b>API 用戶端</b><br/>Api.Client"]
@@ -154,6 +154,7 @@ graph BT
 graph BT
   subgraph Composition ["組合根"]
     Hosting["Polhem.Hosting"]
+    ExternalSignIn["Polhem.Hosting.ExternalSignIn"]
   end
   Server["Polhem.Api.Server"]:::other
   Business["Polhem.Business"]:::other
@@ -168,6 +169,7 @@ graph BT
   Hosting --> Repo
   Hosting --> Caching
   Hosting --> Expressions
+  ExternalSignIn --> Business
 
   classDef other stroke-dasharray: 5 4
 ```
@@ -304,6 +306,7 @@ graph BT
 | Polhem.Business | Microsoft.Extensions.DependencyInjection.Abstractions 10.x、Microsoft.Extensions.Logging.Abstractions 10.x |
 | Polhem.Repository | Microsoft.Extensions.DependencyInjection.Abstractions 10.x |
 | Polhem.Hosting | Microsoft.Extensions.DependencyInjection.Abstractions 10.x、Microsoft.Extensions.Hosting.Abstractions 10.x、Microsoft.Extensions.Logging.Abstractions 10.x、Polhem.JsonRpc.Server、Polhem.JsonRpc.Payload.Server、Polhem.JsonRpc.Payload |
+| Polhem.Hosting.ExternalSignIn | `FrameworkReference: Microsoft.AspNetCore.App`、Polhem.OAuth2.AspNetCore 1.11.x |
 | Polhem.Web.Blazor | Microsoft.AspNetCore.Components.Web 10.x |
 | Polhem.Web.Blazor.Mud | MudBlazor 9.x |
 | Polhem.Web.Blazor.Server | `FrameworkReference: Microsoft.AspNetCore.App`、Polhem.JsonRpc.Payload |
@@ -348,6 +351,7 @@ graph BT
 - **Polhem.Definition** 為被依賴次數最多的專案，直接相依者見上方各區域的相依圖。
 - **Polhem.Api.Contracts** 是共用契約／抽象層，並非應用層級的 API 專案。雖名為「API」，但 `Polhem.Business` 與 `Polhem.Api.Core` 都相依於它（`Business → Contracts`、`Core → Contracts`），故其位置在兩者**之下** —— 圖上歸入**基礎**，而不和 API 專案放在一起。
 - **Polhem.Hosting** 為 composition root：將後端服務（`Polhem.Api.Server`、`Polhem.Business`、`Polhem.Db`、`Polhem.Repository`、`Polhem.ObjectCaching`）整合於一個 `IServiceCollection.AddPolhemFramework` 擴充入口，不依賴 ASP.NET Core。非 web 宿主（WinForms、Console、Worker Service）直接引用此套件。圖上自成**組合根**一區，不和 `Polhem.Api.Server` 同區：橫跨各層本就是組合根的職責，故「API 層不得直接引用 Repository 層」的限制不適用於它。真正適用的是**它本身不含資料存取** —— SQL 語句歸 `Polhem.Db` / `Polhem.Repository`，Hosting 只留 hosted service 外殼與 DI 接線。
+- **Polhem.Hosting.ExternalSignIn** 為 ASP.NET Core 宿主加上部署維運人員的外部登入。自成一個套件，`Polhem.Hosting` 才能維持不依賴 ASP.NET Core，不使用外部登入的宿主也不會帶入 OAuth2 套件。
 - **JSON-RPC 協定**來自 `Polhem.JsonRpc.*` 套件，它們對 Polhem 一無所知：`Polhem.Api.Server` 建在 `Polhem.JsonRpc.Server` 上，`Polhem.Api.Client` 建在 `Polhem.JsonRpc.Client` 上（經由 `Polhem.JsonRpc.Payload.Client`，以其 `PayloadConnector` 封裝每次呼叫），ASP.NET Core 宿主另加 `Polhem.JsonRpc.AspNetCore` 提供 `POST /api` 端點。相依只走這個方向。見 [ADR-049](../../../maintainers/adr/adr-049-jsonrpc-packages-in-1-2.md)（英文）。
 - **Polhem.Api.Core** 是前後端共用的 wire 層：請求與回應訊息、payload codec、壓縮與加密，以及錯誤契約，讓用戶端（`Polhem.Api.Client`）與伺服器端的序列化與加解密行為一致。它不含任何伺服器端的東西，並由 `POLHEM9001` 把關。**Polhem.Api.Server** 放伺服器端：dispatcher 的設定、存取與 payload 篩選器、API 金鑰與授權檢查，以及例外對應。同程序的用戶端透過 `AddPolhemFramework` 註冊的 `IInProcessTransportFactory` 呼叫 dispatcher，因此 `Polhem.Api.Client` 不帶任何伺服器端套件。`Polhem.Api.Server` 會讀取 `Polhem.Api.Core` 的 internal 成員，所以兩者必須是完全相同的版本。詳見 [adr-055](../../../maintainers/adr/adr-055-api-core-split-from-server.md)。
 - **前端與後端共用三個基礎組件**：`Polhem.Core`、`Polhem.Definition` 與 `Polhem.Api.Contracts`。它們不放只屬於單一端的東西；前端只透過 `Polhem.Api.Contracts` 的契約接觸後端（表單是 `IFormApiConnector` 與 `IFormApiConnectorFactory`），傳輸層（`Polhem.Api.Core`、`Polhem.Api.Client`）不在前端的相依閉包內。見 [adr-054](../../../maintainers/adr/adr-054-front-end-decoupled-from-api-client.md)（英文）。

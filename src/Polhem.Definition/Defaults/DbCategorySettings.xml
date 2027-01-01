@@ -7,6 +7,8 @@
 				<TableItem TableName="st_tenant" DisplayName="Tenant" />
 				<TableItem TableName="st_company" DisplayName="Company" />
 				<TableItem TableName="st_operator" DisplayName="Operator" />
+				<TableItem TableName="st_operator_identity" DisplayName="Operator identity" />
+				<TableItem TableName="st_identity_provider" DisplayName="Identity provider" />
 				<TableItem TableName="st_api_key" DisplayName="API key" />
 				<TableItem TableName="st_cache_notify" DisplayName="Cache notification" />
 				<TableItem TableName="st_define" DisplayName="Define storage" />

@@ -93,3 +93,4 @@ understanding why the design is the way it is.
 | [070](adr-070-permission-models-bound-to-progids-at-run-time.md) | Functions join permission models at run time, the way users join roles | ✅ Accepted |
 | [071](adr-071-user-accounts-owned-by-a-company.md) | User accounts live in the company database, owned by one company, and a session belongs to one company | ✅ Accepted |
 | [072](adr-072-mudblazor-only-blazor-ui-package.md) | MudBlazor is the only Blazor UI package; the split into shared layer, UI package and host stays | ✅ Accepted |
+| [073](adr-073-external-sign-in-of-operators.md) | Operators can sign in through an OpenID Connect provider, relayed by the server and linked once with the password | ✅ Accepted |

@@ -59,7 +59,7 @@ call — but they live in the same process-wide `ICacheContainer` and are shared
 every session in exactly the same way, so the same prohibition applies. Reach
 them through the `ICacheContainer` slot or the service that wraps it
 (`ICompanyInfoService`, `IRolePermissionService`, `IDepartmentTreeService`,
-`IAuditRuleService`, `IApiKeyValidator`, `IOperatorInfoService`):
+`IAuditRuleService`, `IApiKeyValidator`, `IOperatorInfoService`, `IIdentityProviderService`):
 
 | Cached type | `ICacheContainer` slot | Cache key |
 |-------------|------------------------|-----------|
@@ -70,6 +70,7 @@ them through the `ICacheContainer` slot or the service that wraps it
 | `ApiKeyInfo` | `ApiKey` | key `sys_id` |
 | `ApiKeyGateState` | `ApiKeyGate` | `ApiKeyGateState.CacheKey` |
 | `OperatorInfo` | `OperatorInfo` | operator `sys_rowid` |
+| `IdentityProviderSet` | `IdentityProvider` | scope |
 
 `CompanyAuditRules` and `CompanyRolePermissions` enforce the rule structurally —
 they expose no setters and build their indexes once in the constructor, and

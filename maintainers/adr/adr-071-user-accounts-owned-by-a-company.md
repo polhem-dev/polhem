@@ -222,7 +222,8 @@ The release notes say so.
 
 ### 10. Deployment operators have their own accounts, which enter no company
 
-*Added 2026-12-21.*
+*Added 2026-12-21. Operators can also sign in through an external provider since
+[ADR-073](adr-073-external-sign-in-of-operators.md).*
 
 Deployment administrators sign in with operator accounts in common, `st_operator`, whose ids are unique across the
 deployment. An operator account and a company account never cross: `Login` does not accept an operator, and a separate

@@ -109,6 +109,17 @@ namespace Polhem.Api.Server.UnitTests
             { "SystemBusinessObject.RenameTenant", ("Encrypted", "Authenticated") },
             { "SystemBusinessObject.SetTenantHeadCompany", ("Encrypted", "Authenticated") },
             { "SystemBusinessObject.SetCompanyTenant", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.ListSignInProviders", ("Public", "Anonymous") },
+            { "SystemBusinessObject.OperatorExternalLogin", ("Public", "Anonymous") },
+            { "SystemBusinessObject.LinkOperatorIdentity", ("Public", "Anonymous") },
+            { "SystemBusinessObject.ListOperatorIdentities", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.UnlinkOperatorIdentity", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.ListIdentityProviders", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.SaveIdentityProvider", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.SetIdentityProviderEnabled", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.TestIdentityProvider", ("Encrypted", "Authenticated") },
+            { "SystemBusinessObject.GetOperatorIdentities", ("LocalOnly", "Authenticated") },
+            { "SystemBusinessObject.UnlinkOperatorIdentities", ("LocalOnly", "Authenticated") },
         };
 
         /// <summary>

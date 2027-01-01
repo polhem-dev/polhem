@@ -81,6 +81,10 @@ export type ComparisonOperator = 'Equal' | 'NotEqual' | 'GreaterThan' | 'Greater
 
 export type DefineType = 'SystemSettings' | 'DatabaseSettings' | 'DbCategorySettings' | 'ProgramSettings' | 'TableSchema' | 'FormSchema' | 'FormLayout' | 'Language' | 'PermissionModels' | 'CurrencySettings' | 'UnitSettings' | 'MenuSettings' | 'PluginSettings';
 
+export type IdentityProviderClientAuthentication = 'Automatic' | 'Post' | 'Basic';
+
+export type IdentityProviderKind = 'OpenIdConnect' | 'MicrosoftEntra' | 'Google';
+
 export type LogicalOperator = 'And' | 'Or';
 
 export type LoginEvent = 'LoginSucceeded' | 'LoginFailed' | 'LockedOut' | 'Logout' | 'ServiceSessionCreated';
@@ -570,6 +574,16 @@ export interface GetNewDataResponse {
   parameters?: Parameter[];
 }
 
+export interface GetOperatorIdentitiesRequest {
+  operatorId?: string;
+  parameters?: Parameter[];
+}
+
+export interface GetOperatorIdentitiesResponse {
+  identities?: OperatorIdentitySummary[];
+  parameters?: Parameter[];
+}
+
 export interface GetTopApiMethodsRequest {
   fromUtc?: string;
   parameters?: Parameter[];
@@ -596,6 +610,37 @@ export interface GroupAccountSummary {
   userName?: string;
 }
 
+export interface IdentityProviderSummary {
+  clientAuthentication?: IdentityProviderClientAuthentication;
+  clientId?: string;
+  enabled?: boolean;
+  hasClientSecret?: boolean;
+  issuer?: string;
+  kind?: IdentityProviderKind;
+  providerId?: string;
+  providerName?: string;
+}
+
+export interface LinkOperatorIdentityRequest {
+  clientPublicKey?: string;
+  codeVerifier?: string;
+  linkTicket?: string;
+  operatorId?: string;
+  parameters?: Parameter[];
+  password?: string;
+}
+
+export interface LinkOperatorIdentityResponse {
+  accessToken?: string;
+  apiEncryptionKey?: string;
+  culture?: string;
+  expiredAt?: string;
+  operatorId?: string;
+  operatorName?: string;
+  parameters?: Parameter[];
+  timeZone?: string;
+}
+
 export interface ListApiKeysRequest {
   parameters?: Parameter[];
 }
@@ -614,6 +659,35 @@ export interface ListCompaniesResponse {
   companies?: CompanySummary[];
   isMultiTenant?: boolean;
   parameters?: Parameter[];
+}
+
+export interface ListIdentityProvidersRequest {
+  parameters?: Parameter[];
+}
+
+export interface ListIdentityProvidersResponse {
+  canStoreSecret?: boolean;
+  parameters?: Parameter[];
+  providers?: IdentityProviderSummary[];
+}
+
+export interface ListOperatorIdentitiesRequest {
+  parameters?: Parameter[];
+}
+
+export interface ListOperatorIdentitiesResponse {
+  identities?: OperatorIdentitySummary[];
+  parameters?: Parameter[];
+}
+
+export interface ListSignInProvidersRequest {
+  parameters?: Parameter[];
+}
+
+export interface ListSignInProvidersResponse {
+  parameters?: Parameter[];
+  providers?: SignInProvider[];
+  startUrl?: string;
 }
 
 export interface ListTenantsRequest {
@@ -661,6 +735,35 @@ export interface LogoutResponse {
 export interface NumberFormatItem {
   decimals?: number;
   kind?: NumberKind;
+}
+
+export interface OperatorExternalLoginRequest {
+  clientPublicKey?: string;
+  code?: string;
+  codeVerifier?: string;
+  parameters?: Parameter[];
+  providerId?: string;
+}
+
+export interface OperatorExternalLoginResponse {
+  accessToken?: string;
+  apiEncryptionKey?: string;
+  culture?: string;
+  expiredAt?: string;
+  identityName?: string;
+  linkTicket?: string;
+  operatorId?: string;
+  operatorName?: string;
+  parameters?: Parameter[];
+  timeZone?: string;
+}
+
+export interface OperatorIdentitySummary {
+  displayName?: string;
+  issuer?: string;
+  lastLoginAt?: string;
+  linkedAt?: string;
+  rowId?: string;
 }
 
 export interface OperatorLoginRequest {
@@ -785,6 +888,26 @@ export interface SaveDefineResponse {
   parameters?: Parameter[];
 }
 
+export interface SaveIdentityProviderRequest {
+  clientAuthentication?: IdentityProviderClientAuthentication;
+  clientId?: string;
+  clientSecret?: string;
+  confirmIdentityImpact?: boolean;
+  enabled?: boolean;
+  isNew?: boolean;
+  issuer?: string;
+  kind?: IdentityProviderKind;
+  parameters?: Parameter[];
+  providerId?: string;
+  providerName?: string;
+}
+
+export interface SaveIdentityProviderResponse {
+  affectedIdentityCount?: number;
+  parameters?: Parameter[];
+  saved?: boolean;
+}
+
 export interface SaveRequest {
   dataSet?: DataSet;
   parameters?: Parameter[];
@@ -884,6 +1007,16 @@ export interface SetGroupAccountEnabledResponse {
   parameters?: Parameter[];
 }
 
+export interface SetIdentityProviderEnabledRequest {
+  enabled?: boolean;
+  parameters?: Parameter[];
+  providerId?: string;
+}
+
+export interface SetIdentityProviderEnabledResponse {
+  parameters?: Parameter[];
+}
+
 export interface SetTenantHeadCompanyRequest {
   headCompanyId?: string;
   parameters?: Parameter[];
@@ -892,6 +1025,11 @@ export interface SetTenantHeadCompanyRequest {
 
 export interface SetTenantHeadCompanyResponse {
   parameters?: Parameter[];
+}
+
+export interface SignInProvider {
+  providerId?: string;
+  providerName?: string;
 }
 
 export interface SortField {
@@ -904,4 +1042,36 @@ export interface TenantSummary {
   headCompanyId?: string;
   tenantId?: string;
   tenantName?: string;
+}
+
+export interface TestIdentityProviderRequest {
+  issuer?: string;
+  kind?: IdentityProviderKind;
+  parameters?: Parameter[];
+}
+
+export interface TestIdentityProviderResponse {
+  errorMessage?: string;
+  parameters?: Parameter[];
+  succeeded?: boolean;
+}
+
+export interface UnlinkOperatorIdentitiesRequest {
+  operatorId?: string;
+  parameters?: Parameter[];
+}
+
+export interface UnlinkOperatorIdentitiesResponse {
+  parameters?: Parameter[];
+  unlinkedCount?: number;
+}
+
+export interface UnlinkOperatorIdentityRequest {
+  currentPassword?: string;
+  identityRowId?: string;
+  parameters?: Parameter[];
+}
+
+export interface UnlinkOperatorIdentityResponse {
+  parameters?: Parameter[];
 }

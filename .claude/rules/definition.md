@@ -17,7 +17,7 @@ is shared**, regardless of where the data is loaded from, so it applies to both 
 | Kind | Load path | Invalidation path |
 |------|---------|---------|
 | **Definition file cache** (FormSchema, FormLayout, each `*Settings`…) | `IDefineAccess.GetX(...)` | `IDefineAccess.SaveX(...)` |
-| **Database-dependent cache** (CompanyInfo, CompanyRolePermissions, DepartmentTree, CompanyAuditRules, ApiKeyInfo, ApiKeyGateState, OperatorInfo) | `ICacheDataSourceProvider` | Shared cache-notify table (**no** `SaveX`) |
+| **Database-dependent cache** (CompanyInfo, CompanyRolePermissions, DepartmentTree, CompanyAuditRules, ApiKeyInfo, ApiKeyGateState, OperatorInfo, IdentityProviderSet) | `ICacheDataSourceProvider` | Shared cache-notify table (**no** `SaveX`) |
 
 `SessionInfo` is the exception (it is per-session by nature; the cache key is the access token). The only in-place
 mutation of a cached value is `CacheDefineAccess.GetDatabaseSettings`, which decrypts passwords on the cached

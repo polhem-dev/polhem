@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TableSchema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" TableName="st_operator_identity" DisplayName="Operator Identity">
+	<Fields>
+		<DbField FieldName="sys_no" Caption="Sequence No." DbType="AutoIncrement" />
+		<DbField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" />
+		<DbField FieldName="operator_rowid" Caption="Operator Row Id" DbType="Guid" />
+		<DbField FieldName="issuer" Caption="Issuer" DbType="String" Length="300" />
+		<DbField FieldName="subject" Caption="Subject" DbType="String" Length="255" />
+		<DbField FieldName="identity_key" Caption="Identity Key" DbType="String" Length="64" />
+		<DbField FieldName="display_name" Caption="Display Name" DbType="String" Length="100" />
+		<DbField FieldName="sys_insert_time" Caption="Linked At" DbType="DateTime" />
+		<DbField FieldName="last_login_time" Caption="Last Sign-in" DbType="DateTime" />
+	</Fields>
+	<Indexes>
+		<DbTableIndex Name="pk_{0}" Unique="true" PrimaryKey="true">
+			<IndexFields>
+				<IndexField FieldName="sys_no" />
+			</IndexFields>
+		</DbTableIndex>
+		<DbTableIndex Name="rx_{0}" Unique="true">
+			<IndexFields>
+				<IndexField FieldName="sys_rowid" />
+			</IndexFields>
+		</DbTableIndex>
+		<DbTableIndex Name="ux_{0}" Unique="true">
+			<IndexFields>
+				<IndexField FieldName="identity_key" />
+			</IndexFields>
+		</DbTableIndex>
+		<DbTableIndex Name="ix_{0}">
+			<IndexFields>
+				<IndexField FieldName="operator_rowid" />
+			</IndexFields>
+		</DbTableIndex>
+	</Indexes>
+</TableSchema>

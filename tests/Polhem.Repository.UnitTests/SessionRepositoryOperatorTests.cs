@@ -89,5 +89,45 @@ namespace Polhem.Repository.UnitTests
         [DisplayName("DeleteOperatorSessions removes only the seeds of that operator, except those with the kept stamp (Oracle)")]
         public void DeleteOperatorSessions_Oracle() => RunDelete(DatabaseType.Oracle);
 
+        private void RunDeleteOther(DatabaseType databaseType)
+        {
+            var repo = CreateRepo(databaseType);
+            var target = Guid.NewGuid();
+            SessionUser kept = CreateSeed(target), ended = CreateSeed(target), other = CreateSeed(Guid.NewGuid());
+            foreach (var seed in new[] { kept, ended, other }) { repo.InsertSession(seed); }
+            try
+            {
+                Assert.Equal(1, repo.DeleteOtherOperatorSessions(target, kept.AccessToken, _ => { }));
+
+                Assert.NotNull(repo.GetSession(kept.AccessToken));
+                Assert.Null(repo.GetSession(ended.AccessToken));
+                Assert.NotNull(repo.GetSession(other.AccessToken));
+                Assert.Equal(0, repo.DeleteOtherOperatorSessions(Guid.Empty, kept.AccessToken, _ => { }));
+            }
+            finally
+            {
+                foreach (var seed in new[] { kept, ended, other }) { repo.DeleteSession(seed.AccessToken); }
+            }
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("DeleteOtherOperatorSessions keeps the given session and other operators' sessions (SQL Server)")]
+        public void DeleteOtherOperatorSessions_SQLServer() => RunDeleteOther(DatabaseType.SQLServer);
+
+        [DbFact(DatabaseType.PostgreSQL)]
+        [DisplayName("DeleteOtherOperatorSessions keeps the given session and other operators' sessions (PostgreSQL)")]
+        public void DeleteOtherOperatorSessions_PostgreSQL() => RunDeleteOther(DatabaseType.PostgreSQL);
+
+        [DbFact(DatabaseType.SQLite)]
+        [DisplayName("DeleteOtherOperatorSessions keeps the given session and other operators' sessions (SQLite)")]
+        public void DeleteOtherOperatorSessions_SQLite() => RunDeleteOther(DatabaseType.SQLite);
+
+        [DbFact(DatabaseType.MySQL)]
+        [DisplayName("DeleteOtherOperatorSessions keeps the given session and other operators' sessions (MySQL)")]
+        public void DeleteOtherOperatorSessions_MySQL() => RunDeleteOther(DatabaseType.MySQL);
+
+        [DbFact(DatabaseType.Oracle)]
+        [DisplayName("DeleteOtherOperatorSessions keeps the given session and other operators' sessions (Oracle)")]
+        public void DeleteOtherOperatorSessions_Oracle() => RunDeleteOther(DatabaseType.Oracle);
     }
 }

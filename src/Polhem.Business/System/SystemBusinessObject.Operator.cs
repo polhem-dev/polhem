@@ -60,16 +60,44 @@ namespace Polhem.Business.System
         public virtual OperatorLoginResult OperatorLogin(OperatorLoginArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
+            var account = AuthenticateOperator(args.OperatorId, args.Password, OperatorLoginSource, out string sessionStamp);
+            var session = CreateOperatorSessionInfo(account, sessionStamp, s_defaultSessionLifetime);
+            WriteLoginAudit(LoginEvent.LoginSucceeded, session.UserId, OperatorInfo.CompanyPlaceholder,
+                OperatorInfo.CompanyPlaceholder, session.UserName, session.AccessToken, null, OperatorLoginSource);
+
+            return new OperatorLoginResult
+            {
+                AccessToken = session.AccessToken,
+                ExpiredAt = session.ExpiredAt,
+                ApiEncryptionKey = EncryptSessionKey(session, args.ClientPublicKey),
+                OperatorId = session.UserId,
+                OperatorName = session.UserName,
+                TimeZone = session.TimeZone,
+                Culture = session.Culture,
+            };
+        }
+
+        /// <summary>
+        /// Checks an operator's id and password, counting failures towards the lockout <see cref="OperatorLogin"/> describes.
+        /// </summary>
+        /// <param name="givenId">The operator id the caller gave.</param>
+        /// <param name="password">The password the caller gave.</param>
+        /// <param name="source">The action, for the sign-in log.</param>
+        /// <param name="sessionStamp">The stamp of the verified password.</param>
+        /// <returns>The enabled account.</returns>
+        /// <exception cref="UserMessageException">The credentials are not accepted, or the account is locked.</exception>
+        private OperatorRow AuthenticateOperator(string? givenId, string? password, string source, out string sessionStamp)
+        {
             const string scope = OperatorInfo.CompanyPlaceholder;
-            string operatorId = args.OperatorId ?? string.Empty;
+            string operatorId = givenId ?? string.Empty;
 
             // IMPORTANT: as in Login, an oversized id is refused before the tracker keeps it as a key and before the
             // audit queues it whole.
             if (!WithinCharacters(operatorId, OperatorInfo.OperatorIdMaxLength)
-                || !WithinCharacters(args.Password, PasswordPolicy.MaxLength))
+                || !WithinCharacters(password, PasswordPolicy.MaxLength))
             {
                 WriteLoginAudit(LoginEvent.LoginFailed, Truncate(operatorId, OperatorInfo.OperatorIdMaxLength), scope, scope,
-                    null, null, "Credentials not accepted.", OperatorLoginSource);
+                    null, null, "Credentials not accepted.", source);
                 throw new UserMessageException(PolhemMessages.LoginInvalidCredentials, "Invalid username or password.");
             }
 
@@ -77,7 +105,7 @@ namespace Polhem.Business.System
             if (attempt is null)
             {
                 WriteLoginAudit(LoginEvent.LockedOut, operatorId, scope, scope, null, null, "Account temporarily locked.",
-                    OperatorLoginSource);
+                    source);
                 throw new UserMessageException(PolhemMessages.LoginAccountLocked,
                     "Account is temporarily locked due to too many failed login attempts. Please try again later.");
             }
@@ -93,36 +121,22 @@ namespace Polhem.Business.System
             }
             // A disabled account verifies against the decoy, so it costs what a wrong password costs.
             var candidate = account is { Enabled: true } ? account.RowId : Guid.Empty;
-            var sessionInfo = repository.VerifyPassword(candidate, args.Password ?? string.Empty, out string sessionStamp)
-                ? CreateOperatorSessionInfo(account!, sessionStamp, s_defaultSessionLifetime)
-                : null;
-            if (sessionInfo is null)
+            if (!repository.VerifyPassword(candidate, password ?? string.Empty, out sessionStamp))
             {
                 attempt.RecordFailure();
                 WriteLoginAudit(LoginEvent.LoginFailed, operatorId, scope, scope, null, null,
-                    "Invalid username or password.", OperatorLoginSource);
+                    "Invalid username or password.", source);
                 throw new UserMessageException(PolhemMessages.LoginInvalidCredentials, "Invalid username or password.");
             }
 
             attempt.Succeed();
-            WriteLoginAudit(LoginEvent.LoginSucceeded, sessionInfo.UserId, scope, scope, sessionInfo.UserName,
-                sessionInfo.AccessToken, null, OperatorLoginSource);
-
-            string encryptedKey = StringUtilities.IsNotEmpty(args.ClientPublicKey)
-                ? RsaCryptor.EncryptWithPublicKey(Convert.ToBase64String(sessionInfo.ApiEncryptionKey), args.ClientPublicKey)
-                : string.Empty;
-
-            return new OperatorLoginResult
-            {
-                AccessToken = sessionInfo.AccessToken,
-                ExpiredAt = sessionInfo.ExpiredAt,
-                ApiEncryptionKey = encryptedKey,
-                OperatorId = sessionInfo.UserId,
-                OperatorName = sessionInfo.UserName,
-                TimeZone = sessionInfo.TimeZone,
-                Culture = sessionInfo.Culture,
-            };
+            return account!;
         }
+
+        private static string EncryptSessionKey(SessionInfo session, string? clientPublicKey)
+            => StringUtilities.IsNotEmpty(clientPublicKey)
+                ? RsaCryptor.EncryptWithPublicKey(Convert.ToBase64String(session.ApiEncryptionKey), clientPublicKey!)
+                : string.Empty;
 
         /// <summary>
         /// Changes the signed-in operator's own password.
@@ -147,38 +161,11 @@ namespace Polhem.Business.System
         public virtual ChangeOperatorPasswordResult ChangeOperatorPassword(ChangeOperatorPasswordArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
-            RequireLiveSession();
-            var session = SessionInfoService.Get(AccessToken);
-            if (session is not { IsOperator: true })
-            {
-                throw new UserMessageException(PolhemMessages.OperatorSessionRequired,
-                    "This operation is only available to a signed-in operator.");
-            }
+            var session = RequireOperatorSession();
             PasswordPolicy.Require(args.NewPassword);
 
-            const string scope = OperatorInfo.CompanyPlaceholder;
-            // Longer than any operator id, so it is never the key a sign-in counts under.
-            string trackerId = "password:" + session.OperatorRowId.ToString();
-            using var attempt = LoginAttempt.TryBegin(Services.GetService<ILoginAttemptTracker>(), scope, trackerId);
-            if (attempt is null)
-            {
-                WriteLoginAudit(LoginEvent.LockedOut, session.UserId, scope, scope, session.UserName, AccessToken,
-                    "Password change temporarily locked.", ChangeOperatorPasswordSource);
-                throw new UserMessageException(PolhemMessages.LoginAccountLocked,
-                    "Account is temporarily locked due to too many failed login attempts. Please try again later.");
-            }
-
-            var repository = OperatorRepository;
-            string verifiedStamp = string.Empty;
-            if (!WithinCharacters(args.CurrentPassword, PasswordPolicy.MaxLength)
-                || !repository.VerifyPassword(session.OperatorRowId, args.CurrentPassword ?? string.Empty, out verifiedStamp))
-            {
-                attempt.RecordFailure();
-                WriteLoginAudit(LoginEvent.LoginFailed, session.UserId, scope, scope, session.UserName, AccessToken,
-                    "The current password is incorrect.", ChangeOperatorPasswordSource);
-                throw new UserMessageException(PolhemMessages.PasswordIncorrect, "The current password is incorrect.");
-            }
-            string newStamp = repository.ChangePassword(CreateOperatorSeed(session), verifiedStamp,
+            string verifiedStamp = VerifyCurrentPassword(session, args.CurrentPassword, ChangeOperatorPasswordSource);
+            string newStamp = OperatorRepository.ChangePassword(CreateOperatorSeed(session), verifiedStamp,
                 PasswordHasher.HashPassword(args.NewPassword));
             if (newStamp.Length == 0)
             {
@@ -191,10 +178,57 @@ namespace Polhem.Business.System
             // that signed out meanwhile. It comes before the cached account is dropped, so this node does not find the
             // session outdated in between.
             session.OperatorStamp = newStamp;
-            attempt.Succeed();
             WriteOperatorAudit(session.UserId, SystemActions.ChangeOperatorPassword, ChangeKind.Update, null, null);
             EndOperatorSessions(session.OperatorRowId, verifiedStamp);
             return new ChangeOperatorPasswordResult();
+        }
+
+        /// <summary>
+        /// Gets the session of the call, which must be an operator's.
+        /// </summary>
+        /// <exception cref="UserMessageException">The session is not an operator's.</exception>
+        private SessionInfo RequireOperatorSession()
+        {
+            RequireLiveSession();
+            return SessionInfoService.Get(AccessToken) is { IsOperator: true } session
+                ? session
+                : throw new UserMessageException(PolhemMessages.OperatorSessionRequired,
+                    "This operation is only available to a signed-in operator.");
+        }
+
+        /// <summary>
+        /// Checks the signed-in operator's current password, counting failures towards a lockout of its own.
+        /// </summary>
+        /// <param name="session">The operator's session.</param>
+        /// <param name="password">The password the caller gave.</param>
+        /// <param name="source">The action, for the sign-in log.</param>
+        /// <returns>The stamp of the verified password.</returns>
+        /// <exception cref="UserMessageException">The password is wrong, or was given wrongly too often.</exception>
+        private string VerifyCurrentPassword(SessionInfo session, string? password, string source)
+        {
+            const string scope = OperatorInfo.CompanyPlaceholder;
+            // Longer than any operator id, so it is never the key a sign-in counts under.
+            string trackerId = "password:" + session.OperatorRowId.ToString();
+            using var attempt = LoginAttempt.TryBegin(Services.GetService<ILoginAttemptTracker>(), scope, trackerId);
+            if (attempt is null)
+            {
+                WriteLoginAudit(LoginEvent.LockedOut, session.UserId, scope, scope, session.UserName, AccessToken,
+                    "Password check temporarily locked.", source);
+                throw new UserMessageException(PolhemMessages.LoginAccountLocked,
+                    "Account is temporarily locked due to too many failed login attempts. Please try again later.");
+            }
+
+            string verifiedStamp = string.Empty;
+            if (!WithinCharacters(password, PasswordPolicy.MaxLength)
+                || !OperatorRepository.VerifyPassword(session.OperatorRowId, password ?? string.Empty, out verifiedStamp))
+            {
+                attempt.RecordFailure();
+                WriteLoginAudit(LoginEvent.LoginFailed, session.UserId, scope, scope, session.UserName, AccessToken,
+                    "The current password is incorrect.", source);
+                throw new UserMessageException(PolhemMessages.PasswordIncorrect, "The current password is incorrect.");
+            }
+            attempt.Succeed();
+            return verifiedStamp;
         }
 
         /// <summary>
@@ -271,6 +305,9 @@ namespace Polhem.Business.System
         /// <see cref="ChangeOperatorPassword"/> keeps that one. An in-process client needs the session of
         /// an operator, as in <see cref="AddOperator"/>.
         /// <para>
+        /// The external identities linked to the account are unlinked: whoever knew the old password may have linked one.
+        /// </para>
+        /// <para>
         /// Failed sign-ins are counted in memory by each process, so a command run in a process of its own does not clear
         /// a lockout on the running server; that one lapses by itself (<see cref="ILoginAttemptTracker"/>).
         /// </para>
@@ -294,6 +331,8 @@ namespace Polhem.Business.System
 
             WriteOperatorAudit(operatorId, SystemActions.ResetOperatorPassword, ChangeKind.Update, "enabled", true);
             Services.GetService<ILoginAttemptTracker>()?.Reset(OperatorInfo.CompanyPlaceholder, operatorId);
+            // After the new password is stored, for the reason `RequireUnchangedAccount` gives.
+            if (HasOperatorIdentityTable) { UnlinkAllIdentities(rowId, operatorId, SystemActions.ResetOperatorPassword); }
             EndOperatorSessions(rowId, string.Empty);
             return new ResetOperatorPasswordResult();
         }

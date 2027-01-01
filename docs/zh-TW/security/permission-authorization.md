@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: 8ab2ccdf10ecf1d0c6c6081da210e208f72185c0 -->
+<!-- source: en/security/permission-authorization.md blob: b4107e0c72ec8488a6a92c323443759d00301c59 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -410,6 +410,23 @@ UserContext.SignOut();                                // 讓 circuit 的 client 
 
 維運帳號只能在主機上建立、停用與重設密碼，透過 `LocalOnly` 方法 `AddOperator`、`DisableOperator` 與 `ResetOperatorPassword`，由主機的 `db operator` 指令呼叫（見[初始化新部署](../database/database-settings-guide.md#7-初始化新部署)）。設定新密碼也會重新啟用帳號。該指令自行建立 business object，不經過 API，所以不需要 session：能執行主機的人就是受信任的。在行程內呼叫它們的用戶端（例如自行載入後端的前端）則和任何 `Authenticated` 方法一樣，必須有仍有效的維運 session：尚未登入的訪客、已登出的使用者與公司的 session 都會被拒絕，而遠端呼叫不論帶什麼都會被拒絕。維運人員以這種方式停用自己的帳號或重設自己的密碼時，發出呼叫的那個 session 也會結束。維運人員可遠端以 `ChangeOperatorPassword` 變更自己的密碼，變更後會結束自己的其他 session，保留發出呼叫的這一個。這個呼叫需要加密的 payload，在瀏覽器內執行的用戶端（WebAssembly）無法送出，所以伺服端在那裡會拒絕，API 金鑰方法也一樣。維運帳號的登入失敗另有自己的鎖定計數，由各行程保存在記憶體中：`db operator reset` 在自己的行程執行，不會清除執行中伺服端的鎖定，請等它自行解除。此外，維運人員的稽核紀錄以 `*` 作為公司。部署的第一把 API 金鑰同樣由維運人員發行，見第 11 節。
 
+### 維運人員的外部登入
+
+維運人員也可以透過 OpenID Connect 提供者登入，例如 Microsoft Entra ID。宿主加入 `Polhem.Hosting.ExternalSignIn`
+套件，設定方式見它的 [README](../../../src/Polhem.Hosting.ExternalSignIn/README.zh-TW.md)；提供者由維運人員在系統執行中維護。
+
+- **由伺服器與提供者溝通。** 瀏覽器回到伺服器，伺服器驗證身分後交給前端一次性代碼，前端再以 `OperatorExternalLogin`
+  換成 session。提供者的 token 與用戶端密鑰都不會離開伺服器。
+- **身分以密碼連結一次。** 某個身分第一次登入時不會取得 session，維運人員要輸入既有帳號的代號與密碼，才會把兩者連結。
+  外部登入絕不建立帳號，也絕不以電子郵件地址或姓名決定身分屬於哪個帳號。
+- **密碼仍然可用**，所以提供者無法連線時不會把任何人擋在外面。
+- **在提供者端停用帳號，不會停用這裡的帳號。** 它只擋下一次外部登入，既有 session 繼續有效，維運人員的密碼也仍可登入。
+  請同時以 `db operator disable` 停用維運帳號。
+- **變更密碼會保留連結，重設密碼會移除連結。** 知道維運人員密碼的人可能已連結自己的身分，所以密碼外洩後要檢查已連結的
+  身分，或在主機以 `db operator reset` 重設密碼。
+- **解除連結會結束該維運人員的其他 session。** 維運人員解除自己的身分；主機以 `db operator unlink` 移除某個帳號的所有身分。
+- **只涵蓋維運人員的提供者。** 公司帳號照舊以 `Login` 登入。
+
 ## 11. 部署層授權涵蓋哪些作業
 
 `DeploymentAction` 刻意維持極小，只列框架本身執行的動作：
@@ -421,6 +438,7 @@ UserContext.SignOut();                                // 讓 circuit 的 client 
 | `ReadCrossCompanyLog` | `AuditLogBusinessObject.GetCrossCompanyLoginLog`、`GetCrossCompanyApiAnomalyLog`、`GetAuditCompanies` —— 所有公司的登入日誌與 API 異常日誌，以及供篩選用的公司清單。資料異動與資料檢視日誌含有公司自己的業務資料，沒有對應的跨公司查詢，所以維運人員無法讀取。API 異常含例外的訊息，可能引用失敗的那次呼叫裡的值 |
 | `ManageOperator` | `SystemBusinessObject.AddOperator`、`DisableOperator`、`ResetOperatorPassword` —— 建立、停用與重設維運帳號，只能在行程內呼叫 |
 | `ManageCompany` | `SystemBusinessObject.ListCompanies`、`AddCompany`、`RenameCompany`、`SetCompanyEnabled`、`ListTenants`、`AddTenant`、`RenameTenant`、`SetTenantHeadCompany`、`SetCompanyTenant` —— 列出公司、新增公司及其第一位管理員、改名，以及啟用／停用；並管理[租戶](../database/database-settings-guide.md#56-租戶與公司集團)、租戶的總公司，以及公司屬於哪個租戶。停用公司會拒絕它的登入，並結束它的所有 session。即使 host 換掉 `IDeploymentAuthorizationService`，這些方法仍只接受維運人員的 session |
+| `ManageIdentityProvider` | `SystemBusinessObject.ListIdentityProviders`、`SaveIdentityProvider`、`SetIdentityProviderEnabled`、`TestIdentityProvider` —— 維運人員登入所用的外部身分提供者。即使 host 換掉 `IDeploymentAuthorizationService`，這些方法仍只接受維運人員的 session |
 | `ManageDefinition` | `SystemBusinessObject.SaveDefine`、`GetCustomizePluginSettings`、`SaveCustomizePluginSettings`，以及用 `GetDefine` 讀取不提供給 client 的型別（例如伺服器設定與權限模型） —— 只能在行程內呼叫；`GetDefine` 例外，client 繪製畫面所需的型別提供給所有已登入的呼叫者 |
 | `ManageDatabase` | `SystemBusinessObject.ExecFunc` 的系統函式 `UpgradeTableSchema` 與 `TestConnection` —— 只能在行程內呼叫 |
 

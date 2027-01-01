@@ -1,4 +1,4 @@
-<!-- source: en/architecture/development-constraints.md blob: 6a4ee967668a3cac0dd9a33a302fcaa0830e5c93 -->
+<!-- source: en/architecture/development-constraints.md blob: af9aa968b21056cf1a8374a0a33f9801e57aec3a -->
 # 開發限制與反模式
 
 [English](../../en/architecture/development-constraints.md) · [← 文件索引](../README.md)
@@ -58,7 +58,7 @@ cache-notify 表（而非 `SaveX` 呼叫）—— 但它們同樣存在於 proce
 `ICacheContainer`、同樣被所有 session 共用，所以同一條禁令一體適用。取用管道
 是 `ICacheContainer` slot 或包裝它的服務（`ICompanyInfoService`、
 `IRolePermissionService`、`IDepartmentTreeService`、`IAuditRuleService`、
-`IApiKeyValidator`、`IOperatorInfoService`）：
+`IApiKeyValidator`、`IOperatorInfoService`、`IIdentityProviderService`）：
 
 | 快取型別 | `ICacheContainer` slot | cache key |
 |---------|------------------------|-----------|
@@ -69,6 +69,7 @@ cache-notify 表（而非 `SaveX` 呼叫）—— 但它們同樣存在於 proce
 | `ApiKeyInfo` | `ApiKey` | 金鑰 `sys_id` |
 | `ApiKeyGateState` | `ApiKeyGate` | `ApiKeyGateState.CacheKey` |
 | `OperatorInfo` | `OperatorInfo` | 維運帳號 `sys_rowid` |
+| `IdentityProviderSet` | `IdentityProvider` | 範圍 |
 
 其中 `CompanyAuditRules` 與 `CompanyRolePermissions` 由結構本身保證 —— 不公開
 任何 setter，索引在建構子內一次建好；`OperatorInfo` 的每個值都在建構子內傳入。其餘的使用 init-only 屬性，建構後無法

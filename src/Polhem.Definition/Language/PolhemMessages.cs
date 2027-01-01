@@ -33,6 +33,31 @@ namespace Polhem.Definition.Language
 
         /// <summary>The operation is open to a signed-in deployment operator only.</summary>
         public const string OperatorSessionRequired = Namespace + ".Operator.SessionRequired";
+        /// <summary>An external sign-in was not accepted; the reason is in the sign-in log only.</summary>
+        public const string ExternalSignInRefused = Namespace + ".ExternalSignIn.Refused";
+        /// <summary>The request to link an external identity is no longer valid.</summary>
+        public const string ExternalSignInLinkExpired = Namespace + ".ExternalSignIn.LinkExpired";
+        /// <summary>The operator has no such linked identity.</summary>
+        public const string OperatorIdentityNotFound = Namespace + ".OperatorIdentity.NotFound";
+        /// <summary>A new identity provider's id is not acceptable; argument 0 is the maximum length.</summary>
+        public const string IdentityProviderInvalidId = Namespace + ".IdentityProvider.InvalidId";
+        /// <summary>An identity provider's name is blank or too long; argument 0 is the maximum length.</summary>
+        public const string IdentityProviderNameInvalid = Namespace + ".IdentityProvider.NameInvalid";
+        /// <summary>The address is not acceptable for the kind of identity provider.</summary>
+        public const string IdentityProviderIssuerInvalid = Namespace + ".IdentityProvider.IssuerInvalid";
+        /// <summary>A client id is blank or too long; argument 0 is the maximum length.</summary>
+        public const string IdentityProviderClientIdInvalid = Namespace + ".IdentityProvider.ClientIdInvalid";
+        /// <summary>A client secret is missing, too long or not ASCII, or has to be entered again because the address changed; argument 0 is the maximum length.</summary>
+        public const string IdentityProviderSecretRequired = Namespace + ".IdentityProvider.SecretRequired";
+        /// <summary>The deployment has no configuration encryption key, so it cannot store a client secret.</summary>
+        public const string IdentityProviderKeyMissing = Namespace + ".IdentityProvider.KeyMissing";
+        /// <summary>No identity provider has the id; argument 0 is the id.</summary>
+        public const string IdentityProviderNotFound = Namespace + ".IdentityProvider.NotFound";
+        /// <summary>An identity provider with the id already exists; argument 0 is the id.</summary>
+        public const string IdentityProviderAlreadyExists = Namespace + ".IdentityProvider.AlreadyExists";
+        /// <summary>Someone else changed the identity provider meanwhile.</summary>
+        public const string IdentityProviderChanged = Namespace + ".IdentityProvider.Changed";
+
         /// <summary>The current password given to change one's own password is wrong.</summary>
         public const string PasswordIncorrect = Namespace + ".Password.Incorrect";
         /// <summary>A new password is too short or too long; arguments are the minimum and maximum length.</summary>

@@ -47,6 +47,12 @@ namespace Polhem.Api.Server.UnitTests
                 "Login itself. Needing no login is inherent by definition; the API key is still required, because which application is attempting to log in is exactly what should be recorded.",
             ["SystemBusinessObject.OperatorLogin"] =
                 "The deployment operators' sign-in, the counterpart of Login. An unknown id, a disabled account and a wrong password get the same message after the same key derivation, failures count towards a lockout, and only the account's own name, culture and time zone come back after a successful sign-in.",
+            ["SystemBusinessObject.ListSignInProviders"] =
+                "The sign-in page needs it. It tells which identity providers the operators can use, by id and name only, and the public address that starts a sign-in; not the providers' addresses or client ids.",
+            ["SystemBusinessObject.OperatorExternalLogin"] =
+                "The operators' sign-in with an external identity. It needs a one-time code that only the back end issues, after the provider verified the person, and the verifier of that sign-in. Every refusal has the same message; only an identity the provider verified learns that it is linked to nobody.",
+            ["SystemBusinessObject.LinkOperatorIdentity"] =
+                "The first sign-in with an external identity. Without a ticket of OperatorExternalLogin it answers before looking at the id and the password; with one, the password check and the lockout are those of OperatorLogin.",
             ["SystemBusinessObject.GetCommonConfiguration"] =
                 "The client startup flow needs it before login to decide the compression and encryption settings. The response is the deployment-level payload configuration and contains no data.",
             ["SystemBusinessObject.CreateSession"] =

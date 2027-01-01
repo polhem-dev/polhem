@@ -1,1 +1,77 @@
 #nullable enable
+Polhem.Api.Contracts.System.IGetOperatorIdentitiesRequest
+Polhem.Api.Contracts.System.IGetOperatorIdentitiesRequest.OperatorId.get -> string!
+Polhem.Api.Contracts.System.IGetOperatorIdentitiesResponse
+Polhem.Api.Contracts.System.IGetOperatorIdentitiesResponse.Identities.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.OperatorIdentitySummary!>!
+Polhem.Api.Contracts.System.ILinkOperatorIdentityRequest
+Polhem.Api.Contracts.System.ILinkOperatorIdentityRequest.ClientPublicKey.get -> string!
+Polhem.Api.Contracts.System.ILinkOperatorIdentityRequest.CodeVerifier.get -> string!
+Polhem.Api.Contracts.System.ILinkOperatorIdentityRequest.LinkTicket.get -> string!
+Polhem.Api.Contracts.System.ILinkOperatorIdentityRequest.OperatorId.get -> string!
+Polhem.Api.Contracts.System.ILinkOperatorIdentityRequest.Password.get -> string!
+Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse
+Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse.AccessToken.get -> System.Guid
+Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse.ApiEncryptionKey.get -> string!
+Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse.Culture.get -> string!
+Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse.ExpiredAt.get -> System.DateTime
+Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse.OperatorId.get -> string!
+Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse.OperatorName.get -> string!
+Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse.TimeZone.get -> string!
+Polhem.Api.Contracts.System.IListIdentityProvidersRequest
+Polhem.Api.Contracts.System.IListIdentityProvidersResponse
+Polhem.Api.Contracts.System.IListIdentityProvidersResponse.CanStoreSecret.get -> bool
+Polhem.Api.Contracts.System.IListIdentityProvidersResponse.Providers.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.IdentityProviderSummary!>!
+Polhem.Api.Contracts.System.IListOperatorIdentitiesRequest
+Polhem.Api.Contracts.System.IListOperatorIdentitiesResponse
+Polhem.Api.Contracts.System.IListOperatorIdentitiesResponse.Identities.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.OperatorIdentitySummary!>!
+Polhem.Api.Contracts.System.IListSignInProvidersRequest
+Polhem.Api.Contracts.System.IListSignInProvidersResponse
+Polhem.Api.Contracts.System.IListSignInProvidersResponse.Providers.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.SignInProvider!>!
+Polhem.Api.Contracts.System.IListSignInProvidersResponse.StartUrl.get -> string!
+Polhem.Api.Contracts.System.IOperatorExternalLoginRequest
+Polhem.Api.Contracts.System.IOperatorExternalLoginRequest.ClientPublicKey.get -> string!
+Polhem.Api.Contracts.System.IOperatorExternalLoginRequest.Code.get -> string!
+Polhem.Api.Contracts.System.IOperatorExternalLoginRequest.CodeVerifier.get -> string!
+Polhem.Api.Contracts.System.IOperatorExternalLoginRequest.ProviderId.get -> string!
+Polhem.Api.Contracts.System.IOperatorExternalLoginResponse
+Polhem.Api.Contracts.System.IOperatorExternalLoginResponse.AccessToken.get -> System.Guid
+Polhem.Api.Contracts.System.IOperatorExternalLoginResponse.ApiEncryptionKey.get -> string!
+Polhem.Api.Contracts.System.IOperatorExternalLoginResponse.Culture.get -> string!
+Polhem.Api.Contracts.System.IOperatorExternalLoginResponse.ExpiredAt.get -> System.DateTime
+Polhem.Api.Contracts.System.IOperatorExternalLoginResponse.IdentityName.get -> string!
+Polhem.Api.Contracts.System.IOperatorExternalLoginResponse.LinkTicket.get -> string!
+Polhem.Api.Contracts.System.IOperatorExternalLoginResponse.OperatorId.get -> string!
+Polhem.Api.Contracts.System.IOperatorExternalLoginResponse.OperatorName.get -> string!
+Polhem.Api.Contracts.System.IOperatorExternalLoginResponse.TimeZone.get -> string!
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.ClientAuthentication.get -> Polhem.Definition.Identity.IdentityProviderClientAuthentication
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.ClientId.get -> string!
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.ClientSecret.get -> string!
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.ConfirmIdentityImpact.get -> bool
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.Enabled.get -> bool
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.IsNew.get -> bool
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.Issuer.get -> string!
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.ProviderId.get -> string!
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.ProviderName.get -> string!
+Polhem.Api.Contracts.System.ISaveIdentityProviderResponse
+Polhem.Api.Contracts.System.ISaveIdentityProviderResponse.AffectedIdentityCount.get -> int
+Polhem.Api.Contracts.System.ISaveIdentityProviderResponse.Saved.get -> bool
+Polhem.Api.Contracts.System.ISetIdentityProviderEnabledRequest
+Polhem.Api.Contracts.System.ISetIdentityProviderEnabledRequest.Enabled.get -> bool
+Polhem.Api.Contracts.System.ISetIdentityProviderEnabledRequest.ProviderId.get -> string!
+Polhem.Api.Contracts.System.ISetIdentityProviderEnabledResponse
+Polhem.Api.Contracts.System.ITestIdentityProviderRequest
+Polhem.Api.Contracts.System.ITestIdentityProviderRequest.Issuer.get -> string!
+Polhem.Api.Contracts.System.ITestIdentityProviderRequest.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Api.Contracts.System.ITestIdentityProviderResponse
+Polhem.Api.Contracts.System.ITestIdentityProviderResponse.ErrorMessage.get -> string!
+Polhem.Api.Contracts.System.ITestIdentityProviderResponse.Succeeded.get -> bool
+Polhem.Api.Contracts.System.IUnlinkOperatorIdentitiesRequest
+Polhem.Api.Contracts.System.IUnlinkOperatorIdentitiesRequest.OperatorId.get -> string!
+Polhem.Api.Contracts.System.IUnlinkOperatorIdentitiesResponse
+Polhem.Api.Contracts.System.IUnlinkOperatorIdentitiesResponse.UnlinkedCount.get -> int
+Polhem.Api.Contracts.System.IUnlinkOperatorIdentityRequest
+Polhem.Api.Contracts.System.IUnlinkOperatorIdentityRequest.CurrentPassword.get -> string!
+Polhem.Api.Contracts.System.IUnlinkOperatorIdentityRequest.IdentityRowId.get -> System.Guid
+Polhem.Api.Contracts.System.IUnlinkOperatorIdentityResponse

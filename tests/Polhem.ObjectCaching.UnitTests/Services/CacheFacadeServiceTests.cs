@@ -48,6 +48,7 @@ namespace Polhem.ObjectCaching.UnitTests.Services
             public ApiKeyInfo? GetApiKey(string sysId) => null;
             public SessionInfo? GetSessionInfo(Guid accessToken) => null;
             public OperatorInfo? GetOperatorInfo(Guid rowId) => null;
+            public IdentityProviderSet GetIdentityProviders(string scope) => new(scope, []);
             public CompanyInfo? GetCompanyInfo(string companyId) => null;
             public CompanyAuditRules? GetCompanyAuditRules(string companyId) => null;
             public DepartmentTree? GetDepartmentTree(string companyId) => null;

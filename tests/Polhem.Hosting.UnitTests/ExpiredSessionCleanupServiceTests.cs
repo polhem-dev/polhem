@@ -45,6 +45,7 @@ namespace Polhem.Hosting.UnitTests
             public int DeleteCompanySessions(string companyId, Action<Guid> ended) => throw new NotSupportedException();
             public int DeleteGrantedSessions(string companyId, string ownerCompanyId, Action<Guid> ended) => throw new NotSupportedException();
             public int DeleteOperatorSessions(Guid operatorRowId, string endedStamp, Action<Guid> ended) => throw new NotSupportedException();
+            public int DeleteOtherOperatorSessions(Guid operatorRowId, Guid keptToken, Action<Guid> ended) => throw new NotSupportedException();
             public int DeleteUserSessions(Guid userRowId, Action<Guid> ended) => throw new NotSupportedException();
             public int DeleteUserSessions(Guid userRowId, string companyId, Action<Guid> ended) => throw new NotSupportedException();
             public int DeleteOutdatedUserSessions(Guid userRowId, string companyId, Func<string> currentStamp, Action<Guid> ended) => throw new NotSupportedException();

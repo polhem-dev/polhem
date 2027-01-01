@@ -1,1 +1,10 @@
 #nullable enable
+Polhem.ObjectCaching.CacheContainerService.IdentityProvider.get -> Polhem.ObjectCaching.Database.IdentityProviderCache!
+Polhem.ObjectCaching.Database.IdentityProviderCache
+Polhem.ObjectCaching.Database.IdentityProviderCache.IdentityProviderCache(string! cachePrefix = "") -> void
+Polhem.ObjectCaching.ICacheContainer.IdentityProvider.get -> Polhem.ObjectCaching.Database.IdentityProviderCache!
+Polhem.ObjectCaching.Services.IdentityProviderService
+Polhem.ObjectCaching.Services.IdentityProviderService.Get(string! scope) -> Polhem.Definition.Identity.IdentityProviderSet!
+Polhem.ObjectCaching.Services.IdentityProviderService.IdentityProviderService(Polhem.ObjectCaching.ICacheContainer! cache) -> void
+Polhem.ObjectCaching.Services.IdentityProviderService.Remove(string! scope) -> void
+static readonly Polhem.ObjectCaching.Database.IdentityProviderCache.AbsoluteMinutes -> int

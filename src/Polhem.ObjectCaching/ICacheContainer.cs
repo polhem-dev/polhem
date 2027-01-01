@@ -74,5 +74,8 @@ namespace Polhem.ObjectCaching
         /// <summary>The enabled deployment operator account cache, keyed by row id.</summary>
         OperatorInfoCache OperatorInfo { get; }
 
+        /// <summary>The external identity provider cache, keyed by scope.</summary>
+        IdentityProviderCache IdentityProvider { get; }
+
     }
 }

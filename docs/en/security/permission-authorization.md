@@ -440,6 +440,28 @@ The framework's `DeploymentAuthorizationService` answers `true` only for an unex
 
 Operator accounts are created, disabled and given a new password only on the host, through the `LocalOnly` methods `AddOperator`, `DisableOperator` and `ResetOperatorPassword`, which the host's `db operator` command calls (see [Initializing a New Deployment](../database/database-settings-guide.md#7-initializing-a-new-deployment)). A new password also enables the account again. The command creates the business object itself, without going through the API, so it needs no session: whoever can run the host is trusted with it. A client that calls them in process, such as a front end that hosts the backend itself, needs a live operator session like any `Authenticated` method: a visitor who has not signed in, a user who has signed out and a company's session are refused, and a remote call is refused whatever it carries. An operator who disables their own account or resets their own password this way loses the session the call was made through. An operator changes their own password remotely with `ChangeOperatorPassword`, which ends their other sessions and keeps the one that made the call. That call needs an encrypted payload, which a client running in the browser (WebAssembly) cannot send, so the server refuses it there, as it does the API key methods. Failed operator sign-ins count towards a lockout of their own, which each process keeps in memory: `db operator reset` runs in a process of its own and does not clear a lockout on the running server, so wait for it to lapse. Also, the audit entries of an operator carry `*` as their company. An operator issues the deployment's first API key as well, as section 11 describes.
 
+### External sign-in of operators
+
+An operator can also sign in through an OpenID Connect provider, such as Microsoft Entra ID. The host adds the
+`Polhem.Hosting.ExternalSignIn` package, whose [README](../../../src/Polhem.Hosting.ExternalSignIn/README.md) covers the
+setup, and operators maintain the providers while it runs.
+
+- **The server talks to the provider.** The browser comes back to the server, which verifies the identity and hands the
+  front end a one-time code; `OperatorExternalLogin` exchanges the code for a session. The provider's tokens and the client
+  secret never leave the server.
+- **An identity is linked once, with the password.** The first sign-in of an identity gives no session. The operator enters
+  the operator id and password of an existing account, which links the two. External sign-in never creates an account, and
+  an email address or a name never decides which account an identity belongs to.
+- **The password keeps working**, so an unreachable provider locks nobody out.
+- **Disabling the account at the provider does not disable it here.** It stops the next external sign-in, but sessions go on
+  and the operator's password still signs in. Disable the operator account as well, with `db operator disable`.
+- **Changing the password keeps the links; resetting it removes them.** Whoever knew an operator's password may have linked an
+  identity of their own, so after a leak check the linked identities, or reset the password on the host with
+  `db operator reset`.
+- **Unlinking ends the operator's other sessions.** Operators unlink their own identities; the host removes all of an
+  account's with `db operator unlink`.
+- **Only the operators' providers are covered.** Accounts of a company sign in with `Login` as before.
+
 ## 11. What deployment authorization covers
 
 `DeploymentAction` is a deliberately small enumeration; it lists only the actions the framework performs:
@@ -451,6 +473,7 @@ Operator accounts are created, disabled and given a new password only on the hos
 | `ReadCrossCompanyLog` | `AuditLogBusinessObject.GetCrossCompanyLoginLog`, `GetCrossCompanyApiAnomalyLog`, `GetAuditCompanies` — the sign-in log and the API anomaly log of every company, and the list of companies to filter them by. The change and access logs hold a company's own data and have no such query, so an operator cannot read them. An API anomaly includes the message of the exception, which can quote a value from the call that failed |
 | `ManageOperator` | `SystemBusinessObject.AddOperator`, `DisableOperator`, `ResetOperatorPassword` — creating, disabling and resetting operator accounts, in process only |
 | `ManageCompany` | `SystemBusinessObject.ListCompanies`, `AddCompany`, `RenameCompany`, `SetCompanyEnabled`, `ListTenants`, `AddTenant`, `RenameTenant`, `SetTenantHeadCompany`, `SetCompanyTenant` — listing the companies, adding one with its first administrator, renaming, and enabling or disabling; and managing the [tenants](../database/database-settings-guide.md#56-tenants-and-company-groups), their head companies and which tenant a company belongs to. Disabling a company refuses its sign-in and ends all of its sessions. These methods accept only an operator's session, also when the host replaces `IDeploymentAuthorizationService` |
+| `ManageIdentityProvider` | `SystemBusinessObject.ListIdentityProviders`, `SaveIdentityProvider`, `SetIdentityProviderEnabled`, `TestIdentityProvider` — the external identity providers the operators sign in with. These methods accept only an operator's session, also when the host replaces `IDeploymentAuthorizationService` |
 | `ManageDefinition` | `SystemBusinessObject.SaveDefine`, `GetCustomizePluginSettings`, `SaveCustomizePluginSettings`, and `GetDefine` for the types no client is served, such as the server settings and the permission models — in process only, except that `GetDefine` serves the types a client renders from to every signed-in caller |
 | `ManageDatabase` | the system functions `UpgradeTableSchema` and `TestConnection` of `SystemBusinessObject.ExecFunc` — in process only |
 

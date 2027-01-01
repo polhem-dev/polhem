@@ -402,6 +402,7 @@ a cache uses the framework default of a **20-minute sliding** window with negati
 | `ApiKeyCache` | key identifier | `GetApiKey` | **60-minute absolute**; negative window **1 minute**, in a capped set |
 | `ApiKeyGateCache` | single fixed key | `GetApiKeyGateState` | **60-minute absolute**; shares `ApiKeyInfo`'s cache group so key changes invalidate the gate too |
 | `OperatorInfoCache` | operator's row id | `GetOperatorInfo` | **5-minute absolute**; an operator session is valid only while its account is enabled |
+| `IdentityProviderCache` | scope (`IdentityProviderSet.OperatorScope`) | `GetIdentityProviders` | **5-minute absolute**; the external identity providers, client secrets still encrypted |
 
 ---
 

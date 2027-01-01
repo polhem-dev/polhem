@@ -163,6 +163,15 @@ namespace Polhem.Business.Providers
         }
 
         /// <inheritdoc/>
+        public IdentityProviderSet GetIdentityProviders(string scope)
+        {
+            // Only the operators have providers of their own, and a host without a common database has no store for them.
+            return string.Equals(scope, IdentityProviderSet.OperatorScope, StringComparison.Ordinal) && HasCommonDatabase()
+                ? new IdentityProviderSet(scope, _repositoryFactory.Create<IIdentityProviderRepository>().GetAll())
+                : new IdentityProviderSet(scope, []);
+        }
+
+        /// <inheritdoc/>
         public CompanyInfo? GetCompanyInfo(string companyId)
         {
             return _repositoryFactory.Create<ICompanyRepository>().GetById(companyId);

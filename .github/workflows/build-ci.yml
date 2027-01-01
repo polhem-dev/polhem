@@ -129,6 +129,7 @@ jobs:
         dotnet pack src/Polhem.Api.Core/Polhem.Api.Core.csproj --configuration Release --output ./nupkgs --no-build
         dotnet pack src/Polhem.Api.Server/Polhem.Api.Server.csproj --configuration Release --output ./nupkgs --no-build
         dotnet pack src/Polhem.Hosting/Polhem.Hosting.csproj --configuration Release --output ./nupkgs --no-build
+        dotnet pack src/Polhem.Hosting.ExternalSignIn/Polhem.Hosting.ExternalSignIn.csproj --configuration Release --output ./nupkgs --no-build
         dotnet pack src/Polhem.Repository.Abstractions/Polhem.Repository.Abstractions.csproj --configuration Release --output ./nupkgs --no-build
         dotnet pack src/Polhem.Repository/Polhem.Repository.csproj --configuration Release --output ./nupkgs --no-build
         dotnet pack src/Polhem.UI.Core/Polhem.UI.Core.csproj --configuration Release --output ./nupkgs --no-build

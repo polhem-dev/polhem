@@ -1,7 +1,6 @@
-using System.Security.Cryptography;
-using System.Text;
 using Polhem.Core;
 using Polhem.Core.Security;
+using Polhem.Definition.Security;
 
 namespace Polhem.Definition.Settings
 {
@@ -18,8 +17,6 @@ namespace Polhem.Definition.Settings
     /// </remarks>
     public static class DatabaseSettingsCryptor
     {
-        private const string EncPrefix = "enc:";
-
         /// <summary>
         /// Encrypts every plain-text <c>Password</c> in place. No-op when
         /// <paramref name="combinedKey"/> is null or empty.
@@ -33,14 +30,14 @@ namespace Polhem.Definition.Settings
 
             AesCbcHmacKeyGenerator.FromCombinedKey(combinedKey, out var aesKey, out var hmacKey);
 
-            foreach (var server in settings.Servers!.Where(s => StringUtilities.IsNotEmpty(s.Password) && !s.Password.StartsWith(EncPrefix, StringComparison.Ordinal)))
+            foreach (var server in settings.Servers!.Where(s => StringUtilities.IsNotEmpty(s.Password) && !EncryptedText.IsEncrypted(s.Password)))
             {
-                server.Password = Encrypt(server.Password, aesKey, hmacKey);
+                server.Password = EncryptedText.Encrypt(server.Password, aesKey, hmacKey);
             }
 
-            foreach (var item in settings.Items!.Where(i => StringUtilities.IsNotEmpty(i.Password) && !i.Password.StartsWith(EncPrefix, StringComparison.Ordinal)))
+            foreach (var item in settings.Items!.Where(i => StringUtilities.IsNotEmpty(i.Password) && !EncryptedText.IsEncrypted(i.Password)))
             {
-                item.Password = Encrypt(item.Password, aesKey, hmacKey);
+                item.Password = EncryptedText.Encrypt(item.Password, aesKey, hmacKey);
             }
         }
 
@@ -83,32 +80,9 @@ namespace Polhem.Definition.Settings
                 || (settings.Items?.Any(i => StringUtilities.IsNotEmpty(i.Password)) ?? false);
         }
 
-        private static string Encrypt(string plain, byte[] aesKey, byte[] hmacKey)
-        {
-            byte[] plainBytes = Encoding.UTF8.GetBytes(plain);
-            byte[] encrypted = AesCbcHmacCryptor.Encrypt(plainBytes, aesKey, hmacKey);
-            return EncPrefix + Convert.ToBase64String(encrypted);
-        }
-
         private static string Decrypt(string password, byte[] aesKey, byte[] hmacKey)
-        {
-            if (StringUtilities.IsEmpty(password) || !password.StartsWith(EncPrefix, StringComparison.Ordinal))
-                return password;
-
-            try
-            {
-                string base64 = password.Substring(EncPrefix.Length);
-                byte[] encrypted = Convert.FromBase64String(base64);
-                byte[] plain = AesCbcHmacCryptor.Decrypt(encrypted, aesKey, hmacKey);
-                return Encoding.UTF8.GetString(plain);
-            }
-            catch (Exception ex) when (ex is FormatException or CryptographicException)
-            {
-                // A malformed or tampered ciphertext (bad base64, HMAC mismatch, invalid length)
-                // decrypts to nothing — fail closed. AesCbcHmacCryptor raises CryptographicException
-                // on every integrity failure, so unexpected exceptions still propagate.
-                return string.Empty;
-            }
-        }
+            => StringUtilities.IsEmpty(password) || !EncryptedText.IsEncrypted(password)
+                ? password
+                : EncryptedText.Decrypt(password, aesKey, hmacKey);
     }
 }

@@ -64,6 +64,40 @@ namespace Polhem.Hosting.UnitTests
         }
 
         [Theory]
+        [InlineData("identities", typeof(GetOperatorIdentitiesArgs))]
+        [InlineData("unlink", typeof(UnlinkOperatorIdentitiesArgs))]
+        [DisplayName("db operator identities and unlink call their method with the id and ask for no password")]
+        public void TryRun_OperatorIdentities_CallsMethod(string action, Type argsType)
+        {
+            var (services, recorder) = CreateServices();
+
+            var exitCode = DatabaseCommandLine.TryRun(services, ["db", "operator", action, "--id", "ops1"], new StringWriter(),
+                _ => throw new InvalidOperationException("must not prompt"), _ => null);
+
+            Assert.Equal(DatabaseCommandLine.Success, exitCode);
+            var args = Assert.Single(recorder.Calls).Args;
+            Assert.IsType(argsType, args);
+            Assert.Equal("ops1", argsType.GetProperty("OperatorId")!.GetValue(args));
+        }
+
+        [Fact]
+        [DisplayName("db operator identities writes no control character of a name to the terminal")]
+        public void TryRun_OperatorIdentities_RemovesControlCharacters()
+        {
+            var (services, recorder) = CreateServices();
+            recorder.Result = new GetOperatorIdentitiesResult
+            {
+                Identities = [new OperatorIdentitySummary { DisplayName = "Pat\u001b[2J", Issuer = "https://login.example.com" }],
+            };
+            var output = new StringWriter();
+
+            DatabaseCommandLine.TryRun(services, ["db", "operator", "identities", "--id", "ops1"], output, _ => null, _ => null);
+
+            Assert.Contains("Pat", output.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("\u001b", output.ToString(), StringComparison.Ordinal);
+        }
+
+        [Theory]
         [InlineData("db", "operator")]
         [InlineData("db", "operator", "drop", "--id", "ops1")]
         [InlineData("db", "operator", "disable")]
@@ -107,6 +141,7 @@ namespace Polhem.Hosting.UnitTests
             public bool IsLocalCall { get; set; }
             public Guid AccessToken { get; set; }
             public Exception? Throw { get; set; }
+            public object? Result { get; set; }
         }
 
         private sealed class RecordingFactory(SystemRecorder recorder) : IBusinessObjectFactory
@@ -134,7 +169,7 @@ namespace Polhem.Hosting.UnitTests
                 if (Recorder.Throw is { } exception)
                     throw exception;
                 Recorder.Calls.Add((targetMethod!.Name, args?.FirstOrDefault()));
-                return Activator.CreateInstance(targetMethod.ReturnType);
+                return Recorder.Result ?? Activator.CreateInstance(targetMethod.ReturnType);
             }
         }
     }

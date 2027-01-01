@@ -1,1 +1,116 @@
 #nullable enable
+Polhem.Definition.ICacheDataSourceProvider.GetIdentityProviders(string! scope) -> Polhem.Definition.Identity.IdentityProviderSet!
+Polhem.Definition.Identity.DeploymentAction.ManageIdentityProvider = 8 -> Polhem.Definition.Identity.DeploymentAction
+Polhem.Definition.Identity.IIdentityProviderService
+Polhem.Definition.Identity.IIdentityProviderService.Get(string! scope) -> Polhem.Definition.Identity.IdentityProviderSet!
+Polhem.Definition.Identity.IIdentityProviderService.Remove(string! scope) -> void
+Polhem.Definition.Identity.IdentityProviderClientAuthentication
+Polhem.Definition.Identity.IdentityProviderClientAuthentication.Automatic = 0 -> Polhem.Definition.Identity.IdentityProviderClientAuthentication
+Polhem.Definition.Identity.IdentityProviderClientAuthentication.Basic = 2 -> Polhem.Definition.Identity.IdentityProviderClientAuthentication
+Polhem.Definition.Identity.IdentityProviderClientAuthentication.Post = 1 -> Polhem.Definition.Identity.IdentityProviderClientAuthentication
+Polhem.Definition.Identity.IdentityProviderInfo
+Polhem.Definition.Identity.IdentityProviderInfo.ClientAuthentication.get -> Polhem.Definition.Identity.IdentityProviderClientAuthentication
+Polhem.Definition.Identity.IdentityProviderInfo.ClientAuthentication.init -> void
+Polhem.Definition.Identity.IdentityProviderInfo.ClientId.get -> string!
+Polhem.Definition.Identity.IdentityProviderInfo.ClientId.init -> void
+Polhem.Definition.Identity.IdentityProviderInfo.Enabled.get -> bool
+Polhem.Definition.Identity.IdentityProviderInfo.Enabled.init -> void
+Polhem.Definition.Identity.IdentityProviderInfo.IdentityProviderInfo() -> void
+Polhem.Definition.Identity.IdentityProviderInfo.Issuer.get -> string!
+Polhem.Definition.Identity.IdentityProviderInfo.Issuer.init -> void
+Polhem.Definition.Identity.IdentityProviderInfo.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Definition.Identity.IdentityProviderInfo.Kind.init -> void
+Polhem.Definition.Identity.IdentityProviderInfo.ProtectedClientSecret.get -> string!
+Polhem.Definition.Identity.IdentityProviderInfo.ProtectedClientSecret.init -> void
+Polhem.Definition.Identity.IdentityProviderInfo.ProviderId.get -> string!
+Polhem.Definition.Identity.IdentityProviderInfo.ProviderId.init -> void
+Polhem.Definition.Identity.IdentityProviderInfo.ProviderName.get -> string!
+Polhem.Definition.Identity.IdentityProviderInfo.ProviderName.init -> void
+Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Definition.Identity.IdentityProviderKind.Google = 2 -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Definition.Identity.IdentityProviderKind.MicrosoftEntra = 1 -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Definition.Identity.IdentityProviderKind.OpenIdConnect = 0 -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Definition.Identity.IdentityProviderSet
+Polhem.Definition.Identity.IdentityProviderSet.FindEnabled(string? providerId) -> Polhem.Definition.Identity.IdentityProviderInfo?
+Polhem.Definition.Identity.IdentityProviderSet.GetKey() -> string!
+Polhem.Definition.Identity.IdentityProviderSet.IdentityProviderSet(string! scope, System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.IdentityProviderInfo!>! providers) -> void
+Polhem.Definition.Identity.IdentityProviderSet.Providers.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.IdentityProviderInfo!>!
+Polhem.Definition.Identity.IdentityProviderSet.Scope.get -> string!
+Polhem.Definition.Identity.IdentityProviderSummary
+Polhem.Definition.Identity.IdentityProviderSummary.ClientAuthentication.get -> Polhem.Definition.Identity.IdentityProviderClientAuthentication
+Polhem.Definition.Identity.IdentityProviderSummary.ClientAuthentication.set -> void
+Polhem.Definition.Identity.IdentityProviderSummary.ClientId.get -> string!
+Polhem.Definition.Identity.IdentityProviderSummary.ClientId.set -> void
+Polhem.Definition.Identity.IdentityProviderSummary.Enabled.get -> bool
+Polhem.Definition.Identity.IdentityProviderSummary.Enabled.set -> void
+Polhem.Definition.Identity.IdentityProviderSummary.HasClientSecret.get -> bool
+Polhem.Definition.Identity.IdentityProviderSummary.HasClientSecret.set -> void
+Polhem.Definition.Identity.IdentityProviderSummary.IdentityProviderSummary() -> void
+Polhem.Definition.Identity.IdentityProviderSummary.Issuer.get -> string!
+Polhem.Definition.Identity.IdentityProviderSummary.Issuer.set -> void
+Polhem.Definition.Identity.IdentityProviderSummary.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Definition.Identity.IdentityProviderSummary.Kind.set -> void
+Polhem.Definition.Identity.IdentityProviderSummary.ProviderId.get -> string!
+Polhem.Definition.Identity.IdentityProviderSummary.ProviderId.set -> void
+Polhem.Definition.Identity.IdentityProviderSummary.ProviderName.get -> string!
+Polhem.Definition.Identity.IdentityProviderSummary.ProviderName.set -> void
+Polhem.Definition.Identity.OperatorIdentitySummary
+Polhem.Definition.Identity.OperatorIdentitySummary.DisplayName.get -> string!
+Polhem.Definition.Identity.OperatorIdentitySummary.DisplayName.set -> void
+Polhem.Definition.Identity.OperatorIdentitySummary.Issuer.get -> string!
+Polhem.Definition.Identity.OperatorIdentitySummary.Issuer.set -> void
+Polhem.Definition.Identity.OperatorIdentitySummary.LastLoginAt.get -> System.DateTime
+Polhem.Definition.Identity.OperatorIdentitySummary.LastLoginAt.set -> void
+Polhem.Definition.Identity.OperatorIdentitySummary.LinkedAt.get -> System.DateTime
+Polhem.Definition.Identity.OperatorIdentitySummary.LinkedAt.set -> void
+Polhem.Definition.Identity.OperatorIdentitySummary.OperatorIdentitySummary() -> void
+Polhem.Definition.Identity.OperatorIdentitySummary.RowId.get -> System.Guid
+Polhem.Definition.Identity.OperatorIdentitySummary.RowId.set -> void
+Polhem.Definition.Identity.SignInProvider
+Polhem.Definition.Identity.SignInProvider.ProviderId.get -> string!
+Polhem.Definition.Identity.SignInProvider.ProviderId.set -> void
+Polhem.Definition.Identity.SignInProvider.ProviderName.get -> string!
+Polhem.Definition.Identity.SignInProvider.ProviderName.set -> void
+Polhem.Definition.Identity.SignInProvider.SignInProvider() -> void
+Polhem.Definition.Security.ConfigSecretProtector
+Polhem.Definition.Security.ConfigSecretProtector.ConfigSecretProtector(byte[]? combinedKey) -> void
+Polhem.Definition.Security.ConfigSecretProtector.IsAvailable.get -> bool
+Polhem.Definition.Security.ConfigSecretProtector.Protect(string! secret) -> string!
+Polhem.Definition.Security.ConfigSecretProtector.Unprotect(string! protectedSecret) -> string!
+Polhem.Definition.Security.IConfigSecretProtector
+Polhem.Definition.Security.IConfigSecretProtector.IsAvailable.get -> bool
+Polhem.Definition.Security.IConfigSecretProtector.Protect(string! secret) -> string!
+Polhem.Definition.Security.IConfigSecretProtector.Unprotect(string! protectedSecret) -> string!
+const Polhem.Definition.Identity.IdentityProviderInfo.ClientIdMaxLength = 200 -> int
+const Polhem.Definition.Identity.IdentityProviderInfo.ClientSecretMaxLength = 500 -> int
+const Polhem.Definition.Identity.IdentityProviderInfo.IssuerMaxLength = 300 -> int
+const Polhem.Definition.Identity.IdentityProviderInfo.ProviderIdMaxLength = 20 -> int
+const Polhem.Definition.Identity.IdentityProviderInfo.ProviderNameMaxLength = 50 -> int
+const Polhem.Definition.Identity.IdentityProviderSet.OperatorScope = "[operator]" -> string!
+const Polhem.Definition.Language.PolhemMessages.ExternalSignInLinkExpired = "PolhemMessages.ExternalSignIn.LinkExpired" -> string!
+const Polhem.Definition.Language.PolhemMessages.ExternalSignInRefused = "PolhemMessages.ExternalSignIn.Refused" -> string!
+const Polhem.Definition.Language.PolhemMessages.IdentityProviderAlreadyExists = "PolhemMessages.IdentityProvider.AlreadyExists" -> string!
+const Polhem.Definition.Language.PolhemMessages.IdentityProviderChanged = "PolhemMessages.IdentityProvider.Changed" -> string!
+const Polhem.Definition.Language.PolhemMessages.IdentityProviderClientIdInvalid = "PolhemMessages.IdentityProvider.ClientIdInvalid" -> string!
+const Polhem.Definition.Language.PolhemMessages.IdentityProviderInvalidId = "PolhemMessages.IdentityProvider.InvalidId" -> string!
+const Polhem.Definition.Language.PolhemMessages.IdentityProviderIssuerInvalid = "PolhemMessages.IdentityProvider.IssuerInvalid" -> string!
+const Polhem.Definition.Language.PolhemMessages.IdentityProviderKeyMissing = "PolhemMessages.IdentityProvider.KeyMissing" -> string!
+const Polhem.Definition.Language.PolhemMessages.IdentityProviderNameInvalid = "PolhemMessages.IdentityProvider.NameInvalid" -> string!
+const Polhem.Definition.Language.PolhemMessages.IdentityProviderNotFound = "PolhemMessages.IdentityProvider.NotFound" -> string!
+const Polhem.Definition.Language.PolhemMessages.IdentityProviderSecretRequired = "PolhemMessages.IdentityProvider.SecretRequired" -> string!
+const Polhem.Definition.Language.PolhemMessages.OperatorIdentityNotFound = "PolhemMessages.OperatorIdentity.NotFound" -> string!
+const Polhem.Definition.ProtectedFields.ClientSecret = "client_secret" -> string!
+const Polhem.Definition.SystemActions.GetOperatorIdentities = "GetOperatorIdentities" -> string!
+const Polhem.Definition.SystemActions.LinkOperatorIdentity = "LinkOperatorIdentity" -> string!
+const Polhem.Definition.SystemActions.ListIdentityProviders = "ListIdentityProviders" -> string!
+const Polhem.Definition.SystemActions.ListOperatorIdentities = "ListOperatorIdentities" -> string!
+const Polhem.Definition.SystemActions.ListSignInProviders = "ListSignInProviders" -> string!
+const Polhem.Definition.SystemActions.OperatorExternalLogin = "OperatorExternalLogin" -> string!
+const Polhem.Definition.SystemActions.SaveIdentityProvider = "SaveIdentityProvider" -> string!
+const Polhem.Definition.SystemActions.SetIdentityProviderEnabled = "SetIdentityProviderEnabled" -> string!
+const Polhem.Definition.SystemActions.TestIdentityProvider = "TestIdentityProvider" -> string!
+const Polhem.Definition.SystemActions.UnlinkOperatorIdentities = "UnlinkOperatorIdentities" -> string!
+const Polhem.Definition.SystemActions.UnlinkOperatorIdentity = "UnlinkOperatorIdentity" -> string!
+static Polhem.Definition.Identity.IdentityProviderInfo.IsValidId(string? providerId) -> bool
+static Polhem.Definition.Identity.IdentityProviderInfo.IsValidIssuer(Polhem.Definition.Identity.IdentityProviderKind kind, string? issuer) -> bool
+static Polhem.Definition.Identity.IdentityProviderInfo.NormalizeIssuer(string? issuer) -> string!
