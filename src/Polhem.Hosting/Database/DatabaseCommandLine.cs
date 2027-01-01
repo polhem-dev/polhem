@@ -1,11 +1,8 @@
 using System.Data.Common;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
-using Polhem.Business;
-using Polhem.Core.Exceptions;
 using Polhem.Business.System;
 using Polhem.Db.Manager;
-using Polhem.Definition;
 using Polhem.Db.Schema;
 
 namespace Polhem.Hosting.Database
@@ -82,11 +79,15 @@ namespace Polhem.Hosting.Database
             "  db operator add --id <id> [--name <name>]\n" +
             "  db operator disable --id <id>\n" +
             "  db operator reset --id <id>\n" +
+            "  db operator identities --id <id>\n" +
+            "  db operator unlink --id <id>\n" +
             "                                Manage the deployment operator accounts, which sign in with\n" +
             "                                OperatorLogin and belong to no company: add one, disable one and end\n" +
             "                                its sessions, or set a new password, which ends its\n" +
             "                                sessions too and enables the account again.\n" +
-            "                                The password is read from " + OperatorPasswordVariable + " or prompted for.\n";
+            "                                The password is read from " + OperatorPasswordVariable + " or prompted for.\n" +
+            "                                identities lists the external identities linked to an account;\n" +
+            "                                unlink removes them all and ends the account's sessions.\n";
 
         /// <summary>
         /// Runs a <c>db</c> command when the arguments start with <c>db</c>.
@@ -358,69 +359,6 @@ namespace Polhem.Hosting.Database
             }
             output.WriteLine(DoneText);
             return Success;
-        }
-
-        private static int RunOperator(
-            IServiceProvider services, string[] options, TextWriter output,
-            Func<string, string?> readSecret, Func<string, string?> getEnvironmentVariable)
-        {
-            var action = options.Length > 0 && !options[0].StartsWith("--", StringComparison.Ordinal) ? options[0] : string.Empty;
-            options = options.Skip(action.Length == 0 ? 0 : 1).ToArray();
-            if (action is not ("add" or "disable" or "reset"))
-                throw new ArgumentException(action.Length == 0
-                    ? "db operator needs add, disable or reset."
-                    : $"Unknown command 'db operator {action}'.");
-
-            var operatorId = TakeValue(ref options, "--id");
-            var operatorName = action == "add" ? TakeValue(ref options, "--name") : null;
-            RejectUnknown(options, OperatorPasswordVariable);
-            if (string.IsNullOrWhiteSpace(operatorId))
-                throw new ArgumentException("--id is required.");
-
-            // Creating the business object here, without a session, acts as the host itself. A client could not do this:
-            // the API requires an operator's session for these methods.
-            var system = services.GetRequiredService<IBusinessObjectFactory>().CreateSystemBO(Guid.Empty, isLocalCall: true);
-            try
-            {
-                RunOperatorAction(system, action, operatorId, operatorName, output, readSecret, getEnvironmentVariable);
-            }
-            catch (UserMessageException ex)
-            {
-                // A password of an unacceptable length: the message is meant for the person at the prompt.
-                return WriteFailure(output, ex);
-            }
-            output.WriteLine(DoneText);
-            return Success;
-        }
-
-        private static void RunOperatorAction(
-            ISystemBusinessObject system, string action, string operatorId, string? operatorName, TextWriter output,
-            Func<string, string?> readSecret, Func<string, string?> getEnvironmentVariable)
-        {
-            switch (action)
-            {
-                case "add":
-                    system.AddOperator(new AddOperatorArgs
-                    {
-                        OperatorId = operatorId,
-                        OperatorName = operatorName ?? string.Empty,
-                        Password = ReadPassword(output, readSecret, getEnvironmentVariable, OperatorPasswordVariable, "Operator password: "),
-                    });
-                    output.WriteLine($"  operator {operatorId}: {CreatedText}");
-                    break;
-                case "disable":
-                    system.DisableOperator(new DisableOperatorArgs { OperatorId = operatorId });
-                    output.WriteLine($"  operator {operatorId}: disabled, its sessions ended");
-                    break;
-                default:
-                    system.ResetOperatorPassword(new ResetOperatorPasswordArgs
-                    {
-                        OperatorId = operatorId,
-                        Password = ReadPassword(output, readSecret, getEnvironmentVariable, OperatorPasswordVariable, "New operator password: "),
-                    });
-                    output.WriteLine($"  operator {operatorId}: password set, enabled, its sessions ended");
-                    break;
-            }
         }
 
         private static string ReadPassword(

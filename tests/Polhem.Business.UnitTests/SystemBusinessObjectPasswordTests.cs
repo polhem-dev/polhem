@@ -257,6 +257,7 @@ namespace Polhem.Business.UnitTests
             public int DeleteCompanySessions(string companyId, Action<Guid> ended) => inner.DeleteCompanySessions(companyId, ended);
             public int DeleteGrantedSessions(string companyId, string ownerCompanyId, Action<Guid> ended) => inner.DeleteGrantedSessions(companyId, ownerCompanyId, ended);
             public int DeleteOperatorSessions(Guid operatorRowId, string endedStamp, Action<Guid> ended) => inner.DeleteOperatorSessions(operatorRowId, endedStamp, ended);
+            public int DeleteOtherOperatorSessions(Guid operatorRowId, Guid keptToken, Action<Guid> ended) => inner.DeleteOtherOperatorSessions(operatorRowId, keptToken, ended);
         }
 
         [DbFact(DatabaseType.SQLServer)]

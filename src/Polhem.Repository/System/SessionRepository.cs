@@ -216,6 +216,15 @@ namespace Polhem.Repository.System
                 ended);
         }
 
+        /// <inheritdoc/>
+        public int DeleteOtherOperatorSessions(Guid operatorRowId, Guid keptToken, Action<Guid> ended)
+        {
+            ArgumentNullException.ThrowIfNull(ended);
+            if (operatorRowId == Guid.Empty) { return 0; }
+            return EndSessions("user_rowid = {0} AND company_id = {1} AND access_token <> {2}",
+                [operatorRowId, OperatorInfo.CompanyPlaceholder, AccessTokenHasher.ComputeStorageKey(keptToken)], null, ended);
+        }
+
         /// <summary>
         /// Deletes and announces the matching sessions, each in a transaction of its own.
         /// </summary>

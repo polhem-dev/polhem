@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Polhem.Core.Security;
 using Polhem.Core.Serialization;
 using Polhem.Definition.Database;
 using Polhem.Definition.Forms;
@@ -6,6 +7,7 @@ using Polhem.Definition.Identity;
 using Polhem.Definition.Language;
 using Polhem.Definition.Layouts;
 using Polhem.Definition.Logging;
+using Polhem.Definition.Security;
 using Polhem.Definition.Settings;
 
 namespace Polhem.Definition.UnitTests
@@ -18,7 +20,7 @@ namespace Polhem.Definition.UnitTests
     {
         // Every file under src/Polhem.Definition/Defaults is embedded. The count is pinned so that adding or
         // removing a default file is a deliberate change: update it together with the file.
-        private const int ExpectedEmbeddedCount = 56;
+        private const int ExpectedEmbeddedCount = 58;
 
         [Fact]
         [DisplayName("ListEmbedded returns every framework default file under Defaults")]
@@ -75,6 +77,23 @@ namespace Polhem.Definition.UnitTests
 
             Assert.Equal(OperatorInfo.OperatorIdMaxLength, schema!.Fields!.GetOrDefault("sys_id")!.Length);
             Assert.Equal(OperatorInfo.OperatorNameMaxLength, schema.Fields.GetOrDefault("sys_name")!.Length);
+        }
+
+        [Fact]
+        [DisplayName("IdentityProviderInfo's widths equal the widths of st_identity_provider in the shipped TableSchema")]
+        public void IdentityProviderWidths_MatchTableWidths()
+        {
+            var schema = XmlCodec.Deserialize<TableSchema>(ReadEmbedded("TableSchema/common/st_identity_provider.TableSchema.xml"));
+
+            Assert.Equal(IdentityProviderInfo.ProviderIdMaxLength, schema!.Fields!.GetOrDefault("sys_id")!.Length);
+            Assert.Equal(IdentityProviderInfo.ProviderNameMaxLength, schema.Fields.GetOrDefault("sys_name")!.Length);
+            Assert.Equal(IdentityProviderInfo.IssuerMaxLength, schema.Fields.GetOrDefault("issuer")!.Length);
+            Assert.Equal(IdentityProviderInfo.ClientIdMaxLength, schema.Fields.GetOrDefault("client_id")!.Length);
+
+            // The longest secret still fits once encrypted. Only ASCII is accepted, so a character is a byte.
+            var protector = new ConfigSecretProtector(AesCbcHmacKeyGenerator.GenerateCombinedKey());
+            string longest = protector.Protect(new string('x', IdentityProviderInfo.ClientSecretMaxLength));
+            Assert.InRange(longest.Length, 1, schema.Fields.GetOrDefault("client_secret")!.Length);
         }
 
         [Fact]

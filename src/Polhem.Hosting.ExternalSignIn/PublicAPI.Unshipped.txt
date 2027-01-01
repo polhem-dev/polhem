@@ -1,0 +1,16 @@
+#nullable enable
+Microsoft.AspNetCore.Builder.PolhemExternalSignInEndpointRouteBuilderExtensions
+Microsoft.Extensions.DependencyInjection.PolhemExternalSignInServiceCollectionExtensions
+Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions
+Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions.CodeLifetime.get -> System.TimeSpan
+Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions.CodeLifetime.set -> void
+Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions.HttpClientFactory.get -> System.Func<System.IServiceProvider!, System.Net.Http.HttpClient!>?
+Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions.HttpClientFactory.set -> void
+Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions.PathPrefix.get -> string!
+Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions.PathPrefix.set -> void
+Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions.PolhemExternalSignInOptions() -> void
+Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions.PublicBaseUrl.get -> string!
+Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions.PublicBaseUrl.set -> void
+Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions.ReturnUrls.get -> System.Collections.Generic.IList<string!>!
+static Microsoft.AspNetCore.Builder.PolhemExternalSignInEndpointRouteBuilderExtensions.MapPolhemExternalSignIn(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+static Microsoft.Extensions.DependencyInjection.PolhemExternalSignInServiceCollectionExtensions.AddPolhemExternalSignIn(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Polhem.Hosting.ExternalSignIn.PolhemExternalSignInOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

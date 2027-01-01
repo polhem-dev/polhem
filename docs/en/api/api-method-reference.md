@@ -47,13 +47,16 @@ The XML doc on `ApiReplayProtection` explains why the other formats cannot be pr
 - `RenameTenant`
 - `ResetUserPassword`
 - `Save`
+- `SaveIdentityProvider`
 - `SetApiKeyEnabled`
 - `SetApiKeyExpiry`
 - `SetCompanyAccess`
 - `SetCompanyEnabled`
 - `SetCompanyTenant`
 - `SetGroupAccountEnabled`
+- `SetIdentityProviderEnabled`
 - `SetTenantHeadCompany`
+- `UnlinkOperatorIdentity`
 
 ### Naming convention (Contract / Args / Result derivable from action)
 
@@ -112,7 +115,18 @@ Singleton system-level BO, accessed as `System.<action>` over the wire.
 | `ChangePassword` | Encoded | Authenticated | Changes the signed-in company account's own password after checking the current one, and ends that account's other sessions; the calling one stays signed in. Wrong current passwords count towards a lockout of their own. An operator's session is refused. The API client encrypts the call whenever it has a session key; a WebAssembly client has none and relies on HTTPS, as at sign-in. |
 | `AddOperator` | LocalOnly | Authenticated | Creates a deployment operator account; the host's `db operator add` runs it. A client needs an operator's session, in process only; remote calls are rejected. |
 | `DisableOperator` | LocalOnly | Authenticated | Disables an operator account and ends its sessions; the host's `db operator disable` runs it. A client needs an operator's session, in process only; remote calls are rejected. |
-| `ResetOperatorPassword` | LocalOnly | Authenticated | Sets a new password on an operator account, enables it and ends its sessions; the host's `db operator reset` runs it. A client needs an operator's session, in process only; remote calls are rejected. |
+| `ResetOperatorPassword` | LocalOnly | Authenticated | Sets a new password on an operator account, enables it, ends its sessions and unlinks its external identities; the host's `db operator reset` runs it. A client needs an operator's session, in process only; remote calls are rejected. |
+| `ListSignInProviders` | Public | Anonymous | Returns the id and name of each enabled external identity provider, which the sign-in page shows before anyone signs in, and the address that starts a sign-in. Both are empty when the host does not register external sign-in ([External sign-in of operators](../security/permission-authorization.md#external-sign-in-of-operators)). |
+| `OperatorExternalLogin` | Public | Anonymous | Redeems the one-time code of an external sign-in. For an identity linked to an operator it returns the same session as `OperatorLogin`; for one that is not linked it returns a ticket instead, which `LinkOperatorIdentity` takes, and no session. Any other outcome gives one and the same error, and the sign-in log says which. |
+| `LinkOperatorIdentity` | Public | Anonymous | Links the identity behind a ticket to an operator account after checking the account's id and password, and signs the operator in. A wrong password counts towards the lockout of `OperatorLogin` and leaves the ticket usable until it expires. |
+| `ListOperatorIdentities` | Encrypted | Authenticated | Lists the external identities linked to the signed-in operator. |
+| `UnlinkOperatorIdentity` | Encrypted | Authenticated | Removes one of the signed-in operator's identities after checking the current password, and ends that operator's other sessions; the calling one stays signed in. |
+| `GetOperatorIdentities` | LocalOnly | Authenticated | Lists the external identities of an operator account; the host's `db operator identities` runs it. A client needs an operator's session, in process only; remote calls are rejected. |
+| `UnlinkOperatorIdentities` | LocalOnly | Authenticated | Removes every external identity of an operator account and ends its sessions; the host's `db operator unlink` runs it. A client needs an operator's session, in process only; remote calls are rejected. |
+| `ListIdentityProviders` | Encrypted | Authenticated | Lists the external identity providers, disabled ones included. It says whether each has a client secret, never what it is. For a deployment operator's session only. |
+| `SaveIdentityProvider` | Encrypted | Authenticated | Adds an identity provider or changes one. The client secret is stored encrypted; an empty one keeps the stored secret, except when the address changes. Changing the address or the client id while identities are linked saves nothing until the caller confirms it. It does not enable or disable a provider that exists. For a deployment operator's session only. |
+| `SetIdentityProviderEnabled` | Encrypted | Authenticated | Enables or disables an identity provider. A disabled one signs nobody in; existing sessions go on, and the links stay. For a deployment operator's session only. |
+| `TestIdentityProvider` | Encrypted | Authenticated | Reads the discovery document at a provider address and compares its issuer with the address. It sends no client id or secret. For a deployment operator's session only. |
 | `GetDefine` | Public | Authenticated | Returns any definition type as XML, as stored (the menu with the session tenant's overlay applied). A remote caller may read only the types clients need to render forms and menus — `FormSchema`, `FormLayout`, `Language`, `MenuSettings`, `CurrencySettings`, `UnitSettings`; every other type is refused remotely. In process, a company's session reads only the same types; an operator's session reads any type. |
 | `SaveDefine` | LocalOnly | Authenticated | Persists definition data via XML envelope; invalidates the matching cache slot. Writing definitions is a deployment-time operation, so remote callers are rejected outright — read them with `GetDefine`. In process it needs an operator's session; a company's session is refused. |
 | `GetCustomizePluginSettings` | LocalOnly | Authenticated | Reads one tenant's business plugin bindings as XML; an empty string when the tenant declares none. Local-only for the same reason as `SaveCustomizePluginSettings`. In process it needs an operator's session; a company's session is refused. |
@@ -208,13 +222,13 @@ When the corresponding `AuditLogOptions` category is enabled (opt-in, off by def
 | Method | Log table | Recorded |
 |--------|-----------|----------|
 | `System.Login` / `System.Logout` | `st_log_login` | Login success / failure / lockout / logout |
-| `System.OperatorLogin` | `st_log_login` | Operator sign-in success / failure / lockout, with `*` as the company |
+| `System.OperatorLogin`, `System.OperatorExternalLogin`, `System.LinkOperatorIdentity` | `st_log_login` | Operator sign-in success / failure / lockout, with `*` as the company |
 | `System.CreateSession` | `st_log_login` | `ServiceSessionCreated` for an issued session; `LoginFailed`, with source `System.CreateSession` and the reason, for a local call refused because it carries an access token, or because the account is not listed, does not exist or may not work in the company. A refusal names the requested account; `token_fingerprint` identifies the token the caller used |
 | `Form.Save` | `st_log_change` | Data change (DataSet DiffGram before/after) |
 | `Form.Delete` | `st_log_change` | Delete with the deleted record's before-image |
 | `System.ChangePassword` | `st_log_change`, `st_log_login` | The change, with the login id and never the password, always recorded and marked sensitive; `LoginFailed` or `LockedOut` for a wrong current password |
 | `System.ChangeOperatorPassword` | `st_log_change`, `st_log_login` | The change, with the operator id and never the password, recorded as a deployment operation (next row); `LoginFailed` or `LockedOut` for a wrong current password |
-| Deployment operations of `System`: `CreateApiKey`, `SetApiKeyEnabled`, `SetApiKeyExpiry`, `AddCompany`, `RenameCompany`, `SetCompanyEnabled`, `AddTenant`, `RenameTenant`, `SetTenantHeadCompany`, `SetCompanyTenant`, `AddOperator`, `DisableOperator`, `ResetOperatorPassword`, `SaveCustomizePluginSettings` | `st_log_change` | The operation and the values it set, never a password or an API key's secret, marked sensitive. Recorded whenever `AuditLogOptions.Enabled` is on, even with `ChangeEnabled` off |
+| Deployment operations of `System`: `CreateApiKey`, `SetApiKeyEnabled`, `SetApiKeyExpiry`, `AddCompany`, `RenameCompany`, `SetCompanyEnabled`, `AddTenant`, `RenameTenant`, `SetTenantHeadCompany`, `SetCompanyTenant`, `AddOperator`, `DisableOperator`, `ResetOperatorPassword`, `LinkOperatorIdentity`, `UnlinkOperatorIdentity`, `UnlinkOperatorIdentities`, `SaveIdentityProvider`, `SetIdentityProviderEnabled`, `SaveCustomizePluginSettings` | `st_log_change` | The operation and the values it set, never a password, an API key's secret or a client secret, marked sensitive. Recorded whenever `AuditLogOptions.Enabled` is on, even with `ChangeEnabled` off |
 | `User.ResetUserPassword` | `st_log_change` | The reset, with the login id and never the password, always recorded and marked sensitive. A save of the `User` form is recorded the same way |
 | `User.SetCompanyAccess`, `User.SetGroupAccountEnabled` | `st_log_change` | One entry for each company an account was let into or shut out of, and one for an access turned on or off, with the login id. Always recorded and marked sensitive |
 | `Form.GetData` | `st_log_access` | Record view (who viewed which record) |

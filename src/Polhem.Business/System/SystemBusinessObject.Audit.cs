@@ -34,6 +34,7 @@ namespace Polhem.Business.System
         /// <param name="changeKind">Whether the row was inserted or updated.</param>
         /// <param name="changesXml">The DiffGram payload carrying the before/after values.</param>
         /// <param name="action">The operation name, appended to the system prog id as the source.</param>
+        /// <param name="actor">Who did it, for an operation that is part of signing in and so has no session yet.</param>
         /// <remarks>
         /// Entries land in <c>st_log_change</c> under <see cref="SysProgIds.System"/> rather than in
         /// an axis of their own: the shape being recorded — who changed which row of which table,
@@ -50,9 +51,10 @@ namespace Polhem.Business.System
         /// </para>
         /// </remarks>
         private void WriteDeploymentAudit(string tableName, string? rowKey, ChangeKind changeKind,
-            string changesXml, string action)
+            string changesXml, string action, (string UserId, string UserName)? actor = null)
         {
             var (userId, userName, companyId, companyName) = ResolveAuditIdentity();
+            if (actor is { } signingIn) { (userId, userName) = signingIn; }
             Services.GetService<IAuditLogWriter>()?.Write(new ChangeAuditEntry
             {
                 UserId = userId,

@@ -11,6 +11,18 @@
     <LanguageItem Key="Login.AccountLocked" Value="登入失敗次數過多，帳號已暫時鎖定，請稍後再試。" />
     <LanguageItem Key="Login.InvalidCredentials" Value="帳號或密碼錯誤。" />
     <LanguageItem Key="Operator.SessionRequired" Value="此操作僅限已登入的部署維運人員。" />
+    <LanguageItem Key="ExternalSignIn.Refused" Value="外部登入未被接受。" />
+    <LanguageItem Key="ExternalSignIn.LinkExpired" Value="連結要求已失效，請重新以外部身分登入。" />
+    <LanguageItem Key="OperatorIdentity.NotFound" Value="找不到這個已連結的外部身分。" />
+    <LanguageItem Key="IdentityProvider.InvalidId" Value="提供者代號無效，請使用 1 到 {0} 個小寫英文字母、數字或連字號。" />
+    <LanguageItem Key="IdentityProvider.NameInvalid" Value="提供者名稱須為 1 到 {0} 個字元。" />
+    <LanguageItem Key="IdentityProvider.IssuerInvalid" Value="提供者網址不適用於這種提供者。" />
+    <LanguageItem Key="IdentityProvider.ClientIdInvalid" Value="用戶端識別碼須為 1 到 {0} 個字元。" />
+    <LanguageItem Key="IdentityProvider.SecretRequired" Value="請輸入 1 到 {0} 個 ASCII 字元的用戶端密鑰。新增提供者或變更網址時必須輸入。" />
+    <LanguageItem Key="IdentityProvider.KeyMissing" Value="部署未設定組態加密金鑰，無法儲存用戶端密鑰。" />
+    <LanguageItem Key="IdentityProvider.NotFound" Value="找不到代號為「{0}」的提供者。" />
+    <LanguageItem Key="IdentityProvider.AlreadyExists" Value="代號為「{0}」的提供者已存在。" />
+    <LanguageItem Key="IdentityProvider.Changed" Value="提供者設定已被其他人變更，請重新載入後再試。" />
     <LanguageItem Key="Password.Incorrect" Value="目前的密碼不正確。" />
     <LanguageItem Key="Password.Length" Value="密碼長度須介於 {0} 到 {1} 個字元。" />
     <LanguageItem Key="Session.AccessTokenRequired" Value="需要存取權杖。" />

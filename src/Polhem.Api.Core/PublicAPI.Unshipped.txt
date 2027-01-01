@@ -1,1 +1,153 @@
 #nullable enable
+Polhem.Api.Core.Messages.System.GetOperatorIdentitiesRequest
+Polhem.Api.Core.Messages.System.GetOperatorIdentitiesRequest.GetOperatorIdentitiesRequest() -> void
+Polhem.Api.Core.Messages.System.GetOperatorIdentitiesRequest.OperatorId.get -> string!
+Polhem.Api.Core.Messages.System.GetOperatorIdentitiesRequest.OperatorId.set -> void
+Polhem.Api.Core.Messages.System.GetOperatorIdentitiesResponse
+Polhem.Api.Core.Messages.System.GetOperatorIdentitiesResponse.GetOperatorIdentitiesResponse() -> void
+Polhem.Api.Core.Messages.System.GetOperatorIdentitiesResponse.Identities.get -> System.Collections.Generic.List<Polhem.Definition.Identity.OperatorIdentitySummary!>!
+Polhem.Api.Core.Messages.System.GetOperatorIdentitiesResponse.Identities.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest.ClientPublicKey.get -> string!
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest.ClientPublicKey.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest.CodeVerifier.get -> string!
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest.CodeVerifier.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest.LinkOperatorIdentityRequest() -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest.LinkTicket.get -> string!
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest.LinkTicket.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest.OperatorId.get -> string!
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest.OperatorId.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest.Password.get -> string!
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityRequest.Password.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.AccessToken.get -> System.Guid
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.AccessToken.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.ApiEncryptionKey.get -> string!
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.ApiEncryptionKey.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.Culture.get -> string!
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.Culture.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.ExpiredAt.get -> System.DateTime
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.ExpiredAt.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.LinkOperatorIdentityResponse() -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.OperatorId.get -> string!
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.OperatorId.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.OperatorName.get -> string!
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.OperatorName.set -> void
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.TimeZone.get -> string!
+Polhem.Api.Core.Messages.System.LinkOperatorIdentityResponse.TimeZone.set -> void
+Polhem.Api.Core.Messages.System.ListIdentityProvidersRequest
+Polhem.Api.Core.Messages.System.ListIdentityProvidersRequest.ListIdentityProvidersRequest() -> void
+Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse
+Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.CanStoreSecret.get -> bool
+Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.CanStoreSecret.set -> void
+Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.ListIdentityProvidersResponse() -> void
+Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.Providers.get -> System.Collections.Generic.List<Polhem.Definition.Identity.IdentityProviderSummary!>!
+Polhem.Api.Core.Messages.System.ListIdentityProvidersResponse.Providers.set -> void
+Polhem.Api.Core.Messages.System.ListOperatorIdentitiesRequest
+Polhem.Api.Core.Messages.System.ListOperatorIdentitiesRequest.ListOperatorIdentitiesRequest() -> void
+Polhem.Api.Core.Messages.System.ListOperatorIdentitiesResponse
+Polhem.Api.Core.Messages.System.ListOperatorIdentitiesResponse.Identities.get -> System.Collections.Generic.List<Polhem.Definition.Identity.OperatorIdentitySummary!>!
+Polhem.Api.Core.Messages.System.ListOperatorIdentitiesResponse.Identities.set -> void
+Polhem.Api.Core.Messages.System.ListOperatorIdentitiesResponse.ListOperatorIdentitiesResponse() -> void
+Polhem.Api.Core.Messages.System.ListSignInProvidersRequest
+Polhem.Api.Core.Messages.System.ListSignInProvidersRequest.ListSignInProvidersRequest() -> void
+Polhem.Api.Core.Messages.System.ListSignInProvidersResponse
+Polhem.Api.Core.Messages.System.ListSignInProvidersResponse.ListSignInProvidersResponse() -> void
+Polhem.Api.Core.Messages.System.ListSignInProvidersResponse.Providers.get -> System.Collections.Generic.List<Polhem.Definition.Identity.SignInProvider!>!
+Polhem.Api.Core.Messages.System.ListSignInProvidersResponse.Providers.set -> void
+Polhem.Api.Core.Messages.System.ListSignInProvidersResponse.StartUrl.get -> string!
+Polhem.Api.Core.Messages.System.ListSignInProvidersResponse.StartUrl.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginRequest
+Polhem.Api.Core.Messages.System.OperatorExternalLoginRequest.ClientPublicKey.get -> string!
+Polhem.Api.Core.Messages.System.OperatorExternalLoginRequest.ClientPublicKey.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginRequest.Code.get -> string!
+Polhem.Api.Core.Messages.System.OperatorExternalLoginRequest.Code.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginRequest.CodeVerifier.get -> string!
+Polhem.Api.Core.Messages.System.OperatorExternalLoginRequest.CodeVerifier.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginRequest.OperatorExternalLoginRequest() -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginRequest.ProviderId.get -> string!
+Polhem.Api.Core.Messages.System.OperatorExternalLoginRequest.ProviderId.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.AccessToken.get -> System.Guid
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.AccessToken.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.ApiEncryptionKey.get -> string!
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.ApiEncryptionKey.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.Culture.get -> string!
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.Culture.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.ExpiredAt.get -> System.DateTime
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.ExpiredAt.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.IdentityName.get -> string!
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.IdentityName.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.LinkTicket.get -> string!
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.LinkTicket.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.OperatorExternalLoginResponse() -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.OperatorId.get -> string!
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.OperatorId.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.OperatorName.get -> string!
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.OperatorName.set -> void
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.TimeZone.get -> string!
+Polhem.Api.Core.Messages.System.OperatorExternalLoginResponse.TimeZone.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ClientAuthentication.get -> Polhem.Definition.Identity.IdentityProviderClientAuthentication
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ClientAuthentication.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ClientId.get -> string!
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ClientId.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ClientSecret.get -> string!
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ClientSecret.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ConfirmIdentityImpact.get -> bool
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ConfirmIdentityImpact.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.Enabled.get -> bool
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.Enabled.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.IsNew.get -> bool
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.IsNew.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.Issuer.get -> string!
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.Issuer.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.Kind.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ProviderId.get -> string!
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ProviderId.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ProviderName.get -> string!
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ProviderName.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.SaveIdentityProviderRequest() -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderResponse
+Polhem.Api.Core.Messages.System.SaveIdentityProviderResponse.AffectedIdentityCount.get -> int
+Polhem.Api.Core.Messages.System.SaveIdentityProviderResponse.AffectedIdentityCount.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderResponse.SaveIdentityProviderResponse() -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderResponse.Saved.get -> bool
+Polhem.Api.Core.Messages.System.SaveIdentityProviderResponse.Saved.set -> void
+Polhem.Api.Core.Messages.System.SetIdentityProviderEnabledRequest
+Polhem.Api.Core.Messages.System.SetIdentityProviderEnabledRequest.Enabled.get -> bool
+Polhem.Api.Core.Messages.System.SetIdentityProviderEnabledRequest.Enabled.set -> void
+Polhem.Api.Core.Messages.System.SetIdentityProviderEnabledRequest.ProviderId.get -> string!
+Polhem.Api.Core.Messages.System.SetIdentityProviderEnabledRequest.ProviderId.set -> void
+Polhem.Api.Core.Messages.System.SetIdentityProviderEnabledRequest.SetIdentityProviderEnabledRequest() -> void
+Polhem.Api.Core.Messages.System.SetIdentityProviderEnabledResponse
+Polhem.Api.Core.Messages.System.SetIdentityProviderEnabledResponse.SetIdentityProviderEnabledResponse() -> void
+Polhem.Api.Core.Messages.System.TestIdentityProviderRequest
+Polhem.Api.Core.Messages.System.TestIdentityProviderRequest.Issuer.get -> string!
+Polhem.Api.Core.Messages.System.TestIdentityProviderRequest.Issuer.set -> void
+Polhem.Api.Core.Messages.System.TestIdentityProviderRequest.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Api.Core.Messages.System.TestIdentityProviderRequest.Kind.set -> void
+Polhem.Api.Core.Messages.System.TestIdentityProviderRequest.TestIdentityProviderRequest() -> void
+Polhem.Api.Core.Messages.System.TestIdentityProviderResponse
+Polhem.Api.Core.Messages.System.TestIdentityProviderResponse.ErrorMessage.get -> string!
+Polhem.Api.Core.Messages.System.TestIdentityProviderResponse.ErrorMessage.set -> void
+Polhem.Api.Core.Messages.System.TestIdentityProviderResponse.Succeeded.get -> bool
+Polhem.Api.Core.Messages.System.TestIdentityProviderResponse.Succeeded.set -> void
+Polhem.Api.Core.Messages.System.TestIdentityProviderResponse.TestIdentityProviderResponse() -> void
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentitiesRequest
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentitiesRequest.OperatorId.get -> string!
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentitiesRequest.OperatorId.set -> void
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentitiesRequest.UnlinkOperatorIdentitiesRequest() -> void
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentitiesResponse
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentitiesResponse.UnlinkOperatorIdentitiesResponse() -> void
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentitiesResponse.UnlinkedCount.get -> int
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentitiesResponse.UnlinkedCount.set -> void
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentityRequest
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentityRequest.CurrentPassword.get -> string!
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentityRequest.CurrentPassword.set -> void
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentityRequest.IdentityRowId.get -> System.Guid
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentityRequest.IdentityRowId.set -> void
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentityRequest.UnlinkOperatorIdentityRequest() -> void
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentityResponse
+Polhem.Api.Core.Messages.System.UnlinkOperatorIdentityResponse.UnlinkOperatorIdentityResponse() -> void

@@ -38,6 +38,61 @@ namespace Polhem.Definition
         /// Sets a new password on an operator account and enables it. Restricted to local calls.
         /// </summary>
         public const string ResetOperatorPassword = "ResetOperatorPassword";
+
+        /// <summary>
+        /// Lists the external identity providers an operator can sign in with.
+        /// </summary>
+        public const string ListSignInProviders = "ListSignInProviders";
+
+        /// <summary>
+        /// Signs a deployment operator in with the one-time code of an external sign-in.
+        /// </summary>
+        public const string OperatorExternalLogin = "OperatorExternalLogin";
+
+        /// <summary>
+        /// Links an external identity to the operator account whose password is given, and signs in.
+        /// </summary>
+        public const string LinkOperatorIdentity = "LinkOperatorIdentity";
+
+        /// <summary>
+        /// Lists the external identities linked to the signed-in operator's account.
+        /// </summary>
+        public const string ListOperatorIdentities = "ListOperatorIdentities";
+
+        /// <summary>
+        /// Unlinks an external identity from the signed-in operator's account.
+        /// </summary>
+        public const string UnlinkOperatorIdentity = "UnlinkOperatorIdentity";
+
+        /// <summary>
+        /// Lists the external identity providers of the operators, disabled ones included.
+        /// </summary>
+        public const string ListIdentityProviders = "ListIdentityProviders";
+
+        /// <summary>
+        /// Adds an external identity provider or changes its settings.
+        /// </summary>
+        public const string SaveIdentityProvider = "SaveIdentityProvider";
+
+        /// <summary>
+        /// Enables or disables an external identity provider.
+        /// </summary>
+        public const string SetIdentityProviderEnabled = "SetIdentityProviderEnabled";
+
+        /// <summary>
+        /// Reads a provider's discovery document and compares its issuer with the address.
+        /// </summary>
+        public const string TestIdentityProvider = "TestIdentityProvider";
+
+        /// <summary>
+        /// Lists the external identities linked to an operator account. Local calls only.
+        /// </summary>
+        public const string GetOperatorIdentities = "GetOperatorIdentities";
+
+        /// <summary>
+        /// Unlinks every external identity of an operator account. Local calls only.
+        /// </summary>
+        public const string UnlinkOperatorIdentities = "UnlinkOperatorIdentities";
         /// <summary>
         /// Destroys the current session.
         /// </summary>

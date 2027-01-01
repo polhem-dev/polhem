@@ -70,6 +70,20 @@ namespace Polhem.Business.System
         ResetOperatorPasswordResult ResetOperatorPassword(ResetOperatorPasswordArgs args);
 
         /// <summary>
+        /// Lists the external identities linked to an operator account. Restricted to local calls; a client needs an
+        /// operator's session.
+        /// </summary>
+        /// <param name="args">The input arguments.</param>
+        GetOperatorIdentitiesResult GetOperatorIdentities(GetOperatorIdentitiesArgs args);
+
+        /// <summary>
+        /// Unlinks every external identity of an operator account and ends its sessions. Restricted to local calls; a client
+        /// needs an operator's session.
+        /// </summary>
+        /// <param name="args">The input arguments.</param>
+        UnlinkOperatorIdentitiesResult UnlinkOperatorIdentities(UnlinkOperatorIdentitiesArgs args);
+
+        /// <summary>
         /// Destroys the current session.
         /// </summary>
         /// <param name="args">The input arguments (currently carries no fields).</param>

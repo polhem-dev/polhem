@@ -12,6 +12,8 @@ namespace Polhem.Api.Core.MessagePack
             list.Add(new WireEnumFormatter<Polhem.Definition.DefineType>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Filters.ComparisonOperator>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Filters.LogicalOperator>());
+            list.Add(new WireEnumFormatter<Polhem.Definition.Identity.IdentityProviderClientAuthentication>());
+            list.Add(new WireEnumFormatter<Polhem.Definition.Identity.IdentityProviderKind>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Logging.AnomalyKind>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Logging.ChangeKind>());
             list.Add(new WireEnumFormatter<Polhem.Definition.Logging.LoginEvent>());
@@ -30,6 +32,9 @@ namespace Polhem.Api.Core.MessagePack
             list.Add(new ListFormatter<Polhem.Api.Contracts.AuditLog.RecordFieldChange>());
             list.Add(new ListFormatter<Polhem.Definition.Identity.CompanyListItem>());
             list.Add(new ListFormatter<Polhem.Definition.Identity.CompanySummary>());
+            list.Add(new ListFormatter<Polhem.Definition.Identity.IdentityProviderSummary>());
+            list.Add(new ListFormatter<Polhem.Definition.Identity.OperatorIdentitySummary>());
+            list.Add(new ListFormatter<Polhem.Definition.Identity.SignInProvider>());
             list.Add(new ListFormatter<Polhem.Definition.Identity.TenantSummary>());
             list.Add(new ListFormatter<Polhem.Definition.Identity.GroupAccountSummary>());
             list.Add(new ListFormatter<Polhem.Definition.Identity.AccountCompanyAccess>());

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Description>External sign-in for the deployment operators of a Polhem backend on ASP.NET Core: the endpoints that send the browser to an OpenID Connect provider and take it back, with the providers the operators manage.</Description>
+    <PackageTags>polhem;openid-connect;oidc;sign-in;aspnetcore</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- One minor version: a 1.x minor of Polhem.OAuth2 may contain breaking changes. -->
+  <ItemGroup>
+    <PackageReference Include="Polhem.OAuth2.AspNetCore" Version="[1.11,1.12)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Polhem.Business\Polhem.Business.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Polhem.Hosting.ExternalSignIn.UnitTests" />
+  </ItemGroup>
+
+</Project>

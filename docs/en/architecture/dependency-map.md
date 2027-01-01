@@ -26,7 +26,7 @@ graph BT
   subgraph ServerSide ["Server side"]
     Backend["<b>Data and business logic</b><br/>Db, Repository,<br/>Repository.Abstractions,<br/>Business, ObjectCaching"]
     ApiServer["<b>API server</b><br/>Api.Server"]
-    Composition["<b>Composition root</b><br/>Hosting"]
+    Composition["<b>Composition root</b><br/>Hosting,<br/>Hosting.ExternalSignIn"]
   end
   subgraph ClientSide ["Client side"]
     ApiClient["<b>API client</b><br/>Api.Client"]
@@ -163,6 +163,7 @@ Server side. `Polhem.Hosting` puts the server side together, so it references it
 graph BT
   subgraph Composition ["Composition root"]
     Hosting["Polhem.Hosting"]
+    ExternalSignIn["Polhem.Hosting.ExternalSignIn"]
   end
   Server["Polhem.Api.Server"]:::other
   Business["Polhem.Business"]:::other
@@ -177,6 +178,7 @@ graph BT
   Hosting --> Repo
   Hosting --> Caching
   Hosting --> Expressions
+  ExternalSignIn --> Business
 
   classDef other stroke-dasharray: 5 4
 ```
@@ -314,6 +316,7 @@ graph BT
 | Polhem.Business | Microsoft.Extensions.DependencyInjection.Abstractions 10.x, Microsoft.Extensions.Logging.Abstractions 10.x |
 | Polhem.Repository | Microsoft.Extensions.DependencyInjection.Abstractions 10.x |
 | Polhem.Hosting | Microsoft.Extensions.DependencyInjection.Abstractions 10.x, Microsoft.Extensions.Hosting.Abstractions 10.x, Microsoft.Extensions.Logging.Abstractions 10.x, Polhem.JsonRpc.Server, Polhem.JsonRpc.Payload.Server, Polhem.JsonRpc.Payload |
+| Polhem.Hosting.ExternalSignIn | `FrameworkReference: Microsoft.AspNetCore.App`, Polhem.OAuth2.AspNetCore 1.11.x |
 | Polhem.Web.Blazor | Microsoft.AspNetCore.Components.Web 10.x |
 | Polhem.Web.Blazor.Mud | MudBlazor 9.x |
 | Polhem.Web.Blazor.Server | `FrameworkReference: Microsoft.AspNetCore.App`, Polhem.JsonRpc.Payload |
@@ -361,6 +364,7 @@ Not part of the `src/` library graph above — these ship as `dotnet tool` packa
 - **Polhem.Definition** is the most depended-on project. The area diagrams above show its direct dependents.
 - **Polhem.Api.Contracts** is a shared contract/abstraction layer, not an application-level API project. Despite the "API" name, both `Polhem.Business` and `Polhem.Api.Core` depend on it (`Business → Contracts`, `Core → Contracts`), so it sits *below* them — the diagram puts it in **Foundation** rather than with the API projects.
 - **Polhem.Hosting** is the composition root: it consolidates the backend services (`Polhem.Api.Server`, `Polhem.Business`, `Polhem.Db`, `Polhem.Repository`, `Polhem.ObjectCaching`) behind a single `AddPolhemFramework` extension on `IServiceCollection`, with no ASP.NET Core dependency. Non-web hosts (WinForms, Console, Worker Service) reference it directly. It has its own **Composition root** area rather than sharing one with `Polhem.Api.Server`: reaching across every layer is what a composition root does, so the "API layer must not reference the Repository layer" constraint does not apply to it. What *does* apply is that it holds no data access of its own — statements live in `Polhem.Db` / `Polhem.Repository`, and Hosting keeps only the hosted-service shells and DI wiring.
+- **Polhem.Hosting.ExternalSignIn** adds external sign-in of the deployment operators to an ASP.NET Core host. It is a package of its own so that `Polhem.Hosting` keeps its independence from ASP.NET Core, and a host without external sign-in gets no OAuth2 package.
 - **The JSON-RPC protocol** comes from the `Polhem.JsonRpc.*` packages, which know nothing about Polhem: `Polhem.Api.Server` builds on `Polhem.JsonRpc.Server`, `Polhem.Api.Client` on `Polhem.JsonRpc.Client` (through `Polhem.JsonRpc.Payload.Client`, whose `PayloadConnector` seals each call), and an ASP.NET Core host adds `Polhem.JsonRpc.AspNetCore` for the `POST /api` endpoint. The dependency only goes that way. See [ADR-049](../../../maintainers/adr/adr-049-jsonrpc-packages-in-1-2.md).
 - **Polhem.Api.Core** is the wire layer both ends share: the request and response messages, the payload codecs, compression and encryption, and the error contract, so the client (`Polhem.Api.Client`) and the server serialize and encrypt the same way. It holds none of the server side, and `POLHEM9001` keeps it that way. **Polhem.Api.Server** holds the server side: the dispatcher setup, the access and payload filters, API key and authorization checks, and the exception mapping. An in-process client reaches the dispatcher through `IInProcessTransportFactory`, which `AddPolhemFramework` registers, so `Polhem.Api.Client` carries no server package. `Polhem.Api.Server` reads internals of `Polhem.Api.Core` and depends on it at the exact same version. See [adr-055](../../../maintainers/adr/adr-055-api-core-split-from-server.md).
 - **Front end and back end share three foundation assemblies**: `Polhem.Core`, `Polhem.Definition` and `Polhem.Api.Contracts`. They hold nothing that belongs to one side only, and a front end reaches the backend only through the contracts in `Polhem.Api.Contracts` (for forms, `IFormApiConnector` and `IFormApiConnectorFactory`); the transport (`Polhem.Api.Core`, `Polhem.Api.Client`) is not part of a front end's dependency closure. See [adr-054](../../../maintainers/adr/adr-054-front-end-decoupled-from-api-client.md).

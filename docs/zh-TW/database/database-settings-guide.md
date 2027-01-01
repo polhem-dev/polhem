@@ -1,4 +1,4 @@
-<!-- source: en/database/database-settings-guide.md blob: 785c6a72120d21e5d748cd185c2c870736b7f9fb -->
+<!-- source: en/database/database-settings-guide.md blob: fcf5294797ea09d230895463c151e6831d101a70 -->
 # DatabaseSettings 與 DbCategorySettings 指引
 
 [English](../../en/database/database-settings-guide.md) · [← 文件索引](../README.md)
@@ -680,7 +680,8 @@ dotnet run -- db seed-admin --company ACME
 | `db add-company-column [--dry-run]` | 對登記在 `company` 分類下、缺少 `sys_company_id` 的每個 table schema，加上這一欄與以它為首欄的唯一索引，並存回定義。`--dry-run` 只列出、不存檔。之後執行 `db upgrade` 套用到資料庫。 |
 | `db seed-admin --company <id> [選項]` | 在 common 資料庫建立一家公司，在該公司的資料庫建立它的第一位使用者，並在該公司給這位使用者 `Administrator` 角色。公司代號最多 10 個 ASCII 英文字母或數字，一律以小寫儲存（`ACME` 會存成 `acme`）；登入該公司時大小寫皆可。選項：`--user`（預設 `admin`）、`--name`、`--company-name`、`--company-database`、`--currency`（預設 `USD`）、`--no-admin-role`、`--head-company`（讓公司成為所屬租戶的總公司），以及 `IsMultiTenant` 時使用的 `--tenant`（新公司必填；租戶不存在時會建立）與 `--tenant-name`。見 [§5.6](#56-租戶與公司集團)。 |
 | `db rebuild-group-accounts` | 對每個是[公司集團](#56-租戶與公司集團)的租戶，重新寫入其他公司資料庫裡總公司帳號的副本，並列出每家公司寫入的筆數。與總公司共用資料庫的公司會略過。已停用的公司也包含在內。某家公司失敗時，其他公司仍會繼續，指令最後以失敗結束。沒有任何租戶有總公司，或某家總公司已停用時，指令也會失敗。 |
-| `db operator add --id <id> [--name <name>]`、`db operator disable --id <id>`、`db operator reset --id <id>` | 管理 common 資料表 `st_operator` 中的部署維運帳號；這類帳號在維運登入頁登入，不屬於任何公司（[權限與授權指南第三部分](../security/permission-authorization.md)）。`add` 建立帳號，`disable` 停用帳號並結束它的 session，`reset` 設定新密碼、結束它的 session 並重新啟用帳號。帳號最多 20 個字元。 |
+| `db operator add --id <id> [--name <name>]`、`db operator disable --id <id>`、`db operator reset --id <id>` | 管理 common 資料表 `st_operator` 中的部署維運帳號；這類帳號在維運登入頁登入，不屬於任何公司（[權限與授權指南第三部分](../security/permission-authorization.md)）。`add` 建立帳號，`disable` 停用帳號並結束它的 session，`reset` 設定新密碼、結束它的 session、移除連結的外部身分並重新啟用帳號。帳號最多 20 個字元。 |
+| `db operator identities --id <id>`、`db operator unlink --id <id>` | `identities` 列出連結到維運帳號的外部身分；`unlink` 移除全部連結並結束該帳號的 session。帳號的密碼不變（[維運人員的外部登入](../security/permission-authorization.md#維運人員的外部登入)）。 |
 
 **各引擎的 `db create`。** 連線字串中的登入帳號需要建立資料庫的權限；沒有的話，請 DBA 建好資料庫後直接執行
 `db upgrade`。

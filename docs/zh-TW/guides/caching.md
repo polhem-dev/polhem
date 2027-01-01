@@ -1,4 +1,4 @@
-<!-- source: en/guides/caching.md blob: 67cc9acf9db0f07b7f564bedd2c49809d022efe3 -->
+<!-- source: en/guides/caching.md blob: 15c506e303e5f201e90b05c259fdc399f6b2ca0d -->
 # 快取機制
 
 [English](../../en/guides/caching.md) · [← 文件索引](../README.md)
@@ -368,6 +368,7 @@ t=9.2  節點 B：某個請求讀取 FormSchema "Employee"。MemoryCache 評估�
 | `ApiKeyCache` | 金鑰識別碼 | `GetApiKey` | **60 分鐘絕對到期**；負向視窗 **1 分鐘**，存於有上限的集合 |
 | `ApiKeyGateCache` | 單一固定 key | `GetApiKeyGateState` | **60 分鐘絕對到期**；與 `ApiKeyInfo` 共用 cache group，金鑰異動也會失效閘門 |
 | `OperatorInfoCache` | 維運帳號的 row id | `GetOperatorInfo` | **5 分鐘絕對到期**；維運人員的 session 只在帳號啟用時有效 |
+| `IdentityProviderCache` | 範圍（`IdentityProviderSet.OperatorScope`） | `GetIdentityProviders` | **5 分鐘絕對到期**；外部身分提供者，用戶端密鑰維持加密 |
 
 ---
 

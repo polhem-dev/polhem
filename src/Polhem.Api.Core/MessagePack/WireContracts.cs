@@ -31,6 +31,7 @@ namespace Polhem.Api.Core.MessagePack
             var list = new List<IMessagePackFormatter>();
             AddFormMessages(list);
             AddSystemMessages(list);
+            AddExternalSignInMessages(list);
             AddAuditLogMessages(list);
             AddEnvelopeMessages(list);
             AddDefinitionTypes(list);

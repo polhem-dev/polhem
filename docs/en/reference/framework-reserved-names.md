@@ -23,6 +23,8 @@ The `st_` prefix means "framework-owned table". It is **orthogonal to which data
 | `st_company` | Company list; `tenant_id` names the tenant each belongs to. |
 | `st_tenant` | Tenants: the organizations the companies belong to, each with an optional head company ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) decision 5). |
 | `st_operator` | Operator accounts of the deployment, which belong to no company ([ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) decision 10). Read by `System.OperatorLogin`; maintained by the operator actions of `System` and the `db operator` commands. |
+| `st_operator_identity` | The external identities linked to the operator accounts ([ADR-073](../../../maintainers/adr/adr-073-external-sign-in-of-operators.md)). Read by `System.OperatorExternalLogin`; an identity is one issuer and subject, and belongs to one account. |
+| `st_identity_provider` | The external identity providers the operators sign in with, maintained by `System.SaveIdentityProvider`. The client secret is encrypted with the configuration encryption key. |
 | `st_session` | Session seeds, keyed by a hash of the access token (the token itself is not stored), with the account (`user_rowid`) and the company (`company_id`, `*` for an operator) of each. |
 | `st_api_key` | Issued API keys (`X-Api-Key`): application identity, stored as a hash. |
 | `st_define` | DB-backed definition storage (FormSchema / TableSchema / etc., when not stored as XML files). |

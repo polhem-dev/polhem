@@ -1,1 +1,37 @@
 #nullable enable
+Polhem.Repository.Abstractions.System.IIdentityProviderRepository
+Polhem.Repository.Abstractions.System.IIdentityProviderRepository.GetAll() -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.IdentityProviderInfo!>!
+Polhem.Repository.Abstractions.System.IIdentityProviderRepository.Insert(Polhem.Definition.Identity.IdentityProviderInfo! provider) -> void
+Polhem.Repository.Abstractions.System.IIdentityProviderRepository.SetEnabled(string! providerId, bool enabled) -> bool
+Polhem.Repository.Abstractions.System.IIdentityProviderRepository.Update(Polhem.Definition.Identity.IdentityProviderInfo! provider, Polhem.Definition.Identity.IdentityProviderInfo! replaced) -> bool
+Polhem.Repository.Abstractions.System.IOperatorIdentityRepository
+Polhem.Repository.Abstractions.System.IOperatorIdentityRepository.CountByIssuer(string! issuer) -> int
+Polhem.Repository.Abstractions.System.IOperatorIdentityRepository.Find(string! issuer, string! subject) -> Polhem.Repository.Abstractions.System.OperatorIdentityRow?
+Polhem.Repository.Abstractions.System.IOperatorIdentityRepository.GetByOperator(System.Guid operatorRowId) -> System.Collections.Generic.IReadOnlyList<Polhem.Repository.Abstractions.System.OperatorIdentityRow!>!
+Polhem.Repository.Abstractions.System.IOperatorIdentityRepository.Link(System.Guid operatorRowId, string! issuer, string! subject, string! displayName) -> Polhem.Repository.Abstractions.System.OperatorIdentityRow!
+Polhem.Repository.Abstractions.System.IOperatorIdentityRepository.RecordLogin(System.Guid rowId) -> bool
+Polhem.Repository.Abstractions.System.IOperatorIdentityRepository.Unlink(System.Guid operatorRowId, System.Guid rowId) -> bool
+Polhem.Repository.Abstractions.System.IOperatorIdentityRepository.UnlinkAll(System.Guid operatorRowId) -> int
+Polhem.Repository.Abstractions.System.ISessionRepository.DeleteOtherOperatorSessions(System.Guid operatorRowId, System.Guid keptToken, System.Action<System.Guid>! ended) -> int
+Polhem.Repository.Abstractions.System.OperatorIdentityRow
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.<Clone>$() -> Polhem.Repository.Abstractions.System.OperatorIdentityRow!
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.Deconstruct(out System.Guid RowId, out System.Guid OperatorRowId, out string! Issuer, out string! DisplayName, out System.DateTime LinkedAt, out System.DateTime LastLoginAt) -> void
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.DisplayName.get -> string!
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.DisplayName.init -> void
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.Equals(Polhem.Repository.Abstractions.System.OperatorIdentityRow? other) -> bool
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.Issuer.get -> string!
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.Issuer.init -> void
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.LastLoginAt.get -> System.DateTime
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.LastLoginAt.init -> void
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.LinkedAt.get -> System.DateTime
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.LinkedAt.init -> void
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.OperatorIdentityRow(System.Guid RowId, System.Guid OperatorRowId, string! Issuer, string! DisplayName, System.DateTime LinkedAt, System.DateTime LastLoginAt) -> void
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.OperatorRowId.get -> System.Guid
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.OperatorRowId.init -> void
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.RowId.get -> System.Guid
+Polhem.Repository.Abstractions.System.OperatorIdentityRow.RowId.init -> void
+override Polhem.Repository.Abstractions.System.OperatorIdentityRow.Equals(object? obj) -> bool
+override Polhem.Repository.Abstractions.System.OperatorIdentityRow.GetHashCode() -> int
+override Polhem.Repository.Abstractions.System.OperatorIdentityRow.ToString() -> string!
+static Polhem.Repository.Abstractions.System.OperatorIdentityRow.operator !=(Polhem.Repository.Abstractions.System.OperatorIdentityRow? left, Polhem.Repository.Abstractions.System.OperatorIdentityRow? right) -> bool
+static Polhem.Repository.Abstractions.System.OperatorIdentityRow.operator ==(Polhem.Repository.Abstractions.System.OperatorIdentityRow? left, Polhem.Repository.Abstractions.System.OperatorIdentityRow? right) -> bool

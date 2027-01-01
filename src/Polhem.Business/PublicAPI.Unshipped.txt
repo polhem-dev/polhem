@@ -1,1 +1,192 @@
 #nullable enable
+Polhem.Business.Providers.CacheDataSourceProvider.GetIdentityProviders(string! scope) -> Polhem.Definition.Identity.IdentityProviderSet!
+Polhem.Business.Security.ExternalIdentity
+Polhem.Business.Security.ExternalIdentity.<Clone>$() -> Polhem.Business.Security.ExternalIdentity!
+Polhem.Business.Security.ExternalIdentity.Deconstruct(out string! ProviderId, out string! Issuer, out string! Subject, out string! DisplayName) -> void
+Polhem.Business.Security.ExternalIdentity.DisplayName.get -> string!
+Polhem.Business.Security.ExternalIdentity.DisplayName.init -> void
+Polhem.Business.Security.ExternalIdentity.Equals(Polhem.Business.Security.ExternalIdentity? other) -> bool
+Polhem.Business.Security.ExternalIdentity.ExternalIdentity(string! ProviderId, string! Issuer, string! Subject, string! DisplayName) -> void
+Polhem.Business.Security.ExternalIdentity.Issuer.get -> string!
+Polhem.Business.Security.ExternalIdentity.Issuer.init -> void
+Polhem.Business.Security.ExternalIdentity.ProviderId.get -> string!
+Polhem.Business.Security.ExternalIdentity.ProviderId.init -> void
+Polhem.Business.Security.ExternalIdentity.Subject.get -> string!
+Polhem.Business.Security.ExternalIdentity.Subject.init -> void
+Polhem.Business.Security.IExternalSignInService
+Polhem.Business.Security.IExternalSignInService.CreateLinkTicketAsync(Polhem.Business.Security.ExternalIdentity! identity, string! codeVerifier, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Polhem.Business.Security.IExternalSignInService.FindLinkTicketAsync(string! ticket, string! codeVerifier, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Business.Security.ExternalIdentity?>!
+Polhem.Business.Security.IExternalSignInService.OperatorStartUrl.get -> string!
+Polhem.Business.Security.IExternalSignInService.RedeemOperatorCodeAsync(string! providerId, string! code, string! codeVerifier, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.Business.Security.ExternalIdentity?>!
+Polhem.Business.Security.IExternalSignInService.RemoveLinkTicketAsync(string! ticket, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Polhem.Business.Security.IExternalSignInService.TestProviderAsync(string! issuer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Polhem.Business.System.GetOperatorIdentitiesArgs
+Polhem.Business.System.GetOperatorIdentitiesArgs.GetOperatorIdentitiesArgs() -> void
+Polhem.Business.System.GetOperatorIdentitiesArgs.OperatorId.get -> string!
+Polhem.Business.System.GetOperatorIdentitiesArgs.OperatorId.set -> void
+Polhem.Business.System.GetOperatorIdentitiesResult
+Polhem.Business.System.GetOperatorIdentitiesResult.GetOperatorIdentitiesResult() -> void
+Polhem.Business.System.GetOperatorIdentitiesResult.Identities.get -> System.Collections.Generic.List<Polhem.Definition.Identity.OperatorIdentitySummary!>!
+Polhem.Business.System.GetOperatorIdentitiesResult.Identities.set -> void
+Polhem.Business.System.ISystemBusinessObject.GetOperatorIdentities(Polhem.Business.System.GetOperatorIdentitiesArgs! args) -> Polhem.Business.System.GetOperatorIdentitiesResult!
+Polhem.Business.System.ISystemBusinessObject.UnlinkOperatorIdentities(Polhem.Business.System.UnlinkOperatorIdentitiesArgs! args) -> Polhem.Business.System.UnlinkOperatorIdentitiesResult!
+Polhem.Business.System.LinkOperatorIdentityArgs
+Polhem.Business.System.LinkOperatorIdentityArgs.ClientPublicKey.get -> string!
+Polhem.Business.System.LinkOperatorIdentityArgs.ClientPublicKey.set -> void
+Polhem.Business.System.LinkOperatorIdentityArgs.CodeVerifier.get -> string!
+Polhem.Business.System.LinkOperatorIdentityArgs.CodeVerifier.set -> void
+Polhem.Business.System.LinkOperatorIdentityArgs.LinkOperatorIdentityArgs() -> void
+Polhem.Business.System.LinkOperatorIdentityArgs.LinkTicket.get -> string!
+Polhem.Business.System.LinkOperatorIdentityArgs.LinkTicket.set -> void
+Polhem.Business.System.LinkOperatorIdentityArgs.OperatorId.get -> string!
+Polhem.Business.System.LinkOperatorIdentityArgs.OperatorId.set -> void
+Polhem.Business.System.LinkOperatorIdentityArgs.Password.get -> string!
+Polhem.Business.System.LinkOperatorIdentityArgs.Password.set -> void
+Polhem.Business.System.LinkOperatorIdentityResult
+Polhem.Business.System.LinkOperatorIdentityResult.AccessToken.get -> System.Guid
+Polhem.Business.System.LinkOperatorIdentityResult.AccessToken.set -> void
+Polhem.Business.System.LinkOperatorIdentityResult.ApiEncryptionKey.get -> string!
+Polhem.Business.System.LinkOperatorIdentityResult.ApiEncryptionKey.set -> void
+Polhem.Business.System.LinkOperatorIdentityResult.Culture.get -> string!
+Polhem.Business.System.LinkOperatorIdentityResult.Culture.set -> void
+Polhem.Business.System.LinkOperatorIdentityResult.ExpiredAt.get -> System.DateTime
+Polhem.Business.System.LinkOperatorIdentityResult.ExpiredAt.set -> void
+Polhem.Business.System.LinkOperatorIdentityResult.LinkOperatorIdentityResult() -> void
+Polhem.Business.System.LinkOperatorIdentityResult.OperatorId.get -> string!
+Polhem.Business.System.LinkOperatorIdentityResult.OperatorId.set -> void
+Polhem.Business.System.LinkOperatorIdentityResult.OperatorName.get -> string!
+Polhem.Business.System.LinkOperatorIdentityResult.OperatorName.set -> void
+Polhem.Business.System.LinkOperatorIdentityResult.TimeZone.get -> string!
+Polhem.Business.System.LinkOperatorIdentityResult.TimeZone.set -> void
+Polhem.Business.System.ListIdentityProvidersArgs
+Polhem.Business.System.ListIdentityProvidersArgs.ListIdentityProvidersArgs() -> void
+Polhem.Business.System.ListIdentityProvidersResult
+Polhem.Business.System.ListIdentityProvidersResult.CanStoreSecret.get -> bool
+Polhem.Business.System.ListIdentityProvidersResult.CanStoreSecret.set -> void
+Polhem.Business.System.ListIdentityProvidersResult.ListIdentityProvidersResult() -> void
+Polhem.Business.System.ListIdentityProvidersResult.Providers.get -> System.Collections.Generic.List<Polhem.Definition.Identity.IdentityProviderSummary!>!
+Polhem.Business.System.ListIdentityProvidersResult.Providers.set -> void
+Polhem.Business.System.ListOperatorIdentitiesArgs
+Polhem.Business.System.ListOperatorIdentitiesArgs.ListOperatorIdentitiesArgs() -> void
+Polhem.Business.System.ListOperatorIdentitiesResult
+Polhem.Business.System.ListOperatorIdentitiesResult.Identities.get -> System.Collections.Generic.List<Polhem.Definition.Identity.OperatorIdentitySummary!>!
+Polhem.Business.System.ListOperatorIdentitiesResult.Identities.set -> void
+Polhem.Business.System.ListOperatorIdentitiesResult.ListOperatorIdentitiesResult() -> void
+Polhem.Business.System.ListSignInProvidersArgs
+Polhem.Business.System.ListSignInProvidersArgs.ListSignInProvidersArgs() -> void
+Polhem.Business.System.ListSignInProvidersResult
+Polhem.Business.System.ListSignInProvidersResult.ListSignInProvidersResult() -> void
+Polhem.Business.System.ListSignInProvidersResult.Providers.get -> System.Collections.Generic.List<Polhem.Definition.Identity.SignInProvider!>!
+Polhem.Business.System.ListSignInProvidersResult.Providers.set -> void
+Polhem.Business.System.ListSignInProvidersResult.StartUrl.get -> string!
+Polhem.Business.System.ListSignInProvidersResult.StartUrl.set -> void
+Polhem.Business.System.OperatorExternalLoginArgs
+Polhem.Business.System.OperatorExternalLoginArgs.ClientPublicKey.get -> string!
+Polhem.Business.System.OperatorExternalLoginArgs.ClientPublicKey.set -> void
+Polhem.Business.System.OperatorExternalLoginArgs.Code.get -> string!
+Polhem.Business.System.OperatorExternalLoginArgs.Code.set -> void
+Polhem.Business.System.OperatorExternalLoginArgs.CodeVerifier.get -> string!
+Polhem.Business.System.OperatorExternalLoginArgs.CodeVerifier.set -> void
+Polhem.Business.System.OperatorExternalLoginArgs.OperatorExternalLoginArgs() -> void
+Polhem.Business.System.OperatorExternalLoginArgs.ProviderId.get -> string!
+Polhem.Business.System.OperatorExternalLoginArgs.ProviderId.set -> void
+Polhem.Business.System.OperatorExternalLoginResult
+Polhem.Business.System.OperatorExternalLoginResult.AccessToken.get -> System.Guid
+Polhem.Business.System.OperatorExternalLoginResult.AccessToken.set -> void
+Polhem.Business.System.OperatorExternalLoginResult.ApiEncryptionKey.get -> string!
+Polhem.Business.System.OperatorExternalLoginResult.ApiEncryptionKey.set -> void
+Polhem.Business.System.OperatorExternalLoginResult.Culture.get -> string!
+Polhem.Business.System.OperatorExternalLoginResult.Culture.set -> void
+Polhem.Business.System.OperatorExternalLoginResult.ExpiredAt.get -> System.DateTime
+Polhem.Business.System.OperatorExternalLoginResult.ExpiredAt.set -> void
+Polhem.Business.System.OperatorExternalLoginResult.IdentityName.get -> string!
+Polhem.Business.System.OperatorExternalLoginResult.IdentityName.set -> void
+Polhem.Business.System.OperatorExternalLoginResult.LinkTicket.get -> string!
+Polhem.Business.System.OperatorExternalLoginResult.LinkTicket.set -> void
+Polhem.Business.System.OperatorExternalLoginResult.OperatorExternalLoginResult() -> void
+Polhem.Business.System.OperatorExternalLoginResult.OperatorId.get -> string!
+Polhem.Business.System.OperatorExternalLoginResult.OperatorId.set -> void
+Polhem.Business.System.OperatorExternalLoginResult.OperatorName.get -> string!
+Polhem.Business.System.OperatorExternalLoginResult.OperatorName.set -> void
+Polhem.Business.System.OperatorExternalLoginResult.TimeZone.get -> string!
+Polhem.Business.System.OperatorExternalLoginResult.TimeZone.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs
+Polhem.Business.System.SaveIdentityProviderArgs.ClientAuthentication.get -> Polhem.Definition.Identity.IdentityProviderClientAuthentication
+Polhem.Business.System.SaveIdentityProviderArgs.ClientAuthentication.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.ClientId.get -> string!
+Polhem.Business.System.SaveIdentityProviderArgs.ClientId.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.ClientSecret.get -> string!
+Polhem.Business.System.SaveIdentityProviderArgs.ClientSecret.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.ConfirmIdentityImpact.get -> bool
+Polhem.Business.System.SaveIdentityProviderArgs.ConfirmIdentityImpact.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.Enabled.get -> bool
+Polhem.Business.System.SaveIdentityProviderArgs.Enabled.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.IsNew.get -> bool
+Polhem.Business.System.SaveIdentityProviderArgs.IsNew.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.Issuer.get -> string!
+Polhem.Business.System.SaveIdentityProviderArgs.Issuer.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Business.System.SaveIdentityProviderArgs.Kind.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.ProviderId.get -> string!
+Polhem.Business.System.SaveIdentityProviderArgs.ProviderId.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.ProviderName.get -> string!
+Polhem.Business.System.SaveIdentityProviderArgs.ProviderName.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.SaveIdentityProviderArgs() -> void
+Polhem.Business.System.SaveIdentityProviderResult
+Polhem.Business.System.SaveIdentityProviderResult.AffectedIdentityCount.get -> int
+Polhem.Business.System.SaveIdentityProviderResult.AffectedIdentityCount.set -> void
+Polhem.Business.System.SaveIdentityProviderResult.SaveIdentityProviderResult() -> void
+Polhem.Business.System.SaveIdentityProviderResult.Saved.get -> bool
+Polhem.Business.System.SaveIdentityProviderResult.Saved.set -> void
+Polhem.Business.System.SetIdentityProviderEnabledArgs
+Polhem.Business.System.SetIdentityProviderEnabledArgs.Enabled.get -> bool
+Polhem.Business.System.SetIdentityProviderEnabledArgs.Enabled.set -> void
+Polhem.Business.System.SetIdentityProviderEnabledArgs.ProviderId.get -> string!
+Polhem.Business.System.SetIdentityProviderEnabledArgs.ProviderId.set -> void
+Polhem.Business.System.SetIdentityProviderEnabledArgs.SetIdentityProviderEnabledArgs() -> void
+Polhem.Business.System.SetIdentityProviderEnabledResult
+Polhem.Business.System.SetIdentityProviderEnabledResult.SetIdentityProviderEnabledResult() -> void
+Polhem.Business.System.TestIdentityProviderArgs
+Polhem.Business.System.TestIdentityProviderArgs.Issuer.get -> string!
+Polhem.Business.System.TestIdentityProviderArgs.Issuer.set -> void
+Polhem.Business.System.TestIdentityProviderArgs.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Business.System.TestIdentityProviderArgs.Kind.set -> void
+Polhem.Business.System.TestIdentityProviderArgs.TestIdentityProviderArgs() -> void
+Polhem.Business.System.TestIdentityProviderResult
+Polhem.Business.System.TestIdentityProviderResult.ErrorMessage.get -> string!
+Polhem.Business.System.TestIdentityProviderResult.ErrorMessage.set -> void
+Polhem.Business.System.TestIdentityProviderResult.Succeeded.get -> bool
+Polhem.Business.System.TestIdentityProviderResult.Succeeded.set -> void
+Polhem.Business.System.TestIdentityProviderResult.TestIdentityProviderResult() -> void
+Polhem.Business.System.UnlinkOperatorIdentitiesArgs
+Polhem.Business.System.UnlinkOperatorIdentitiesArgs.OperatorId.get -> string!
+Polhem.Business.System.UnlinkOperatorIdentitiesArgs.OperatorId.set -> void
+Polhem.Business.System.UnlinkOperatorIdentitiesArgs.UnlinkOperatorIdentitiesArgs() -> void
+Polhem.Business.System.UnlinkOperatorIdentitiesResult
+Polhem.Business.System.UnlinkOperatorIdentitiesResult.UnlinkOperatorIdentitiesResult() -> void
+Polhem.Business.System.UnlinkOperatorIdentitiesResult.UnlinkedCount.get -> int
+Polhem.Business.System.UnlinkOperatorIdentitiesResult.UnlinkedCount.set -> void
+Polhem.Business.System.UnlinkOperatorIdentityArgs
+Polhem.Business.System.UnlinkOperatorIdentityArgs.CurrentPassword.get -> string!
+Polhem.Business.System.UnlinkOperatorIdentityArgs.CurrentPassword.set -> void
+Polhem.Business.System.UnlinkOperatorIdentityArgs.IdentityRowId.get -> System.Guid
+Polhem.Business.System.UnlinkOperatorIdentityArgs.IdentityRowId.set -> void
+Polhem.Business.System.UnlinkOperatorIdentityArgs.UnlinkOperatorIdentityArgs() -> void
+Polhem.Business.System.UnlinkOperatorIdentityResult
+Polhem.Business.System.UnlinkOperatorIdentityResult.UnlinkOperatorIdentityResult() -> void
+override Polhem.Business.Security.ExternalIdentity.Equals(object? obj) -> bool
+override Polhem.Business.Security.ExternalIdentity.GetHashCode() -> int
+override Polhem.Business.Security.ExternalIdentity.ToString() -> string!
+static Polhem.Business.Security.ExternalIdentity.operator !=(Polhem.Business.Security.ExternalIdentity? left, Polhem.Business.Security.ExternalIdentity? right) -> bool
+static Polhem.Business.Security.ExternalIdentity.operator ==(Polhem.Business.Security.ExternalIdentity? left, Polhem.Business.Security.ExternalIdentity? right) -> bool
+virtual Polhem.Business.System.SystemBusinessObject.GetOperatorIdentities(Polhem.Business.System.GetOperatorIdentitiesArgs! args) -> Polhem.Business.System.GetOperatorIdentitiesResult!
+virtual Polhem.Business.System.SystemBusinessObject.LinkOperatorIdentity(Polhem.Business.System.LinkOperatorIdentityArgs! args) -> System.Threading.Tasks.Task<Polhem.Business.System.LinkOperatorIdentityResult!>!
+virtual Polhem.Business.System.SystemBusinessObject.ListIdentityProviders(Polhem.Business.System.ListIdentityProvidersArgs! args) -> Polhem.Business.System.ListIdentityProvidersResult!
+virtual Polhem.Business.System.SystemBusinessObject.ListOperatorIdentities(Polhem.Business.System.ListOperatorIdentitiesArgs! args) -> Polhem.Business.System.ListOperatorIdentitiesResult!
+virtual Polhem.Business.System.SystemBusinessObject.ListSignInProviders(Polhem.Business.System.ListSignInProvidersArgs! args) -> Polhem.Business.System.ListSignInProvidersResult!
+virtual Polhem.Business.System.SystemBusinessObject.OperatorExternalLogin(Polhem.Business.System.OperatorExternalLoginArgs! args) -> System.Threading.Tasks.Task<Polhem.Business.System.OperatorExternalLoginResult!>!
+virtual Polhem.Business.System.SystemBusinessObject.SaveIdentityProvider(Polhem.Business.System.SaveIdentityProviderArgs! args) -> Polhem.Business.System.SaveIdentityProviderResult!
+virtual Polhem.Business.System.SystemBusinessObject.SetIdentityProviderEnabled(Polhem.Business.System.SetIdentityProviderEnabledArgs! args) -> Polhem.Business.System.SetIdentityProviderEnabledResult!
+virtual Polhem.Business.System.SystemBusinessObject.TestIdentityProvider(Polhem.Business.System.TestIdentityProviderArgs! args) -> System.Threading.Tasks.Task<Polhem.Business.System.TestIdentityProviderResult!>!
+virtual Polhem.Business.System.SystemBusinessObject.UnlinkOperatorIdentities(Polhem.Business.System.UnlinkOperatorIdentitiesArgs! args) -> Polhem.Business.System.UnlinkOperatorIdentitiesResult!
+virtual Polhem.Business.System.SystemBusinessObject.UnlinkOperatorIdentity(Polhem.Business.System.UnlinkOperatorIdentityArgs! args) -> Polhem.Business.System.UnlinkOperatorIdentityResult!

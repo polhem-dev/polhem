@@ -64,6 +64,12 @@ namespace Polhem.Definition.Identity
         /// List, add, rename, disable or enable companies (<c>st_company</c>), set up a new company's first administrator,
         /// and manage the tenants (<c>st_tenant</c>) the companies belong to.
         /// </summary>
-        ManageCompany = 7
+        ManageCompany = 7,
+
+        /// <summary>
+        /// List, save, disable, enable or test the external identity providers the operators sign in with
+        /// (<c>st_identity_provider</c>).
+        /// </summary>
+        ManageIdentityProvider = 8
     }
 }

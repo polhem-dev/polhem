@@ -101,6 +101,7 @@ dotnet add package Polhem.Db
 | [Polhem.Business](https://www.nuget.org/packages/Polhem.Business) | 實作業務邏輯核心（Business Object / BO），負責 Use Case 工作流程。 |
 | [Polhem.Api.Server](https://www.nuget.org/packages/Polhem.Api.Server) | JSON-RPC API 的伺服器端：把呼叫派送到商業物件、API 金鑰與授權檢查、方法層級存取控制，以及錯誤對應。 |
 | [Polhem.Hosting](https://www.nuget.org/packages/Polhem.Hosting) | Composition root — 提供 `AddPolhemFramework` 擴充方法，將所有後端服務註冊至 `IServiceCollection`（不依賴 ASP.NET Core），可用於 ASP.NET Core、WinForms、Console、Worker Service 等各種宿主。 |
+| [Polhem.Hosting.ExternalSignIn](https://www.nuget.org/packages/Polhem.Hosting.ExternalSignIn) | 部署維運人員透過 OpenID Connect 的外部登入，用於 ASP.NET Core 宿主。 |
 
 ### 前端
 

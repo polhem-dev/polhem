@@ -164,5 +164,18 @@ namespace Polhem.Repository.Abstractions.System
         /// account.
         /// </remarks>
         int DeleteOperatorSessions(Guid operatorRowId, string endedStamp, Action<Guid> ended);
+
+        /// <summary>
+        /// Deletes the seeds of the sessions a deployment operator holds, except one, and announces them to the other servers.
+        /// </summary>
+        /// <param name="operatorRowId">The operator account's row id (<c>st_operator.sys_rowid</c>).</param>
+        /// <param name="keptToken">The access token of the session that goes on.</param>
+        /// <param name="ended">Called with the storage key of each session right after it ended.</param>
+        /// <returns>The number of sessions ended.</returns>
+        /// <remarks>
+        /// For an operator who removed a way to sign in. The account and its password are unchanged, so deleting the
+        /// seed is what ends each session, on this server and, through the announcement, on the others.
+        /// </remarks>
+        int DeleteOtherOperatorSessions(Guid operatorRowId, Guid keptToken, Action<Guid> ended);
     }
 }

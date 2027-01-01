@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TableSchema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" TableName="st_identity_provider" DisplayName="Identity Provider">
+	<Fields>
+		<DbField FieldName="sys_no" Caption="Sequence No." DbType="AutoIncrement" />
+		<DbField FieldName="sys_rowid" Caption="Row Id" DbType="Guid" />
+		<DbField FieldName="sys_id" Caption="Provider Id" DbType="String" Length="20" />
+		<DbField FieldName="sys_name" Caption="Provider Name" DbType="String" Length="50" />
+		<DbField FieldName="kind" Caption="Kind" DbType="Integer" />
+		<DbField FieldName="issuer" Caption="Issuer" DbType="String" Length="300" />
+		<DbField FieldName="client_id" Caption="Client Id" DbType="String" Length="200" />
+		<DbField FieldName="client_secret" Caption="Client Secret" DbType="String" Length="1000" />
+		<DbField FieldName="client_authentication" Caption="Client Authentication" DbType="Integer" />
+		<DbField FieldName="enabled" Caption="Enabled" DbType="Boolean" DefaultValue="1" />
+		<DbField FieldName="sys_insert_time" Caption="Created At" DbType="DateTime" />
+	</Fields>
+	<Indexes>
+		<DbTableIndex Name="pk_{0}" Unique="true" PrimaryKey="true">
+			<IndexFields>
+				<IndexField FieldName="sys_no" />
+			</IndexFields>
+		</DbTableIndex>
+		<DbTableIndex Name="rx_{0}" Unique="true">
+			<IndexFields>
+				<IndexField FieldName="sys_rowid" />
+			</IndexFields>
+		</DbTableIndex>
+		<DbTableIndex Name="ux_{0}" Unique="true">
+			<IndexFields>
+				<IndexField FieldName="sys_id" />
+			</IndexFields>
+		</DbTableIndex>
+	</Indexes>
+</TableSchema>

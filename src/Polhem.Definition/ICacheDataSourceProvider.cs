@@ -99,5 +99,12 @@ namespace Polhem.Definition
         /// <param name="rowId">The account's row id (<c>st_operator.sys_rowid</c>).</param>
         /// <returns>The account, or <c>null</c> when no enabled operator has that row id.</returns>
         OperatorInfo? GetOperatorInfo(Guid rowId);
+
+        /// <summary>
+        /// Gets the external identity providers of a scope.
+        /// </summary>
+        /// <param name="scope">The scope, such as <see cref="IdentityProviderSet.OperatorScope"/>.</param>
+        /// <returns>The providers; the set is empty when the scope has none.</returns>
+        IdentityProviderSet GetIdentityProviders(string scope);
     }
 }

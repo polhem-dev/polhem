@@ -1,4 +1,4 @@
-<!-- source: en/reference/framework-reserved-names.md blob: 83741741139cd9b1e63c3c9d58944e49f9b05744 -->
+<!-- source: en/reference/framework-reserved-names.md blob: 394634bfcf8c329850716b62f8d9b9108da9fd7f -->
 # 框架保留命名
 
 [English](../../en/reference/framework-reserved-names.md) · [← 文件索引](../README.md)
@@ -24,6 +24,8 @@
 | `st_company` | 公司清單；`tenant_id` 指定各公司所屬的租戶。 |
 | `st_tenant` | 租戶：公司所屬的組織，各自可以有一家總公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 5）。 |
 | `st_operator` | 部署的維運帳號，不屬於任何公司（[ADR-071](../../../maintainers/adr/adr-071-user-accounts-owned-by-a-company.md) 決策 10）。由 `System.OperatorLogin` 讀取，並由 `System` 的維運帳號 action 與 `db operator` 指令維護。 |
+| `st_operator_identity` | 連結到維運帳號的外部身分（[ADR-073](../../../maintainers/adr/adr-073-external-sign-in-of-operators.md)）。由 `System.OperatorExternalLogin` 讀取；一個身分是一組 issuer 與 subject，只屬於一個帳號。 |
+| `st_identity_provider` | 維運人員登入所用的外部身分提供者，由 `System.SaveIdentityProvider` 維護。用戶端密鑰以設定加密金鑰加密。 |
 | `st_session` | Session 種子，以 access token 的雜湊為鍵（token 本身不存放），並記錄每個 session 的帳號（`user_rowid`）與公司（`company_id`，維運人員為 `*`）。 |
 | `st_api_key` | 已發放的 API 金鑰（`X-Api-Key`）：應用識別，以雜湊存放。 |
 | `st_define` | DB-backed 定義儲存（FormSchema / TableSchema 等，非 XML 檔案版本）。 |
