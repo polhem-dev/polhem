@@ -20,6 +20,8 @@ namespace Polhem.Business.UnitTests.Security
 
         public string OperatorStartUrl => "https://erp.example.com/auth/external/operator/start";
 
+        public string CallbackUrl => "https://erp.example.com/auth/external/callback";
+
         public string AddCode(ExternalIdentity identity, string verifier)
         {
             string code = "code-" + Guid.NewGuid().ToString("N");

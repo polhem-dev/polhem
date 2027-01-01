@@ -111,6 +111,18 @@ Avalonia heads:
   language the switch shows: `demo-tw` signed in under English sees English screens, with only its Chinese user name
   from the data, and `demo` signed in under 繁體中文 sees Traditional Chinese ones.
 - **The sign-in lives in the browser tab's connection.** Reloading the page or opening a new tab signs in again.
+- **Operators can sign in through an identity provider.** Their page is <http://127.0.0.1:5300/operator/sign-in>; open it at
+  `127.0.0.1`, because a return address over plain http is not accepted on `localhost`. To try it:
+  1. Generate a configuration encryption key with `dotnet polhem keys protect`, under the master key the demo runs with, and
+     put it in `SecurityKeySettings.ConfigEncryptionKey` of `Define/SystemSettings.xml`. Without one no provider can be saved.
+     Do not commit it.
+  2. Create an operator: `dotnet run --project apps/Polhem.Northwind/Polhem.Northwind.Server -- db operator add --id ops`.
+  3. Sign in on that page and open **Sign-in providers**. Register an application at the provider with the callback address
+     shown there, then add the provider.
+  4. Sign out, choose the provider's button, and link the identity with the operator's password once.
+
+  `Northwind:PublicBaseUrl` in `appsettings.json` is the address the provider sends the browser to; change it with the port. The
+  demo site leaves external sign-in out.
 - The shell (sign-in, the menu from `MenuSettings.xml`, one routed page for every form) is this head's own code;
   the forms are the framework's `FormPage`.
 

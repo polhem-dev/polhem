@@ -46,6 +46,7 @@ namespace Polhem.Api.Core.UnitTests.System
             AssertRoundTrips(new ListIdentityProvidersResponse
             {
                 CanStoreSecret = true,
+                CallbackUrl = "https://erp.example.com/auth/external/callback",
                 Providers =
                 [
                     new IdentityProviderSummary
@@ -59,7 +60,7 @@ namespace Polhem.Api.Core.UnitTests.System
             {
                 ProviderId = "corp", IsNew = true, ProviderName = "Corp", Kind = IdentityProviderKind.MicrosoftEntra, Issuer = "https://login.example.com",
                 ClientId = "client", ClientSecret = "s", ClientAuthentication = IdentityProviderClientAuthentication.Post, Enabled = true,
-                ConfirmIdentityImpact = true,
+                ConfirmIdentityImpact = true, PreviousIssuer = "https://old.example.com", PreviousClientId = "old-client",
             });
         }
     }

@@ -16,5 +16,10 @@ namespace Polhem.Api.Contracts.System
         /// Gets whether the deployment has the configuration encryption key that storing a client secret needs.
         /// </summary>
         bool CanStoreSecret { get; }
+
+        /// <summary>
+        /// Gets the redirect address to register at a provider, empty when external sign-in is off on this host.
+        /// </summary>
+        string CallbackUrl { get; }
     }
 }

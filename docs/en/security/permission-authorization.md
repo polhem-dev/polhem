@@ -444,7 +444,8 @@ Operator accounts are created, disabled and given a new password only on the hos
 
 An operator can also sign in through an OpenID Connect provider, such as Microsoft Entra ID. The host adds the
 `Polhem.Hosting.ExternalSignIn` package, whose [README](../../../src/Polhem.Hosting.ExternalSignIn/README.md) covers the
-setup, and operators maintain the providers while it runs.
+setup, and operators maintain the providers while it runs, on the **Sign-in providers** page of the Blazor Server shell's
+operator console. The Avalonia shell has no screens for this yet.
 
 - **The server talks to the provider.** The browser comes back to the server, which verifies the identity and hands the
   front end a one-time code; `OperatorExternalLogin` exchanges the code for a session. The provider's tokens and the client
@@ -458,7 +459,7 @@ setup, and operators maintain the providers while it runs.
 - **Changing the password keeps the links; resetting it removes them.** Whoever knew an operator's password may have linked an
   identity of their own, so after a leak check the linked identities, or reset the password on the host with
   `db operator reset`.
-- **Unlinking ends the operator's other sessions.** Operators unlink their own identities; the host removes all of an
+- **Unlinking ends the operator's other sessions.** Operators unlink their own identities, on the console's **My account** page; the host removes all of an
   account's with `db operator unlink`.
 - **Only the operators' providers are covered.** Accounts of a company sign in with `Login` as before.
 

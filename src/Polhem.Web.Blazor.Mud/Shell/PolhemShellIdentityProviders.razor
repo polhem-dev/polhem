@@ -1,0 +1,41 @@
+@namespace Polhem.Web.Blazor.Mud.Shell
+@inherits ShellIdentityProvidersBase
+@using Polhem.Web.Blazor.Mud.Components
+
+@if (CallbackUrl.Length > 0)
+{
+    <div class="polhem-operator__callback">
+        <div class="polhem-operator__callback-text">
+            <div class="polhem-operator__hint">@PolhemShellText.Get(PolhemShellText.OperatorProviderCallback)</div>
+            <code class="polhem-operator__callback-address">@CallbackUrl</code>
+            <div class="polhem-operator__hint" role="status">@CopyResult</div>
+        </div>
+        <MudButton Class="polhem-operator__copy" Size="Size.Small" Variant="Variant.Outlined" OnClick="() => CopyAsync()">@PolhemShellText.Get(PolhemShellText.OperatorKeyCopy)</MudButton>
+    </div>
+}
+else if (IsLoaded)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="polhem-operator__off">@PolhemShellText.Get(PolhemShellText.OperatorProviderOff)</MudAlert>
+}
+@if (IsLoaded && !CanStoreSecret)
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="polhem-operator__no-key">@PolhemShellText.Get(PolhemShellText.OperatorProviderNoKey)</MudAlert>
+}
+<div class="polhem-operator__toolbar">
+    <span class="polhem-operator__spacer"></span>
+    <MudButton Class="polhem-operator__add-provider" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(IsBusy || !CanStoreSecret)" OnClick="OpenAdd">@PolhemShellText.Get(PolhemShellText.OperatorProviderAdd)</MudButton>
+</div>
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-operator__error">@Error</MudAlert>
+}
+<ShellIdentityProviderList Page="this">
+    <Actions Context="row">
+        <MudButton Class="polhem-operator__edit-provider" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => OpenEditAsync(row)">@PolhemShellText.Get(PolhemShellText.OperatorProviderEdit)</MudButton>
+        <MudButton Class="polhem-operator__toggle" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => ToggleAsync(row)">@row.ToggleText</MudButton>
+    </Actions>
+</ShellIdentityProviderList>
+@if (IsAdding || Editing is not null)
+{
+    <PolhemShellEditIdentityProviderDialog Row="Editing" OnClosed="() => CloseDialogAsync()" />
+}

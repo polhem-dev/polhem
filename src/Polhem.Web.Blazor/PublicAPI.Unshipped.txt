@@ -1,3 +1,44 @@
 #nullable enable
 *REMOVED*Polhem.Web.Blazor.Controls.GridEditorScript.GridEditorScript(Microsoft.JSInterop.IJSRuntime! js, string! openPopupSelector, int replayDelayMilliseconds = 0) -> void
 Polhem.Web.Blazor.Controls.GridEditorScript.GridEditorScript(Microsoft.JSInterop.IJSRuntime! js, string! openPopupSelector) -> void
+Polhem.Web.Blazor.Shell.ShellEditIdentityProviderDialogBase
+Polhem.Web.Blazor.Shell.ShellEditIdentityProviderDialogBase.OnClosed.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Shell.ShellEditIdentityProviderDialogBase.OnClosed.set -> void
+Polhem.Web.Blazor.Shell.ShellEditIdentityProviderDialogBase.Row.get -> Polhem.Web.Blazor.Shell.ShellIdentityProviderRow?
+Polhem.Web.Blazor.Shell.ShellEditIdentityProviderDialogBase.Row.set -> void
+Polhem.Web.Blazor.Shell.ShellEditIdentityProviderDialogBase.ShellEditIdentityProviderDialogBase() -> void
+Polhem.Web.Blazor.Shell.ShellIdentityProviderList
+Polhem.Web.Blazor.Shell.ShellIdentityProviderList.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment<Polhem.Web.Blazor.Shell.ShellIdentityProviderRow!>!
+Polhem.Web.Blazor.Shell.ShellIdentityProviderList.Actions.set -> void
+Polhem.Web.Blazor.Shell.ShellIdentityProviderList.Page.get -> Polhem.Web.Blazor.Shell.ShellIdentityProvidersBase!
+Polhem.Web.Blazor.Shell.ShellIdentityProviderList.Page.set -> void
+Polhem.Web.Blazor.Shell.ShellIdentityProviderList.ShellIdentityProviderList() -> void
+Polhem.Web.Blazor.Shell.ShellIdentityProviderRow
+Polhem.Web.Blazor.Shell.ShellIdentityProvidersBase
+Polhem.Web.Blazor.Shell.ShellIdentityProvidersBase.IsNarrow.get -> bool
+Polhem.Web.Blazor.Shell.ShellIdentityProvidersBase.IsNarrow.set -> void
+Polhem.Web.Blazor.Shell.ShellIdentityProvidersBase.ShellIdentityProvidersBase() -> void
+Polhem.Web.Blazor.Shell.ShellOperatorIdentitiesBase
+Polhem.Web.Blazor.Shell.ShellOperatorIdentitiesBase.IsNarrow.get -> bool
+Polhem.Web.Blazor.Shell.ShellOperatorIdentitiesBase.IsNarrow.set -> void
+Polhem.Web.Blazor.Shell.ShellOperatorIdentitiesBase.ShellOperatorIdentitiesBase() -> void
+Polhem.Web.Blazor.Shell.ShellOperatorIdentityList
+Polhem.Web.Blazor.Shell.ShellOperatorIdentityList.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment<Polhem.Web.Blazor.Shell.ShellOperatorIdentityRow!>!
+Polhem.Web.Blazor.Shell.ShellOperatorIdentityList.Actions.set -> void
+Polhem.Web.Blazor.Shell.ShellOperatorIdentityList.Page.get -> Polhem.Web.Blazor.Shell.ShellOperatorIdentitiesBase!
+Polhem.Web.Blazor.Shell.ShellOperatorIdentityList.Page.set -> void
+Polhem.Web.Blazor.Shell.ShellOperatorIdentityList.ShellOperatorIdentityList() -> void
+Polhem.Web.Blazor.Shell.ShellOperatorIdentityRow
+Polhem.Web.Blazor.Shell.ShellOperatorSignInBase.Dispose() -> void
+Polhem.Web.Blazor.Shell.ShellUnlinkIdentityDialogBase
+Polhem.Web.Blazor.Shell.ShellUnlinkIdentityDialogBase.OnClosed.get -> Microsoft.AspNetCore.Components.EventCallback
+Polhem.Web.Blazor.Shell.ShellUnlinkIdentityDialogBase.OnClosed.set -> void
+Polhem.Web.Blazor.Shell.ShellUnlinkIdentityDialogBase.Row.get -> Polhem.Web.Blazor.Shell.ShellOperatorIdentityRow!
+Polhem.Web.Blazor.Shell.ShellUnlinkIdentityDialogBase.Row.set -> void
+Polhem.Web.Blazor.Shell.ShellUnlinkIdentityDialogBase.ShellUnlinkIdentityDialogBase() -> void
+override Polhem.Web.Blazor.Shell.ShellEditIdentityProviderDialogBase.OnInitialized() -> void
+override Polhem.Web.Blazor.Shell.ShellIdentityProvidersBase.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Polhem.Web.Blazor.Shell.ShellOperatorIdentitiesBase.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Polhem.Web.Blazor.Shell.ShellOperatorSignInBase.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override Polhem.Web.Blazor.Shell.ShellOperatorSignInBase.OnInitialized() -> void
+virtual Polhem.Web.Blazor.Shell.ShellOperatorSignInBase.Dispose(bool disposing) -> void

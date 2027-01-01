@@ -19,6 +19,7 @@ Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse.OperatorName.get -> st
 Polhem.Api.Contracts.System.ILinkOperatorIdentityResponse.TimeZone.get -> string!
 Polhem.Api.Contracts.System.IListIdentityProvidersRequest
 Polhem.Api.Contracts.System.IListIdentityProvidersResponse
+Polhem.Api.Contracts.System.IListIdentityProvidersResponse.CallbackUrl.get -> string!
 Polhem.Api.Contracts.System.IListIdentityProvidersResponse.CanStoreSecret.get -> bool
 Polhem.Api.Contracts.System.IListIdentityProvidersResponse.Providers.get -> System.Collections.Generic.IReadOnlyList<Polhem.Definition.Identity.IdentityProviderSummary!>!
 Polhem.Api.Contracts.System.IListOperatorIdentitiesRequest
@@ -52,6 +53,8 @@ Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.Enabled.get -> bool
 Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.IsNew.get -> bool
 Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.Issuer.get -> string!
 Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.PreviousClientId.get -> string!
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.PreviousIssuer.get -> string!
 Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.ProviderId.get -> string!
 Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.ProviderName.get -> string!
 Polhem.Api.Contracts.System.ISaveIdentityProviderResponse

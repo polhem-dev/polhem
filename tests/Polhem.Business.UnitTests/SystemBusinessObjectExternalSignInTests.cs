@@ -283,6 +283,21 @@ namespace Polhem.Business.UnitTests
         }
 
         [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("The identities are not read in a deployment that has neither external sign-in nor its table")]
+        public async Task ListIdentities_TableNotRegistered_ReturnsEmpty()
+        {
+            await WithOperator((operatorId, rowId) =>
+            {
+                Repository<IOperatorIdentityRepository>().Link(rowId, Issuer, _subject, "Pat");
+                Guid token = NewBo().OperatorLogin(new OperatorLoginArgs { OperatorId = operatorId, Password = Password }).AccessToken;
+                var context = TestBusinessObjectContext.CreateWithDefineAccess(_fx, new Fakes.FakeDefineAccess { DbCategorySettings = new() });
+
+                Assert.Empty(new SystemBusinessObject(context, token, SysProgIds.System).ListOperatorIdentities(new ListOperatorIdentitiesArgs()).Identities);
+                return Task.CompletedTask;
+            });
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
         [DisplayName("Unlinking needs the current password, ends the operator's other sessions and keeps the calling one")]
         public async Task Unlink_EndsOtherSessions()
         {

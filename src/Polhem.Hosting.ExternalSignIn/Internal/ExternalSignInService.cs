@@ -16,6 +16,9 @@ namespace Polhem.Hosting.ExternalSignIn.Internal
         public string OperatorStartUrl => settings.StartUrl;
 
         /// <inheritdoc/>
+        public string CallbackUrl => settings.CallbackUrl;
+
+        /// <inheritdoc/>
         public async Task<ExternalIdentity?> RedeemOperatorCodeAsync(string providerId, string code, string codeVerifier,
             CancellationToken cancellationToken = default)
         {

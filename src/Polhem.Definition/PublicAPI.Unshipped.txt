@@ -83,6 +83,7 @@ Polhem.Definition.Security.IConfigSecretProtector.Protect(string! secret) -> str
 Polhem.Definition.Security.IConfigSecretProtector.Unprotect(string! protectedSecret) -> string!
 const Polhem.Definition.Identity.IdentityProviderInfo.ClientIdMaxLength = 200 -> int
 const Polhem.Definition.Identity.IdentityProviderInfo.ClientSecretMaxLength = 500 -> int
+const Polhem.Definition.Identity.IdentityProviderInfo.GoogleIssuer = "https://accounts.google.com" -> string!
 const Polhem.Definition.Identity.IdentityProviderInfo.IssuerMaxLength = 300 -> int
 const Polhem.Definition.Identity.IdentityProviderInfo.ProviderIdMaxLength = 20 -> int
 const Polhem.Definition.Identity.IdentityProviderInfo.ProviderNameMaxLength = 50 -> int

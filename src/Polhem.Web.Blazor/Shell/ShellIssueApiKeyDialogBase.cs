@@ -106,18 +106,9 @@ namespace Polhem.Web.Blazor.Shell
 
         /// <summary>Copies the complete key to the clipboard.</summary>
         internal async Task CopyAsync()
-        {
-            try
-            {
-                await JS.InvokeVoidAsync("navigator.clipboard.writeText", Secret).ConfigureAwait(true);
-                CopyResult = PolhemShellText.Get(PolhemShellText.OperatorKeyCopied);
-            }
-            catch (Exception ex) when (ex is JSException or TaskCanceledException)
-            {
-                // A browser has no clipboard on a page served over plain HTTP, and the user can refuse access to it.
-                CopyResult = PolhemShellText.Get(PolhemShellText.OperatorKeyCopyFailed);
-            }
-        }
+            => CopyResult = PolhemShellText.Get(await ShellClipboard.TryCopyAsync(JS, Secret).ConfigureAwait(true)
+                ? PolhemShellText.OperatorKeyCopied
+                : PolhemShellText.OperatorKeyCopyFailed);
 
         /// <summary>Closes the dialog when it may close.</summary>
         internal Task CloseAsync()

@@ -86,7 +86,7 @@ See [JSON-RPC Frontend Integration](../api/jsonrpc-frontend-integration.md) and 
 | **Login attempt tracking** | The default `LoginAttemptTracker` locks an account for a while after repeated failed sign-ins; a host can register its own `ILoginAttemptTracker` |
 | **API keys** | Identify the calling application, not the user: only the hash is stored, the plaintext is returned once, and keys can be disabled or expired. See [API Key Management](../security/api-key-management.md) |
 | **Deployment authorization** | Governs what belongs to the installation (API keys, the database anomaly log, the sign-in and API anomaly logs across companies, operator accounts, definitions, database upgrades, companies and tenants) separately from any company permission; only a deployment operator holds it, an account in common that signs in with `OperatorLogin` and belongs to no company. The host manages these accounts with `db operator` |
-| **Operator console** | Pages of the Avalonia and Blazor shells where an operator manages companies, tenants and API keys and reads the logs of the installation |
+| **Operator console** | Pages of the Avalonia and Blazor shells where an operator manages companies, tenants and API keys and reads the logs of the installation; the Blazor Server shell also manages the identity providers operators sign in with |
 
 ## 6. Security and Cryptography
 

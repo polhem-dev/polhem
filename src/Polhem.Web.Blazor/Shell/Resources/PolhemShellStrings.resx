@@ -453,4 +453,151 @@
   <data name="OperatorUnsupported" xml:space="preserve">
     <value>The operator console cannot run in the browser: it needs an encrypted channel that this version of the app does not have. Use the Blazor Server version or the desktop app.</value>
   </data>
+  <data name="OperatorMyAccount" xml:space="preserve">
+    <value>My account</value>
+  </data>
+  <data name="OperatorSignInOr" xml:space="preserve">
+    <value>or</value>
+  </data>
+  <data name="OperatorSignInWith" xml:space="preserve">
+    <value>Sign in with {0}</value>
+  </data>
+  <data name="OperatorExternalCompleting" xml:space="preserve">
+    <value>Completing the sign-in…</value>
+  </data>
+  <data name="OperatorExternalRefused" xml:space="preserve">
+    <value>The external sign-in was not accepted.</value>
+  </data>
+  <data name="OperatorLinkTitle" xml:space="preserve">
+    <value>Link an operator account</value>
+  </data>
+  <data name="OperatorLinkVerified" xml:space="preserve">
+    <value>Verified by {0}: {1}</value>
+  </data>
+  <data name="OperatorLinkHint" xml:space="preserve">
+    <value>This identity is linked to no operator account yet. Enter the operator ID and password once; after that the identity signs in by itself.</value>
+  </data>
+  <data name="OperatorLinkAccept" xml:space="preserve">
+    <value>Link and sign in</value>
+  </data>
+  <data name="OperatorLinkCancel" xml:space="preserve">
+    <value>Cancel, back to sign-in</value>
+  </data>
+  <data name="OperatorProviders" xml:space="preserve">
+    <value>Sign-in providers</value>
+  </data>
+  <data name="OperatorProviderCallback" xml:space="preserve">
+    <value>Callback address (enter it when you register the application at the provider)</value>
+  </data>
+  <data name="OperatorProviderCopyFailed" xml:space="preserve">
+    <value>The address could not be copied. Select it and copy it yourself.</value>
+  </data>
+  <data name="OperatorProviderOff" xml:space="preserve">
+    <value>External sign-in is not set up on this server, so nobody can use these providers yet.</value>
+  </data>
+  <data name="OperatorProviderNoKey" xml:space="preserve">
+    <value>The deployment has no configuration encryption key, so it cannot store a client secret and no provider can be added.</value>
+  </data>
+  <data name="OperatorProviderEmpty" xml:space="preserve">
+    <value>No sign-in providers.</value>
+  </data>
+  <data name="OperatorProviderAdd" xml:space="preserve">
+    <value>Add provider</value>
+  </data>
+  <data name="OperatorProviderEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="OperatorProviderEditTitle" xml:space="preserve">
+    <value>Edit provider</value>
+  </data>
+  <data name="OperatorProviderId" xml:space="preserve">
+    <value>ID (fixed once added)</value>
+  </data>
+  <data name="OperatorProviderName" xml:space="preserve">
+    <value>Name (on the sign-in button)</value>
+  </data>
+  <data name="OperatorProviderKind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="OperatorProviderKind_MicrosoftEntra" xml:space="preserve">
+    <value>Microsoft Entra ID</value>
+  </data>
+  <data name="OperatorProviderKind_Google" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="OperatorProviderKind_OpenIdConnect" xml:space="preserve">
+    <value>Other OpenID Connect</value>
+  </data>
+  <data name="OperatorProviderDirectoryId" xml:space="preserve">
+    <value>Directory (tenant) ID</value>
+  </data>
+  <data name="OperatorProviderDirectoryHint" xml:space="preserve">
+    <value>On the Overview page of the application in the Entra admin center. Not a Polhem tenant.</value>
+  </data>
+  <data name="OperatorProviderAddress" xml:space="preserve">
+    <value>Provider address</value>
+  </data>
+  <data name="OperatorProviderApplicationId" xml:space="preserve">
+    <value>Application (client) ID</value>
+  </data>
+  <data name="OperatorProviderClientId" xml:space="preserve">
+    <value>Client ID</value>
+  </data>
+  <data name="OperatorProviderSecret" xml:space="preserve">
+    <value>Client secret</value>
+  </data>
+  <data name="OperatorProviderSecretKept" xml:space="preserve">
+    <value>Set. Leave empty to keep it.</value>
+  </data>
+  <data name="OperatorProviderTest" xml:space="preserve">
+    <value>Test connection</value>
+  </data>
+  <data name="OperatorProviderReached" xml:space="preserve">
+    <value>The provider can be reached. The client ID and the secret are only proven by a sign-in.</value>
+  </data>
+  <data name="OperatorProviderImpactTitle" xml:space="preserve">
+    <value>Change the provider?</value>
+  </data>
+  <data name="OperatorProviderImpact" xml:space="preserve">
+    <value>{0} operator identities are linked through the current address. After the change they can no longer sign in and have to be linked again.</value>
+  </data>
+  <data name="OperatorProviderImpactOne" xml:space="preserve">
+    <value>One operator identity is linked through the current address. After the change it can no longer sign in and has to be linked again.</value>
+  </data>
+  <data name="OperatorProviderImpactClient" xml:space="preserve">
+    <value>Operator identities linked through this provider: {0}. With another client ID the provider may not recognize them, and they would have to be linked again.</value>
+  </data>
+  <data name="OperatorProviderTestFailed" xml:space="preserve">
+    <value>The provider cannot be used: {0}</value>
+  </data>
+  <data name="OperatorProviderImpactAccept" xml:space="preserve">
+    <value>Save anyway</value>
+  </data>
+  <data name="OperatorIdentities" xml:space="preserve">
+    <value>External identities</value>
+  </data>
+  <data name="OperatorIdentity" xml:space="preserve">
+    <value>Identity</value>
+  </data>
+  <data name="OperatorIdentityLinked" xml:space="preserve">
+    <value>Linked</value>
+  </data>
+  <data name="OperatorIdentityLastSignIn" xml:space="preserve">
+    <value>Last sign-in</value>
+  </data>
+  <data name="OperatorIdentityEmpty" xml:space="preserve">
+    <value>No external identities are linked to this account.</value>
+  </data>
+  <data name="OperatorIdentityHint" xml:space="preserve">
+    <value>To add one, sign out and choose a provider on the sign-in page.</value>
+  </data>
+  <data name="OperatorIdentityUnlink" xml:space="preserve">
+    <value>Unlink</value>
+  </data>
+  <data name="OperatorIdentityUnlinkTitle" xml:space="preserve">
+    <value>Unlink the identity?</value>
+  </data>
+  <data name="OperatorIdentityUnlinkMessage" xml:space="preserve">
+    <value>{0} can no longer sign in to this account. Your other sessions end; you stay signed in here.</value>
+  </data>
 </root>

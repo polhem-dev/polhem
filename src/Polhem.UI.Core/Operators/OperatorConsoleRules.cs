@@ -152,19 +152,29 @@ namespace Polhem.UI.Core.Operators
                 ? DateTime.SpecifyKind(day.ToDateTime(new TimeOnly(23, 59, 59)), DateTimeKind.Utc)
                 : StartOfDayUtc(day.AddDays(1), timeZoneId) - before;
 
+        /// <summary>Formats an instant to the minute in the user's time.</summary>
+        /// <param name="utc">The instant in UTC.</param>
+        /// <param name="timeZoneId">The user's time zone; blank means UTC.</param>
+        /// <returns>The text, <c>yyyy-MM-dd HH:mm</c>.</returns>
+        public static string FormatMinute(DateTime utc, string? timeZoneId)
+            => ToUserTime(utc, timeZoneId).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+
         /// <summary>Returns the user's calendar day of an instant.</summary>
         /// <param name="utc">The instant in UTC.</param>
         /// <param name="timeZoneId">The user's time zone; blank means UTC.</param>
         /// <returns>The day, or <c>null</c> for no instant.</returns>
         public static DateOnly? ToDay(DateTime? utc, string? timeZoneId)
         {
-            if (utc is not { } value) { return null; }
+            return utc is { } value ? DateOnly.FromDateTime(ToUserTime(value, timeZoneId)) : null;
+        }
 
+        private static DateTime ToUserTime(DateTime utc, string? timeZoneId)
+        {
             // The codecs and the databases disagree about the kind of the same value, and it is UTC on all of them.
-            var instant = DateTime.SpecifyKind(value, DateTimeKind.Utc);
-            return DateOnly.FromDateTime(string.IsNullOrWhiteSpace(timeZoneId)
+            var instant = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+            return string.IsNullOrWhiteSpace(timeZoneId)
                 ? instant
-                : TimeZoneInfo.ConvertTimeFromUtc(instant, TimeZoneInfo.FindSystemTimeZoneById(timeZoneId)));
+                : TimeZoneInfo.ConvertTimeFromUtc(instant, TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
         }
     }
 }

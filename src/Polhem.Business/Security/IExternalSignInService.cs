@@ -17,6 +17,11 @@ namespace Polhem.Business.Security
         string OperatorStartUrl { get; }
 
         /// <summary>
+        /// Gets the absolute address a provider sends the browser back to, which its administrator registers there.
+        /// </summary>
+        string CallbackUrl { get; }
+
+        /// <summary>
         /// Redeems the one-time code of an operator's external sign-in.
         /// </summary>
         /// <param name="providerId">The id of the provider the sign-in was started with.</param>

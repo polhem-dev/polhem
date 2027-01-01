@@ -18,6 +18,11 @@ namespace Polhem.Business.System
         /// </summary>
         public bool CanStoreSecret { get; set; }
 
+        /// <summary>
+        /// Gets or sets the redirect address to register at a provider, empty when external sign-in is off on this host.
+        /// </summary>
+        public string CallbackUrl { get; set; } = string.Empty;
+
         /// <inheritdoc/>
         IReadOnlyList<IdentityProviderSummary> IListIdentityProvidersResponse.Providers => Providers;
     }

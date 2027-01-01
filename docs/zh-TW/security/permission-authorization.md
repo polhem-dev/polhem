@@ -1,4 +1,4 @@
-<!-- source: en/security/permission-authorization.md blob: b4107e0c72ec8488a6a92c323443759d00301c59 -->
+<!-- source: en/security/permission-authorization.md blob: 3ff5cd8c99832aa1c38de97ba927b76d126736d6 -->
 # 權限與授權指南
 
 [English](../../en/security/permission-authorization.md) · [← 文件索引](../README.md)
@@ -413,7 +413,8 @@ UserContext.SignOut();                                // 讓 circuit 的 client 
 ### 維運人員的外部登入
 
 維運人員也可以透過 OpenID Connect 提供者登入，例如 Microsoft Entra ID。宿主加入 `Polhem.Hosting.ExternalSignIn`
-套件，設定方式見它的 [README](../../../src/Polhem.Hosting.ExternalSignIn/README.zh-TW.md)；提供者由維運人員在系統執行中維護。
+套件，設定方式見它的 [README](../../../src/Polhem.Hosting.ExternalSignIn/README.zh-TW.md)；提供者由維運人員在系統執行中維護，
+在 Blazor Server 外殼的維運主控台的**登入提供者**頁。Avalonia 外殼目前還沒有這些畫面。
 
 - **由伺服器與提供者溝通。** 瀏覽器回到伺服器，伺服器驗證身分後交給前端一次性代碼，前端再以 `OperatorExternalLogin`
   換成 session。提供者的 token 與用戶端密鑰都不會離開伺服器。
@@ -424,7 +425,7 @@ UserContext.SignOut();                                // 讓 circuit 的 client 
   請同時以 `db operator disable` 停用維運帳號。
 - **變更密碼會保留連結，重設密碼會移除連結。** 知道維運人員密碼的人可能已連結自己的身分，所以密碼外洩後要檢查已連結的
   身分，或在主機以 `db operator reset` 重設密碼。
-- **解除連結會結束該維運人員的其他 session。** 維運人員解除自己的身分；主機以 `db operator unlink` 移除某個帳號的所有身分。
+- **解除連結會結束該維運人員的其他 session。** 維運人員在主控台的**我的帳號**頁解除自己的身分；主機以 `db operator unlink` 移除某個帳號的所有身分。
 - **只涵蓋維運人員的提供者。** 公司帳號照舊以 `Login` 登入。
 
 ## 11. 部署層授權涵蓋哪些作業

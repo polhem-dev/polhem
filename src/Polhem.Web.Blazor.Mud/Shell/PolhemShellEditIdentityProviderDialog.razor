@@ -1,0 +1,88 @@
+@namespace Polhem.Web.Blazor.Mud.Shell
+@inherits ShellEditIdentityProviderDialogBase
+@implements IAsyncDisposable
+@using Polhem.Definition.Identity
+@using Polhem.Web.Blazor.Mud.Components
+
+<MudDialog @ref="_dialog" Visible="true" Options="s_options" Class="polhem-operator-provider-dialog">
+    <TitleContent>@Title</TitleContent>
+    <DialogContent>
+        <form id="polhem-operator-provider-form" class="polhem-operator-dialog" autocomplete="off" @onsubmit="() => SaveAsync()" @onsubmit:preventDefault>
+            <MudSelect T="string" Class="polhem-operator-dialog__kind" Value="@Kind.ToString()" ValueChanged="SetKind" Label="@PolhemShellText.Get(PolhemShellText.OperatorProviderKind)"
+                       ToStringFunc="KindText" Disabled="@IsBusy" Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var kind in OperatorIdentityProviderRules.Kinds)
+                {
+                    <MudSelectItem T="string" Value="@kind.ToString()">@PolhemShellText.Get(kind)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField T="string" Class="polhem-operator-dialog__id" @bind-Value="ProviderId" Label="@PolhemShellText.Get(PolhemShellText.OperatorProviderId)" Immediate="true" MaxLength="@IdentityProviderInfo.ProviderIdMaxLength"
+                          HelperText="@(IsNew ? PolhemShellText.Get(PolhemShellText.OperatorKeyIdHint) : null)" Disabled="@(IsBusy || !IsNew)" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTextField T="string" Class="polhem-operator-dialog__name" @bind-Value="ProviderName" Label="@PolhemShellText.Get(PolhemShellText.OperatorProviderName)" Immediate="true" MaxLength="@IdentityProviderInfo.ProviderNameMaxLength"
+                          Disabled="@IsBusy" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            @if (Kind == IdentityProviderKind.MicrosoftEntra)
+            {
+                <MudTextField T="string" Class="polhem-operator-dialog__directory" @bind-Value="DirectoryId" Label="@PolhemShellText.Get(PolhemShellText.OperatorProviderDirectoryId)" Immediate="true" MaxLength="@IdentityProviderInfo.IssuerMaxLength"
+                              HelperText="@PolhemShellText.Get(PolhemShellText.OperatorProviderDirectoryHint)" Disabled="@IsBusy" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            }
+            else if (Kind == IdentityProviderKind.OpenIdConnect)
+            {
+                <MudTextField T="string" Class="polhem-operator-dialog__address" @bind-Value="Address" Label="@PolhemShellText.Get(PolhemShellText.OperatorProviderAddress)" Immediate="true" MaxLength="@IdentityProviderInfo.IssuerMaxLength"
+                              Placeholder="https://" Disabled="@IsBusy" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            }
+            <MudTextField T="string" Class="polhem-operator-dialog__client" @bind-Value="ClientId" Label="@ClientIdLabel" Immediate="true" MaxLength="@IdentityProviderInfo.ClientIdMaxLength"
+                          Disabled="@IsBusy" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTextField T="string" Class="polhem-operator-dialog__client-secret" @bind-Value="ClientSecret" Label="@PolhemShellText.Get(PolhemShellText.OperatorProviderSecret)" InputType="InputType.Password" Immediate="true" MaxLength="@IdentityProviderInfo.ClientSecretMaxLength"
+                          Placeholder="@SecretHint" UserAttributes="s_secret" Disabled="@IsBusy" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <button type="submit" hidden></button>
+        </form>
+        @if (TestResult is { } result)
+        {
+            <MudAlert Severity="@(result.Succeeded ? Severity.Success : Severity.Error)" Dense="true" Class="polhem-operator-dialog__test-result">@result.Message</MudAlert>
+        }
+        @if (Error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-operator__error">@Error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Class="polhem-operator-dialog__test" Size="Size.Small" Variant="Variant.Outlined" Disabled="@(!CanTest)" OnClick="() => TestAsync()">@PolhemShellText.Get(PolhemShellText.OperatorProviderTest)</MudButton>
+        <span class="polhem-operator__spacer"></span>
+        <MudButton Class="polhem-operator-dialog__cancel" Size="Size.Small" Disabled="@IsBusy" OnClick="() => CancelAsync()">@PolhemShellText.Get(PolhemShellText.OperatorCancel)</MudButton>
+        <MudButton Class="polhem-operator-dialog__accept" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanSave)" ButtonType="ButtonType.Submit" form="polhem-operator-provider-form">@PolhemShellText.Get(PolhemShellText.OperatorSave)</MudButton>
+    </DialogActions>
+</MudDialog>
+@if (AffectedIdentities > 0)
+{
+    <ConfirmDialog Title="@PolhemShellText.Get(PolhemShellText.OperatorProviderImpactTitle)" Message="@ImpactMessage"
+                   CancelText="@PolhemShellText.Get(PolhemShellText.OperatorCancel)" ConfirmText="@PolhemShellText.Get(PolhemShellText.OperatorProviderImpactAccept)"
+                   OnCancelled="CancelImpact" OnConfirmed="() => ConfirmImpactAsync()" />
+}
+
+@code {
+    // A browser must not offer the operator's own password here, nor store the secret as one.
+    private static readonly Dictionary<string, object?> s_secret = new(StringComparer.Ordinal) { ["autocomplete"] = "new-password" };
+
+    private static readonly DialogOptions s_options = new()
+    {
+        // The page closes the dialog, so a stray click or Escape loses nothing the operator typed or has to store.
+        BackdropClick = false,
+        CloseOnEscapeKey = false,
+        MaxWidth = MaxWidth.Small,
+        FullWidth = true,
+        DefaultFocus = DefaultFocus.FirstChild,
+    };
+
+    private MudDialog? _dialog;
+
+    private static string KindText(string? value) => PolhemShellText.Get(Enum.Parse<IdentityProviderKind>(value!));
+
+    private void SetKind(string? value) => Kind = Enum.Parse<IdentityProviderKind>(value!);
+
+    // WARNING: an inline MudDialog renders in the dialog provider and stays there when this component is removed.
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        if (_dialog is not null) await _dialog.CloseAsync().ConfigureAwait(true);
+    }
+}

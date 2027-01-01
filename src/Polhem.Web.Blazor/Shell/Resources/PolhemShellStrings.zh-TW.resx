@@ -453,4 +453,151 @@
   <data name="OperatorUnsupported" xml:space="preserve">
     <value>維運主控台無法在瀏覽器版執行：它需要這個版本沒有的加密通道。請改用 Blazor Server 版或桌面 App。</value>
   </data>
+  <data name="OperatorMyAccount" xml:space="preserve">
+    <value>我的帳號</value>
+  </data>
+  <data name="OperatorSignInOr" xml:space="preserve">
+    <value>或</value>
+  </data>
+  <data name="OperatorSignInWith" xml:space="preserve">
+    <value>以 {0} 登入</value>
+  </data>
+  <data name="OperatorExternalCompleting" xml:space="preserve">
+    <value>正在完成登入…</value>
+  </data>
+  <data name="OperatorExternalRefused" xml:space="preserve">
+    <value>外部登入未被接受。</value>
+  </data>
+  <data name="OperatorLinkTitle" xml:space="preserve">
+    <value>連結維運帳號</value>
+  </data>
+  <data name="OperatorLinkVerified" xml:space="preserve">
+    <value>已通過「{0}」驗證：{1}</value>
+  </data>
+  <data name="OperatorLinkHint" xml:space="preserve">
+    <value>這個身分還沒有連結維運帳號。請輸入一次維運帳號與密碼，之後就能直接用這個身分登入。</value>
+  </data>
+  <data name="OperatorLinkAccept" xml:space="preserve">
+    <value>連結並登入</value>
+  </data>
+  <data name="OperatorLinkCancel" xml:space="preserve">
+    <value>取消，回到登入頁</value>
+  </data>
+  <data name="OperatorProviders" xml:space="preserve">
+    <value>登入提供者</value>
+  </data>
+  <data name="OperatorProviderCallback" xml:space="preserve">
+    <value>回呼網址（在提供者註冊應用程式時填入）</value>
+  </data>
+  <data name="OperatorProviderCopyFailed" xml:space="preserve">
+    <value>無法複製網址，請自行選取後複製。</value>
+  </data>
+  <data name="OperatorProviderOff" xml:space="preserve">
+    <value>這台伺服器沒有設定外部登入，因此還不能使用這些提供者。</value>
+  </data>
+  <data name="OperatorProviderNoKey" xml:space="preserve">
+    <value>這個部署沒有設定檔加密金鑰，無法儲存用戶端密鑰，因此不能新增提供者。</value>
+  </data>
+  <data name="OperatorProviderEmpty" xml:space="preserve">
+    <value>沒有登入提供者。</value>
+  </data>
+  <data name="OperatorProviderAdd" xml:space="preserve">
+    <value>新增提供者</value>
+  </data>
+  <data name="OperatorProviderEdit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="OperatorProviderEditTitle" xml:space="preserve">
+    <value>編輯提供者</value>
+  </data>
+  <data name="OperatorProviderId" xml:space="preserve">
+    <value>代號（新增後不能改）</value>
+  </data>
+  <data name="OperatorProviderName" xml:space="preserve">
+    <value>名稱（顯示在登入按鈕上）</value>
+  </data>
+  <data name="OperatorProviderKind" xml:space="preserve">
+    <value>類型</value>
+  </data>
+  <data name="OperatorProviderKind_MicrosoftEntra" xml:space="preserve">
+    <value>Microsoft Entra ID</value>
+  </data>
+  <data name="OperatorProviderKind_Google" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="OperatorProviderKind_OpenIdConnect" xml:space="preserve">
+    <value>其他 OpenID Connect</value>
+  </data>
+  <data name="OperatorProviderDirectoryId" xml:space="preserve">
+    <value>目錄（租用戶）識別碼</value>
+  </data>
+  <data name="OperatorProviderDirectoryHint" xml:space="preserve">
+    <value>在 Entra 管理中心的應用程式「概觀」頁可以找到，不是 Polhem 的租戶。</value>
+  </data>
+  <data name="OperatorProviderAddress" xml:space="preserve">
+    <value>提供者網址</value>
+  </data>
+  <data name="OperatorProviderApplicationId" xml:space="preserve">
+    <value>應用程式（用戶端）識別碼</value>
+  </data>
+  <data name="OperatorProviderClientId" xml:space="preserve">
+    <value>用戶端代號</value>
+  </data>
+  <data name="OperatorProviderSecret" xml:space="preserve">
+    <value>用戶端密鑰</value>
+  </data>
+  <data name="OperatorProviderSecretKept" xml:space="preserve">
+    <value>已設定。留空表示不變更。</value>
+  </data>
+  <data name="OperatorProviderTest" xml:space="preserve">
+    <value>測試連線</value>
+  </data>
+  <data name="OperatorProviderReached" xml:space="preserve">
+    <value>可以連線到提供者。用戶端代號與密鑰要實際登入才能確認。</value>
+  </data>
+  <data name="OperatorProviderImpactTitle" xml:space="preserve">
+    <value>要變更提供者嗎？</value>
+  </data>
+  <data name="OperatorProviderImpact" xml:space="preserve">
+    <value>有 {0} 個維運身分透過目前的網址連結。變更後它們無法再登入，需要重新連結。</value>
+  </data>
+  <data name="OperatorProviderImpactOne" xml:space="preserve">
+    <value>有 1 個維運身分透過目前的網址連結。變更後它無法再登入，需要重新連結。</value>
+  </data>
+  <data name="OperatorProviderImpactClient" xml:space="preserve">
+    <value>有 {0} 個維運身分透過這個提供者連結。更換用戶端代號後，提供者可能認不出它們，屆時需要重新連結。</value>
+  </data>
+  <data name="OperatorProviderTestFailed" xml:space="preserve">
+    <value>無法使用這個提供者：{0}</value>
+  </data>
+  <data name="OperatorProviderImpactAccept" xml:space="preserve">
+    <value>仍要儲存</value>
+  </data>
+  <data name="OperatorIdentities" xml:space="preserve">
+    <value>外部身分</value>
+  </data>
+  <data name="OperatorIdentity" xml:space="preserve">
+    <value>身分</value>
+  </data>
+  <data name="OperatorIdentityLinked" xml:space="preserve">
+    <value>連結時間</value>
+  </data>
+  <data name="OperatorIdentityLastSignIn" xml:space="preserve">
+    <value>最近登入</value>
+  </data>
+  <data name="OperatorIdentityEmpty" xml:space="preserve">
+    <value>這個帳號沒有連結外部身分。</value>
+  </data>
+  <data name="OperatorIdentityHint" xml:space="preserve">
+    <value>要新增時，請登出後在登入頁選擇提供者。</value>
+  </data>
+  <data name="OperatorIdentityUnlink" xml:space="preserve">
+    <value>解除連結</value>
+  </data>
+  <data name="OperatorIdentityUnlinkTitle" xml:space="preserve">
+    <value>要解除連結嗎？</value>
+  </data>
+  <data name="OperatorIdentityUnlinkMessage" xml:space="preserve">
+    <value>「{0}」將無法再登入這個帳號。您的其他工作階段會結束，這裡維持登入。</value>
+  </data>
 </root>

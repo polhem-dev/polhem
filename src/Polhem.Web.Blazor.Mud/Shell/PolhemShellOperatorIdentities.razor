@@ -1,0 +1,20 @@
+@namespace Polhem.Web.Blazor.Mud.Shell
+@inherits ShellOperatorIdentitiesBase
+
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Dense="true" Class="polhem-operator__error">@Error</MudAlert>
+}
+<ShellOperatorIdentityList Page="this">
+    <Actions Context="row">
+        <MudButton Class="polhem-operator__unlink" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => OpenUnlink(row)">@PolhemShellText.Get(PolhemShellText.OperatorIdentityUnlink)</MudButton>
+    </Actions>
+</ShellOperatorIdentityList>
+@if (CanAdd)
+{
+    <div class="polhem-operator__hint polhem-operator__add-identity">@PolhemShellText.Get(PolhemShellText.OperatorIdentityHint)</div>
+}
+@if (Unlinking is { } unlinking)
+{
+    <PolhemShellUnlinkIdentityDialog Row="unlinking" OnClosed="() => CloseDialogAsync()" />
+}

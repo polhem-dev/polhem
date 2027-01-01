@@ -83,6 +83,39 @@ namespace Polhem.Web.Blazor.BehaviorTests
                     company.TenantId = request.TenantId;
                     return new SetCompanyTenantResponse();
                 })
+                .On<ListIdentityProvidersRequest>($"{SysProgIds.System}.{SystemActions.ListIdentityProviders}", _ => new ListIdentityProvidersResponse
+                {
+                    Providers = [.. Providers],
+                    CanStoreSecret = CanStoreSecret,
+                    CallbackUrl = CallbackUrl,
+                })
+                .On<SaveIdentityProviderRequest>($"{SysProgIds.System}.{SystemActions.SaveIdentityProvider}", request =>
+                {
+                    SavedProviders.Add(request);
+                    if (request.ProviderId == "taken") { throw new UserMessageException("The provider exists."); }
+                    if (!request.IsNew && Providers.Single(p => p.ProviderId == request.ProviderId).Issuer != request.Issuer && !request.ConfirmIdentityImpact)
+                        return new SaveIdentityProviderResponse { AffectedIdentityCount = 3 };
+                    Providers.RemoveAll(p => p.ProviderId == request.ProviderId);
+                    Providers.Add(new IdentityProviderSummary { ProviderId = request.ProviderId, ProviderName = request.ProviderName, Kind = request.Kind, Issuer = request.Issuer, ClientId = request.ClientId, HasClientSecret = true, Enabled = true });
+                    return new SaveIdentityProviderResponse { Saved = true };
+                })
+                .On<SetIdentityProviderEnabledRequest>($"{SysProgIds.System}.{SystemActions.SetIdentityProviderEnabled}", request =>
+                {
+                    Providers.Single(p => p.ProviderId == request.ProviderId).Enabled = request.Enabled;
+                    return new SetIdentityProviderEnabledResponse();
+                })
+                .On<TestIdentityProviderRequest>($"{SysProgIds.System}.{SystemActions.TestIdentityProvider}", request =>
+                {
+                    TestedIssuers.Add(request.Issuer);
+                    return new TestIdentityProviderResponse { Succeeded = TestFailure.Length == 0, ErrorMessage = TestFailure };
+                })
+                .On<ListOperatorIdentitiesRequest>($"{SysProgIds.System}.{SystemActions.ListOperatorIdentities}", _ => new ListOperatorIdentitiesResponse { Identities = [.. Identities] })
+                .On<UnlinkOperatorIdentityRequest>($"{SysProgIds.System}.{SystemActions.UnlinkOperatorIdentity}", request =>
+                {
+                    if (request.CurrentPassword != CurrentPassword) { throw new UserMessageException("The current password is wrong."); }
+                    Identities.RemoveAll(i => i.RowId == request.IdentityRowId);
+                    return new UnlinkOperatorIdentityResponse();
+                })
                 .On<ListApiKeysRequest>($"{SysProgIds.System}.{SystemActions.ListApiKeys}", _ => new ListApiKeysResponse { ApiKeys = [.. Keys] })
                 .On<SetApiKeyEnabledRequest>($"{SysProgIds.System}.{SystemActions.SetApiKeyEnabled}", request =>
                 {
@@ -128,6 +161,41 @@ namespace Polhem.Web.Blazor.BehaviorTests
                     return Page(BuildDatabaseAnomalies(), request.Paging, hasMore: false);
                 });
         }
+
+        /// <summary>The address of the Microsoft Entra provider.</summary>
+        public const string EntraIssuer = "https://login.microsoftonline.com/7f3c0000-0000-0000-0000-000000000001/v2.0";
+
+        /// <summary>Gets the identity providers.</summary>
+        public List<IdentityProviderSummary> Providers { get; } =
+        [
+            new() { ProviderId = "entra", ProviderName = "Contoso Entra", Kind = IdentityProviderKind.MicrosoftEntra, Issuer = EntraIssuer, ClientId = "client-1", HasClientSecret = true, Enabled = true },
+            new() { ProviderId = "google", ProviderName = "Google", Kind = IdentityProviderKind.Google, Issuer = IdentityProviderInfo.GoogleIssuer, ClientId = "client-2", HasClientSecret = true },
+        ];
+
+        /// <summary>Gets or sets whether the server can store a client secret.</summary>
+        public bool CanStoreSecret { get; set; } = true;
+
+        /// <summary>Gets or sets the address to register at a provider.</summary>
+        public string CallbackUrl { get; set; } = "https://erp.example.com/auth/external/callback";
+
+        /// <summary>Gets every request to save a provider.</summary>
+        public List<SaveIdentityProviderRequest> SavedProviders { get; } = [];
+
+        /// <summary>Gets the addresses that were tested.</summary>
+        public List<string> TestedIssuers { get; } = [];
+
+        /// <summary>Gets or sets what a test of an address fails with, empty for a success.</summary>
+        public string TestFailure { get; set; } = string.Empty;
+
+        /// <summary>Gets the identities linked to the operator.</summary>
+        public List<OperatorIdentitySummary> Identities { get; } =
+        [
+            new()
+            {
+                RowId = Guid.NewGuid(), DisplayName = "pat@example.com", Issuer = EntraIssuer,
+                LinkedAt = new DateTime(2027, 1, 1, 10, 20, 0, DateTimeKind.Utc), LastLoginAt = new DateTime(2027, 1, 1, 14, 5, 0, DateTimeKind.Utc),
+            },
+        ];
 
         /// <summary>Gets the companies.</summary>
         public List<CompanySummary> Companies { get; } =

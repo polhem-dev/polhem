@@ -34,7 +34,10 @@ namespace Polhem.Business.UnitTests.Fakes
 
         public ProgramSettings GetProgramSettings() => ProgramSettings;
         public void SaveProgramSettings(ProgramSettings settings) => throw new NotImplementedException();
-        public DbCategorySettings GetDbCategorySettings() => throw new NotImplementedException();
+        /// <summary>The registered tables returned by <see cref="GetDbCategorySettings"/>.</summary>
+        public DbCategorySettings? DbCategorySettings { get; set; }
+
+        public DbCategorySettings GetDbCategorySettings() => DbCategorySettings ?? throw new NotImplementedException();
         public void SaveDbCategorySettings(DbCategorySettings settings) => throw new NotImplementedException();
         public CurrencySettings GetCurrencySettings() => throw new NotImplementedException();
         public void SaveCurrencySettings(CurrencySettings settings) => throw new NotImplementedException();

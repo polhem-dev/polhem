@@ -124,7 +124,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         {
             var cut = RenderCompanies();
 
-            Assert.Equal(["Companies", "API keys", "Audit log", "Change password"], cut.FindAll(TabSelector).Select(t => t.TextContent.Trim()));
+            Assert.Equal(["Companies", "API keys", "Audit log", "Sign-in providers", "My account"], cut.FindAll(TabSelector).Select(t => t.TextContent.Trim()));
             Assert.Empty(cut.FindAll(".polhem-shell__nav"));
         }
 
@@ -485,7 +485,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public void Password_Mismatch_IsNotSent()
         {
             var cut = RenderConsole();
-            ShowTab(cut, 3);
+            ShowTab(cut, 4);
 
             ChangePassword(cut, OperatorConsoleTestBackend.CurrentPassword, "new-secret", "other-secret");
 
@@ -498,7 +498,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public void Password_Changed_StaysSignedIn()
         {
             var cut = RenderConsole();
-            ShowTab(cut, 3);
+            ShowTab(cut, 4);
 
             ChangePassword(cut, OperatorConsoleTestBackend.CurrentPassword, "new-secret", "new-secret");
 
@@ -513,7 +513,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public void Password_ChangeRunning_HoldsSignOut()
         {
             var cut = RenderConsole();
-            ShowTab(cut, 3);
+            ShowTab(cut, 4);
             var answer = new TaskCompletionSource();
             _shell.Server.Hold($"{SysProgIds.System}.{SystemActions.ChangeOperatorPassword}", answer.Task);
 
@@ -532,7 +532,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
         public void Password_WrongCurrent_ShowsMessage()
         {
             var cut = RenderConsole();
-            ShowTab(cut, 3);
+            ShowTab(cut, 4);
 
             ChangePassword(cut, "guess", "new-secret", "new-secret");
 

@@ -58,6 +58,25 @@ namespace Polhem.Web.Blazor.BehaviorTests
                         ? new OperatorLoginResponse { AccessToken = Guid.NewGuid(), OperatorId = OperatorId, OperatorName = "Ops" }
                         : throw new UserMessageException("Invalid username or password.");
                 })
+                .On<ListSignInProvidersRequest>($"{SysProgIds.System}.{SystemActions.ListSignInProviders}",
+                    _ => new ListSignInProvidersResponse { StartUrl = StartUrl, Providers = [.. SignInProviders] })
+                .On<OperatorExternalLoginRequest>($"{SysProgIds.System}.{SystemActions.OperatorExternalLogin}", request =>
+                {
+                    ExternalLogins.Add((request.ProviderId, request.Code, request.CodeVerifier));
+                    return request.Code switch
+                    {
+                        LinkedCode => new OperatorExternalLoginResponse { AccessToken = Guid.NewGuid(), OperatorId = OperatorId, OperatorName = "Ops" },
+                        NewIdentityCode => new OperatorExternalLoginResponse { LinkTicket = LinkTicket, IdentityName = "pat@example.com" },
+                        _ => throw new UserMessageException("The external sign-in was not accepted."),
+                    };
+                })
+                .On<LinkOperatorIdentityRequest>($"{SysProgIds.System}.{SystemActions.LinkOperatorIdentity}", request =>
+                {
+                    Links.Add((request.LinkTicket, request.CodeVerifier, request.OperatorId));
+                    return request.Password == CurrentPassword
+                        ? new LinkOperatorIdentityResponse { AccessToken = Guid.NewGuid(), OperatorId = OperatorId, OperatorName = "Ops" }
+                        : throw new UserMessageException("Invalid username or password.");
+                })
                 .On<LogoutRequest>($"{SysProgIds.System}.{SystemActions.Logout}", _ =>
                 {
                     LogoutTokens.Add(Server!.LastAccessToken);
@@ -80,6 +99,31 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
         /// <summary>The password the backend accepts as the current one when a user changes it.</summary>
         public const string CurrentPassword = "secret";
+
+        /// <summary>The code of an identity that is linked to the operator.</summary>
+        public const string LinkedCode = "linked-code";
+
+        /// <summary>The code of an identity that is linked to no operator.</summary>
+        public const string NewIdentityCode = "new-identity-code";
+
+        /// <summary>The ticket the backend issues for that identity.</summary>
+        public const string LinkTicket = "link-ticket";
+
+        /// <summary>Gets or sets the address that starts an external sign-in, empty for a server without one.</summary>
+        public string StartUrl { get; set; } = "https://erp.example.com/auth/external/operator/start";
+
+        /// <summary>Gets the identity providers the sign-in page offers.</summary>
+        public List<SignInProvider> SignInProviders { get; } =
+        [
+            new() { ProviderId = "entra", ProviderName = "Contoso Entra" },
+            new() { ProviderId = "google", ProviderName = "Google" },
+        ];
+
+        /// <summary>Gets the codes the front end sent, with the verifier of each.</summary>
+        public List<(string ProviderId, string Code, string Verifier)> ExternalLogins { get; } = [];
+
+        /// <summary>Gets the links the front end asked for.</summary>
+        public List<(string Ticket, string Verifier, string OperatorId)> Links { get; } = [];
 
         /// <summary>Gets or sets whether the company signed in to belongs to a group.</summary>
         public bool IsInGroup { get; set; }

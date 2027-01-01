@@ -37,6 +37,11 @@ body:has(.polhem-shell) { overflow: auto; }
 .polhem-shell-operator-badge ~ .polhem-shell__title { min-width: 0; margin-right: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) { .polhem-shell-operator-badge ~ .polhem-shell__user { display: none; } }
 .polhem-shell-operator-badge ~ .polhem-shell__signout { flex-shrink: 0; white-space: nowrap; }
+/* External sign-in: the providers under the password form, and the way back from one. */
+.polhem-shell-signin__or { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.polhem-shell-signin__or::before, .polhem-shell-signin__or::after { content: ""; flex: 1; border-top: 1px solid; opacity: 0.25; }
+.polhem-shell-signin__providers { display: flex; flex-direction: column; gap: 8px; }
+.polhem-shell-signin__completing { display: flex; flex-direction: column; gap: 12px; align-items: center; padding: 48px 0; }
 .polhem-login-panel { display: flex; flex-direction: column; gap: 12px; }
 .polhem-shell__title { font-weight: 600; }
 .polhem-shell__user { margin-right: 12px; font-size: 13px; opacity: 0.85; }
@@ -109,7 +114,18 @@ body:has(.polhem-shell) { overflow: auto; }
 .polhem-operator-details dt { font-weight: 600; opacity: 0.7; }
 .polhem-operator-details dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .polhem-operator-password, .polhem-operator-dialog { display: flex; flex-direction: column; gap: 12px; }
-.polhem-operator-password { max-width: 380px; align-items: stretch; }
+.polhem-operator-password { display: flex; flex-flow: row wrap; gap: 12px; align-items: center; }
+.polhem-operator-password > * { flex: 1 1 100%; }
+.polhem-operator-password > :has(input) { flex: 1 1 calc((100% - 24px) / 3); min-width: min(200px, 100%); }
+.polhem-operator-password > .polhem-operator-password__submit { flex: 0 0 auto; }
+.polhem-operator-password > .polhem-operator__hint { flex: 1 1 200px; }
+.polhem-operator-account { display: flex; flex-direction: column; gap: 12px; }
+.polhem-operator__heading { margin: 0; font-size: 16px; font-weight: 600; }
+.polhem-operator__heading:not(:first-child) { margin-top: 16px; padding-top: 16px; border-top: 1px solid; }
+.polhem-operator__detail { display: block; font-size: 12px; }
+.polhem-operator__callback { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 6px; }
+.polhem-operator__callback-text { min-width: 0; }
+.polhem-operator__callback-address { overflow-wrap: anywhere; font-size: 14px; }
 .polhem-operator__header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
 .polhem-operator__deployment { margin-left: auto; font-size: 13px; }
 .polhem-operator__group { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 6px; font-size: 14px; }

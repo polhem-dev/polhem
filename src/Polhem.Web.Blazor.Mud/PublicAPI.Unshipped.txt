@@ -1,1 +1,15 @@
 #nullable enable
+Polhem.Web.Blazor.Mud.Shell.PolhemShellEditIdentityProviderDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellEditIdentityProviderDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellEditIdentityProviderDialog.PolhemShellEditIdentityProviderDialog() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellIdentityProviders
+Polhem.Web.Blazor.Mud.Shell.PolhemShellIdentityProviders.PolhemShellIdentityProviders() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorIdentities
+Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorIdentities.PolhemShellOperatorIdentities() -> void
+Polhem.Web.Blazor.Mud.Shell.PolhemShellUnlinkIdentityDialog
+Polhem.Web.Blazor.Mud.Shell.PolhemShellUnlinkIdentityDialog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Polhem.Web.Blazor.Mud.Shell.PolhemShellUnlinkIdentityDialog.PolhemShellUnlinkIdentityDialog() -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellEditIdentityProviderDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellIdentityProviders.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellOperatorIdentities.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Polhem.Web.Blazor.Mud.Shell.PolhemShellUnlinkIdentityDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
