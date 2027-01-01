@@ -251,6 +251,48 @@ namespace Polhem.Web.Blazor.BrowserTests
         }
 
         [BrowserFact]
+        [DisplayName("Keys held for a drop-down that takes no text are dropped after Enter and a button still works")]
+        public async Task SlowLink_EnterThenTypeInDropDownBeforeEditor_KeepsButtonsWorking()
+        {
+            var page = await OpenDropDownLayoutAsync();
+
+            await Cell(page, 0, 0).FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await page.Keyboard.TypeAsync("7");
+
+            var input = page.Locator(".polhem-grid-cell__editor input").First;
+            await Assertions.Expect(input).ToBeFocusedAsync();
+            await page.Locator("#capture").ClickAsync();
+            await Assertions.Expect(page.Locator("#captured")).ToHaveTextAsync(Initial);
+        }
+
+        [BrowserFact]
+        [DisplayName("Tab after Enter in a drop-down moves to the next cell without the keys typed before it")]
+        public async Task SlowLink_EnterThenTypeThenTabInDropDown_MovesWithoutTheText()
+        {
+            var page = await OpenDropDownLayoutAsync();
+
+            await Cell(page, 0, 0).FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await page.Keyboard.TypeAsync("7");
+            await page.Keyboard.PressAsync("Tab");
+
+            var next = page.Locator(".polhem-field-editor--numeric input");
+            await Assertions.Expect(next).ToBeFocusedAsync();
+            await Assertions.Expect(next).ToHaveValueAsync("1");
+            await WaitForDataAsync(page, Initial);
+        }
+
+        private async Task<IPage> OpenDropDownLayoutAsync()
+        {
+            var page = await OpenAsync(slow: true);
+            await page.Locator("#drop-down-layout").ClickAsync();
+            // Until the new layout arrived the cells still open text editors.
+            await Assertions.Expect(page.Locator("th").Filter(new LocatorFilterOptions { HasText = "Choice" })).ToHaveCountAsync(1);
+            return page;
+        }
+
+        [BrowserFact]
         [DisplayName("Enter on a numeric cell writes the number and closes the editor")]
         public async Task Enter_NumericCell_WritesAndCloses()
         {
