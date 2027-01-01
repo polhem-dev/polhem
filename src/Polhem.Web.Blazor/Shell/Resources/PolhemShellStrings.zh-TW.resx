@@ -564,6 +564,12 @@
   <data name="OperatorProviderImpactOne" xml:space="preserve">
     <value>有 1 個維運身分透過目前的網址連結。變更後它無法再登入，需要重新連結。</value>
   </data>
+  <data name="OperatorProviderImpactClient" xml:space="preserve">
+    <value>有 {0} 個維運身分透過這個提供者連結。更換用戶端代號後，提供者可能認不出它們，屆時需要重新連結。</value>
+  </data>
+  <data name="OperatorProviderTestFailed" xml:space="preserve">
+    <value>無法使用這個提供者：{0}</value>
+  </data>
   <data name="OperatorProviderImpactAccept" xml:space="preserve">
     <value>仍要儲存</value>
   </data>

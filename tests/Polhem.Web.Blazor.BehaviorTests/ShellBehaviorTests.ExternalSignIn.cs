@@ -50,6 +50,8 @@ namespace Polhem.Web.Blazor.BehaviorTests
             cut.FindAll(ProviderButton)[0].Click();
 
             var signIn = _store.SignIn!;
+            // A second click must not replace the verifier while the browser leaves.
+            cut.WaitForAssertion(() => Assert.All(cut.FindAll(ProviderButton), b => Assert.True(b.HasAttribute("disabled"))));
             Assert.Equal("entra", signIn.ProviderId);
             Assert.StartsWith(_backend.StartUrl + "?provider=entra&return_url=" + Uri.EscapeDataString(returnUrl) + "&code_challenge=",
                 Navigation.Uri, StringComparison.Ordinal);
@@ -96,6 +98,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
 
             Assert.Contains("Completing the sign-in", cut.Find(".polhem-shell-signin__completing").TextContent, StringComparison.Ordinal);
             Assert.Empty(cut.FindAll("input"));
+            Assert.Empty(cut.FindAll(".polhem-shell-signin__language"));
             answer.SetResult();
             cut.WaitForAssertion(() => cut.Find(".polhem-shell__user"));
         }
@@ -119,6 +122,22 @@ namespace Polhem.Web.Blazor.BehaviorTests
         }
 
         [Fact]
+        [DisplayName("A refusal is shown before the providers have been read")]
+        public void ExternalSignIn_RefusedOnSlowServer_ShowsFormFirst()
+        {
+            var answer = new TaskCompletionSource();
+            _backend.Server.Hold($"{SysProgIds.System}.{SystemActions.ListSignInProviders}", answer.Task);
+
+            var cut = RenderExternalSignIn("?error=access_denied");
+
+            cut.WaitForAssertion(() => cut.Find(ExternalError));
+            Assert.NotEmpty(cut.FindAll(Password));
+            Assert.Empty(cut.FindAll(ProviderButton));
+            answer.SetResult();
+            cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(ProviderButton).Count));
+        }
+
+        [Fact]
         [DisplayName("An identity linked to no operator asks for the account once, keeps the page after a wrong password, and then signs in")]
         public void ExternalSignIn_NewIdentity_LinksAccount()
         {
@@ -126,6 +145,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             cut.WaitForAssertion(() => Assert.Contains("Verified by Contoso Entra: pat@example.com",
                 cut.Find(".polhem-shell-signin__verified").TextContent, StringComparison.Ordinal));
             Assert.Empty(cut.FindAll(ProviderButton));
+            Assert.Empty(cut.FindAll(".polhem-shell-signin__language"));
 
             Link(cut, "wrong");
             cut.WaitForAssertion(() => Assert.Contains("Invalid username or password.", cut.Find(ExternalError).TextContent, StringComparison.Ordinal));

@@ -56,5 +56,16 @@ namespace Polhem.Api.Contracts.System
         /// Gets whether to save even though linked identities may stop working.
         /// </summary>
         bool ConfirmIdentityImpact { get; }
+
+        /// <summary>
+        /// Gets the provider address the change started from; empty checks nothing. The change is refused when somebody has
+        /// saved another one since.
+        /// </summary>
+        string PreviousIssuer { get; }
+
+        /// <summary>
+        /// Gets the client id the change started from, checked like the address.
+        /// </summary>
+        string PreviousClientId { get; }
     }
 }

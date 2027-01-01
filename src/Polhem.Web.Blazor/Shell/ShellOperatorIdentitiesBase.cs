@@ -18,6 +18,9 @@ namespace Polhem.Web.Blazor.Shell
         /// <summary>Gets the identities.</summary>
         internal IReadOnlyList<ShellOperatorIdentityRow> Rows { get; private set; } = [];
 
+        /// <summary>Gets whether the sign-in page offers a provider, so another identity can be added there.</summary>
+        internal bool CanAdd { get; private set; }
+
         /// <summary>Gets the identity being unlinked.</summary>
         internal ShellOperatorIdentityRow? Unlinking { get; private set; }
 
@@ -39,6 +42,7 @@ namespace Polhem.Web.Blazor.Shell
         {
             var response = await Client.System.ListOperatorIdentitiesAsync(cancellationToken).ConfigureAwait(true);
             Rows = [.. (response.Identities ?? []).Select(identity => new ShellOperatorIdentityRow(identity, TimeZone))];
+            CanAdd = (await Client.System.ListSignInProvidersAsync(cancellationToken).ConfigureAwait(true)).Providers is { Count: > 0 };
         }
     }
 }

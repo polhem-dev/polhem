@@ -162,6 +162,8 @@ namespace Polhem.Web.Blazor.Shell
         public const string OperatorProviderImpactTitle = nameof(OperatorProviderImpactTitle);
         public const string OperatorProviderImpact = nameof(OperatorProviderImpact);
         public const string OperatorProviderImpactOne = nameof(OperatorProviderImpactOne);
+        public const string OperatorProviderImpactClient = nameof(OperatorProviderImpactClient);
+        public const string OperatorProviderTestFailed = nameof(OperatorProviderTestFailed);
         public const string OperatorProviderImpactAccept = nameof(OperatorProviderImpactAccept);
         public const string OperatorIdentities = nameof(OperatorIdentities);
         public const string OperatorIdentity = nameof(OperatorIdentity);

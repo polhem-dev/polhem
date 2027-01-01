@@ -80,6 +80,8 @@ namespace Polhem.Web.Blazor.Shell
             try
             {
                 if (IsCompleting && await CompleteAsync(store).ConfigureAwait(true)) { return; }
+                // Shows the refusal without waiting for the providers.
+                StateHasChanged();
                 if (!IsLinking) { await LoadProvidersAsync().ConfigureAwait(true); }
             }
             catch (OperationCanceledException) when (_left.IsCancellationRequested)
@@ -95,6 +97,7 @@ namespace Polhem.Web.Blazor.Shell
         internal async Task StartAsync(SignInProvider provider)
         {
             if (IsExternalBusy || Store is not { } store) { return; }
+            // It stays busy until the browser has left: a second click would replace the verifier of the first.
             IsExternalBusy = true;
             ExternalError = null;
             try
@@ -109,9 +112,6 @@ namespace Polhem.Web.Blazor.Shell
             {
                 // Boundary: an escaped exception ends the circuit, and the operator can still sign in with the password.
                 ExternalError = ex.Message;
-            }
-            finally
-            {
                 IsExternalBusy = false;
             }
         }

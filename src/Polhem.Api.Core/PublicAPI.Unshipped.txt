@@ -106,6 +106,10 @@ Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.Issuer.get -> string
 Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.Issuer.set -> void
 Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
 Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.Kind.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.PreviousClientId.get -> string!
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.PreviousClientId.set -> void
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.PreviousIssuer.get -> string!
+Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.PreviousIssuer.set -> void
 Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ProviderId.get -> string!
 Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ProviderId.set -> void
 Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ProviderName.get -> string!

@@ -102,6 +102,8 @@ namespace Polhem.Api.Core.MessagePack
                 .Member(nameof(Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ClientAuthentication), static x => x.ClientAuthentication, static (x, v) => x.ClientAuthentication = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.Enabled), static x => x.Enabled, static (x, v) => x.Enabled = v)
                 .Member(nameof(Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.ConfirmIdentityImpact), static x => x.ConfirmIdentityImpact, static (x, v) => x.ConfirmIdentityImpact = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.PreviousIssuer), static x => x.PreviousIssuer, static (x, v) => x.PreviousIssuer = v)
+                .Member(nameof(Polhem.Api.Core.Messages.System.SaveIdentityProviderRequest.PreviousClientId), static x => x.PreviousClientId, static (x, v) => x.PreviousClientId = v)
                 .Build());
 
             list.Add(WireContract.For<Polhem.Api.Core.Messages.System.SaveIdentityProviderResponse>()

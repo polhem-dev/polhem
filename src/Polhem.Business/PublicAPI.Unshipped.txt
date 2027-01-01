@@ -130,6 +130,10 @@ Polhem.Business.System.SaveIdentityProviderArgs.Issuer.get -> string!
 Polhem.Business.System.SaveIdentityProviderArgs.Issuer.set -> void
 Polhem.Business.System.SaveIdentityProviderArgs.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
 Polhem.Business.System.SaveIdentityProviderArgs.Kind.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.PreviousClientId.get -> string!
+Polhem.Business.System.SaveIdentityProviderArgs.PreviousClientId.set -> void
+Polhem.Business.System.SaveIdentityProviderArgs.PreviousIssuer.get -> string!
+Polhem.Business.System.SaveIdentityProviderArgs.PreviousIssuer.set -> void
 Polhem.Business.System.SaveIdentityProviderArgs.ProviderId.get -> string!
 Polhem.Business.System.SaveIdentityProviderArgs.ProviderId.set -> void
 Polhem.Business.System.SaveIdentityProviderArgs.ProviderName.get -> string!

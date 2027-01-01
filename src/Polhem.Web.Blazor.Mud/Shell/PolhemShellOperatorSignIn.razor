@@ -59,7 +59,8 @@
             </div>
         }
     }
-    @if (OffersLanguages)
+    @* Switching reloads the page, which would lose the sign-in in progress. *@
+    @if (OffersLanguages && !IsCompleting && !IsLinking)
     {
         <div class="polhem-shell-signin__languages" role="group" aria-label="@PolhemShellText.Get(PolhemShellText.Language)">
             @foreach (var language in Options.Languages)

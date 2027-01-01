@@ -53,6 +53,8 @@ Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.Enabled.get -> bool
 Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.IsNew.get -> bool
 Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.Issuer.get -> string!
 Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.Kind.get -> Polhem.Definition.Identity.IdentityProviderKind
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.PreviousClientId.get -> string!
+Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.PreviousIssuer.get -> string!
 Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.ProviderId.get -> string!
 Polhem.Api.Contracts.System.ISaveIdentityProviderRequest.ProviderName.get -> string!
 Polhem.Api.Contracts.System.ISaveIdentityProviderResponse

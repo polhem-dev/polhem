@@ -130,6 +130,7 @@ namespace Polhem.Web.Blazor.BehaviorTests
             cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(ProviderDialog)));
             var saved = Assert.Single(_backend.SavedProviders);
             Assert.True(saved is { IsNew: false, ProviderName: "Contoso", ClientSecret: "", Issuer: OperatorConsoleTestBackend.EntraIssuer });
+            Assert.Equal((OperatorConsoleTestBackend.EntraIssuer, "client-1"), (saved.PreviousIssuer, saved.PreviousClientId));
         }
 
         [Fact]

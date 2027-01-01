@@ -263,5 +263,36 @@ namespace Polhem.Business.UnitTests
         {
             public bool Can(Guid accessToken, DeploymentAction action) => true;
         }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A form that was opened before somebody else changed the client id is refused and changes nothing")]
+        public void SaveIdentityProvider_StaleForm_IsRefused()
+        {
+            Add();
+            var other = Args();
+            (other.ClientId, other.ClientSecret, other.ConfirmIdentityImpact) = ("client-2", "other-secret", true);
+            Assert.True(NewBo().SaveIdentityProvider(other).Saved);
+
+            var stale = Args();
+            (stale.ProviderName, stale.PreviousIssuer, stale.PreviousClientId) = ("Renamed", _issuer, "client");
+            var ex = Assert.Throws<UserMessageException>(() => NewBo().SaveIdentityProvider(stale));
+
+            Assert.Equal(PolhemMessages.IdentityProviderChanged, ex.MessageKey);
+            Assert.Equal(("Corp", "client-2"), (Stored()!.ProviderName, Stored()!.ClientId));
+        }
+
+        [DbFact(DatabaseType.SQLServer)]
+        [DisplayName("A deployment that has neither external sign-in nor its table lists no provider instead of failing")]
+        public void ListIdentityProviders_TableNotRegistered_ReturnsEmpty()
+        {
+            Add();
+            var context = TestBusinessObjectContext.CreateWithDefineAccess(_fx, new Fakes.FakeDefineAccess { DbCategorySettings = new() });
+
+            var result = new SystemBusinessObject(context, Guid.Empty, SysProgIds.System, isLocalCall: true)
+                .ListIdentityProviders(new ListIdentityProvidersArgs());
+
+            Assert.Empty(result.Providers);
+            Assert.Empty(result.CallbackUrl);
+        }
     }
 }

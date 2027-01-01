@@ -564,6 +564,12 @@
   <data name="OperatorProviderImpactOne" xml:space="preserve">
     <value>One operator identity is linked through the current address. After the change it can no longer sign in and has to be linked again.</value>
   </data>
+  <data name="OperatorProviderImpactClient" xml:space="preserve">
+    <value>Operator identities linked through this provider: {0}. With another client ID the provider may not recognize them, and they would have to be linked again.</value>
+  </data>
+  <data name="OperatorProviderTestFailed" xml:space="preserve">
+    <value>The provider cannot be used: {0}</value>
+  </data>
   <data name="OperatorProviderImpactAccept" xml:space="preserve">
     <value>Save anyway</value>
   </data>

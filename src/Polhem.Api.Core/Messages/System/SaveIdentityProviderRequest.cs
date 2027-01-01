@@ -57,5 +57,16 @@ namespace Polhem.Api.Core.Messages.System
         /// Gets or sets whether to save even though linked identities may stop working.
         /// </summary>
         public bool ConfirmIdentityImpact { get; set; }
+
+        /// <summary>
+        /// Gets or sets the provider address the change started from; empty checks nothing. The change is refused when somebody has
+        /// saved another one since.
+        /// </summary>
+        public string PreviousIssuer { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the client id the change started from, checked like the address.
+        /// </summary>
+        public string PreviousClientId { get; set; } = string.Empty;
     }
 }

@@ -38,7 +38,7 @@ namespace Polhem.Business.System
             {
                 CanStoreSecret = SecretProtector.IsAvailable,
                 CallbackUrl = ExternalSignInService?.CallbackUrl ?? string.Empty,
-                Providers = [.. IdentityProviderRepository.GetAll().Select(provider => new IdentityProviderSummary
+                Providers = [.. (HasExternalSignInTable(IdentityProviderTableName) ? IdentityProviderRepository.GetAll() : []).Select(provider => new IdentityProviderSummary
                 {
                     ProviderId = provider.ProviderId,
                     ProviderName = provider.ProviderName,
@@ -92,6 +92,9 @@ namespace Polhem.Business.System
                     "An identity provider with id '{0}' already exists.", providerId);
             }
             if (!args.IsNew && existing is null) { throw IdentityProviderNotFound(providerId); }
+            // A stale form would put its old client id next to the secret somebody else has just saved.
+            if (existing is not null && (IsStale(args.PreviousIssuer, existing.Issuer) || IsStale(args.PreviousClientId, existing.ClientId)))
+                throw IdentityProviderChanged();
 
             var provider = ReadIdentityProvider(args, providerId, existing);
             int affected = existing is not null
@@ -108,8 +111,7 @@ namespace Polhem.Business.System
             }
             else if (!IdentityProviderRepository.Update(provider, existing))
             {
-                throw new UserMessageException(PolhemMessages.IdentityProviderChanged,
-                    "Someone else changed the identity provider. Load it again and retry.");
+                throw IdentityProviderChanged();
             }
             ForgetIdentityProviders();
             WriteIdentityProviderAudit(provider, existing);
@@ -245,6 +247,12 @@ namespace Polhem.Business.System
             }
             return issuer;
         }
+
+        private static bool IsStale(string? previous, string stored)
+            => StringUtilities.IsNotEmpty(previous) && !string.Equals(previous, stored, StringComparison.Ordinal);
+
+        private static UserMessageException IdentityProviderChanged()
+            => new(PolhemMessages.IdentityProviderChanged, "Someone else changed the identity provider. Load it again and retry.");
 
         private static UserMessageException IdentityProviderNotFound(string providerId)
             => new(PolhemMessages.IdentityProviderNotFound, "No identity provider with id '{0}' exists.", providerId);

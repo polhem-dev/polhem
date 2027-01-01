@@ -10,7 +10,10 @@
         <MudButton Class="polhem-operator__unlink" Size="Size.Small" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="() => OpenUnlink(row)">@PolhemShellText.Get(PolhemShellText.OperatorIdentityUnlink)</MudButton>
     </Actions>
 </ShellOperatorIdentityList>
-<div class="polhem-operator__hint">@PolhemShellText.Get(PolhemShellText.OperatorIdentityHint)</div>
+@if (CanAdd)
+{
+    <div class="polhem-operator__hint polhem-operator__add-identity">@PolhemShellText.Get(PolhemShellText.OperatorIdentityHint)</div>
+}
 @if (Unlinking is { } unlinking)
 {
     <PolhemShellUnlinkIdentityDialog Row="unlinking" OnClosed="() => CloseDialogAsync()" />

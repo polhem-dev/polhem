@@ -188,7 +188,11 @@ namespace Polhem.Business.System
         public virtual ListOperatorIdentitiesResult ListOperatorIdentities(ListOperatorIdentitiesArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
-            return new ListOperatorIdentitiesResult { Identities = GetIdentitySummaries(RequireOperatorSession().OperatorRowId) };
+            Guid operatorRowId = RequireOperatorSession().OperatorRowId;
+            return new ListOperatorIdentitiesResult
+            {
+                Identities = HasExternalSignInTable(OperatorIdentityTableName) ? GetIdentitySummaries(operatorRowId) : [],
+            };
         }
 
         /// <summary>
@@ -319,9 +323,14 @@ namespace Polhem.Business.System
         }
 
         // A deployment from before external sign-in may not have the table yet.
-        private bool HasOperatorIdentityTable
+        private bool HasOperatorIdentityTable => HasCommonTable(OperatorIdentityTableName);
+
+        // With external sign-in set up, a missing table is an error to report rather than an empty list.
+        private bool HasExternalSignInTable(string tableName) => ExternalSignInService is not null || HasCommonTable(tableName);
+
+        private bool HasCommonTable(string tableName)
             => DefineAccess.GetDbCategorySettings().Categories?.GetOrDefault(DbCategoryIds.Common)?.Tables?
-                .Contains(OperatorIdentityTableName) == true;
+                .Contains(tableName) == true;
 
         /// <summary>
         /// Issues the session of an operator who signed in with a linked identity.

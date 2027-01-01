@@ -67,7 +67,9 @@ namespace Polhem.Web.Blazor.Shell
         internal int AffectedIdentities { get; private set; }
 
         /// <summary>Gets the question about those identities.</summary>
-        internal string ImpactMessage => AffectedIdentities == 1
+        internal string ImpactMessage => !NeedsSecret
+            ? PolhemShellText.Format(PolhemShellText.OperatorProviderImpactClient, AffectedIdentities)
+            : AffectedIdentities == 1
             ? PolhemShellText.Get(PolhemShellText.OperatorProviderImpactOne)
             : PolhemShellText.Format(PolhemShellText.OperatorProviderImpact, AffectedIdentities);
 
@@ -77,7 +79,7 @@ namespace Polhem.Web.Blazor.Shell
         internal (bool Succeeded, string Message)? TestResult
             => _tested != (Kind, Issuer) ? null
                 : _testMessage.Length == 0 ? (true, PolhemShellText.Get(PolhemShellText.OperatorProviderReached))
-                : (false, _testMessage);
+                : (false, PolhemShellText.Format(PolhemShellText.OperatorProviderTestFailed, _testMessage));
 
         /// <summary>Gets whether the values can be sent.</summary>
         internal bool CanSave => CanTest && !string.IsNullOrWhiteSpace(ProviderId) && !string.IsNullOrWhiteSpace(ProviderName)
@@ -152,6 +154,8 @@ namespace Polhem.Web.Blazor.Shell
                 ClientAuthentication = Row?.Provider.ClientAuthentication ?? IdentityProviderClientAuthentication.Automatic,
                 Enabled = true,
                 ConfirmIdentityImpact = confirmed,
+                PreviousIssuer = Row?.Provider.Issuer ?? string.Empty,
+                PreviousClientId = Row?.Provider.ClientId ?? string.Empty,
             };
             await RunChangeAsync(async () => response = await Client.System.SaveIdentityProviderAsync(request).ConfigureAwait(true))
                 .ConfigureAwait(true);
